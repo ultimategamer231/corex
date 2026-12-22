@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Corex circuit mark (packages/ui/src/brand/corex-logo.tsx) on the 108dp adaptive
+     icon canvas: a 64dp disc centred inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="1.6"
+        android:scaleY="1.6"
+        android:translateX="22"
+        android:translateY="22">
+        <path
+            android:fillColor="#0B6A67"
+            android:pathData="M0,20a20,20 0,1 0,40 0a20,20 0,1 0,-40 0Z" />
+        <path
+            android:pathData="M5,20h7l5,-7h7M5,20h19M12,20l5,7h7M24.4,13a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0M24.4,20a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0M24.4,27a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0"
+            android:strokeWidth="2.4"
+            android:strokeColor="#FF5A12"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

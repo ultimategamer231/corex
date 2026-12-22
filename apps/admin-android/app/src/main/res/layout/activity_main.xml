@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The admin in a WebView, with the app's own screens on top when needed
+     (mock-ups S06, S11 and S12 in docs/mockup-admin-android). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_height="match_parent"
+    tools:ignore="MergeRootFrame">
+
+    <WebView
+        android:id="@+id/web"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <include
+        android:id="@+id/screen_offline"
+        layout="@layout/screen_offline"
+        android:visibility="gone" />
+
+    <include
+        android:id="@+id/screen_update"
+        layout="@layout/screen_update"
+        android:visibility="gone" />
+
+    <include
+        android:id="@+id/screen_setup"
+        layout="@layout/screen_setup"
+        android:visibility="gone" />
+</FrameLayout>

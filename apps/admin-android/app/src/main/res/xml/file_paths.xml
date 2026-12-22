@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Photos taken for an upload; deleted when the app's cache is cleared. -->
+    <cache-path name="camera" path="camera/" />
+    <!-- Downloads opened on Android 9, before shared Downloads could be written without a permission. -->
+    <external-files-path name="downloads" path="Download/" />
+</paths>

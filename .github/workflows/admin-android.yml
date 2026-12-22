@@ -1,0 +1,42 @@
+# Corex Admin for Android (docs/admin-android-plan.md): checks that the app builds and
+# its unit tests and Android lint pass. The repository is public, so no APK is uploaded;
+# the owner builds and signs the real one (docs/admin-android.md, decision A8).
+name: Admin Android
+
+on:
+  push:
+    paths:
+      - "apps/admin-android/**"
+      - ".github/workflows/admin-android.yml"
+  pull_request:
+    paths:
+      - "apps/admin-android/**"
+      - ".github/workflows/admin-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admin-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build check, lint and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/admin-android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Lint, unit tests, debug and unsigned release builds
+        run: ./gradlew --no-daemon lintDebug testDebugUnitTest assembleDebug assembleRelease

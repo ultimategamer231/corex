@@ -27,8 +27,8 @@ export type GlobalSearchProps = {
 };
 
 /**
- * Search from the top bar: Ctrl K or Cmd K, or the button. Results are grouped by type;
- * arrow keys move, Enter opens.
+ * Search from the top bar: Ctrl K or Cmd K, the button, or a link ending in #search.
+ * Results are grouped by type; arrow keys move, Enter opens.
  */
 export function GlobalSearch({ search, groups, description, placeholder }: GlobalSearchProps) {
   const router = useRouter();
@@ -49,6 +49,18 @@ export function GlobalSearch({ search, groups, description, placeholder }: Globa
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // The Corex Admin Android app's Search shortcut opens the page at #search.
+  useEffect(() => {
+    const openFromHash = () => {
+      if (window.location.hash !== "#search") return;
+      setOpen(true);
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    };
+    openFromHash();
+    window.addEventListener("hashchange", openFromHash);
+    return () => window.removeEventListener("hashchange", openFromHash);
   }, []);
 
   useEffect(() => {

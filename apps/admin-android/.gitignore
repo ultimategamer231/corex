@@ -1,0 +1,19 @@
+# Build output and local machine settings
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Never commit these: the signing key and its passwords stay with the owner
+# (docs/admin-android.md), and the Firebase file is added on the owner's computer.
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+*.apk
+*.aab

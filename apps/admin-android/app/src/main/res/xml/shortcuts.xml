@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the app icon (mock-up S01). Each opens that admin page after unlock; the
+     page is an extra, so only paths inside the admin can be opened. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:icon="@drawable/ic_shortcut_search"
+        android:shortcutId="search"
+        android:shortcutShortLabel="@string/shortcut_search">
+        <intent
+            android:action="com.corexlr.admin.OPEN"
+            android:targetClass="com.corexlr.admin.MainActivity"
+            android:targetPackage="com.corexlr.admin">
+            <extra android:name="path" android:value="/#search" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/ic_shortcut_add_lead"
+        android:shortcutId="add_lead"
+        android:shortcutShortLabel="@string/shortcut_add_lead">
+        <intent
+            android:action="com.corexlr.admin.OPEN"
+            android:targetClass="com.corexlr.admin.MainActivity"
+            android:targetPackage="com.corexlr.admin">
+            <extra android:name="path" android:value="/leads/new" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/ic_shortcut_billing"
+        android:shortcutId="billing"
+        android:shortcutShortLabel="@string/shortcut_billing">
+        <intent
+            android:action="com.corexlr.admin.OPEN"
+            android:targetClass="com.corexlr.admin.MainActivity"
+            android:targetPackage="com.corexlr.admin">
+            <extra android:name="path" android:value="/invoices" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/ic_shortcut_attention"
+        android:shortcutId="attention"
+        android:shortcutShortLabel="@string/shortcut_attention">
+        <intent
+            android:action="com.corexlr.admin.OPEN"
+            android:targetClass="com.corexlr.admin.MainActivity"
+            android:targetPackage="com.corexlr.admin">
+            <extra android:name="path" android:value="/#attention-h" />
+        </intent>
+    </shortcut>
+</shortcuts>
