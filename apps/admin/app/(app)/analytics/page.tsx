@@ -245,7 +245,7 @@ function Report({ stats, days }: { stats: WebsiteStats; days: RangeDays }) {
         />
       </dl>
       <DailyChart series={stats.days} days={days} total={stats.visits} />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <TopList
           title="Most viewed pages"
           rows={stats.pages}

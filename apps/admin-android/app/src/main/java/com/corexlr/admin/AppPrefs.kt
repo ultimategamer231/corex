@@ -18,13 +18,19 @@ class AppPrefs(context: Context) {
     /** After the phone was removed: the next setup is a new phone. */
     fun resetInstallId() = prefs.edit { remove(KEY_INSTALL) }
 
-    /** How long the app may stay in the background before it locks (block M3). */
+    /** How long the app may stay in the background before it locks (see [AppLock]). */
     var lockAfterMinutes: Int
         get() = prefs.getInt(KEY_LOCK, 1)
         set(value) = prefs.edit { putInt(KEY_LOCK, value) }
 
+    /** Whose sign-in this phone holds, for the lock screen; null when unknown. */
+    var adminName: String?
+        get() = prefs.getString(KEY_ADMIN, null)
+        set(value) = prefs.edit { putString(KEY_ADMIN, value) }
+
     private companion object {
         const val KEY_INSTALL = "install_id"
+        const val KEY_ADMIN = "admin_name"
         const val KEY_LOCK = "lock_after_minutes"
     }
 }

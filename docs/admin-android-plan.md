@@ -67,11 +67,13 @@ file is shared directly (WhatsApp or Drive), not through Google Play.
 - The app will not open on a phone with no screen lock (S13), because then anyone holding
   the phone could open the admin.
 
-> **Honest limit.** On most Android phones, face unlock is what Android calls "Class 2":
-> good enough to unlock the phone, but Android does not let it protect encryption keys.
-> So the app lock is a strong gate on the phone, not a cryptographic proof sent to the
-> server. That is why the server still decides how long a phone stays signed in (3.2), and
-> why removing a phone (Section 6) ends its access at once.
+> **Honest limits.** Android sorts face unlock into classes, and the phone's maker decides
+> which one a phone gets. On some phones, often cheaper ones with a camera-only face
+> unlock, Android keeps it for the phone's own lock screen and no app can use it: Corex
+> Admin then asks for the fingerprint or PIN instead. On many others apps can use it, but
+> Android does not let it protect encryption keys. So the app lock is a strong gate on the
+> phone, not a proof sent to the server. That is why the server still decides how long a
+> phone stays signed in (3.2), and why removing a phone (Section 6) ends its access at once.
 
 ### 3.2 How long a phone stays signed in (decision A2: this changes sign-in rules)
 

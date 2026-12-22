@@ -28,7 +28,9 @@ export function EmptyState({ icon, title, description, action, className }: Empt
         {icon}
       </span>
       <h2 className="text-lg font-bold text-ink">{title}</h2>
-      <div className="max-w-prose text-[15px] leading-relaxed text-muted">{description}</div>
+      <div className="max-w-prose text-[15px] leading-relaxed wrap-anywhere text-muted">
+        {description}
+      </div>
       {action}
     </section>
   );

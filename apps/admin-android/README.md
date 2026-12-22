@@ -23,7 +23,12 @@ part of the pnpm workspace.
 - Home-screen shortcuts (`res/xml/shortcuts.xml`) pass an admin path, checked by
   `UrlPolicy.pageFor`.
 
-Face unlock (block M3) and notifications (block M4) come next.
+- App lock: `AppLock` holds the rules (locked at every process start and after the
+  "Lock after" time); `LockWindow` is a full-screen window above everything the page can
+  open, with Android's own unlock sheet (face, fingerprint, PIN) and the "Set a screen lock
+  first" screen (S13). Downloads and messages wait in `onceUnlocked`.
+
+Notifications (block M4) come next.
 
 ## Commands
 
@@ -31,7 +36,7 @@ Needs JDK 17 or newer and the Android SDK (`ANDROID_HOME`, or `sdk.dir` in
 `local.properties`; Android Studio sets both up).
 
 ```bash
-./gradlew testDebugUnitTest          # JVM unit tests (link rules, versions, server answers)
+./gradlew testDebugUnitTest          # JVM tests, including the real screens (Robolectric, fake admin server)
 ./gradlew lintDebug                  # Android lint
 ./gradlew assembleDebug              # debug APK, app/build/outputs/apk/debug
 ./gradlew installDebug -PadminUrl=http://10.0.2.2:3008   # debug build against a local admin from the emulator
