@@ -4,11 +4,22 @@ Running log for the Corex MVP build. Read this first at the start of every sessi
 
 ## Current status
 
-- **Version 1 (MVP):** complete (SPEC.md 12). Website and four public demos live on Vercel Hobby with `*.vercel.app` addresses (Go-live 1-4 below).
-- **Corex Admin (`docs/SPEC-ADMIN.md`):** Blocks A1 (sign-in, team, activity log), A2 (leads), A1 to A6 complete: sign-in and team, leads, clients, invoices and payments, dashboard and daily check, and hardening (audit `docs/audits/admin-a1-a6.md`). Process for the admin (owner prompt `CLAUDE_CODE_ADMIN_PROMPT.md`, 2026-10-29): audit the previous block, present the next block's plan, wait for approval, build, report. Owner actions are collected for the last block (A6).
-- **Corex Admin for Android (`docs/admin-android-plan.md`):** blocks M1 (server), M2 (app shell), M3 (app lock) and M4 (notifications) built; M5 (hardening and handover) remains. The app has not run on a real phone yet.
-- **Next:** the owner's steps in `docs/owner-todo.md` (database update, Firebase, first install and checklist), then block M5. Go-live is done (2026-11-19).
-- **Branch:** the session's own `claude/...` branch, restarted from `main` after each merge (each block is one PR, merged once CI is green)
+Paused on 22 December 2026 at a clean point: everything built is merged into `main`, and the next step is the owner's.
+
+| Part                                                   | State                                                                         | Where to read more                               |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------- | ------------------------------------------------ |
+| Website, School, Clinic, Finance and four public demos | Live since November 2026                                                      | `docs/go-live.md`, `docs/demos.md`               |
+| Corex Admin (`admin.corexlr.com`)                      | Live; blocks A1 to A6 and the audit round done                                | `docs/SPEC-ADMIN.md`, `docs/admin-guide.md`      |
+| Corex Admin for Android                                | Blocks M1 to M4 built and merged; **not yet run on a real phone**; M5 remains | `docs/admin-android-plan.md` (status at the top) |
+
+**What is next, in order**
+
+1. **Owner:** `docs/owner-todo.md`, steps 1 to 7: update the live database, connect Firebase, build the app, install it on one phone, run the checklist.
+2. **Claude:** fix what the checklist finds, then block M5 (reliable schedule for the checks, security review, final documents, the team's phones). Details in `docs/admin-android-plan.md`, Section 9a.
+
+**Known problem:** GitHub runs the scheduled checks far less often than asked. From 22 November to 22 December the 10-minute status check ran about every 6.5 hours (longest gap 26 hours), and the 07:00 daily check ran at varying times, often in the afternoon. "System down" alerts, by email and phone, can therefore be hours late. First item of M5.
+
+**How work is done:** each block on the session's own `claude/...` branch, one pull request, merged into `main` once CI is green. For the admin, the owner approves each block first (owner prompt `CLAUDE_CODE_ADMIN_PROMPT.md`, 2026-10-29).
 
 ## Block log
 
@@ -267,5 +278,5 @@ Security review notes below the exploit bar, for later phases: `log_view` lets a
 1. **Deferred by the owner (2026-10-24):** Vercel Pro before promoting the demos widely. (Email for password resets, the domain, and R2 backups are done: go-live, 2026-11-19.)
 1. **Later-phase gaps** (to be raised in those phases' plans): per-app session timeout when demos share one Supabase project (5.3); cross-currency transfers (FIN-04, D36: same currency only for now); the "one entry offline" step of the Finance flow (SPEC 9.5) is tested with the offline work in Step 12 (D24); backup storage provider (4.5); Vercel Pro plan before going public.
 1. **Go-live checklist (done 2026-11-19):** `docs/go-live.md`, Parts 1 to 8: Cloudflare DNS, email (Zoho Mail and Resend), Vercel addresses and settings for the website, the four demos and the admin, Supabase, GitHub, the first admin account, backups.
-1. **Android app for Corex Admin (2026-12-22):** native app chosen by the owner (about 5 people; quick access, face unlock, notifications; the owner builds and signs the APK). Plan and mock-ups in `docs/admin-android-plan.md` and `docs/mockup-admin-android/`, approved 2026-12-22 (Owner answers); blocks M1 to M5.
+1. **Reliable schedule for the status and daily checks (2026-12-22):** GitHub's free scheduler is too irregular (see Current status). Options for M5: Supabase's own scheduler (free, recommended), Vercel Pro cron, or an outside cron service.
 1. **Parked by the owner (2026-11-18): a "Project" line on invoices.** The new invoice design has room for it (owner's premium design), but invoices have no project field yet; adding one is a small schema change. Until then the project goes in the item titles or the note.
