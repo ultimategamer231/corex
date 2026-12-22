@@ -6,8 +6,11 @@ appcompat = "1.8.0"
 activity = "1.13.1"
 webkit = "1.18.0"
 splashscreen = "1.2.0"
+biometric = "1.4.0"
 junit = "4.13.2"
 json = "20261213"
+# Tests only: runs the real screens on the JVM, without a phone.
+robolectric = "4.18.1"
 
 [libraries]
 androidx-core = { module = "androidx.core:core-ktx", version.ref = "core" }
@@ -15,6 +18,8 @@ androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "a
 androidx-activity = { module = "androidx.activity:activity-ktx", version.ref = "activity" }
 androidx-webkit = { module = "androidx.webkit:webkit", version.ref = "webkit" }
 androidx-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "splashscreen" }
+androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 junit = { module = "junit:junit", version.ref = "junit" }
 json = { module = "org.json:json", version.ref = "json" }
 

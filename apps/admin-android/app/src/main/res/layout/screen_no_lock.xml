@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mock-up S13. Opaque on purpose: it covers everything else in the app. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/white"
+    tools:ignore="Overdraw"
+    android:clickable="true"
+    android:focusable="true"
+    android:orientation="vertical"
+    android:paddingHorizontal="28dp"
+    android:paddingBottom="24dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <ImageView
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:background="@drawable/circle_warning"
+            android:importantForAccessibility="no"
+            android:padding="19dp"
+            android:src="@drawable/ic_lock_warning" />
+
+        <TextView
+            style="@style/CorexTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:accessibilityHeading="true"
+            android:gravity="center"
+            android:text="@string/no_lock_title" />
+
+        <TextView
+            style="@style/CorexBody"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="@string/no_lock_body" />
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/no_lock_settings"
+        style="@style/CorexButton.Primary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/no_lock_settings" />
+
+    <Button
+        android:id="@+id/no_lock_retry"
+        style="@style/CorexButton.Plain"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/no_lock_retry" />
+</LinearLayout>

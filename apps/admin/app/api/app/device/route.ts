@@ -15,7 +15,7 @@ const NO_STORE = { "Cache-Control": "no-store" };
  * The Corex Admin app (docs/admin-android-plan.md) calls this when it starts, with the
  * phone's signed-in session: it sets the phone up the first time, keeps its app version
  * and push token current, and links the session to the phone (decision A2). The answer
- * carries the phone's lock time and whether this app version is still supported.
+ * carries the phone's lock time, whose phone it is and whether this app version is still supported.
  */
 export async function POST(request: Request): Promise<Response> {
   await connection();
@@ -45,12 +45,17 @@ export async function POST(request: Request): Promise<Response> {
       { status: refusal.status, headers: NO_STORE },
     );
   }
-  const { data: settings } = await supabase.from("settings").select("config").single();
+  const [{ data: settings }, { data: owner }] = await Promise.all([
+    supabase.from("settings").select("config").single(),
+    supabase.from("admin_devices").select("admins(name)").eq("id", device.id).single(),
+  ]);
   const minVersion = minVersionFrom(settings?.config);
   return Response.json(
     {
       ok: true,
       device: { id: device.id, name: device.name, lockAfterMinutes: device.lock_after_minutes },
+      // Shown on the app's lock screen ("Signed in as").
+      admin: { name: owner?.admins.name ?? "" },
       minVersion,
       supported: compareVersions(appVersion, minVersion) >= 0,
     },

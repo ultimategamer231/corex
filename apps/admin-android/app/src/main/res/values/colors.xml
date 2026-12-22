@@ -11,5 +11,9 @@
     <color name="border_strong">#7E918F</color>
     <color name="surface_muted">#EEF3F2</color>
     <color name="warning">#8A2E00</color>
+    <color name="warning_subtle">#FFF1E9</color>
+    <color name="on_dark">#CFE3E1</color>
+    <color name="on_dark_muted">#B8CFCD</color>
+    <color name="on_dark_circle">#1FFFFFFF</color>
     <color name="white">#FFFFFF</color>
 </resources>

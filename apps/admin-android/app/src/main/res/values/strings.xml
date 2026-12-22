@@ -7,6 +7,21 @@
     <string name="shortcut_billing">Billing</string>
     <string name="shortcut_attention">Needs attention</string>
 
+    <string name="wordmark">Core<font color="#FF7A3D">X</font> Admin</string>
+    <string name="lock_title">Corex Admin is locked</string>
+    <string name="lock_body">Unlock with your face, fingerprint or phone PIN to continue.</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_pin">Use phone PIN instead</string>
+    <string name="lock_signed_in_as">Signed in as %1$s</string>
+    <string name="lock_prompt_title">Unlock Corex Admin</string>
+
+    <string name="no_lock_title">Set a screen lock first</string>
+    <string name="no_lock_body">Corex Admin only opens on a phone with a PIN, pattern or password. Add one in the phone\'s settings, then come back. Face unlock is set up there too.</string>
+    <string name="no_lock_settings">Open phone settings</string>
+    <string name="no_lock_retry">Try again</string>
+
+    <string name="loading">Opening Corex Admin</string>
+
     <string name="offline_title">No internet connection</string>
     <string name="offline_body">Corex Admin needs the internet. Nothing from the admin is kept on this phone.</string>
     <string name="offline_retry">Try again</string>
@@ -20,6 +35,9 @@
     <string name="setup_body">You can change this later in Settings, Phones and notifications.</string>
     <string name="setup_name_label">Phone name</string>
     <string name="setup_name_hint">Shown to the team, so a lost phone is easy to find and remove.</string>
+    <string name="setup_lock_title">App lock</string>
+    <string name="setup_lock_body">Face, fingerprint or phone PIN</string>
+    <string name="setup_lock_state">Always on</string>
     <string name="setup_name_missing">Enter a name for this phone.</string>
     <string name="setup_finish">Finish setup</string>
     <string name="setup_saving">Saving…</string>

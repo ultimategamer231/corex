@@ -64,6 +64,7 @@ test("a phone is set up by the app, then renamed, given a lock time and removed 
   expect(await old.json()).toMatchObject({
     ok: true,
     device: { name: "Old Tecno", lockAfterMinutes: 1 },
+    admin: { name: phone.name },
     minVersion: "1.0.0",
     supported: true,
   });

@@ -26,6 +26,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.getSystemService
@@ -33,17 +34,22 @@ import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
- * Corex Admin for Android (docs/admin-android-plan.md, block M2): the live admin in a
- * WebView limited to its own address, with native screens for first-time setup, no
- * connection and an unsupported app version. Sign-in and every rule stay on the server.
+ * Corex Admin for Android (docs/admin-android-plan.md): the live admin in a WebView
+ * limited to its own address, behind the app lock, with native screens for first-time
+ * setup, no connection and an unsupported app version. Sign-in and every rule stay on the
+ * server.
  */
 class MainActivity : AppCompatActivity() {
+    private lateinit var content: View
+    private lateinit var loading: View
+    private lateinit var lockWindow: LockWindow
     private lateinit var web: WebView
     private lateinit var policy: UrlPolicy
     private lateinit var prefs: AppPrefs
@@ -55,21 +61,24 @@ class MainActivity : AppCompatActivity() {
     private lateinit var setup: View
 
     private val io: ExecutorService = Executors.newSingleThreadExecutor()
-    private val startedAt = SystemClock.uptimeMillis()
     private var firstPageDone = false
     private var mainFrameFailed = false
     private var registered = false
     private var registering = false
+    private var registeredAt = 0L
+    private var retriedAsNewPhone = false
+
+    /** What must wait for the person to unlock: opening a file, showing a message. */
+    private val whenUnlocked = ArrayDeque<() -> Unit>()
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val splash = installSplashScreen()
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         // No screenshots, and a blank preview in recent apps (decision A6).
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
-        splash.setKeepOnScreenCondition { !firstPageDone && SystemClock.uptimeMillis() - startedAt < SPLASH_MAX_MS }
 
         val root = findViewById<View>(R.id.root)
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
@@ -80,11 +89,14 @@ class MainActivity : AppCompatActivity() {
 
         policy = UrlPolicy(BuildConfig.ADMIN_URL)
         prefs = AppPrefs(this)
+        content = findViewById(R.id.content)
+        loading = findViewById(R.id.loading)
         web = findViewById(R.id.web)
         offline = findViewById(R.id.screen_offline)
         update = findViewById(R.id.screen_update)
         setup = findViewById(R.id.screen_setup)
         chooser = FileChooser(this)
+        lockWindow = LockWindow(this, lock, prefs, ::onUnlocked)
 
         configureWebView()
         val userAgent = web.settings.userAgentString
@@ -113,6 +125,47 @@ class MainActivity : AppCompatActivity() {
         policy.pageFor(intent.getStringExtra(EXTRA_PATH))?.let(web::loadUrl)
     }
 
+    override fun onStart() {
+        super.onStart()
+        lock.onReturned(prefs.lockAfterMinutes, lockWindow.isPhoneSecure())
+        content.isInvisible = lock.isLocked
+        if (lock.isLocked) lockWindow.show()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (lock.isLocked) lockWindow.onResume()
+    }
+
+    override fun onStop() {
+        lock.onLeft()
+        // Hidden until onStart decides, so nothing flashes before the lock shows.
+        content.isInvisible = true
+        super.onStop()
+    }
+
+    /** What happens after Android confirmed the person; tests cannot show a face. */
+    @VisibleForTesting
+    internal fun confirmedForTest() = lockWindow.unlock()
+
+    private fun onUnlocked() {
+        content.isInvisible = false
+        while (whenUnlocked.isNotEmpty()) whenUnlocked.removeFirst()()
+        // The lock time, the app version and a removed phone are checked again each time.
+        if (SystemClock.elapsedRealtime() - registeredAt > REFRESH_MS) {
+            registered = false
+            web.url?.let(::maybeRegister)
+            checkVersion()
+        }
+    }
+
+    /** Runs [action] on the main thread once the app is unlocked, unless it has closed. */
+    private fun onceUnlocked(action: () -> Unit) = onMain {
+        if (lock.isLocked) whenUnlocked.addLast(action) else action()
+    }
+
+    private fun onMain(action: () -> Unit) = runOnUiThread { if (!isDestroyed) action() }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         web.saveState(outState)
@@ -126,6 +179,7 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         networkCallback?.let { getSystemService<ConnectivityManager>()?.unregisterNetworkCallback(it) }
         io.shutdownNow()
+        lockWindow.dismiss()
         web.destroy()
         super.onDestroy()
     }
@@ -185,7 +239,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         override fun onPageFinished(view: WebView, url: String) {
-            firstPageDone = true
+            onFirstPage()
             if (!mainFrameFailed) offline.isVisible = false
             maybeRegister(url)
         }
@@ -199,9 +253,15 @@ class MainActivity : AppCompatActivity() {
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
             if (!request.isForMainFrame) return
             mainFrameFailed = true
-            firstPageDone = true
+            onFirstPage()
             offline.isVisible = true
         }
+    }
+
+    private fun onFirstPage() {
+        if (firstPageDone) return
+        firstPageDone = true
+        loading.isVisible = false
     }
 
     private fun openOutside(uri: Uri) {
@@ -219,10 +279,10 @@ class MainActivity : AppCompatActivity() {
         }
         io.execute {
             val saved = downloader.save(url, policy.origin)
-            runOnUiThread {
+            onceUnlocked {
                 if (saved == null) {
                     Toast.makeText(this, R.string.download_failed, Toast.LENGTH_LONG).show()
-                    return@runOnUiThread
+                    return@onceUnlocked
                 }
                 if (saved.inDownloads) {
                     Toast.makeText(this, getString(R.string.download_saved, saved.name), Toast.LENGTH_LONG).show()
@@ -250,7 +310,7 @@ class MainActivity : AppCompatActivity() {
         val manager = getSystemService<ConnectivityManager>() ?: return
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                runOnUiThread { if (offline.isVisible) retry() }
+                onMain { if (offline.isVisible) retry() }
             }
         }
         manager.registerDefaultNetworkCallback(callback)
@@ -264,7 +324,7 @@ class MainActivity : AppCompatActivity() {
             val minimum = api.minVersion()
             // No answer (offline): keep whatever the screen shows now.
             if (minimum != null) {
-                runOnUiThread { showUpdate(!Versions.isSupported(BuildConfig.VERSION_NAME, minimum)) }
+                onMain { showUpdate(!Versions.isSupported(BuildConfig.VERSION_NAME, minimum)) }
             }
         }
     }
@@ -288,7 +348,7 @@ class MainActivity : AppCompatActivity() {
         val installId = prefs.installId
         io.execute {
             val result = api.register(installId, BuildConfig.VERSION_NAME, name)
-            runOnUiThread {
+            onMain {
                 registering = false
                 onRegistered(result, fromSetup = name != null)
             }
@@ -299,31 +359,44 @@ class MainActivity : AppCompatActivity() {
         when (result) {
             is Registration.Done -> {
                 registered = true
+                registeredAt = SystemClock.elapsedRealtime()
                 prefs.lockAfterMinutes = result.lockAfterMinutes
+                prefs.adminName = result.adminName
                 setup.isVisible = false
                 if (!result.supported) showUpdate(true)
             }
             Registration.NeedsName -> showSetup()
             Registration.NeedsCode -> {
                 setup.isVisible = false
-                AlertDialog.Builder(this)
-                    .setTitle(R.string.needs_code_title)
-                    .setMessage(R.string.needs_code_body)
-                    .setCancelable(false)
-                    .setPositiveButton(R.string.needs_code_action) { _, _ -> signInAgain() }
-                    .show()
+                onceUnlocked {
+                    AlertDialog.Builder(this)
+                        .setTitle(R.string.needs_code_title)
+                        .setMessage(R.string.needs_code_body)
+                        .setCancelable(false)
+                        .setPositiveButton(R.string.needs_code_action) { _, _ -> signInAgain() }
+                        .show()
+                }
             }
             Registration.Removed -> {
                 // A new install secret makes this a new phone: set it up again (or, after a
                 // trusted-device sign-in, sign in with the code first).
                 setup.isVisible = false
                 prefs.resetInstallId()
-                AlertDialog.Builder(this)
-                    .setTitle(R.string.removed_title)
-                    .setMessage(R.string.removed_body)
-                    .setCancelable(false)
-                    .setPositiveButton(R.string.ok) { _, _ -> register(null) }
-                    .show()
+                onceUnlocked {
+                    AlertDialog.Builder(this)
+                        .setTitle(R.string.removed_title)
+                        .setMessage(R.string.removed_body)
+                        .setCancelable(false)
+                        .setPositiveButton(R.string.ok) { _, _ -> register(null) }
+                        .show()
+                }
+            }
+            Registration.OtherPerson -> if (!retriedAsNewPhone) {
+                // For whoever signed in now this is a new phone. Once only, so a refusal
+                // for another reason cannot repeat.
+                retriedAsNewPhone = true
+                prefs.resetInstallId()
+                register(null)
             }
             Registration.TooMany -> setupError(R.string.setup_too_many)
             Registration.SignedOut -> if (fromSetup) {
@@ -374,6 +447,7 @@ class MainActivity : AppCompatActivity() {
     /** Clears this phone's sign-in (including a trusted-device cookie) and opens sign-in. */
     private fun signInAgain() {
         registered = false
+        prefs.adminName = null
         CookieManager.getInstance().removeAllCookies {
             CookieManager.getInstance().flush()
             web.clearHistory()
@@ -388,8 +462,11 @@ class MainActivity : AppCompatActivity() {
         return name.trim().take(60)
     }
 
-    private companion object {
-        const val EXTRA_PATH = "path"
-        const val SPLASH_MAX_MS = 4_000L
+    internal companion object {
+        /** One lock for the whole process: a new process always starts locked. */
+        internal val lock = AppLock(SystemClock::elapsedRealtime)
+
+        private const val EXTRA_PATH = "path"
+        private const val REFRESH_MS = 60_000L
     }
 }

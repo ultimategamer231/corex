@@ -53,7 +53,7 @@ everyone has to uninstall the app and install it again.
 
 ## 4. Install it on a phone
 
-The app needs Android 9 or newer.
+The app needs Android 9 or newer and a phone with a PIN, pattern or password.
 
 1. Send the APK by WhatsApp or Google Drive (only to the team).
 2. On the phone, tap the file. Android asks to allow installing apps from WhatsApp, Drive
@@ -79,7 +79,7 @@ where a lost phone can be removed from any device; it is signed out at once.
 
 ## 6. Checklist for a new build
 
-Run on one phone before sending a build to the team. Block M2 (this version) covers:
+Run on one phone before sending a build to the team. The app itself (block M2):
 
 - [ ] Sign in (password and code), **Set up this phone**, then the dashboard full screen
       with no browser bar.
@@ -96,4 +96,21 @@ Run on one phone before sending a build to the team. Block M2 (this version) cov
 - [ ] A screenshot is refused, and the app looks blank in the recent apps list.
 - [ ] Remove the phone in Settings from a computer: the app asks to sign in again.
 
-Face unlock (block M3) and notifications (block M4) are added in the next versions.
+The app lock (block M3), on two different phones if you can:
+
+- [ ] Opening the app shows **Corex Admin is locked** and Android's unlock sheet by itself.
+- [ ] Your face opens it. If the sheet never offers face, see the note below.
+- [ ] A fingerprint opens it, and so does the phone's PIN (**Use phone PIN instead**).
+- [ ] **Cancel** leaves it locked; the back button leaves the app without opening it.
+- [ ] Back within a minute: no lock. Back after more than a minute, or after the screen was
+      off that long: locked, and the page you were on is still there after unlocking.
+- [ ] Set **Lock after** to **Immediately** in Settings, close and open the app: from then
+      on every return is locked.
+- [ ] Open a drop-down list (for example a lead's stage), leave for over a minute and come
+      back: the lock covers the list.
+
+**If face is never offered:** first check that face unlock is set up in the phone's
+settings. If it is, the phone's maker keeps it for the phone's own lock screen and Android
+lets no app use it. Nothing in Corex Admin can change that; use the fingerprint or PIN.
+
+Notifications (block M4) are added in the next version.

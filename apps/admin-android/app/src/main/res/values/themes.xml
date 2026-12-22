@@ -16,6 +16,17 @@
         <item name="postSplashScreenTheme">@style/Theme.CorexAdmin</item>
     </style>
 
+    <!-- The app lock's full-screen, opaque window. -->
+    <style name="Theme.CorexAdmin.Lock">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowIsTranslucent">false</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowBackground">@color/primary_dark</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
     <style name="CorexTitle">
         <item name="android:textSize">22sp</item>
         <item name="android:textStyle">bold</item>
@@ -37,6 +48,14 @@
 
     <style name="CorexButton.Primary">
         <item name="android:background">@drawable/button_primary</item>
+        <item name="android:textColor">@color/white</item>
+    </style>
+
+    <style name="CorexButton.Plain">
+        <item name="android:textColor">@color/primary</item>
+    </style>
+
+    <style name="CorexButton.PlainOnDark">
         <item name="android:textColor">@color/white</item>
     </style>
 

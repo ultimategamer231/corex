@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app lock's window: locked (S02), or no screen lock on the phone (S13). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/lock_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:ignore="MergeRootFrame">
+
+    <include
+        android:id="@+id/screen_lock"
+        layout="@layout/screen_lock" />
+
+    <include
+        android:id="@+id/screen_no_lock"
+        layout="@layout/screen_no_lock"
+        android:visibility="gone" />
+</FrameLayout>
