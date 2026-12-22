@@ -39,9 +39,21 @@ class AdminApi(
         return ApiResponses.minVersion(response.status, response.json)
     }
 
-    fun register(installId: String, appVersion: String, name: String?): Registration {
+    /**
+     * Sets this phone up or refreshes it. [notifications] false tells the admin that
+     * Android does not let the app show any, so none are sent; null leaves it as it is.
+     */
+    fun register(
+        installId: String,
+        appVersion: String,
+        name: String? = null,
+        pushToken: String? = null,
+        notifications: Boolean? = null,
+    ): Registration {
         val body = JSONObject().put("installId", installId).put("appVersion", appVersion)
         if (name != null) body.put("name", name)
+        if (pushToken != null) body.put("pushToken", pushToken)
+        if (notifications != null) body.put("notifications", notifications)
         val response = request("POST", "/api/app/device", body.toString())
         return ApiResponses.registration(response.status, response.json)
     }

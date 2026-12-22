@@ -28,7 +28,12 @@ part of the pnpm workspace.
   open, with Android's own unlock sheet (face, fingerprint, PIN) and the "Set a screen lock
   first" screen (S13). Downloads and messages wait in `onceUnlocked`.
 
-Notifications (block M4) come next.
+- Notifications: `PushService` and `PushTokens` (Firebase Cloud Messaging), `Notifications`
+  (one channel per kind, private on a locked phone). Android's permission is asked once,
+  after setup. The token goes to the admin only for a phone that is set up; a refusal is
+  reported too. A tap opens the `path` in the message, checked by `UrlPolicy`, behind the
+  lock. `app/google-services.json` is added by the owner; without it the app builds and runs
+  but gets no notifications.
 
 ## Commands
 

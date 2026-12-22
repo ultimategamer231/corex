@@ -1,7 +1,8 @@
 "use server";
 
 import { headers } from "next/headers";
-import { notifyTeam } from "@/lib/leads/notify";
+import { after } from "next/server";
+import { notifyPhones, notifyTeam } from "@/lib/leads/notify";
 import { quoteSchema } from "@/lib/leads/schema";
 import { leadStoreFromEnv } from "@/lib/leads/store";
 
@@ -55,8 +56,9 @@ export async function submitQuote(_previous: QuoteState, form: FormData): Promis
       };
     }
     const lead = { ...parsed.data, sourcePage };
-    await store.save(lead);
-    await notifyTeam(lead);
+    const leadId = await store.save(lead);
+    // After the visitor has their answer; neither can fail the request.
+    after(() => Promise.all([notifyTeam(lead), notifyPhones(leadId)]));
     return { status: "success" };
   } catch {
     return {

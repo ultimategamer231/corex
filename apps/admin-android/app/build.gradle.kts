@@ -2,6 +2,14 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+// The owner's Firebase file (docs/admin-android.md, step 3) is not in the repository. The
+// app builds and runs without it, but then receives no notifications.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+} else {
+    logger.warn("google-services.json is missing from the app folder: this build receives no notifications.")
+}
+
 // The admin the app opens. Release builds always use the live admin; a debug build can
 // point at another address, for example `./gradlew installDebug -PadminUrl=http://10.0.2.2:3008`
 // for a local admin seen from the Android emulator.
@@ -60,6 +68,8 @@ dependencies {
     implementation(libs.androidx.webkit)
     implementation(libs.androidx.splashscreen)
     implementation(libs.androidx.biometric)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
 
     testImplementation(libs.junit)
     testImplementation(libs.json)

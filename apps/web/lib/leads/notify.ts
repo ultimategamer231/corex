@@ -39,3 +39,29 @@ export async function notifyTeam(
     return false;
   }
 }
+
+/**
+ * Tells Corex Admin about a new lead so it can notify the team's phones
+ * (docs/admin-android-plan.md, 4.3). Sends only the lead's id. Does nothing until
+ * LEAD_NOTIFY_URL and LEAD_NOTIFY_SECRET are set. Never throws: the lead is already stored.
+ */
+export async function notifyPhones(
+  leadId: string | null,
+  env: Record<string, string | undefined> = process.env,
+  fetcher: typeof fetch = fetch,
+): Promise<boolean> {
+  const url = env.LEAD_NOTIFY_URL?.trim();
+  const secret = env.LEAD_NOTIFY_SECRET?.trim();
+  if (!leadId || !url?.startsWith("https://") || !secret) return false;
+  try {
+    const response = await fetcher(url, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ leadId }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}

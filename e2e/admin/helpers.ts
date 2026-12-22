@@ -84,3 +84,30 @@ export async function signIn(page: Page, user: FixtureUser, options: { trust?: b
     timeout: 15_000,
   });
 }
+
+/** The built admin's local settings (scripts/school-env.mjs), for the website's insert. */
+export function localSupabase(): { url: string; serviceKey: string } {
+  const env = Object.fromEntries(
+    readFileSync("apps/admin/.env.production.local", "utf8")
+      .split("\n")
+      .filter((line) => line.includes("=") && !line.startsWith("#"))
+      .map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]),
+  );
+  return {
+    url: env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+    serviceKey: env.SUPABASE_SERVICE_ROLE_KEY ?? "",
+  };
+}
+
+export type Push = {
+  token: string;
+  notification: { title: string; body: string };
+  data: { path: string };
+  android: { notification: { visibility: string; channel_id: string } };
+};
+
+/** Notifications sent to the phone with this push token (e2e/admin/fake-firebase.mjs). */
+export async function pushesTo(token: string): Promise<Push[]> {
+  const sent = (await (await fetch("http://127.0.0.1:4790/sent")).json()) as Push[];
+  return sent.filter((push) => push.token === token);
+}

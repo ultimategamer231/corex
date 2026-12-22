@@ -7,7 +7,8 @@ import {
   registerError,
   registerSchema,
 } from "@/lib/app-device";
-import { getSupabase } from "@/lib/supabase";
+import { contextFrom } from "@/lib/request-context";
+import { getServiceSupabase, getSupabase } from "@/lib/supabase";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -29,13 +30,13 @@ export async function POST(request: Request): Promise<Response> {
       { status: 400, headers: NO_STORE },
     );
   }
-  const { installId, appVersion, name, pushToken } = parsed.data;
+  const { installId, appVersion, name, pushToken, notifications } = parsed.data;
   const supabase = await getSupabase();
   const { data, error } = await supabase.rpc("register_admin_device", {
     p_install_hash: installHash(installId),
     p_app_version: appVersion,
     p_name: name,
-    p_push_token: pushToken,
+    p_push_token: notifications === false ? undefined : pushToken,
   });
   const device = data?.[0];
   if (error || !device) {
@@ -44,6 +45,12 @@ export async function POST(request: Request): Promise<Response> {
       { ok: false, code: refusal.code, error: refusal.message },
       { status: refusal.status, headers: NO_STORE },
     );
+  }
+  if (notifications === false) {
+    await getServiceSupabase(contextFrom(request.headers))
+      .from("admin_devices")
+      .update({ push_token: null })
+      .eq("id", device.id);
   }
   const [{ data: settings }, { data: owner }] = await Promise.all([
     supabase.from("settings").select("config").single(),

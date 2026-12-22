@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import type { Lead } from "./schema";
 
@@ -5,7 +6,8 @@ import type { Lead } from "./schema";
 export type LeadStore = {
   /** Counts one request for `key`; false once over `limit` in the window. */
   allow(key: string, limit: number, windowSeconds: number): Promise<boolean>;
-  save(lead: Lead): Promise<void>;
+  /** Stores the lead and returns its id, or null when it has none. */
+  save(lead: Lead): Promise<string | null>;
 };
 
 /** Development and tests: keeps leads in memory and prints them to the server log. */
@@ -27,7 +29,7 @@ export function memoryLeadStore(): LeadStore & { leads: Lead[] } {
       // Development only: shows the lead in the terminal running `next dev`.
       // eslint-disable-next-line no-console
       console.info("[lead]", { ...lead, phone: "(hidden)", email: lead.email ? "(hidden)" : "" });
-      return Promise.resolve();
+      return Promise.resolve(null);
     },
   };
 }
@@ -54,7 +56,9 @@ export function supabaseLeadStore(
       return allowed === true;
     },
     async save(lead) {
+      const id = randomUUID();
       const { error } = await db.from("leads").insert({
+        id,
         name: lead.name,
         organization: lead.organization,
         country: lead.country,
@@ -67,6 +71,7 @@ export function supabaseLeadStore(
         source_page: lead.sourcePage,
       });
       if (error) throw new Error(`Could not store lead: ${error.message}`);
+      return id;
     },
   };
 }

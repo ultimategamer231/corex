@@ -2,7 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
+import { sendPush } from "@/lib/push";
+import { paymentMessage } from "@/lib/push-messages";
 import { ActionError, dbMessage, runAction } from "@/lib/action";
 import { hashToken, randomToken } from "@/lib/auth/tokens";
 import { adminEnv } from "@/lib/env";
@@ -101,6 +104,14 @@ export async function recordPayment(_previous: FormState, formData: FormData): P
       });
       fail(error);
       const receiptId = (rows as { receipt_id: string }[] | null)?.[0]?.receipt_id;
+      // After the answer, so a slow notification never holds up the form.
+      after(() =>
+        sendPush(
+          session.service(),
+          paymentMessage(data.invoiceId, data.paymentId, session.admin.name),
+          { except: session.admin.id, once: `payment:${data.paymentId}` },
+        ),
+      );
       const { data: receipt } = receiptId
         ? await session.supabase
             .from("receipts")

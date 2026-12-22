@@ -89,6 +89,8 @@ export const registerSchema = z.object({
     .max(4096)
     .regex(/^[A-Za-z0-9:_-]+$/)
     .optional(),
+  // false: Android does not let the app show notifications, so none are sent to it.
+  notifications: z.boolean().optional(),
 });
 
 /** Only this hash of the app's install secret is stored. */

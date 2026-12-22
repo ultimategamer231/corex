@@ -1,4 +1,6 @@
 import { billingEmail, emailInvoice } from "./invoice-email";
+import { sendPush } from "./push";
+import { dailyMessage } from "./push-messages";
 import type { RequestContext } from "./request-context";
 import type { AdminDb } from "./supabase";
 
@@ -17,6 +19,13 @@ export type DailyJobOutcome = {
 
 export function clientEmailOn(): boolean {
   return process.env.CLIENT_EMAIL_ENABLED === "true";
+}
+
+/** The 07:00 summary for phones, once a day and only when something needs attention. */
+async function notifyDaily(service: AdminDb): Promise<void> {
+  const { data } = await service.rpc("attention_items", {});
+  if (data && data.length > 0)
+    await sendPush(service, dailyMessage(data.length), { once: "daily" });
 }
 
 /**
@@ -44,6 +53,7 @@ export async function runDailyJob(
       .update({ summary: result.summary as never })
       .eq("id", result.run_id);
   }
+  if (trigger === "schedule") await notifyDaily(service);
   const emails = { sent: 0, failed: 0, noAddress: 0 };
   if (!email) return { runId: result.run_id, summary: result.summary, emails };
 

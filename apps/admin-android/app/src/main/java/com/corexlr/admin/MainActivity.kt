@@ -1,5 +1,6 @@
 package com.corexlr.admin
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -26,6 +27,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -70,6 +72,8 @@ class MainActivity : AppCompatActivity() {
 
     /** What must wait for the person to unlock: opening a file, showing a message. */
     private val whenUnlocked = ArrayDeque<() -> Unit>()
+    private val askForNotifications =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { syncNotifications() }
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -87,6 +91,7 @@ class MainActivity : AppCompatActivity() {
             WindowInsetsCompat.CONSUMED
         }
 
+        Notifications.createChannels(this)
         policy = UrlPolicy(BuildConfig.ADMIN_URL)
         prefs = AppPrefs(this)
         content = findViewById(R.id.content)
@@ -363,7 +368,7 @@ class MainActivity : AppCompatActivity() {
                 prefs.lockAfterMinutes = result.lockAfterMinutes
                 prefs.adminName = result.adminName
                 setup.isVisible = false
-                if (!result.supported) showUpdate(true)
+                if (!result.supported) showUpdate(true) else onceUnlocked(::startNotifications)
             }
             Registration.NeedsName -> showSetup()
             Registration.NeedsCode -> {
@@ -405,6 +410,25 @@ class MainActivity : AppCompatActivity() {
             }
             Registration.Failed -> if (fromSetup) setupError(R.string.setup_failed)
         }
+    }
+
+    /** Android's question (S07) once, right after setup; then the push token to the admin. */
+    private fun startNotifications() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !Notifications.allowed(this) &&
+            !prefs.askedForNotifications
+        ) {
+            prefs.askedForNotifications = true
+            askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            syncNotifications()
+        }
+    }
+
+    private fun syncNotifications() {
+        val allowed = Notifications.allowed(this)
+        val installId = prefs.installId
+        io.execute { PushTokens.sync(api, installId, allowed) }
     }
 
     private fun showSetup() {
@@ -466,7 +490,8 @@ class MainActivity : AppCompatActivity() {
         /** One lock for the whole process: a new process always starts locked. */
         internal val lock = AppLock(SystemClock::elapsedRealtime)
 
-        private const val EXTRA_PATH = "path"
+        /** The admin page to open: from a shortcut, or the data of a notification. */
+        internal const val EXTRA_PATH = "path"
         private const val REFRESH_MS = 60_000L
     }
 }

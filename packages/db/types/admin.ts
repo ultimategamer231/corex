@@ -35,6 +35,7 @@ export type Database = {
           last_used_at: string;
           lock_after_minutes: number;
           name: string;
+          notifications_on: boolean | null;
           platform: string;
           push_token: string | null;
           removed_at: string | null;
@@ -51,6 +52,7 @@ export type Database = {
           last_used_at?: string;
           lock_after_minutes?: number;
           name: string;
+          notifications_on?: never;
           platform?: string;
           push_token?: string | null;
           removed_at?: string | null;
@@ -66,6 +68,7 @@ export type Database = {
           last_used_at?: string;
           lock_after_minutes?: number;
           name?: string;
+          notifications_on?: never;
           platform?: string;
           push_token?: string | null;
           removed_at?: string | null;
@@ -1962,6 +1965,13 @@ export type Database = {
       money_text: { Args: { p_currency: string; p_minor: number }; Returns: string };
       next_display_number: { Args: { p_kind: string; p_on: string }; Returns: string };
       next_document_number: { Args: { p_kind: string }; Returns: number };
+      notification_targets: {
+        Args: { p_except?: string; p_kind: string; p_only?: string };
+        Returns: {
+          device_id: string;
+          push_token: string;
+        }[];
+      };
       open_invoice_link: {
         Args: { p_ip?: string; p_token_hash: string; p_user_agent?: string };
         Returns: string;
