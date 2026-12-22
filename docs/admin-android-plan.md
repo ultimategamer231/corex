@@ -131,6 +131,8 @@ is also its own Android notification channel, so it can be muted from the phone'
   - Settings: lowest supported app version.
   - If decision A2 is B: `admin_sessions` gains the device link, and the session check uses
     the phone limits for linked sessions.
+- **At most 3 phones per person** (owner, 22 December 2026). A fourth is refused until one
+  is removed.
 - **Routes for the app** (`/api/app/*`, all behind the existing sign-in checks except where
   noted): register or update this phone, read this phone's settings, record a push token,
   and a public `config` that returns only the lowest supported version (S12).

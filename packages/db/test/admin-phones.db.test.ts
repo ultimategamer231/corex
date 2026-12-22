@@ -108,7 +108,7 @@ describe("setting up a phone", () => {
     expect((await sessionRow(viaTrusted))?.device_id).toBe(device.id);
   });
 
-  it("refuses password-only sessions, other people's phones and a sixth phone", async () => {
+  it("refuses password-only sessions, other people's phones and a fourth phone", async () => {
     const unverified = { userId: owner.userId, sessionId: randomUUID() };
     await expect(register(unverified, installHash(), { name: "X" })).rejects.toThrow(/Sign in/);
 
@@ -117,22 +117,23 @@ describe("setting up a phone", () => {
     await expect(register(await newSession(other), hash)).rejects.toThrow(/someone else/);
 
     const solo = await verifiedAdmin(sql, keys, schema, "phonemany", users);
-    for (let i = 0; i < 5; i += 1) {
+    for (let i = 0; i < 3; i += 1) {
       await register(await newSession(solo), installHash(), { name: `Phone ${i}` });
     }
     await expect(
-      register(await newSession(solo), installHash(), { name: "Sixth" }),
-    ).rejects.toThrow(/5 phones/);
+      register(await newSession(solo), installHash(), { name: "Fourth" }),
+    ).rejects.toThrow(/3 phones/);
   });
 
   it("keeps the app version and push token current, and moves a token to its new phone", async () => {
+    const me = await freshAdmin();
     const token = pushToken();
-    const first = await register(await newSession(owner), installHash(), {
+    const first = await register(await newSession(me), installHash(), {
       name: "Old",
       token,
     });
     const hash = installHash();
-    const second = await register(await newSession(owner), hash, {
+    const second = await register(await newSession(me), hash, {
       name: "New",
       token,
       version: "1.2.3",
@@ -146,7 +147,7 @@ describe("setting up a phone", () => {
     expect(byId.get(second.id)).toMatchObject({ push_token: token, app_version: "1.2.3" });
 
     // Starting the app without a new token keeps the stored one.
-    await register(await newSession(owner), hash, { version: "1.2.4" });
+    await register(await newSession(me), hash, { version: "1.2.4" });
     const [kept] = await sql.unsafe<{ push_token: string }[]>(
       `select push_token from ${schema}.admin_devices where id = $1`,
       [second.id],

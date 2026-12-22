@@ -759,8 +759,8 @@ async function PhonesSection() {
           <CardTitle>Your phones</CardTitle>
           <CardDescription>
             Phones with the Corex Admin app. The app always opens with face unlock, fingerprint or
-            the phone&apos;s PIN, and a phone stays signed in until it goes 7 days unused. If a
-            phone is lost, remove it here from any device.
+            the phone&apos;s PIN, and a phone stays signed in until it goes 7 days unused. You can
+            set up to 3 phones. If a phone is lost, remove it here from any device.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
