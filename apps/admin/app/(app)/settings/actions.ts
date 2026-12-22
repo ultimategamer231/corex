@@ -11,6 +11,8 @@ import type { FormState } from "@/lib/form-state";
 import { logEvent } from "@/lib/log";
 import { runDailyJob } from "@/lib/daily-job";
 import { priceItemRow, priceItemSchema, renewalsConfig, renewalsSchema } from "@/lib/price-list";
+import { sendPush } from "@/lib/push";
+import { testMessage } from "@/lib/push-messages";
 import { DEVICE_DAY_CHOICES, TIMEOUT_CHOICES } from "@/lib/settings";
 import { LOCK_AFTER_CHOICES, NOTIFICATION_KINDS, versionSchema } from "@/lib/app-device";
 import type { AdminSession } from "@/lib/session";
@@ -586,6 +588,36 @@ export async function saveNotifications(
       return "Notification choices saved.";
     },
   );
+}
+
+/** Sends a test to your own phones, whatever your choices are. */
+export async function testNotification(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  return runAction(formData, { schema: z.object({}), revalidate: TEAM }, async (_data, session) => {
+    const { status, sent, failed, gone } = await sendPush(session.service(), testMessage(), {
+      only: session.admin.id,
+    });
+    if (status === "off") {
+      throw new ActionError(
+        "Notifications are not connected yet: the Firebase key (FCM_SERVICE_ACCOUNT) is missing or not valid in Vercel.",
+      );
+    }
+    if (failed > 0 || status === "failed") {
+      throw new ActionError(
+        "Firebase did not accept the notification. Check that the key in Vercel and the app belong to the same Firebase project.",
+      );
+    }
+    if (sent === 0) {
+      throw new ActionError(
+        gone > 0
+          ? "The app was removed from your phone. Install it and open it again."
+          : "None of your phones can receive notifications yet. Open the app on your phone, allow notifications and try again.",
+      );
+    }
+    return sent === 1 ? "Sent to your phone." : `Sent to your ${sent} phones.`;
+  });
 }
 
 /** Settings → Security: older Corex Admin apps are asked to install the new file. */

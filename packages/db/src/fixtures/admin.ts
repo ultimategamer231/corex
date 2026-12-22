@@ -103,6 +103,7 @@ export async function seedAdminFixture(
       secret: enrolled.data.totp.secret,
     };
   }
+  await seedPhone(sql, s);
   await seedLeads(sql, s);
   await seedClients(sql, s);
   await seedBillingSettings(sql, s);
@@ -111,6 +112,25 @@ export async function seedAdminFixture(
   await seedStatusChecks(sql, s);
   await seedMoneyAndSupport(sql, s);
   return { schema: s, users };
+}
+
+/** Push token of the fixture phone, for tests of what is sent to it. */
+export const FIXTURE_PUSH_TOKEN = "fcm:fixture-phone-0123456789abcdef";
+
+/** A phone of Ama Sirleaf that is set up, signed in and allows notifications. */
+async function seedPhone(sql: Db, s: string): Promise<void> {
+  await sql.unsafe(
+    `with phone as (
+       insert into ${s}.admin_devices (admin_id, name, app_version, install_hash, push_token)
+       select id, 'Tecno Spark', '1.0.0', encode(sha256(gen_random_uuid()::text::bytea), 'hex'), $1
+       from ${s}.admins where username = 'ama'
+       returning id, admin_id
+     )
+     insert into ${s}.admin_sessions (user_id, session_id, method, device_id)
+     select a.user_id, gen_random_uuid(), 'authenticator', phone.id
+     from phone join ${s}.admins a on a.id = phone.admin_id`,
+    [FIXTURE_PUSH_TOKEN],
+  );
 }
 
 /** The fixture admin by username; in a real schema (sample data) the first admin, if any. */

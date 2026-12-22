@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
 
 /**
@@ -62,6 +63,17 @@ const apps: App[] = [
     env: {
       CRON_SECRET: "e2e-only-cron-secret-not-for-real-use-000",
       DEMO_VISITS_SECRET: "e2e-only-demo-visits-secret-not-for-real-0",
+      LEAD_NOTIFY_SECRET: "e2e-only-lead-notify-secret-not-for-real-0",
+      // A key made for this run, and a stand-in for Firebase (e2e/admin/fake-firebase.mjs).
+      FCM_SERVICE_ACCOUNT: JSON.stringify({
+        project_id: "corex-e2e",
+        client_email: "push@corex-e2e.iam.gserviceaccount.com",
+        private_key: generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({
+          type: "pkcs8",
+          format: "pem",
+        }),
+      }),
+      FCM_TEST_SERVER: "http://127.0.0.1:4790",
     },
   },
   // The Finance build as its public demo on the seeded demo_finance schema.
@@ -154,11 +166,22 @@ export default defineConfig({
     })),
   ],
   // Start only the apps under test, so one app can be tested after building only that app.
-  webServer: servedApps.map((app) => ({
-    command: `pnpm --filter @corex/${app.app ?? app.name} exec next start --port ${app.port}`,
-    url: `http://localhost:${app.port}`,
-    reuseExistingServer: !ci,
-    timeout: 120_000,
-    env: app.env ?? {},
-  })),
+  webServer: [
+    ...servedApps.map((app) => ({
+      command: `pnpm --filter @corex/${app.app ?? app.name} exec next start --port ${app.port}`,
+      url: `http://localhost:${app.port}`,
+      reuseExistingServer: !ci,
+      timeout: 120_000,
+      env: app.env ?? {},
+    })),
+    ...(servedApps.some((app) => app.name === "admin")
+      ? [
+          {
+            command: "node e2e/admin/fake-firebase.mjs",
+            url: "http://127.0.0.1:4790/sent",
+            reuseExistingServer: false,
+          },
+        ]
+      : []),
+  ],
 });

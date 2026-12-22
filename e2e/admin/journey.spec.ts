@@ -3,10 +3,9 @@
 // payment gets its receipt, the daily check drafts the renewal, and the activity log
 // still verifies. Uses its own lead, so other admin specs do not affect it.
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { setWidth } from "../helpers";
-import { open, OWNER_STATE, SCHEMA } from "./helpers";
+import { localSupabase, open, OWNER_STATE, SCHEMA } from "./helpers";
 
 test.use({ storageState: OWNER_STATE });
 test.setTimeout(180_000);
@@ -14,20 +13,6 @@ test.setTimeout(180_000);
 const CRON_SECRET = "e2e-only-cron-secret-not-for-real-use-000";
 // Finance, so the leads spec's Clinic filter and export still see only their own lead.
 const ORG = "Unity Traders Cooperative";
-
-/** The built admin's local settings (scripts/school-env.mjs), for the website's insert. */
-function localSupabase(): { url: string; serviceKey: string } {
-  const env = Object.fromEntries(
-    readFileSync("apps/admin/.env.production.local", "utf8")
-      .split("\n")
-      .filter((line) => line.includes("=") && !line.startsWith("#"))
-      .map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]),
-  );
-  return {
-    url: env.NEXT_PUBLIC_SUPABASE_URL ?? "",
-    serviceKey: env.SUPABASE_SERVICE_ROLE_KEY ?? "",
-  };
-}
 
 /** A quote request saved exactly as the website saves one (apps/web/lib/leads/store.ts). */
 async function websiteRequest(page: Page) {

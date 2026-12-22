@@ -1,11 +1,16 @@
 package com.corexlr.admin
 
+import android.Manifest.permission.POST_NOTIFICATIONS
 import android.app.Application
 import android.app.KeyguardManager
+import android.app.Notification
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.Bundle
 import android.os.Looper
 import android.os.SystemClock
 import android.view.View
@@ -16,6 +21,7 @@ import android.widget.EditText
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
+import com.google.firebase.messaging.RemoteMessage
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -53,6 +59,8 @@ class MainActivityTest {
     @Before
     fun setUp() {
         FakeAdmin.install()
+        PushTokens.source = { "token-from-firebase-0123456789" }
+        shadowOf(app).denyPermissions(POST_NOTIFICATIONS)
         FakeAdmin.calls.clear()
         FakeAdmin.answer = { path ->
             if (path == "/api/app/config") {
@@ -295,5 +303,91 @@ class MainActivityTest {
         assertEquals("${dashboard}leads/new", shadowOf(web).lastLoadedUrl)
         controller!!.newIntent(Intent().putExtra("path", "//evil.example/"))
         assertEquals("${dashboard}leads/new", shadowOf(web).lastLoadedUrl)
+    }
+
+    private fun devicePosts() = FakeAdmin.calls.filter { "/api/app/device" in it }
+
+    private fun answerPermission(granted: Boolean) {
+        val asked = shadowOf(activity).lastRequestedPermission
+        assertEquals(listOf(POST_NOTIFICATIONS), asked.requestedPermissions.toList())
+        if (granted) shadowOf(app).grantPermissions(POST_NOTIFICATIONS)
+        val answer = if (granted) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED
+        activity.onRequestPermissionsResult(asked.requestCode, arrayOf(POST_NOTIFICATIONS), intArrayOf(answer))
+        idle()
+    }
+
+    @Test
+    fun allowingNotificationsSendsThePhonesToken() {
+        open()
+        pageFinished()
+        waitFor("registered") { AppPrefs(app).adminName != null }
+        assertNull("no question over the lock", shadowOf(activity).lastRequestedPermission)
+        unlock()
+        answerPermission(granted = true)
+        waitFor("token sent") { devicePosts().any { "token-from-firebase" in it } }
+        assertTrue(devicePosts().last().contains(""""notifications":true"""))
+    }
+
+    @Test
+    fun refusingNotificationsIsToldToTheAdminAndAskedOnlyOnce() {
+        open()
+        unlock()
+        pageFinished()
+        waitFor("asked") { shadowOf(activity).lastRequestedPermission != null }
+        answerPermission(granted = false)
+        waitFor("refusal sent") { devicePosts().any { """"notifications":false""" in it } }
+        assertTrue(devicePosts().none { "token-from-firebase" in it })
+        assertTrue(AppPrefs(app).askedForNotifications)
+        controller!!.pause().stop().destroy()
+        controller = null
+        FakeAdmin.calls.clear()
+
+        open()
+        unlock()
+        pageFinished()
+        waitFor("told again") { devicePosts().any { """"notifications":false""" in it } }
+        assertNull(shadowOf(activity).lastRequestedPermission)
+    }
+
+    private fun message(channel: String) = RemoteMessage(
+        Bundle().apply {
+            putString("gcm.n.e", "1")
+            putString("gcm.n.title", "New website lead")
+            putString("gcm.n.body", "Tap to open the lead.")
+            putString("gcm.n.android_channel_id", channel)
+            putString("gcm.n.tag", "lead-1")
+            putString("path", "/leads/1")
+        },
+    )
+
+    @Test
+    fun aNotificationIsPrivateAndOpensItsPageBehindTheLock() {
+        val manager = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        PushService.received(app, message("new_leads"))
+        assertEquals("nothing without permission", 0, manager.activeNotifications.size)
+
+        shadowOf(app).grantPermissions(POST_NOTIFICATIONS)
+        PushService.received(app, message("new_leads"))
+        PushService.received(app, message("new_leads"))
+        val shown = manager.activeNotifications.single().notification
+        assertEquals("new_leads", shown.channelId)
+        assertEquals(Notification.VISIBILITY_PRIVATE, shown.visibility)
+        assertEquals("New website lead", shown.extras.getString(Notification.EXTRA_TITLE))
+        PushService.received(app, message("unknown-channel"))
+        assertEquals("general", manager.activeNotifications.single().notification.channelId)
+
+        open(shadowOf(shown.contentIntent).savedIntent)
+        assertLocked()
+        assertEquals("${dashboard}leads/1", shadowOf(web).lastLoadedUrl)
+    }
+
+    @Test
+    fun everyKindHasItsOwnChannel() {
+        open()
+        val manager = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        assertEquals(
+            setOf("new_leads", "payments", "systems", "daily_summary", "general"),
+            manager.notificationChannels.map { it.id }.toSet(),
+        )
     }
 }

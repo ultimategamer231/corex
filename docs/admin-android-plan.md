@@ -97,8 +97,8 @@ limits. Removing the phone or the person ends it immediately (AUTH-07 still hold
 | Kind                              | When                                                                                | Text (no client names or amounts, decision A4)          | Opens         | Default |
 | --------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------- | ------- |
 | **New website lead**              | Right after the website's quote form saves a lead                                   | "New website lead" / "Tap to open the lead."            | That lead     | On      |
-| **Payment recorded**              | When another team member records a payment (not sent to the person who recorded it) | "Payment recorded" / "[Admin name] recorded a payment." | The receipt   | On      |
-| **Client system down or back up** | When the 10-minute status check sees a change (it already emails today)             | "A client system is down" / "...is back up"             | System status | On      |
+| **Payment recorded**              | When another team member records a payment (not sent to the person who recorded it) | "Payment recorded" / "[Admin name] recorded a payment." | The invoice   | On      |
+| **Client system down or back up** | When the 10-minute status check sees a change (it already emails today)             | "A system is down" / "A system is back up"              | System status | On      |
 | **Daily summary**                 | 07:00 Monrovia, with the daily job, only when something needs attention             | "Today in Corex Admin" / "4 items need your attention." | Dashboard     | Off     |
 
 Each person picks their own kinds in **Settings, Phones and notifications** (S08). Each kind

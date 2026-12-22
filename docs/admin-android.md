@@ -15,8 +15,8 @@ The app needs the server side of the plan (block M1) to be live:
 1. Merge the work into `main`. Vercel deploys the admin by itself.
 2. In GitHub, open **Actions**, then **Website database**, then **Run workflow**. With the
    repository variable `WEB_DB_PRODUCT=admin` (set at go-live) it adds the phone tables
-   (migrations `0012_phones` and `0013_three_phones`). It also runs by itself on Mondays and
-   Thursdays.
+   (migrations `0012_phones`, `0013_three_phones` and `0014_notifications`). It also runs by
+   itself on Mondays and Thursdays. Run it again after a merge that adds a migration.
 3. Check: `https://admin.corexlr.com/api/app/config` shows `{"ok":true,"minVersion":"1.0.0"}`.
 
 ## 1. Install Android Studio (once, about 30 minutes)
@@ -27,6 +27,43 @@ The app needs the server side of the plan (block M1) to be live:
    Desktop if you have it).
 3. In Android Studio choose **Open** and select the folder `apps/admin-android`. Wait until
    the status bar says the sync finished (the first time takes a few minutes).
+
+## 1a. Connect notifications (once, about 20 minutes)
+
+Android apps can receive notifications only through Google's Firebase. It is free. The app
+works without this step, but then no notifications arrive.
+
+**The Firebase project and the app's file**
+
+1. Open <https://console.firebase.google.com> with your Corex Google account and create a
+   project, for example `corex-admin`. Google Analytics is not needed.
+2. In the project, add an **Android** app. Package name: `com.corexlr.admin` (exactly).
+   Nickname: `Corex Admin`. Leave the signing certificate empty.
+3. Download `google-services.json` and put it in the folder `apps/admin-android/app` of the
+   project on your computer. Skip the remaining steps Firebase shows; they are done.
+   The file is not secret, but Git ignores it so it stays out of the public repository.
+   Put it there again if you download a new copy of the project.
+
+**The key the admin sends with**
+
+4. In Firebase: the gear, **Project settings**, **Service accounts**, **Generate new private
+   key**. You get a second `.json` file. **This one is secret**: whoever has it can send
+   notifications to the team's phones. Save it in your password manager, never in the
+   project folder or a chat.
+5. In Vercel, open the **corex-admin** project, **Settings**, **Environment Variables**. Add
+   `FCM_SERVICE_ACCOUNT` for Production and paste the whole content of that second file.
+6. Open **Deployments**, the three dots on the latest one, **Redeploy**.
+
+**New website leads**
+
+7. Make a random secret of at least 32 characters with your password manager. In Vercel, add
+   it as `LEAD_NOTIFY_SECRET` to **both** the **corex-admin** and the **corex** (website)
+   projects.
+8. In the **corex** (website) project also add `LEAD_NOTIFY_URL` =
+   `https://admin.corexlr.com/api/notify/lead`. Redeploy both.
+
+**Check it:** once the app is on your phone, open **Settings, Phones and notifications** in
+the admin and tap **Send a test notification**. If something is missing, it says what.
 
 ## 2. Create the signing key (once)
 
@@ -62,7 +99,11 @@ The app needs Android 9 or newer and a phone with a PIN, pattern or password.
    then **Install anyway**. This is normal for an app shared as a file.
 4. Open **Corex Admin**. Sign in with your password and the 6-digit code from your
    authenticator app (even on a phone you trusted before), then **Set up this phone**:
-   keep or change the phone's name and tap **Finish setup**.
+   keep or change the phone's name and tap **Finish setup**. When Android asks, tap
+   **Allow** so notifications can arrive.
+5. In the phone's own settings, choose to hide sensitive notifications on the lock screen
+   (usually **Notifications**, **Notifications on lock screen**). A locked phone then shows
+   only that Corex Admin has something new.
 
 Each person can set up 3 phones. They appear in **Settings, Phones and notifications**,
 where a lost phone can be removed from any device; it is signed out at once.
@@ -113,4 +154,19 @@ The app lock (block M3), on two different phones if you can:
 settings. If it is, the phone's maker keeps it for the phone's own lock screen and Android
 lets no app use it. Nothing in Corex Admin can change that; use the fingerprint or PIN.
 
-Notifications (block M4) are added in the next version.
+Notifications (block M4), after step 1a:
+
+- [ ] **Finish setup** is followed by Android's question; **Allow** it.
+- [ ] **Settings, Phones and notifications** says **Notifications on** for this phone.
+- [ ] **Send a test notification** arrives while the app is open, in the background, and
+      with the phone locked.
+- [ ] On the locked phone it shows no details (if you chose to hide them).
+- [ ] Tapping it asks for your face, fingerprint or PIN, then opens the right page.
+- [ ] Send yourself a quote request from the website: **New website lead** arrives and opens
+      that lead. (Delete or close the test lead afterwards.)
+- [ ] Someone else records a payment: **Payment recorded** arrives on your phone, not theirs.
+- [ ] Sign out in the app: a test sent from a computer no longer arrives.
+
+**If notifications arrive late or stop:** some phones (Tecno, Infinix, Itel, Xiaomi and
+others) stop apps in the background to save battery. In the phone's settings, open **Apps**,
+**Corex Admin**, **Battery**, choose **Unrestricted** (or allow auto-start).

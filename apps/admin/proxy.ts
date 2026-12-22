@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
 /** Pages reachable without signing in; /i/ is the client view of one invoice (LINK-02). */
-// /api/cron/ and /api/demo-visit check their own secret instead of a session;
+// /api/cron/, /api/demo-visit and /api/notify/ check their own secret instead of a session;
 // /api/app/config tells the Android app the lowest supported version.
 const PUBLIC_PATHS = [
   "/forgot-password",
@@ -11,6 +11,7 @@ const PUBLIC_PATHS = [
   "/i/",
   "/api/cron/",
   "/api/demo-visit",
+  "/api/notify/",
   "/api/app/config",
 ];
 

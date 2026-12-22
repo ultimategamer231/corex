@@ -14,7 +14,7 @@ const FAILED_PER_HOUR = 10;
 export function cronRoute(
   label: string,
   run: (context: RequestContext, request: Request) => Promise<Record<string, unknown>>,
-  secretName: "CRON_SECRET" | "DEMO_VISITS_SECRET" = "CRON_SECRET",
+  secretName: "CRON_SECRET" | "DEMO_VISITS_SECRET" | "LEAD_NOTIFY_SECRET" = "CRON_SECRET",
 ) {
   return async function handle(request: Request): Promise<Response> {
     await connection();

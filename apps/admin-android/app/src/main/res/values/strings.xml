@@ -38,6 +38,8 @@
     <string name="setup_lock_title">App lock</string>
     <string name="setup_lock_body">Face, fingerprint or phone PIN</string>
     <string name="setup_lock_state">Always on</string>
+    <string name="setup_notify_title">Notifications</string>
+    <string name="setup_notify_body">Leads, payments and systems. Android may ask you to allow them next.</string>
     <string name="setup_name_missing">Enter a name for this phone.</string>
     <string name="setup_finish">Finish setup</string>
     <string name="setup_saving">Saving…</string>
@@ -50,6 +52,12 @@
     <string name="removed_title">This phone was removed</string>
     <string name="removed_body">Someone removed this phone from Corex Admin. Set it up again to keep using it here.</string>
     <string name="ok">OK</string>
+
+    <string name="channel_new_leads">Website leads</string>
+    <string name="channel_payments">Payments</string>
+    <string name="channel_systems">System status</string>
+    <string name="channel_daily_summary">Daily summary</string>
+    <string name="channel_general">Other</string>
 
     <string name="choose_file">Choose a file</string>
     <string name="download_saved">Saved to Downloads: %1$s</string>

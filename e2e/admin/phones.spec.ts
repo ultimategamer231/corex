@@ -1,7 +1,7 @@
 // Corex Admin for Android, block M1 (docs/admin-android-plan.md): the routes the app
 // calls, Settings → Phones and notifications, phones on the Team page and the lowest
 // supported app version. One phone user and one shared setting, so the tests run in order.
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import {
   expectNoHorizontalOverflow,
@@ -10,11 +10,13 @@ import {
   setWidth,
   widths,
 } from "../helpers";
-import { fixture, open, OWNER_STATE, signIn } from "./helpers";
+import { fixture, localSupabase, open, OWNER_STATE, pushesTo, SCHEMA, signIn } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 test.setTimeout(180_000);
 
+const TOKEN = "fcm:token_for_e2e-0123456789abcdef";
+const LEAD_SECRET = "e2e-only-lead-notify-secret-not-for-real-0";
 const APP = { "x-corex-app": "android" };
 const installId = () => randomBytes(32).toString("base64url");
 
@@ -71,7 +73,7 @@ test("a phone is set up by the app, then renamed, given a lock time and removed 
   const newId = installId();
   const added = await registerPhone(page, newId, {
     name: "Galaxy A54",
-    pushToken: "fcm:token_for_e2e-0123456789abcdef",
+    pushToken: TOKEN,
   });
   const device = ((await added.json()) as { device: { id: string } }).device;
   // The app starts again later: same phone, no name needed.
@@ -118,8 +120,70 @@ test("a phone is set up by the app, then renamed, given a lock time and removed 
   await expect(prefs.getByLabel("Daily summary at 07:00")).toBeChecked();
   await expect(prefs.getByLabel("Payments recorded by others")).not.toBeChecked();
 
+  // Notifications: this phone has a token, so a test reaches it.
+  await expect(page.getByText("Notifications on")).toBeVisible();
+  // Other tests record payments meanwhile, which also reach this phone.
+  const tests = async () =>
+    (await pushesTo(TOKEN)).filter((p) => p.android.notification.channel_id === "general");
+  await page.getByRole("button", { name: "Send a test notification" }).click();
+  await expect(page.getByText("Sent to your phone.")).toBeVisible();
+  expect(await tests()).toHaveLength(1);
+  expect((await tests())[0]).toMatchObject({
+    notification: { title: "Notifications work" },
+    data: { path: "/settings/phones" },
+    android: { notification: { visibility: "PRIVATE", channel_id: "general" } },
+  });
+  // Android refuses notifications: the app says so, and nothing more is sent to it.
+  const refused = await page.request.post("/api/app/device", {
+    headers: APP,
+    data: { installId: newId, appVersion: "1.0.0", notifications: false },
+  });
+  expect(refused.status()).toBe(200);
+  await open(page, "/settings/phones");
+  await expect(page.getByText(/^Notifications off/)).toBeVisible();
+  await page.getByRole("button", { name: "Send a test notification" }).click();
+  await expect(page.getByText(/None of your phones can receive notifications yet/)).toBeVisible();
+  expect(await tests()).toHaveLength(1);
+  // Allowed again.
+  await registerPhone(page, newId, { pushToken: TOKEN });
+
   await open(page, "/activity?area=team");
   await expect(page.getByText('Removed the phone "Old Tecno"; it is signed out')).toBeVisible();
+
+  // A new website lead: once, without the client's details, and only with the secret.
+  const { url, serviceKey } = localSupabase();
+  const LEAD = randomUUID();
+  const saved = await page.request.post(`${url}/rest/v1/leads`, {
+    headers: {
+      apikey: serviceKey,
+      Authorization: `Bearer ${serviceKey}`,
+      "Content-Profile": SCHEMA,
+      Prefer: "return=minimal",
+    },
+    data: {
+      id: LEAD,
+      name: "Secret Client",
+      organization: "Hidden Traders",
+      country: "Liberia",
+      product: "finance",
+      phone: "+231 77 000 0999",
+      message: "Please call me about the finance system.",
+      consent: true,
+    },
+  });
+  expect(saved.status()).toBe(201);
+  const notify = (leadId: string, secret = LEAD_SECRET) =>
+    page.request.post("/api/notify/lead", {
+      headers: { Authorization: `Bearer ${secret}` },
+      data: { leadId },
+    });
+  expect([401, 429]).toContain((await notify(LEAD, "x".repeat(42))).status());
+  expect(await (await notify(LEAD)).json()).toMatchObject({ ok: true, push: "sent" });
+  expect(await (await notify(LEAD)).json()).toMatchObject({ ok: true, push: "repeat" });
+  expect((await notify(randomUUID())).status()).toBe(500);
+  const lead = (await pushesTo(TOKEN)).filter((p) => p.data.path === `/leads/${LEAD}`);
+  expect(lead).toHaveLength(1);
+  expect(JSON.stringify(lead)).not.toMatch(/Secret Client|Hidden Traders|000 0999/);
 
   // A teammate removes every phone of this admin: the phone's session ends at once.
   const owner = await browser.newContext({ storageState: OWNER_STATE });

@@ -28,8 +28,14 @@ class AppPrefs(context: Context) {
         get() = prefs.getString(KEY_ADMIN, null)
         set(value) = prefs.edit { putString(KEY_ADMIN, value) }
 
+    /** Whether Android's notification question was shown; it is asked once. */
+    var askedForNotifications: Boolean
+        get() = prefs.getBoolean(KEY_ASKED, false)
+        set(value) = prefs.edit { putBoolean(KEY_ASKED, value) }
+
     private companion object {
         const val KEY_INSTALL = "install_id"
+        const val KEY_ASKED = "asked_for_notifications"
         const val KEY_ADMIN = "admin_name"
         const val KEY_LOCK = "lock_after_minutes"
     }

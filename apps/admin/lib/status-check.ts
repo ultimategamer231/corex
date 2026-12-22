@@ -1,4 +1,6 @@
 import { sendEmail, simpleEmailHtml } from "./email";
+import { sendPush } from "./push";
+import { systemsMessage } from "./push-messages";
 import type { AdminDb } from "./supabase";
 
 export type StatusTarget = { target: string; url: string; deploymentId: string | null };
@@ -137,8 +139,8 @@ export function alertText(changes: Change[]): { subject: string; lines: string[]
 }
 
 /**
- * Checks every target, saves the results, and emails active admins when a site goes
- * down or comes back. Returns what was checked and what changed.
+ * Checks every target, saves the results, and notifies phones and emails active admins
+ * when a site goes down or comes back. Returns what was checked and what changed.
  */
 export async function runStatusChecks(service: AdminDb, fetcher: typeof fetch = fetch) {
   const targets = [...publicTargets(), ...(await clientTargets(service))];
@@ -150,6 +152,8 @@ export async function runStatusChecks(service: AdminDb, fetcher: typeof fetch = 
   if (error) throw new Error(error.message);
   const changes = (data ?? []) as Change[];
   if (changes.length > 0) {
+    const down = changes.filter((c) => !c.ok).length;
+    await sendPush(service, systemsMessage(down, changes.length - down));
     const { data: admins } = await service
       .from("admins")
       .select("email")

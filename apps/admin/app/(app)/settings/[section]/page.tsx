@@ -28,6 +28,7 @@ import {
   saveAppVersion,
   saveNotifications,
   savePhone,
+  testNotification,
   removePriceItem,
   resetAuthenticator,
   runDailyCheck,
@@ -733,7 +734,9 @@ async function PhonesSection() {
   const [{ data: phones }, { data: prefsRow }, { data: current }] = await Promise.all([
     supabase
       .from("admin_devices")
-      .select("id, name, app_version, lock_after_minutes, last_used_at, created_at")
+      .select(
+        "id, name, app_version, lock_after_minutes, last_used_at, created_at, notifications_on",
+      )
       .eq("admin_id", me.id)
       .is("removed_at", null)
       .order("created_at"),
@@ -790,6 +793,11 @@ async function PhonesSection() {
                     <p className="text-sm text-muted">
                       App {phone.app_version} · added {formatDateTime(phone.created_at)} · last used{" "}
                       {formatDateTime(phone.last_used_at)}
+                    </p>
+                    <p className="text-sm text-muted">
+                      {phone.notifications_on
+                        ? "Notifications on"
+                        : "Notifications off. To turn them on, open the phone's settings, then Apps, Corex Admin, Notifications. Then open the app again."}
                     </p>
                   </div>
                   <ConfirmAction
@@ -877,6 +885,20 @@ async function PhonesSection() {
             </fieldset>
             <div>
               <SubmitButton variant="primary">Save notification choices</SubmitButton>
+            </div>
+          </ActionForm>
+          <ActionForm
+            action={testNotification}
+            aria-label="Test notification"
+            className="mt-6 border-t border-border-subtle pt-6"
+          >
+            <p className="text-[15px] text-ink-soft">
+              Check that notifications reach your phones. Only you get the test.
+            </p>
+            <div>
+              <SubmitButton variant="secondary" pendingLabel="Sending...">
+                Send a test notification
+              </SubmitButton>
             </div>
           </ActionForm>
         </CardContent>

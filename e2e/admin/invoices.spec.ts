@@ -9,7 +9,10 @@ import {
   setWidth,
   widths,
 } from "../helpers";
-import { open, OWNER_STATE } from "./helpers";
+import { open, OWNER_STATE, pushesTo } from "./helpers";
+
+// The phone in packages/db/src/fixtures/admin.ts.
+const FIXTURE_PUSH_TOKEN = "fcm:fixture-phone-0123456789abcdef";
 
 test.use({ storageState: OWNER_STATE });
 test.describe.configure({ mode: "serial" });
@@ -81,6 +84,19 @@ test("a milestone invoice with a discount is sent, part paid and paid (INV, PAY)
   const payments = page.getByRole("list", { name: "Payments" });
   await expect(payments).toContainText(/RC-\d{2}-\d{2}-\d{3}/);
   await expect(payments).toContainText("MTN Mobile Money · MM-88123");
+  // A teammate's phone is told, without the client or the amount (decision A4).
+  const invoicePath = new URL(page.url()).pathname;
+  const told = async () =>
+    (await pushesTo(FIXTURE_PUSH_TOKEN)).filter((p) => p.data.path === invoicePath);
+  await expect.poll(async () => (await told()).length).toBe(1);
+  expect((await told())[0]).toMatchObject({
+    notification: {
+      title: "Payment recorded",
+      body: "Fatu Admin recorded a payment. Tap to see it.",
+    },
+    android: { notification: { visibility: "PRIVATE", channel_id: "payments" } },
+  });
+  expect(JSON.stringify(await told())).not.toMatch(/Hope|300|88123/);
 
   await page.getByRole("button", { name: "Record payment" }).click();
   dialog = page.getByRole("dialog");
