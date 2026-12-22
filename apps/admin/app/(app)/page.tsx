@@ -428,8 +428,10 @@ function MonthChart({
       </div>
       <div aria-hidden="true" className="mt-1.5 flex gap-1.5 sm:gap-2">
         {MONTHS.slice(0, bars.length).map((m) => (
-          <span key={m} className="flex-1 text-center text-xs text-muted">
-            {m}
+          // One letter on phones: twelve three-letter months do not fit at 360px.
+          <span key={m} className="min-w-0 flex-1 text-center text-xs text-muted">
+            <span className="sm:hidden">{m.charAt(0)}</span>
+            <span className="hidden sm:inline">{m}</span>
           </span>
         ))}
       </div>
