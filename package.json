@@ -45,6 +45,7 @@
     "prettier-plugin-tailwindcss": "0.8.1",
     "supabase": "2.122.0",
     "turbo": "2.11.10",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite": "8.3.8"
   }
 }
