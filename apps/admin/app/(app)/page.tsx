@@ -155,7 +155,7 @@ export default async function DashboardPage() {
         />
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <section
           aria-labelledby="attention-h"
           className="overflow-hidden rounded-xl border border-border bg-background lg:col-span-3"
@@ -241,7 +241,7 @@ export default async function DashboardPage() {
         </section>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <section
           aria-labelledby="collected-h"
           className="flex flex-col gap-3 rounded-xl border border-border bg-background px-5 pt-4 pb-5 lg:col-span-3"

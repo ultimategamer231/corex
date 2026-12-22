@@ -219,7 +219,7 @@ function CurrencySection({
           tone={totals.left < 0n ? "danger" : "brand"}
         />
       </dl>
-      <div className="grid gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <div className="lg:col-span-3">
           <TableScroll label={`${currency} by month`}>
             <Table>
