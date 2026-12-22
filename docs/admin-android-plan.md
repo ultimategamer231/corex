@@ -1,7 +1,25 @@
 # Corex Admin for Android: plan
 
-**Status: approved by the owner on 22 December 2026, with every recommendation in Section 11
-(A1 to A10). Built one block at a time (Section 9).**
+Approved by the owner on 22 December 2026, with every recommendation in Section 11 (A1 to
+A10), and later at most 3 phones per person.
+
+## Status (22 December 2026)
+
+| Block                     | State        | What it achieved                                                                                                                                           |
+| ------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1 Server groundwork      | Merged (#55) | Phones, lock time and notification choices in Settings; phones stay signed in 7 days unused, 30 at most; removing a phone signs it out at once             |
+| M2 App shell              | Merged (#55) | The admin full screen in a Kotlin app that opens nothing else; setup, no-connection and update screens; downloads, uploads, shortcuts; screenshots blocked |
+| M3 App lock               | Merged (#56) | Face, fingerprint or phone PIN every time it opens and after the chosen time away; refuses phones without a screen lock                                    |
+| M4 Notifications          | Merged (#57) | New website lead, payment by someone else, system down or back up, daily summary; no client names or amounts; a test button in Settings                    |
+| M5 Hardening and handover | Not started  | Section 9a                                                                                                                                                 |
+
+**Tested:** 296 database tests, 135 admin and website browser tests (with a stand-in for
+Firebase), 35 app tests (15 of them on the real screens), Android lint and release builds.
+
+**Not tested yet, needs a phone and the owner's Firebase project:** the app on a real
+phone, real face unlock and fingerprint, real notifications. The checklist is in
+[`admin-android.md`](admin-android.md), step 6; the owner's steps in order are in
+[`owner-todo.md`](owner-todo.md).
 
 Mock-ups: [`docs/mockup-admin-android/screens.png`](mockup-admin-android/screens.png)
 (source: `screens.html` in the same folder). Screen numbers below (S01 to S13) refer to it.
@@ -211,6 +229,21 @@ to A6.
 What I can and cannot test from here: the server side fully (database, unit and browser
 tests). The Android app builds and its unit tests run in CI. Face unlock and notification
 delivery need real phones, so those checks are a short checklist for the owner.
+
+## 9a. What block M5 will do
+
+After the owner has run the checklist on one phone:
+
+1. **Fix what the checklist finds.**
+2. **A reliable schedule.** GitHub ran the 10-minute status check about every 6.5 hours in
+   the last month, and the 07:00 check at varying times. Alerts can be hours late until
+   this moves elsewhere. Recommended: Supabase's own scheduler, which is free.
+3. **Security review** of the app and its routes. Already noted: an admin could make their
+   own computer session last as long as a phone's by sending the app's setup request by
+   hand. It would show as a phone in Settings and in the activity log.
+4. **Final documents:** an addendum to `SPEC-ADMIN.md` and the audit
+   `docs/audits/admin-android.md`.
+5. **The team's phones:** installed, set up and checked.
 
 ## 10. What the owner does
 

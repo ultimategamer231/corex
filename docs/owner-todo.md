@@ -4,12 +4,16 @@ What only you can do, in order. Claude updates this list at the end of every blo
 ticked only when you confirm it or Claude has checked it. Last updated: 22 December 2026,
 after block M4 (notifications).
 
+**Work is paused here until you have time.** Nothing breaks while you wait. When you are
+back, start at step 1. After step 7, tell Claude "I did the checklist", with what worked and
+what did not.
+
 ## Do now: get the app onto your phone
 
 - [ ] **1. Update the live database.** In GitHub: **Actions**, **Website database**, **Run
-      workflow**, after block M4 is merged. (It also runs by itself on Mondays and
-      Thursdays.) It should finish green. Without this, **Set up this phone** fails and
-      Settings shows no phones.
+      workflow**. It should finish green. (It also runs by itself on Mondays and Thursdays, so
+      it may be done already; running it again does no harm.) Without it, **Set up this
+      phone** fails and Settings shows no phones.
 - [ ] **2. Check the team's phones** (about 5). Each needs Android 9 or newer and a PIN,
       pattern or password. Look in **Settings, About phone, Android version**.
 - [ ] **3. Install Android Studio** on your computer: `docs/admin-android.md`, step 1.
@@ -31,10 +35,11 @@ after block M4 (notifications).
 - [ ] **Send `BUSINESS.md`** or confirm the prices on the website, which still come from the
       first mock-up.
 - [ ] **Decide on Vercel Pro** before promoting the demos widely.
+- [ ] **Say yes to moving the status and daily checks** to Supabase's free scheduler in block
+      M5. GitHub runs them hours late, so "system down" alerts arrive late too.
 - [ ] **Decide on a "Project" line on invoices** (a small database change).
 
 ## Done
 
 - [x] Approved the Android app plan and mock-ups (22 December 2026)
-- [x] Blocks M1, M2 and M3 merged into `main`; the server side of M1 is live (checked by
-      Claude, 22 December 2026)
+- [x] Blocks M1, M2, M3 and M4 merged into `main` (22 December 2026)

@@ -4,23 +4,25 @@ Monorepo for the Corex MVP: the marketing website and three business systems (Sc
 
 - Build specification: [`docs/SPEC.md`](docs/SPEC.md)
 - Website design mockup: [`docs/mockup/`](docs/mockup/) (read-only design reference)
-- Build log, decisions and open questions: [`PROGRESS.md`](PROGRESS.md)
+- **Where things stand and what is next:** [`PROGRESS.md`](PROGRESS.md) (also the build log, decisions and open questions)
+- What only the owner can do, in order: [`docs/owner-todo.md`](docs/owner-todo.md)
 
 ## Layout
 
-| Path              | What it is                                                     |
-| ----------------- | -------------------------------------------------------------- |
-| `apps/web`        | Marketing website                                              |
-| `apps/school`     | School Management System (`EDITION=college` or `highschool`)   |
-| `apps/clinic`     | Clinic Management System                                       |
-| `apps/finance`    | Financial Management System                                    |
-| `apps/admin`      | Corex Admin, the internal back office (`docs/SPEC-ADMIN.md`)   |
-| `packages/config` | Shared TypeScript, ESLint, Prettier, Vitest and Next.js config |
-| `packages/ui`     | Corex theme tokens, shadcn/ui components, app shell            |
-| `packages/db`     | Client schemas: migrations, provisioning, backups, RLS, audit  |
-| `supabase/`       | Local Supabase stack config (development only)                 |
-| `e2e/`            | Playwright end-to-end and accessibility tests                  |
-| `docs/`           | Specification, mockup and operations notes                     |
+| Path                 | What it is                                                                 |
+| -------------------- | -------------------------------------------------------------------------- |
+| `apps/web`           | Marketing website                                                          |
+| `apps/school`        | School Management System (`EDITION=college` or `highschool`)               |
+| `apps/clinic`        | Clinic Management System                                                   |
+| `apps/finance`       | Financial Management System                                                |
+| `apps/admin`         | Corex Admin, the internal back office (`docs/SPEC-ADMIN.md`)               |
+| `apps/admin-android` | Corex Admin for Android, built in Android Studio (`docs/admin-android.md`) |
+| `packages/config`    | Shared TypeScript, ESLint, Prettier, Vitest and Next.js config             |
+| `packages/ui`        | Corex theme tokens, shadcn/ui components, app shell                        |
+| `packages/db`        | Client schemas: migrations, provisioning, backups, RLS, audit              |
+| `supabase/`          | Local Supabase stack config (development only)                             |
+| `e2e/`               | Playwright end-to-end and accessibility tests                              |
+| `docs/`              | Specification, mockup and operations notes                                 |
 
 ## Requirements
 
@@ -57,4 +59,4 @@ pnpm --filter @corex/db test:db      # database tests (needs pnpm db:local:start
 
 See each app's and package's `README.md` for details, and [`docs/local-dev.md`](docs/local-dev.md) for the local database.
 
-Guides: [deploying](docs/deploy.md) (Vercel and Docker), [offline use](docs/offline.md), [restoring a backup](docs/restore.md), [handing a system over to a client](docs/handover.md), [demos](docs/demos.md).
+Guides: [deploying](docs/deploy.md) (Vercel and Docker), [offline use](docs/offline.md), [restoring a backup](docs/restore.md), [handing a system over to a client](docs/handover.md), [demos](docs/demos.md), [using Corex Admin](docs/admin-guide.md), [the Android app](docs/admin-android.md).
