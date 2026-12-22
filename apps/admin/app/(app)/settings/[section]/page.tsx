@@ -12,7 +12,7 @@ import { PageHeader } from "@corex/ui/components/page-header";
 import { Select } from "@corex/ui/components/select";
 import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import { Textarea } from "@corex/ui/components/textarea";
-import { Pencil, Plus, Tags } from "lucide-react";
+import { Pencil, Plus, Smartphone, Tags } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
@@ -23,6 +23,11 @@ import {
   newInviteLink,
   passwordResetLink,
   removeAdmin,
+  removeAdminPhones,
+  removePhone,
+  saveAppVersion,
+  saveNotifications,
+  savePhone,
   removePriceItem,
   resetAuthenticator,
   runDailyCheck,
@@ -35,6 +40,13 @@ import { ConfirmAction } from "@/components/confirm-action";
 import { InviteForm } from "@/components/invite-form";
 import { LinkAction } from "@/components/link-action";
 import { SubNav } from "@/components/sub-nav";
+import {
+  LOCK_AFTER_CHOICES,
+  minVersionFrom,
+  NOTIFICATION_KINDS,
+  prefsFrom,
+} from "@/lib/app-device";
+import { sessionIdOf } from "@/lib/auth/identity";
 import { formatDateTime } from "@/lib/format";
 import { getAdminSession } from "@/lib/session";
 import { billingFrom, percentText } from "@/lib/billing-settings";
@@ -52,6 +64,7 @@ const SECTIONS = [
   ["renewals", "Renewals"],
   ["team", "Team"],
   ["security", "Security"],
+  ["phones", "Phones and notifications"],
 ] as const;
 
 type Props = { params: Promise<{ section: string }> };
@@ -74,6 +87,7 @@ export default async function SettingsPage({ params }: Props) {
       />
       {section === "team" ? <TeamSection /> : null}
       {section === "security" ? <SecuritySection /> : null}
+      {section === "phones" ? <PhonesSection /> : null}
       {section === "company" ? <CompanySection /> : null}
       {section === "invoicing" ? <InvoicingSection /> : null}
       {section === "prices" ? <PricesSection /> : null}
@@ -90,14 +104,17 @@ const STATUS = {
 
 async function TeamSection() {
   const { supabase, admin: me, service } = await getAdminSession();
-  const [{ data: admins }, { data: sessions }] = await Promise.all([
+  const [{ data: admins }, { data: sessions }, { data: phones }] = await Promise.all([
     supabase
       .from("admins")
       .select("id, user_id, username, name, email, status")
       .order("status")
       .order("name"),
     supabase.from("admin_sessions").select("user_id, last_seen_at"),
+    supabase.from("admin_devices").select("admin_id").is("removed_at", null),
   ]);
+  const phoneCount = new Map<string, number>();
+  for (const p of phones ?? []) phoneCount.set(p.admin_id, (phoneCount.get(p.admin_id) ?? 0) + 1);
   const lastSeen = new Map<string, string>();
   for (const s of sessions ?? []) {
     const prev = lastSeen.get(s.user_id);
@@ -134,6 +151,7 @@ async function TeamSection() {
                   <Th>Status</Th>
                   <Th>Authenticator</Th>
                   <Th>Last active</Th>
+                  <Th>Phones</Th>
                   <Th>
                     <span className="sr-only">Actions</span>
                   </Th>
@@ -168,6 +186,7 @@ async function TeamSection() {
                       <Td className="whitespace-nowrap">
                         {formatDateTime(lastSeen.get(a.user_id))}
                       </Td>
+                      <Td>{phoneCount.get(a.id) ?? 0}</Td>
                       <Td>
                         <div className="flex flex-wrap justify-end gap-2">
                           {a.status === "invited" ? (
@@ -201,6 +220,17 @@ async function TeamSection() {
                               />
                             </>
                           ) : null}
+                          {(phoneCount.get(a.id) ?? 0) > 0 ? (
+                            <ConfirmAction
+                              action={removeAdminPhones}
+                              fields={{ adminId: a.id }}
+                              triggerLabel="Remove phones"
+                              triggerName={`Remove phones of ${a.name}`}
+                              title={`Remove every phone of ${a.name}?`}
+                              description="For a lost or stolen phone. Each phone is signed out at once and must be set up again in the Corex Admin app."
+                              confirmLabel="Remove phones"
+                            />
+                          ) : null}
                           {a.status !== "removed" && !self ? (
                             <ConfirmAction
                               action={removeAdmin}
@@ -233,6 +263,7 @@ async function SecuritySection() {
   const { supabase } = await getAdminSession();
   const { data } = await supabase.from("settings").select("config").single();
   const security = securityFrom(data?.config);
+  const minVersion = minVersionFrom(data?.config);
   return (
     <div className="flex flex-col gap-6">
       <Card>
@@ -271,6 +302,30 @@ async function SecuritySection() {
             </div>
             <SubmitButton variant="primary" className="self-start">
               Save changes
+            </SubmitButton>
+          </ActionForm>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Android app</CardTitle>
+          <CardDescription>
+            Phones with an older Corex Admin app are asked to install the new file before they open.
+            Raise this only after sending the new version to the team.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ActionForm action={saveAppVersion} resetOnSuccess={false} aria-label="Android app">
+            <FormField
+              name="minVersion"
+              label="Lowest app version allowed"
+              hint="Three numbers, for example 1.0.0"
+              required
+            >
+              <Input defaultValue={minVersion} inputMode="decimal" className="max-w-40" />
+            </FormField>
+            <SubmitButton variant="primary" className="self-start">
+              Save app version
             </SubmitButton>
           </ActionForm>
         </CardContent>
@@ -663,6 +718,165 @@ async function RenewalsSection() {
               <SubmitButton variant="secondary" pendingLabel="Running...">
                 Run the daily check now
               </SubmitButton>
+            </div>
+          </ActionForm>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+async function PhonesSection() {
+  const { supabase, admin: me } = await getAdminSession();
+  const { data: auth } = await supabase.auth.getSession();
+  const sessionId = auth.session ? sessionIdOf(auth.session.access_token) : null;
+  const [{ data: phones }, { data: prefsRow }, { data: current }] = await Promise.all([
+    supabase
+      .from("admin_devices")
+      .select("id, name, app_version, lock_after_minutes, last_used_at, created_at")
+      .eq("admin_id", me.id)
+      .is("removed_at", null)
+      .order("created_at"),
+    supabase
+      .from("notification_prefs")
+      .select("new_leads, payments, systems, daily_summary")
+      .eq("admin_id", me.id)
+      .maybeSingle(),
+    sessionId
+      ? supabase
+          .from("admin_sessions")
+          .select("device_id")
+          .eq("session_id", sessionId)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  const prefs = prefsFrom(prefsRow);
+  const thisPhone = current?.device_id ?? null;
+  return (
+    <div className="flex flex-col gap-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Your phones</CardTitle>
+          <CardDescription>
+            Phones with the Corex Admin app. The app always opens with face unlock, fingerprint or
+            the phone&apos;s PIN, and a phone stays signed in until it goes 7 days unused. If a
+            phone is lost, remove it here from any device.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          {(phones ?? []).length === 0 ? (
+            <EmptyState
+              icon={<Smartphone />}
+              title="No phones yet"
+              description="Install the Corex Admin app on your Android phone and sign in. The phone appears here once it is set up."
+            />
+          ) : (
+            (phones ?? []).map((phone) => (
+              <section
+                key={phone.id}
+                aria-label={phone.name}
+                className="flex flex-col gap-4 rounded-xl border border-border p-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="font-semibold">
+                      {phone.name}
+                      {phone.id === thisPhone ? (
+                        <Badge variant="brand" className="ml-2 align-middle">
+                          This phone
+                        </Badge>
+                      ) : null}
+                    </p>
+                    <p className="text-sm text-muted">
+                      App {phone.app_version} · added {formatDateTime(phone.created_at)} · last used{" "}
+                      {formatDateTime(phone.last_used_at)}
+                    </p>
+                  </div>
+                  <ConfirmAction
+                    action={removePhone}
+                    fields={{ deviceId: phone.id }}
+                    triggerLabel="Remove"
+                    triggerName={`Remove ${phone.name}`}
+                    title={`Remove ${phone.name}?`}
+                    description={
+                      phone.id === thisPhone
+                        ? "This is the phone you are using. It is signed out at once and must be set up again in the app."
+                        : "It is signed out at once and gets no more notifications. To use it again, set it up again in the app."
+                    }
+                    confirmLabel="Remove phone"
+                  />
+                </div>
+                <ActionForm
+                  action={savePhone}
+                  resetOnSuccess={false}
+                  aria-label={`Settings for ${phone.name}`}
+                >
+                  <input type="hidden" name="deviceId" value={phone.id} />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <FormField name="name" label="Phone name" id={`name-${phone.id}`} required>
+                      <Input defaultValue={phone.name} maxLength={60} />
+                    </FormField>
+                    <FormField
+                      name="lockAfter"
+                      label="Lock after"
+                      id={`lock-${phone.id}`}
+                      hint="Time in another app before the app locks again"
+                      required
+                    >
+                      <Select defaultValue={String(phone.lock_after_minutes)}>
+                        {LOCK_AFTER_CHOICES.map(([minutes, label]) => (
+                          <option key={minutes} value={minutes}>
+                            {label}
+                          </option>
+                        ))}
+                      </Select>
+                    </FormField>
+                  </div>
+                  <div>
+                    <SubmitButton variant="secondary">Save phone</SubmitButton>
+                  </div>
+                </ActionForm>
+              </section>
+            ))
+          )}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Notify me about</CardTitle>
+          <CardDescription>
+            Sent to your phones that have the Corex Admin app. Notifications never show client names
+            or amounts; tap one to see the details after unlocking.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ActionForm
+            action={saveNotifications}
+            resetOnSuccess={false}
+            aria-label="Notification choices"
+          >
+            <fieldset className="flex flex-col gap-1">
+              <legend className="sr-only">Notifications</legend>
+              {NOTIFICATION_KINDS.map(([kind, title, detail]) => (
+                <div key={kind} className="flex flex-col py-1">
+                  <label className="flex min-h-11 items-center gap-3 font-semibold">
+                    <input
+                      type="checkbox"
+                      name={kind}
+                      defaultChecked={prefs[kind]}
+                      aria-describedby={`notify-${kind}-detail`}
+                      className="size-5 shrink-0"
+                    />
+                    {title}
+                  </label>
+                  <p id={`notify-${kind}-detail`} className="pl-8 text-sm text-ink-soft">
+                    {detail}
+                  </p>
+                </div>
+              ))}
+            </fieldset>
+            <div>
+              <SubmitButton variant="primary">Save notification choices</SubmitButton>
             </div>
           </ActionForm>
         </CardContent>

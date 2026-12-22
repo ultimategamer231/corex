@@ -2,7 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
 /** Pages reachable without signing in; /i/ is the client view of one invoice (LINK-02). */
-// /api/cron/ and /api/demo-visit check their own secret instead of a session.
+// /api/cron/ and /api/demo-visit check their own secret instead of a session;
+// /api/app/config tells the Android app the lowest supported version.
 const PUBLIC_PATHS = [
   "/forgot-password",
   "/reset-password",
@@ -10,7 +11,13 @@ const PUBLIC_PATHS = [
   "/i/",
   "/api/cron/",
   "/api/demo-visit",
+  "/api/app/config",
 ];
+
+/** The Android app's own calls answer in JSON rather than redirecting to sign-in. */
+function appApi(path: string): boolean {
+  return path.startsWith("/api/app/");
+}
 
 function isPublic(path: string): boolean {
   return path === "/login" || PUBLIC_PATHS.some((p) => path === p || path.startsWith(p));
@@ -54,7 +61,13 @@ export async function proxy(request: NextRequest) {
   };
 
   if (isPublic(path)) return response;
+  const refuse = (reason: string) => {
+    const refusal = NextResponse.json({ ok: false, code: reason }, { status: 401 });
+    for (const cookie of response.cookies.getAll()) refusal.cookies.set(cookie);
+    return refusal;
+  };
   if (!user) {
+    if (appApi(path)) return refuse("signed-out");
     return redirectTo("/login", path === "/" ? "" : `?next=${encodeURIComponent(path)}`);
   }
 
@@ -64,9 +77,11 @@ export async function proxy(request: NextRequest) {
     return path.startsWith("/login") ? redirectTo("/") : response;
   }
   if (state === "unverified") {
+    if (appApi(path)) return refuse("verify");
     return path === "/login/verify" ? response : redirectTo("/login/verify");
   }
   await supabase.auth.signOut({ scope: "local" });
+  if (appApi(path)) return refuse(state === "expired" ? "timeout" : "no-access");
   return redirectTo("/login", `?reason=${state === "expired" ? "timeout" : "no-access"}`);
 }
 

@@ -1,6 +1,7 @@
 # Corex Admin for Android: plan
 
-**Status: waiting for the owner's approval. Nothing below is built yet.**
+**Status: approved by the owner on 22 December 2026, with every recommendation in Section 11
+(A1 to A10). Built one block at a time (Section 9).**
 
 Mock-ups: [`docs/mockup-admin-android/screens.png`](mockup-admin-android/screens.png)
 (source: `screens.html` in the same folder). Screen numbers below (S01 to S13) refer to it.

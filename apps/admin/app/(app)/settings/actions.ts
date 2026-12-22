@@ -12,6 +12,7 @@ import { logEvent } from "@/lib/log";
 import { runDailyJob } from "@/lib/daily-job";
 import { priceItemRow, priceItemSchema, renewalsConfig, renewalsSchema } from "@/lib/price-list";
 import { DEVICE_DAY_CHOICES, TIMEOUT_CHOICES } from "@/lib/settings";
+import { LOCK_AFTER_CHOICES, NOTIFICATION_KINDS, versionSchema } from "@/lib/app-device";
 import type { AdminSession } from "@/lib/session";
 import { issueLink, signOutEverywhere } from "@/lib/team";
 
@@ -445,6 +446,161 @@ export async function runDailyCheck(_previous: FormState, formData: FormData): P
       return parts.length
         ? `Daily check done: ${parts.join(", ")}.`
         : "Daily check done: nothing new to do.";
+    },
+  );
+}
+
+// Settings → Phones and notifications (Corex Admin for Android, block M1).
+
+const phoneSchema = z.object({
+  deviceId: uuid("a phone"),
+  name: requiredText("a name for this phone", 60),
+  lockAfter: z.coerce
+    .number()
+    .refine((v) => LOCK_AFTER_CHOICES.some(([minutes]) => minutes === v), "Choose a lock time"),
+});
+
+async function phoneOf(session: AdminSession, deviceId: string) {
+  const row = must(
+    await session
+      .service()
+      .from("admin_devices")
+      .select("id, admin_id, name, removed_at")
+      .eq("id", deviceId)
+      .maybeSingle(),
+  );
+  if (!row || row.removed_at) throw new ActionError("This phone was not found or was removed.");
+  return row;
+}
+
+/** Renames one of your phones and sets how soon its app locks (decision A10). */
+export async function savePhone(_previous: FormState, formData: FormData): Promise<FormState> {
+  return runAction(formData, { schema: phoneSchema, revalidate: TEAM }, async (data, session) => {
+    const phone = await phoneOf(session, data.deviceId);
+    if (phone.admin_id !== session.admin.id) {
+      throw new ActionError("You can change only your own phones.");
+    }
+    must(
+      await session
+        .service()
+        .from("admin_devices")
+        .update({ name: data.name, lock_after_minutes: data.lockAfter })
+        .eq("id", phone.id),
+    );
+    return "Phone saved. The app picks up the new lock time the next time it opens.";
+  });
+}
+
+/** Removes a phone, yours or a teammate's: its sessions end at once (AUTH-07). */
+export async function removePhone(_previous: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    { schema: z.object({ deviceId: uuid("a phone") }), revalidate: TEAM },
+    async ({ deviceId }, session) => {
+      const phone = await phoneOf(session, deviceId);
+      const service = session.service();
+      must(
+        await service
+          .from("admin_devices")
+          .update({ removed_at: new Date().toISOString() })
+          .eq("id", phone.id),
+      );
+      const owner =
+        phone.admin_id === session.admin.id ? null : await targetAdmin(session, phone.admin_id);
+      await logEvent(service, {
+        area: "team",
+        action: "phone_removed",
+        summary: owner
+          ? `Removed the phone "${phone.name}" of ${owner.name}; it is signed out`
+          : `Removed the phone "${phone.name}"; it is signed out`,
+        actorId: session.admin.userId,
+        entityType: "admin_devices",
+        entityId: phone.id,
+        context: session.context,
+      });
+      return `"${phone.name}" was removed and signed out.`;
+    },
+  );
+}
+
+/** Settings → Team: removes every phone of one admin, for example a lost phone. */
+export async function removeAdminPhones(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  return runAction(
+    formData,
+    { schema: adminIdSchema, revalidate: TEAM },
+    async ({ adminId }, session) => {
+      const target = await targetAdmin(session, adminId);
+      const service = session.service();
+      const removed = must(
+        await service
+          .from("admin_devices")
+          .update({ removed_at: new Date().toISOString() })
+          .eq("admin_id", target.id)
+          .is("removed_at", null)
+          .select("id"),
+      );
+      await logEvent(service, {
+        area: "team",
+        action: "phones_removed",
+        summary: `Removed every phone of ${target.name} (${removed.length}); they are signed out`,
+        actorId: session.admin.userId,
+        entityType: "admins",
+        entityId: target.id,
+        context: session.context,
+      });
+      return removed.length === 1
+        ? `1 phone of ${target.name} was removed.`
+        : `${removed.length} phones of ${target.name} were removed.`;
+    },
+  );
+}
+
+const notificationSchema = z.object(
+  Object.fromEntries(NOTIFICATION_KINDS.map(([kind]) => [kind, z.string().optional()])) as Record<
+    (typeof NOTIFICATION_KINDS)[number][0],
+    z.ZodOptional<z.ZodString>
+  >,
+);
+
+/** Which notifications reach your phones (decision A5). */
+export async function saveNotifications(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  return runAction(
+    formData,
+    { schema: notificationSchema, revalidate: TEAM },
+    async (data, session) => {
+      const choices = Object.fromEntries(
+        NOTIFICATION_KINDS.map(([kind]) => [kind, data[kind] === "on"]),
+      ) as Record<(typeof NOTIFICATION_KINDS)[number][0], boolean>;
+      must(
+        await session
+          .service()
+          .from("notification_prefs")
+          .upsert({ admin_id: session.admin.id, ...choices }, { onConflict: "admin_id" }),
+      );
+      return "Notification choices saved.";
+    },
+  );
+}
+
+/** Settings → Security: older Corex Admin apps are asked to install the new file. */
+export async function saveAppVersion(_previous: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    { schema: z.object({ minVersion: versionSchema }), revalidate: TEAM },
+    async ({ minVersion }, session) => {
+      const current = must(await session.supabase.from("settings").select("config").single());
+      const config = {
+        ...(current.config as Record<string, unknown>),
+        min_android_version: minVersion,
+      };
+      must(await session.supabase.from("settings").update({ config }).eq("id", true));
+      return `Phones with an app older than ${minVersion} are now asked to update.`;
     },
   );
 }

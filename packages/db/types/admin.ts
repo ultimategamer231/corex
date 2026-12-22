@@ -24,6 +24,63 @@ export type Database = {
         };
         Relationships: [];
       };
+      admin_devices: {
+        Row: {
+          admin_id: string;
+          app_version: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          install_hash: string;
+          last_used_at: string;
+          lock_after_minutes: number;
+          name: string;
+          platform: string;
+          push_token: string | null;
+          removed_at: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          admin_id: string;
+          app_version: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          install_hash: string;
+          last_used_at?: string;
+          lock_after_minutes?: number;
+          name: string;
+          platform?: string;
+          push_token?: string | null;
+          removed_at?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          admin_id?: string;
+          app_version?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          install_hash?: string;
+          last_used_at?: string;
+          lock_after_minutes?: number;
+          name?: string;
+          platform?: string;
+          push_token?: string | null;
+          removed_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "admin_devices_admin_id_fkey";
+            columns: ["admin_id"];
+            isOneToOne: false;
+            referencedRelation: "admins";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       admin_notification_state: {
         Row: {
           seen_at: string;
@@ -44,6 +101,7 @@ export type Database = {
         Row: {
           created_at: string;
           created_by: string | null;
+          device_id: string | null;
           id: string;
           ip: string | null;
           last_seen_at: string;
@@ -59,6 +117,7 @@ export type Database = {
         Insert: {
           created_at?: string;
           created_by?: string | null;
+          device_id?: string | null;
           id?: string;
           ip?: string | null;
           last_seen_at?: string;
@@ -73,6 +132,7 @@ export type Database = {
         Update: {
           created_at?: string;
           created_by?: string | null;
+          device_id?: string | null;
           id?: string;
           ip?: string | null;
           last_seen_at?: string;
@@ -84,7 +144,15 @@ export type Database = {
           user_id?: string;
           verified_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "admin_sessions_device_id_fkey";
+            columns: ["device_id"];
+            isOneToOne: false;
+            referencedRelation: "admin_devices";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       admin_tokens: {
         Row: {
@@ -1246,6 +1314,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      notification_prefs: {
+        Row: {
+          admin_id: string;
+          created_at: string;
+          created_by: string | null;
+          daily_summary: boolean;
+          new_leads: boolean;
+          payments: boolean;
+          systems: boolean;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          admin_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          daily_summary?: boolean;
+          new_leads?: boolean;
+          payments?: boolean;
+          systems?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          admin_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          daily_summary?: boolean;
+          new_leads?: boolean;
+          payments?: boolean;
+          systems?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_prefs_admin_id_fkey";
+            columns: ["admin_id"];
+            isOneToOne: true;
+            referencedRelation: "admins";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       payments: {
         Row: {
           amount_minor: number;
@@ -1889,10 +1999,27 @@ export type Database = {
         }[];
       };
       refresh_invoice_status: { Args: { p_invoice_id: string }; Returns: string };
+      register_admin_device: {
+        Args: {
+          p_app_version: string;
+          p_install_hash: string;
+          p_name?: string;
+          p_push_token?: string;
+        };
+        Returns: {
+          id: string;
+          lock_after_minutes: number;
+          name: string;
+        }[];
+      };
       remove_sample_data: { Args: Record<PropertyKey, never>; Returns: Json };
       require_billing_role: { Args: Record<PropertyKey, never>; Returns: undefined };
       retention_purging: { Args: Record<PropertyKey, never>; Returns: boolean };
       save_invoice_draft: { Args: { p: Json; p_invoice_id: string }; Returns: string };
+      session_is_current: {
+        Args: { p_device_id: string; p_last_seen: string; p_verified: string };
+        Returns: boolean;
+      };
       status_overview: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1933,6 +2060,7 @@ export type Database = {
         }[];
       };
       today_monrovia: { Args: Record<PropertyKey, never>; Returns: string };
+      trusted_device_days: { Args: Record<PropertyKey, never>; Returns: number };
       unseeding: { Args: { p_is_sample: boolean }; Returns: boolean };
       valid_milestone_scheme: { Args: { p_scheme: number[] }; Returns: boolean };
       void_invoice: { Args: { p_invoice_id: string; p_reason: string }; Returns: undefined };
