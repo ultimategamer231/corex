@@ -1,0 +1,1463 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Corex Admin for Android: mock-ups</title>
+    <!--
+      Visual reference for the Corex Admin Android app (docs/admin-android-plan.md).
+      Static screens only; nothing here runs in the app. Text in [brackets] is a
+      placeholder. Screens 06 and 07 show Android's own notification surfaces, and 03 and
+      05 Android's own dialogs: their exact look depends on the phone.
+    -->
+    <style>
+      :root {
+        --primary: #0b6a67;
+        --primary-dark: #064644;
+        --primary-darker: #052f2d;
+        --accent: #ff5a12;
+        --accent-fg: #1b0a02;
+        --tint: #e6f2f1;
+        --ink: #0f1f1e;
+        --ink-soft: #3c4a49;
+        --muted: #5b6b6a;
+        --border: #d9e3e2;
+        --border-subtle: #e3eceb;
+        --border-strong: #7e918f;
+        --surface: #f6faf9;
+        --surface-muted: #eef3f2;
+        --on-dark: #cfe3e1;
+        --on-dark-muted: #b8cfcd;
+        --warning: #8a2e00;
+        --warning-subtle: #fff1e9;
+        --danger: #b42318;
+        --danger-subtle: #fef3f2;
+        --info: #2f3a8f;
+        --info-subtle: #eef0fb;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 40px;
+        background: #e9eeed;
+        font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+        color: var(--ink);
+      }
+      h1,
+      h2,
+      h3,
+      .display {
+        font-family: "Plus Jakarta Sans", Inter, ui-sans-serif, system-ui, sans-serif;
+      }
+      .page-title {
+        margin: 0 0 6px;
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      .page-lede {
+        margin: 0 0 32px;
+        max-width: 820px;
+        color: var(--ink-soft);
+        font-size: 15px;
+        line-height: 1.55;
+      }
+      .group-title {
+        margin: 40px 0 16px;
+        font-size: 18px;
+        font-weight: 800;
+        color: var(--primary-dark);
+      }
+      .grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 36px;
+      }
+      figure {
+        margin: 0;
+        width: 360px;
+      }
+      figcaption {
+        margin-top: 12px;
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--ink-soft);
+      }
+      figcaption b {
+        display: block;
+        color: var(--ink);
+        font-size: 14px;
+      }
+
+      /* Phone frame: 360 x 760 CSS px, Android status bar and gesture bar. */
+      .phone {
+        position: relative;
+        width: 360px;
+        height: 760px;
+        overflow: hidden;
+        border-radius: 28px;
+        background: var(--surface);
+        box-shadow:
+          0 0 0 8px #111a19,
+          0 18px 40px rgba(5, 47, 45, 0.25);
+        display: flex;
+        flex-direction: column;
+      }
+      .status {
+        height: 28px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 18px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--ink);
+      }
+      .status.dark {
+        color: #fff;
+      }
+      .status .icons {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+      }
+      .status .icons i {
+        display: block;
+        width: 14px;
+        height: 9px;
+        border-radius: 2px;
+        background: currentColor;
+        opacity: 0.85;
+      }
+      .status .icons i:first-child {
+        width: 10px;
+      }
+      .gesture {
+        position: absolute;
+        bottom: 8px;
+        left: 50%;
+        width: 108px;
+        height: 4px;
+        margin-left: -54px;
+        border-radius: 4px;
+        background: rgba(15, 31, 30, 0.45);
+      }
+      .gesture.light {
+        background: rgba(255, 255, 255, 0.7);
+      }
+      .body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      svg.i {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: none;
+      }
+
+      /* Shared bits */
+      .btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        height: 48px;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 15px;
+        border: 1px solid transparent;
+      }
+      .btn-accent {
+        background: var(--accent);
+        color: var(--accent-fg);
+      }
+      .btn-primary {
+        background: var(--primary);
+        color: #fff;
+      }
+      .btn-outline {
+        background: #fff;
+        border-color: var(--border-strong);
+        color: var(--ink);
+      }
+      .btn-ghost {
+        color: var(--primary);
+        background: transparent;
+      }
+      .card {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        height: 22px;
+        padding: 0 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .badge-brand {
+        background: var(--tint);
+        color: var(--primary-dark);
+      }
+      .badge-warning {
+        background: var(--warning-subtle);
+        color: var(--warning);
+      }
+      .badge-danger {
+        background: var(--danger-subtle);
+        color: var(--danger);
+      }
+      .switch {
+        position: relative;
+        width: 44px;
+        height: 26px;
+        flex: none;
+        border-radius: 999px;
+        background: var(--border-strong);
+      }
+      .switch::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #fff;
+      }
+      .switch.on {
+        background: var(--primary);
+      }
+      .switch.on::after {
+        left: 21px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .mark {
+        width: 56px;
+        height: 56px;
+      }
+
+      /* App top bar (existing admin shell on phones) */
+      .topbar {
+        height: 56px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 14px;
+        background: #fff;
+        border-bottom: 1px solid var(--border);
+      }
+      .topbar .name {
+        font-weight: 800;
+        font-size: 16px;
+        color: var(--primary-dark);
+      }
+      .topbar .sp {
+        flex: 1;
+      }
+      .iconbtn {
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        border-radius: 8px;
+        color: var(--ink-soft);
+        position: relative;
+      }
+      .dot {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-fg);
+        font-size: 10px;
+        font-weight: 700;
+        display: grid;
+        place-items: center;
+      }
+      .bottombar {
+        height: 64px;
+        flex: none;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        background: #fff;
+        border-top: 1px solid var(--border);
+        padding-bottom: 6px;
+      }
+      .bottombar div {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        font-size: 11px;
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .bottombar .on {
+        color: var(--primary);
+        font-weight: 700;
+      }
+      .content {
+        flex: 1;
+        overflow: hidden;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .note {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        bottom: 22px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        background: rgba(5, 47, 45, 0.88);
+        color: #fff;
+        font-size: 11.5px;
+        line-height: 1.4;
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="mark" viewBox="0 0 40 40">
+          <circle cx="20" cy="20" r="20" fill="#0B6A67" />
+          <g
+            fill="none"
+            stroke="#FF5A12"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M5 20h7l5-7h7" />
+            <path d="M5 20h19" />
+            <path d="M12 20l5 7h7" />
+            <circle cx="27" cy="13" r="2.6" />
+            <circle cx="27" cy="20" r="2.6" />
+            <circle cx="27" cy="27" r="2.6" />
+          </g>
+        </symbol>
+        <symbol id="face" viewBox="0 0 24 24">
+          <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+          <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+          <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+          <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+          <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+          <path d="M9 9h.01" />
+          <path d="M15 9h.01" />
+        </symbol>
+        <symbol id="lock" viewBox="0 0 24 24">
+          <rect width="18" height="11" x="3" y="11" rx="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        </symbol>
+        <symbol id="bell" viewBox="0 0 24 24">
+          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+          <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+        </symbol>
+        <symbol id="search" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </symbol>
+        <symbol id="wifioff" viewBox="0 0 24 24">
+          <path d="M12 20h.01" />
+          <path d="M8.5 16.43a5 5 0 0 1 7 0" />
+          <path d="M5 12.86a10 10 0 0 1 5.17-2.69" />
+          <path d="M19 12.86a10 10 0 0 0-2-1.52" />
+          <path d="M2 8.82a15 15 0 0 1 4.18-2.64" />
+          <path d="M22 8.82a15 15 0 0 0-11.29-3.76" />
+          <path d="m2 2 20 20" />
+        </symbol>
+        <symbol id="userplus" viewBox="0 0 24 24">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M19 8v6M22 11h-6" />
+        </symbol>
+        <symbol id="file" viewBox="0 0 24 24">
+          <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+          <path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8" />
+        </symbol>
+        <symbol id="alert" viewBox="0 0 24 24">
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+          <path d="M12 9v4M12 17h.01" />
+        </symbol>
+        <symbol id="dash" viewBox="0 0 24 24">
+          <rect width="7" height="9" x="3" y="3" rx="1" />
+          <rect width="7" height="5" x="14" y="3" rx="1" />
+          <rect width="7" height="9" x="14" y="12" rx="1" />
+          <rect width="7" height="5" x="3" y="16" rx="1" />
+        </symbol>
+        <symbol id="building" viewBox="0 0 24 24">
+          <rect width="16" height="20" x="4" y="2" rx="2" />
+          <path
+            d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"
+          />
+        </symbol>
+        <symbol id="more" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="1" />
+          <circle cx="19" cy="12" r="1" />
+          <circle cx="5" cy="12" r="1" />
+        </symbol>
+        <symbol id="phone" viewBox="0 0 24 24">
+          <rect width="14" height="20" x="5" y="2" rx="2" />
+          <path d="M12 18h.01" />
+        </symbol>
+        <symbol id="download" viewBox="0 0 24 24">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <path d="m7 10 5 5 5-5M12 15V3" />
+        </symbol>
+        <symbol id="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+        <symbol id="activity" viewBox="0 0 24 24">
+          <path
+            d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"
+          />
+        </symbol>
+        <symbol id="cash" viewBox="0 0 24 24">
+          <rect width="20" height="12" x="2" y="6" rx="2" />
+          <circle cx="12" cy="12" r="2" />
+          <path d="M6 12h.01M18 12h.01" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <h1 class="page-title">Corex Admin for Android</h1>
+    <p class="page-lede">
+      Mock-ups for the plan in <code>docs/admin-android-plan.md</code>. The app opens the live admin
+      at admin.corexlr.com inside a native shell that adds face unlock, phone notifications and
+      quick access. Every admin screen after unlock is the existing one, unchanged. Text in
+      [brackets] is a placeholder.
+    </p>
+
+    <h2 class="group-title">Opening the app</h2>
+    <div class="grid">
+      <!-- 01 Home screen with shortcuts -->
+      <figure id="s01">
+        <div
+          class="phone"
+          style="background: linear-gradient(160deg, #0b6a67 0%, #064644 55%, #052f2d 100%)"
+        >
+          <div class="status dark">
+            <span>9:41</span><span class="icons"><i></i><i></i></span>
+          </div>
+          <div class="body" style="padding: 26px 22px; position: relative">
+            <div
+              style="
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 22px 0;
+                text-align: center;
+                color: #fff;
+                font-size: 11.5px;
+              "
+            >
+              <div>
+                <div
+                  style="
+                    width: 52px;
+                    height: 52px;
+                    margin: 0 auto 6px;
+                    border-radius: 16px;
+                    background: rgba(255, 255, 255, 0.18);
+                  "
+                ></div>
+                Phone
+              </div>
+              <div>
+                <div
+                  style="
+                    width: 52px;
+                    height: 52px;
+                    margin: 0 auto 6px;
+                    border-radius: 16px;
+                    background: rgba(255, 255, 255, 0.18);
+                  "
+                ></div>
+                Messages
+              </div>
+              <div>
+                <div
+                  style="
+                    width: 52px;
+                    height: 52px;
+                    margin: 0 auto 6px;
+                    border-radius: 16px;
+                    background: rgba(255, 255, 255, 0.18);
+                  "
+                ></div>
+                WhatsApp
+              </div>
+              <div>
+                <div
+                  style="
+                    width: 52px;
+                    height: 52px;
+                    margin: 0 auto 6px;
+                    border-radius: 16px;
+                    background: rgba(255, 255, 255, 0.18);
+                  "
+                ></div>
+                Camera
+              </div>
+              <div>
+                <div
+                  style="
+                    width: 52px;
+                    height: 52px;
+                    margin: 0 auto 6px;
+                    border-radius: 16px;
+                    background: rgba(255, 255, 255, 0.18);
+                  "
+                ></div>
+                Gmail
+              </div>
+              <div style="position: relative">
+                <div
+                  style="
+                    width: 52px;
+                    height: 52px;
+                    margin: 0 auto 6px;
+                    border-radius: 16px;
+                    background: #fff;
+                    display: grid;
+                    place-items: center;
+                    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.55);
+                  "
+                >
+                  <svg style="width: 40px; height: 40px"><use href="#mark" /></svg>
+                </div>
+                Corex Admin
+              </div>
+              <div>
+                <div
+                  style="
+                    width: 52px;
+                    height: 52px;
+                    margin: 0 auto 6px;
+                    border-radius: 16px;
+                    background: rgba(255, 255, 255, 0.18);
+                  "
+                ></div>
+                Drive
+              </div>
+              <div>
+                <div
+                  style="
+                    width: 52px;
+                    height: 52px;
+                    margin: 0 auto 6px;
+                    border-radius: 16px;
+                    background: rgba(255, 255, 255, 0.18);
+                  "
+                ></div>
+                Settings
+              </div>
+            </div>
+            <div
+              class="card"
+              style="
+                position: absolute;
+                top: 196px;
+                left: 92px;
+                width: 230px;
+                padding: 6px 0;
+                border: 0;
+                box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+              "
+            >
+              <div class="row" style="padding: 12px 16px; font-size: 14.5px">
+                <svg class="i" style="color: var(--primary)"><use href="#search" /></svg>Search
+              </div>
+              <div class="row" style="padding: 12px 16px; font-size: 14.5px">
+                <svg class="i" style="color: var(--primary)"><use href="#userplus" /></svg>Add lead
+              </div>
+              <div class="row" style="padding: 12px 16px; font-size: 14.5px">
+                <svg class="i" style="color: var(--primary)"><use href="#file" /></svg>Billing
+              </div>
+              <div class="row" style="padding: 12px 16px; font-size: 14.5px">
+                <svg class="i" style="color: var(--primary)"><use href="#alert" /></svg>Needs
+                attention
+              </div>
+            </div>
+          </div>
+          <div class="gesture light"></div>
+        </div>
+        <figcaption>
+          <b>01 · Home screen and shortcuts</b>
+          The app icon is the Corex mark. A long press shows four shortcuts that open straight to
+          that screen, after face unlock.
+        </figcaption>
+      </figure>
+
+      <!-- 02 Lock screen -->
+      <figure id="s02">
+        <div class="phone" style="background: var(--primary-dark)">
+          <div class="status dark">
+            <span>9:41</span><span class="icons"><i></i><i></i></span>
+          </div>
+          <div
+            class="body"
+            style="
+              align-items: center;
+              justify-content: center;
+              padding: 0 28px;
+              text-align: center;
+              color: #fff;
+            "
+          >
+            <svg class="mark" style="width: 72px; height: 72px"><use href="#mark" /></svg>
+            <div
+              class="display"
+              style="margin-top: 14px; font-size: 26px; font-weight: 800; letter-spacing: -0.02em"
+            >
+              Core<span style="color: #ff7a3d">X</span> Admin
+            </div>
+            <div
+              style="
+                margin-top: 56px;
+                width: 72px;
+                height: 72px;
+                border-radius: 50%;
+                display: grid;
+                place-items: center;
+                background: rgba(255, 255, 255, 0.1);
+                color: #fff;
+              "
+            >
+              <svg class="i" style="width: 34px; height: 34px"><use href="#lock" /></svg>
+            </div>
+            <h2 style="margin: 18px 0 6px; font-size: 22px; font-weight: 800">
+              Corex Admin is locked
+            </h2>
+            <p style="margin: 0; color: var(--on-dark); font-size: 15px; line-height: 1.5">
+              Unlock with your face to continue.
+            </p>
+          </div>
+          <div style="padding: 0 24px 22px; display: flex; flex-direction: column; gap: 6px">
+            <div class="btn btn-accent">
+              <svg class="i"><use href="#face" /></svg>Unlock
+            </div>
+            <div class="btn" style="color: #fff; font-weight: 600">Use phone PIN instead</div>
+            <p
+              style="
+                margin: 8px 0 14px;
+                text-align: center;
+                font-size: 12.5px;
+                color: var(--on-dark-muted);
+              "
+            >
+              Signed in as [Admin name]
+            </p>
+          </div>
+          <div class="gesture light"></div>
+        </div>
+        <figcaption>
+          <b>02 · App lock</b>
+          Shown when the app opens and when you come back after the "Lock after" time. The face
+          prompt (03) opens by itself; the button is there if you cancel it.
+        </figcaption>
+      </figure>
+
+      <!-- 03 System face prompt -->
+      <figure id="s03">
+        <div class="phone" style="background: var(--primary-dark)">
+          <div class="status dark">
+            <span>9:41</span><span class="icons"><i></i><i></i></span>
+          </div>
+          <div
+            class="body"
+            style="align-items: center; padding-top: 110px; color: #fff; opacity: 0.35"
+          >
+            <svg class="mark" style="width: 72px; height: 72px"><use href="#mark" /></svg>
+            <h2 style="margin: 120px 0 6px; font-size: 22px; font-weight: 800">
+              Corex Admin is locked
+            </h2>
+          </div>
+          <div
+            style="
+              position: absolute;
+              inset: 0;
+              background: rgba(0, 0, 0, 0.45);
+              display: flex;
+              align-items: flex-end;
+            "
+          >
+            <div
+              style="
+                width: 100%;
+                background: #f3f5f5;
+                border-radius: 26px 26px 0 0;
+                padding: 26px 24px 34px;
+                text-align: center;
+              "
+            >
+              <svg style="width: 30px; height: 30px"><use href="#mark" /></svg>
+              <div style="margin-top: 10px; font-size: 20px; font-weight: 600">
+                Unlock Corex Admin
+              </div>
+              <div class="muted" style="margin-top: 6px; font-size: 14px">
+                Look at your phone to continue
+              </div>
+              <div
+                style="
+                  margin: 28px auto 8px;
+                  width: 64px;
+                  height: 64px;
+                  border-radius: 50%;
+                  display: grid;
+                  place-items: center;
+                  background: var(--tint);
+                  color: var(--primary);
+                "
+              >
+                <svg class="i" style="width: 32px; height: 32px"><use href="#face" /></svg>
+              </div>
+              <div class="muted" style="font-size: 13px">Face unlock</div>
+              <div style="margin-top: 26px; display: flex; justify-content: flex-start">
+                <span
+                  style="
+                    color: var(--primary);
+                    font-weight: 600;
+                    font-size: 14.5px;
+                    padding: 10px 4px;
+                  "
+                  >Use PIN</span
+                >
+              </div>
+            </div>
+          </div>
+          <div class="gesture"></div>
+        </div>
+        <figcaption>
+          <b>03 · Face prompt (Android's own)</b>
+          Android draws this sheet, so its look varies by phone. Face, fingerprint or the phone's
+          PIN, pattern or password all unlock the app.
+        </figcaption>
+      </figure>
+
+      <!-- 04 Dashboard after unlock -->
+      <figure id="s04">
+        <div class="phone">
+          <div class="status" style="background: #fff">
+            <span>9:41</span><span class="icons"><i></i><i></i></span>
+          </div>
+          <div class="topbar">
+            <svg style="width: 30px; height: 30px"><use href="#mark" /></svg>
+            <span class="name">Corex Admin</span>
+            <span class="sp"></span>
+            <span class="iconbtn"
+              ><svg class="i"><use href="#search" /></svg
+            ></span>
+            <span class="iconbtn"
+              ><svg class="i"><use href="#bell" /></svg><span class="dot">4</span></span
+            >
+          </div>
+          <div class="content">
+            <h2 style="margin: 2px 0 0; font-size: 22px; font-weight: 800">Dashboard</h2>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+              <div class="card" style="padding: 12px">
+                <div class="muted" style="font-size: 12px">New leads, 30 days</div>
+                <div class="display" style="font-size: 24px; font-weight: 800; margin-top: 4px">
+                  [12]
+                </div>
+              </div>
+              <div class="card" style="padding: 12px">
+                <div class="muted" style="font-size: 12px">Outstanding</div>
+                <div class="display" style="font-size: 20px; font-weight: 800; margin-top: 6px">
+                  [US$ 4,200]
+                </div>
+              </div>
+            </div>
+            <div class="card" style="padding: 14px">
+              <div style="font-weight: 700; margin-bottom: 8px">Needs attention</div>
+              <div
+                class="row"
+                style="
+                  padding: 8px 0;
+                  border-top: 1px solid var(--border-subtle);
+                  font-size: 13.5px;
+                "
+              >
+                <span class="badge badge-danger">Overdue</span><span>[Invoice INV-26-11-004]</span>
+              </div>
+              <div
+                class="row"
+                style="
+                  padding: 8px 0;
+                  border-top: 1px solid var(--border-subtle);
+                  font-size: 13.5px;
+                "
+              >
+                <span class="badge badge-warning">Follow up</span><span>[Lead name] today</span>
+              </div>
+              <div
+                class="row"
+                style="
+                  padding: 8px 0;
+                  border-top: 1px solid var(--border-subtle);
+                  font-size: 13.5px;
+                "
+              >
+                <span class="badge badge-brand">Renewal</span><span>[Client] in 14 days</span>
+              </div>
+            </div>
+          </div>
+          <div class="bottombar">
+            <div class="on">
+              <svg class="i"><use href="#dash" /></svg>Dashboard
+            </div>
+            <div>
+              <svg class="i"><use href="#userplus" /></svg>Leads
+            </div>
+            <div>
+              <svg class="i"><use href="#building" /></svg>Clients
+            </div>
+            <div>
+              <svg class="i"><use href="#file" /></svg>Billing
+            </div>
+            <div>
+              <svg class="i"><use href="#more" /></svg>More
+            </div>
+          </div>
+          <div class="gesture"></div>
+        </div>
+        <figcaption>
+          <b>04 · After unlock: the admin as it is today</b>
+          The existing admin screens at phone size, full screen with no browser bar. Links outside
+          admin.corexlr.com open in the phone's browser.
+        </figcaption>
+      </figure>
+    </div>
+
+    <h2 class="group-title">First time on a phone</h2>
+    <div class="grid">
+      <!-- 05 Sign in inside app -->
+      <figure id="s05">
+        <div class="phone" style="background: #fff">
+          <div class="status">
+            <span>9:41</span><span class="icons"><i></i><i></i></span>
+          </div>
+          <div class="body" style="padding: 28px 22px">
+            <div class="row" style="gap: 10px">
+              <svg style="width: 36px; height: 36px"><use href="#mark" /></svg>
+              <span class="display" style="font-size: 22px; font-weight: 800; color: var(--primary)"
+                >Core<span style="color: var(--accent)">X</span></span
+              >
+            </div>
+            <h2
+              style="margin: 34px 0 8px; font-size: 30px; font-weight: 800; letter-spacing: -0.02em"
+            >
+              Sign in
+            </h2>
+            <p class="muted" style="margin: 0 0 24px; font-size: 15px; line-height: 1.5">
+              Sign in with the email or username your administrator gave you.
+            </p>
+            <label style="font-size: 14px; font-weight: 600">Email or username</label>
+            <div
+              style="
+                margin: 6px 0 18px;
+                height: 48px;
+                border: 1px solid var(--border-strong);
+                border-radius: 8px;
+                padding: 0 12px;
+                display: flex;
+                align-items: center;
+                color: var(--muted);
+              "
+            >
+              [name]
+            </div>
+            <label style="font-size: 14px; font-weight: 600">Password</label>
+            <div
+              style="
+                margin: 6px 0 24px;
+                height: 48px;
+                border: 1px solid var(--border-strong);
+                border-radius: 8px;
+                padding: 0 12px;
+                display: flex;
+                align-items: center;
+                letter-spacing: 3px;
+              "
+            >
+              ••••••••••••
+            </div>
+            <div class="btn btn-accent">Sign in</div>
+            <p class="muted" style="margin-top: 22px; font-size: 13.5px; line-height: 1.5">
+              Next: the 6-digit code from your authenticator app, as on a computer.
+            </p>
+          </div>
+          <div class="gesture"></div>
+        </div>
+        <figcaption>
+          <b>05 · Sign in (existing screens)</b>
+          The first time, you sign in exactly as on a computer: password, then the authenticator
+          code. The phone is then remembered as a trusted device.
+        </figcaption>
+      </figure>
+
+      <!-- 06 Set up this phone -->
+      <figure id="s06">
+        <div class="phone" style="background: #fff">
+          <div class="status">
+            <span>9:41</span><span class="icons"><i></i><i></i></span>
+          </div>
+          <div class="body" style="padding: 24px 22px 0">
+            <div
+              style="
+                width: 52px;
+                height: 52px;
+                border-radius: 14px;
+                background: var(--tint);
+                color: var(--primary);
+                display: grid;
+                place-items: center;
+              "
+            >
+              <svg class="i" style="width: 28px; height: 28px"><use href="#phone" /></svg>
+            </div>
+            <h2
+              style="margin: 16px 0 6px; font-size: 24px; font-weight: 800; letter-spacing: -0.01em"
+            >
+              Set up this phone
+            </h2>
+            <p class="muted" style="margin: 0 0 18px; font-size: 14.5px; line-height: 1.5">
+              You can change these later in Settings, Phones and notifications.
+            </p>
+            <label style="font-size: 14px; font-weight: 600">Phone name</label>
+            <div
+              style="
+                margin: 6px 0 4px;
+                height: 48px;
+                border: 1px solid var(--border-strong);
+                border-radius: 8px;
+                padding: 0 12px;
+                display: flex;
+                align-items: center;
+              "
+            >
+              [Phone model]
+            </div>
+            <p class="muted" style="margin: 0 0 16px; font-size: 12.5px">
+              Shown to the team, so a lost phone is easy to find and remove.
+            </p>
+            <div class="card" style="padding: 4px 14px">
+              <div
+                class="row"
+                style="padding: 12px 0; border-bottom: 1px solid var(--border-subtle)"
+              >
+                <svg class="i" style="color: var(--primary)"><use href="#face" /></svg>
+                <div style="flex: 1">
+                  <div style="font-weight: 600; font-size: 14.5px">App lock</div>
+                  <div class="muted" style="font-size: 12.5px">Face, fingerprint or phone PIN</div>
+                </div>
+                <span class="badge badge-brand">Always on</span>
+              </div>
+              <div class="row" style="padding: 12px 0">
+                <svg class="i" style="color: var(--primary)"><use href="#bell" /></svg>
+                <div style="flex: 1">
+                  <div style="font-weight: 600; font-size: 14.5px">Notifications</div>
+                  <div class="muted" style="font-size: 12.5px">
+                    Leads, payments, systems, daily summary
+                  </div>
+                </div>
+                <span class="switch on" role="img" aria-label="On"></span>
+              </div>
+            </div>
+          </div>
+          <div style="padding: 0 22px 34px">
+            <div class="btn btn-accent">Finish setup</div>
+          </div>
+          <div class="gesture"></div>
+        </div>
+        <figcaption>
+          <b>06 · Set up this phone</b>
+          Once, right after the first sign-in. Turning on notifications brings up Android's
+          permission question (07). The app lock is always on.
+        </figcaption>
+      </figure>
+
+      <!-- 07 Notification permission -->
+      <figure id="s07">
+        <div class="phone" style="background: #fff">
+          <div class="status">
+            <span>9:41</span><span class="icons"><i></i><i></i></span>
+          </div>
+          <div class="body" style="padding: 24px 22px; opacity: 0.4">
+            <h2 style="margin: 84px 0 6px; font-size: 24px; font-weight: 800">Set up this phone</h2>
+          </div>
+          <div
+            style="
+              position: absolute;
+              inset: 0;
+              background: rgba(0, 0, 0, 0.45);
+              display: grid;
+              place-items: center;
+            "
+          >
+            <div
+              style="
+                width: 300px;
+                background: #f3f5f5;
+                border-radius: 26px;
+                padding: 24px 22px 14px;
+                text-align: center;
+              "
+            >
+              <div
+                style="
+                  width: 40px;
+                  height: 40px;
+                  margin: 0 auto;
+                  border-radius: 50%;
+                  background: var(--tint);
+                  color: var(--primary);
+                  display: grid;
+                  place-items: center;
+                "
+              >
+                <svg class="i"><use href="#bell" /></svg>
+              </div>
+              <div style="margin: 14px 0 20px; font-size: 18px; line-height: 1.4">
+                Allow <b>Corex Admin</b> to send you notifications?
+              </div>
+              <div
+                style="
+                  padding: 12px;
+                  border-radius: 999px;
+                  background: var(--primary);
+                  color: #fff;
+                  font-weight: 600;
+                "
+              >
+                Allow
+              </div>
+              <div style="margin-top: 6px; padding: 12px; color: var(--primary); font-weight: 600">
+                Don't allow
+              </div>
+            </div>
+          </div>
+          <div class="gesture"></div>
+        </div>
+        <figcaption>
+          <b>07 · Notification permission (Android's own)</b>
+          Asked once. If someone taps Don't allow, Settings in the app explains how to turn it on in
+          the phone's settings.
+        </figcaption>
+      </figure>
+
+      <!-- 08 Settings: phones and notifications -->
+      <figure id="s08">
+        <div class="phone">
+          <div class="status" style="background: #fff">
+            <span>9:41</span><span class="icons"><i></i><i></i></span>
+          </div>
+          <div class="topbar">
+            <svg style="width: 30px; height: 30px"><use href="#mark" /></svg>
+            <span class="name">Corex Admin</span>
+            <span class="sp"></span>
+            <span class="iconbtn"
+              ><svg class="i"><use href="#search" /></svg
+            ></span>
+            <span class="iconbtn"
+              ><svg class="i"><use href="#bell" /></svg
+            ></span>
+          </div>
+          <div class="content" style="gap: 10px; padding-top: 12px">
+            <h2 style="margin: 0; font-size: 22px; font-weight: 800">Settings</h2>
+            <div
+              class="row"
+              style="gap: 6px; font-size: 13px; overflow: hidden; white-space: nowrap"
+            >
+              <span
+                style="padding: 7px 10px; border-radius: 999px; background: var(--surface-muted)"
+                >Team</span
+              >
+              <span
+                style="padding: 7px 10px; border-radius: 999px; background: var(--surface-muted)"
+                >Security</span
+              >
+              <span
+                style="
+                  padding: 7px 10px;
+                  border-radius: 999px;
+                  background: var(--primary);
+                  color: #fff;
+                  font-weight: 600;
+                "
+                >Phones and notifications</span
+              >
+            </div>
+            <div class="card" style="padding: 14px">
+              <div class="row" style="justify-content: space-between">
+                <div style="font-weight: 700">This phone</div>
+                <span class="badge badge-brand">App 1.0.0</span>
+              </div>
+              <div class="muted" style="font-size: 13px; margin: 4px 0 10px">
+                [Phone model] · added [date]
+              </div>
+              <div class="row" style="padding: 9px 0; border-top: 1px solid var(--border-subtle)">
+                <div style="flex: 1; font-size: 14px; font-weight: 600">App lock</div>
+                <span class="badge badge-brand">Always on</span>
+              </div>
+              <div class="row" style="padding: 9px 0 0; border-top: 1px solid var(--border-subtle)">
+                <div style="flex: 1; font-size: 14px; font-weight: 600">Lock after</div>
+                <div
+                  class="row"
+                  style="
+                    gap: 6px;
+                    height: 40px;
+                    padding: 0 10px;
+                    border: 1px solid var(--border-strong);
+                    border-radius: 8px;
+                    font-size: 14px;
+                  "
+                >
+                  1 minute
+                  <svg class="i" style="width: 16px; height: 16px"><use href="#chev" /></svg>
+                </div>
+              </div>
+            </div>
+            <div class="card" style="padding: 6px 14px">
+              <div style="font-weight: 700; padding: 8px 0 4px">Notify me about</div>
+              <div class="row" style="padding: 8px 0; border-top: 1px solid var(--border-subtle)">
+                <div style="flex: 1; font-size: 14px">New website leads</div>
+                <span class="switch on" role="img" aria-label="On"></span>
+              </div>
+              <div class="row" style="padding: 8px 0; border-top: 1px solid var(--border-subtle)">
+                <div style="flex: 1; font-size: 14px">Payments recorded by others</div>
+                <span class="switch on" role="img" aria-label="On"></span>
+              </div>
+              <div class="row" style="padding: 8px 0; border-top: 1px solid var(--border-subtle)">
+                <div style="flex: 1; font-size: 14px">Client systems down or back up</div>
+                <span class="switch on" role="img" aria-label="On"></span>
+              </div>
+              <div class="row" style="padding: 8px 0; border-top: 1px solid var(--border-subtle)">
+                <div style="flex: 1; font-size: 14px">Daily summary at 07:00</div>
+                <span class="switch" role="img" aria-label="Off"></span>
+              </div>
+            </div>
+            <div class="card" style="padding: 12px 14px">
+              <div style="font-weight: 700; margin-bottom: 6px">Your other phones</div>
+              <div class="row" style="font-size: 13.5px">
+                <div style="flex: 1">
+                  [Older phone] <span class="muted">· last used [date]</span>
+                </div>
+                <span style="color: var(--danger); font-weight: 600">Remove</span>
+              </div>
+            </div>
+          </div>
+          <div class="gesture"></div>
+        </div>
+        <figcaption>
+          <b>08 · Settings, Phones and notifications (new)</b>
+          A new section of the admin's Settings. Each person sets their own lock time and which
+          notifications they get, and can remove a lost phone from any device.
+        </figcaption>
+      </figure>
+    </div>
+
+    <h2 class="group-title">Notifications</h2>
+    <div class="grid">
+      <!-- 09 Phone lock screen -->
+      <figure id="s09">
+        <div class="phone" style="background: linear-gradient(170deg, #1d3332 0%, #0d1716 100%)">
+          <div class="status dark">
+            <span></span><span class="icons"><i></i><i></i></span>
+          </div>
+          <div class="body" style="align-items: center; color: #fff; padding: 0 14px">
+            <div style="margin-top: 40px; font-size: 76px; font-weight: 300; letter-spacing: -2px">
+              9:41
+            </div>
+            <div style="font-size: 15px; opacity: 0.85">Tuesday, 22 December</div>
+            <div
+              style="margin-top: 60px; width: 100%; display: flex; flex-direction: column; gap: 8px"
+            >
+              <div
+                style="
+                  background: rgba(255, 255, 255, 0.92);
+                  color: var(--ink);
+                  border-radius: 22px;
+                  padding: 14px 16px;
+                "
+              >
+                <div class="row" style="gap: 8px; font-size: 12.5px">
+                  <svg style="width: 18px; height: 18px"><use href="#mark" /></svg>
+                  <b>Corex Admin</b><span class="muted">· now</span>
+                </div>
+                <div style="margin-top: 8px; font-size: 14.5px">Contents hidden</div>
+              </div>
+              <div
+                style="
+                  background: rgba(255, 255, 255, 0.92);
+                  color: var(--ink);
+                  border-radius: 22px;
+                  padding: 14px 16px;
+                "
+              >
+                <div class="row" style="gap: 8px; font-size: 12.5px">
+                  <svg style="width: 18px; height: 18px"><use href="#mark" /></svg>
+                  <b>Corex Admin</b><span class="muted">· 12 min</span>
+                </div>
+                <div style="margin-top: 8px; font-size: 14.5px">Contents hidden</div>
+              </div>
+            </div>
+          </div>
+          <div style="text-align: center; color: #fff; padding-bottom: 46px">
+            <svg class="i" style="width: 26px; height: 26px; opacity: 0.9">
+              <use href="#face" />
+            </svg>
+          </div>
+          <div class="gesture light"></div>
+        </div>
+        <figcaption>
+          <b>09 · On the phone's lock screen</b>
+          Notifications are marked private, so a locked phone shows only "Corex Admin" and "Contents
+          hidden" (on phones set to hide sensitive content).
+        </figcaption>
+      </figure>
+
+      <!-- 10 Notification shade -->
+      <figure id="s10">
+        <div class="phone" style="background: #e8eded">
+          <div class="status">
+            <span>9:41</span><span class="icons"><i></i><i></i></span>
+          </div>
+          <div class="body" style="padding: 10px 10px">
+            <div style="padding: 6px 8px 12px; font-size: 13px" class="muted">Notifications</div>
+            <div style="background: #fff; border-radius: 22px; overflow: hidden">
+              <div style="padding: 14px 16px; border-bottom: 1px solid var(--border-subtle)">
+                <div class="row" style="gap: 8px; font-size: 12px">
+                  <svg style="width: 18px; height: 18px"><use href="#mark" /></svg>
+                  <span class="muted">Corex Admin · Leads · now</span>
+                </div>
+                <div style="margin-top: 8px; font-weight: 700; font-size: 14.5px">
+                  New website lead
+                </div>
+                <div class="muted" style="font-size: 13.5px; margin-top: 2px">
+                  Tap to open the lead.
+                </div>
+              </div>
+              <div style="padding: 14px 16px; border-bottom: 1px solid var(--border-subtle)">
+                <div class="row" style="gap: 8px; font-size: 12px">
+                  <svg style="width: 18px; height: 18px"><use href="#mark" /></svg>
+                  <span class="muted">Corex Admin · Payments · 12 min</span>
+                </div>
+                <div style="margin-top: 8px; font-weight: 700; font-size: 14.5px">
+                  Payment recorded
+                </div>
+                <div class="muted" style="font-size: 13.5px; margin-top: 2px">
+                  [Admin name] recorded a payment. Tap to see the receipt.
+                </div>
+              </div>
+              <div style="padding: 14px 16px; border-bottom: 1px solid var(--border-subtle)">
+                <div class="row" style="gap: 8px; font-size: 12px">
+                  <svg style="width: 18px; height: 18px"><use href="#mark" /></svg>
+                  <span class="muted">Corex Admin · System status · 1 h</span>
+                </div>
+                <div style="margin-top: 8px; font-weight: 700; font-size: 14.5px">
+                  A client system is down
+                </div>
+                <div class="muted" style="font-size: 13.5px; margin-top: 2px">
+                  Tap to see which one in System status.
+                </div>
+              </div>
+              <div style="padding: 14px 16px">
+                <div class="row" style="gap: 8px; font-size: 12px">
+                  <svg style="width: 18px; height: 18px"><use href="#mark" /></svg>
+                  <span class="muted">Corex Admin · Daily summary · 07:00</span>
+                </div>
+                <div style="margin-top: 8px; font-weight: 700; font-size: 14.5px">
+                  Today in Corex Admin
+                </div>
+                <div class="muted" style="font-size: 13.5px; margin-top: 2px">
+                  4 items need your attention.
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="gesture"></div>
+        </div>
+        <figcaption>
+          <b>10 · Unlocked: the four kinds</b>
+          No client names or amounts in the text (they pass through Google's push service). Tapping
+          one unlocks the app and opens that lead, receipt or page. Each kind is its own Android
+          channel, so it can also be muted from the phone's settings.
+        </figcaption>
+      </figure>
+    </div>
+
+    <h2 class="group-title">When something is in the way</h2>
+    <div class="grid">
+      <!-- 11 No connection -->
+      <figure id="s11">
+        <div class="phone" style="background: #fff">
+          <div class="status">
+            <span>9:41</span><span class="icons"><i></i><i></i></span>
+          </div>
+          <div
+            class="body"
+            style="
+              align-items: center;
+              justify-content: center;
+              padding: 0 30px;
+              text-align: center;
+            "
+          >
+            <div
+              style="
+                width: 72px;
+                height: 72px;
+                border-radius: 50%;
+                background: var(--surface-muted);
+                color: var(--ink-soft);
+                display: grid;
+                place-items: center;
+              "
+            >
+              <svg class="i" style="width: 34px; height: 34px"><use href="#wifioff" /></svg>
+            </div>
+            <h2 style="margin: 18px 0 8px; font-size: 22px; font-weight: 800">
+              No internet connection
+            </h2>
+            <p class="muted" style="margin: 0; font-size: 15px; line-height: 1.5">
+              Corex Admin needs the internet. Nothing from the admin is kept on this phone.
+            </p>
+          </div>
+          <div style="padding: 0 24px 40px">
+            <div class="btn btn-primary">Try again</div>
+          </div>
+          <div class="gesture"></div>
+        </div>
+        <figcaption>
+          <b>11 · No connection</b>
+          Part of the app itself, so it shows even when the admin cannot load. It tries again by
+          itself when the connection returns.
+        </figcaption>
+      </figure>
+
+      <!-- 12 Update needed -->
+      <figure id="s12">
+        <div class="phone" style="background: #fff">
+          <div class="status">
+            <span>9:41</span><span class="icons"><i></i><i></i></span>
+          </div>
+          <div
+            class="body"
+            style="
+              align-items: center;
+              justify-content: center;
+              padding: 0 30px;
+              text-align: center;
+            "
+          >
+            <div
+              style="
+                width: 72px;
+                height: 72px;
+                border-radius: 50%;
+                background: var(--tint);
+                color: var(--primary);
+                display: grid;
+                place-items: center;
+              "
+            >
+              <svg class="i" style="width: 34px; height: 34px"><use href="#download" /></svg>
+            </div>
+            <h2 style="margin: 18px 0 8px; font-size: 22px; font-weight: 800">
+              Update Corex Admin
+            </h2>
+            <p class="muted" style="margin: 0; font-size: 15px; line-height: 1.5">
+              This version of the app (1.0.0) is no longer supported. Install the new file you were
+              sent, over this one. You stay signed in.
+            </p>
+          </div>
+          <div style="padding: 0 24px 40px; display: flex; flex-direction: column; gap: 8px">
+            <div class="btn btn-outline">How to install an update</div>
+          </div>
+          <div class="gesture"></div>
+        </div>
+        <figcaption>
+          <b>12 · Update needed</b>
+          Only if the owner raises the lowest supported app version in Settings, for example after a
+          security fix in the app shell. Admin screens update on their own.
+        </figcaption>
+      </figure>
+
+      <!-- 13 No screen lock -->
+      <figure id="s13">
+        <div class="phone" style="background: #fff">
+          <div class="status">
+            <span>9:41</span><span class="icons"><i></i><i></i></span>
+          </div>
+          <div
+            class="body"
+            style="
+              align-items: center;
+              justify-content: center;
+              padding: 0 30px;
+              text-align: center;
+            "
+          >
+            <div
+              style="
+                width: 72px;
+                height: 72px;
+                border-radius: 50%;
+                background: var(--warning-subtle);
+                color: var(--warning);
+                display: grid;
+                place-items: center;
+              "
+            >
+              <svg class="i" style="width: 34px; height: 34px"><use href="#lock" /></svg>
+            </div>
+            <h2 style="margin: 18px 0 8px; font-size: 22px; font-weight: 800">
+              Set a screen lock first
+            </h2>
+            <p class="muted" style="margin: 0; font-size: 15px; line-height: 1.5">
+              Corex Admin only opens on a phone with a PIN, pattern or password. Add one in the
+              phone's settings, then come back. Face unlock is set up there too.
+            </p>
+          </div>
+          <div style="padding: 0 24px 40px; display: flex; flex-direction: column; gap: 8px">
+            <div class="btn btn-primary">Open phone settings</div>
+            <div class="btn btn-ghost">Try again</div>
+          </div>
+          <div class="gesture"></div>
+        </div>
+        <figcaption>
+          <b>13 · Phone has no screen lock</b>
+          Without a PIN, anyone holding the phone could open the admin, so the app asks for one
+          before it opens.
+        </figcaption>
+      </figure>
+    </div>
+  </body>
+</html>

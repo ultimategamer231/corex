@@ -14,6 +14,7 @@ Monorepo for the Corex MVP: the marketing website and three business systems (Sc
 | `apps/school`     | School Management System (`EDITION=college` or `highschool`)   |
 | `apps/clinic`     | Clinic Management System                                       |
 | `apps/finance`    | Financial Management System                                    |
+| `apps/admin`      | Corex Admin, the internal back office (`docs/SPEC-ADMIN.md`)   |
 | `packages/config` | Shared TypeScript, ESLint, Prettier, Vitest and Next.js config |
 | `packages/ui`     | Corex theme tokens, shadcn/ui components, app shell            |
 | `packages/db`     | Client schemas: migrations, provisioning, backups, RLS, audit  |
@@ -41,7 +42,7 @@ pnpm test:e2e         # Playwright (builds must exist)
 pnpm check            # format, lint, typecheck, test, build
 ```
 
-App ports in development: web 3000, school 3001, clinic 3002, finance 3003.
+App ports in development: web 3000, school 3001, clinic 3002, finance 3003, admin 3008.
 
 Database scripts (see [`docs/database.md`](docs/database.md)):
 

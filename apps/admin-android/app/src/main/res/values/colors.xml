@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Corex tokens (packages/ui/src/styles/theme.css). -->
+<resources>
+    <color name="primary">#0B6A67</color>
+    <color name="primary_dark">#064644</color>
+    <color name="accent">#FF5A12</color>
+    <color name="accent_foreground">#1B0A02</color>
+    <color name="tint">#E6F2F1</color>
+    <color name="ink">#0F1F1E</color>
+    <color name="muted">#5B6B6A</color>
+    <color name="border_strong">#7E918F</color>
+    <color name="surface_muted">#EEF3F2</color>
+    <color name="warning">#8A2E00</color>
+    <color name="white">#FFFFFF</color>
+</resources>

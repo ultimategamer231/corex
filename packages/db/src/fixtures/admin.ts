@@ -1,4 +1,4 @@
-// Corex Admin fixture for local development and end-to-end tests: five active admins
+// Corex Admin fixture for local development and end-to-end tests: six active admins
 // with passwords and authenticator apps already set up. Local stack only; never run
 // against a real project.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -23,12 +23,19 @@ export type AdminFixtureUser = {
 };
 
 /** Separate admins, so end-to-end tests never reuse one authenticator code at once. */
-export const ADMIN_FIXTURE_KEYS = ["owner", "staff", "verifier", "plain", "trusted"] as const;
+export const ADMIN_FIXTURE_KEYS = [
+  "owner",
+  "staff",
+  "verifier",
+  "plain",
+  "trusted",
+  "phone",
+] as const;
 export type AdminFixtureKey = (typeof ADMIN_FIXTURE_KEYS)[number];
 
 export type AdminFixture = { schema: string; users: Record<AdminFixtureKey, AdminFixtureUser> };
 
-/** Drops and rebuilds `schema` (product admin) with five active admins. */
+/** Drops and rebuilds `schema` (product admin) with six active admins. */
 export async function seedAdminFixture(
   sql: Sql,
   service: SupabaseClient,
@@ -52,6 +59,7 @@ export async function seedAdminFixture(
     { key: "verifier", name: "Ama Sirleaf", username: "ama", email: `ama@${domain}` },
     { key: "plain", name: "Kebeh Toe", username: "kebeh", email: null },
     { key: "trusted", name: "Joseph Flomo", username: "joseph", email: `joseph@${domain}` },
+    { key: "phone", name: "Musu Kamara", username: "musu", email: null },
   ];
   const users = {} as AdminFixture["users"];
   for (const person of people) {

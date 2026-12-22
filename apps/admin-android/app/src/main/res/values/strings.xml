@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Corex Admin</string>
+
+    <string name="shortcut_search">Search</string>
+    <string name="shortcut_add_lead">Add lead</string>
+    <string name="shortcut_billing">Billing</string>
+    <string name="shortcut_attention">Needs attention</string>
+
+    <string name="offline_title">No internet connection</string>
+    <string name="offline_body">Corex Admin needs the internet. Nothing from the admin is kept on this phone.</string>
+    <string name="offline_retry">Try again</string>
+
+    <string name="update_title">Update Corex Admin</string>
+    <string name="update_body">This version of the app (%1$s) is no longer supported. Install the new file you were sent, over this one. You stay signed in.</string>
+    <string name="update_how">To install it, open the new file on this phone and tap Install. If Android asks, allow installing from that app first.</string>
+    <string name="update_check">Check again</string>
+
+    <string name="setup_title">Set up this phone</string>
+    <string name="setup_body">You can change this later in Settings, Phones and notifications.</string>
+    <string name="setup_name_label">Phone name</string>
+    <string name="setup_name_hint">Shown to the team, so a lost phone is easy to find and remove.</string>
+    <string name="setup_name_missing">Enter a name for this phone.</string>
+    <string name="setup_finish">Finish setup</string>
+    <string name="setup_saving">Saving…</string>
+    <string name="setup_failed">This phone could not be set up. Check the connection and try again.</string>
+    <string name="setup_too_many">You already have 3 phones set up. Remove one in Settings, Phones and notifications, on another device, then try again.</string>
+
+    <string name="needs_code_title">Sign in again to set up this phone</string>
+    <string name="needs_code_body">Setting up a new phone needs your password and the 6-digit code from your authenticator app.</string>
+    <string name="needs_code_action">Sign in again</string>
+    <string name="removed_title">This phone was removed</string>
+    <string name="removed_body">Someone removed this phone from Corex Admin. Set it up again to keep using it here.</string>
+    <string name="ok">OK</string>
+
+    <string name="choose_file">Choose a file</string>
+    <string name="download_saved">Saved to Downloads: %1$s</string>
+    <string name="download_failed">The file could not be downloaded. Try again.</string>
+    <string name="no_app_to_open">No app on this phone can open this.</string>
+</resources>

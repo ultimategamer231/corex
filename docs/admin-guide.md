@@ -237,7 +237,9 @@ Open **Settings** in the menu. Each section has its own **Save** button.
   - **Invite an admin**: their name, a username and their email. They receive the set-up email (section 1). If it expired, use **New invite link**.
   - **Reset authenticator** for someone who lost their phone, and **Reset link** to send someone a new password link.
   - **Remove** someone who leaves (or **Cancel invite** if they never joined). They are signed out at once.
-- **Security**: how long before inactive people are signed out, and how many days a trusted device lasts. **Forget trusted devices** removes the ones saved for your account, for example after losing a laptop.
+  - **Remove phones** signs out every phone someone set up in the Corex Admin app, for example after a phone is lost or stolen.
+- **Security**: how long before inactive people are signed out, and how many days a trusted device lasts. **Forget trusted devices** removes the ones saved for your account, for example after losing a laptop. **Android app**: the lowest Corex Admin app version allowed; phones with an older app are asked to install the new file. Raise it only after sending the new version to the team.
+- **Phones and notifications**: the phones you set up in the Corex Admin app (up to 3 each). Rename a phone, choose how soon its app locks again (immediately, or after 1, 5 or 15 minutes), or **Remove** it; a removed phone is signed out at once. A phone stays signed in until it goes 7 days unused, and the app always opens with face unlock, fingerprint or the phone's PIN. Below, choose which notifications reach your phones: new website leads, payments recorded by others, client systems down or back up, and a daily summary at 07:00 (off unless you turn it on).
 
 ---
 

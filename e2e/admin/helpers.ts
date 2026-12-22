@@ -14,7 +14,7 @@ export const FIXTURE_FILE = join(tmpdir(), "corex-e2e-admin.json");
 export const OWNER_STATE = join(tmpdir(), "corex-e2e-admin-owner.json");
 
 export type FixtureUser = { name: string; username: string; email: string | null; secret: string };
-type Users = Record<"owner" | "staff" | "verifier" | "plain" | "trusted", FixtureUser>;
+type Users = Record<"owner" | "staff" | "verifier" | "plain" | "trusted" | "phone", FixtureUser>;
 
 /**
  * Fixture admins. Each test that enters an authenticator code uses its own admin: a

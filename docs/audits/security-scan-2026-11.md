@@ -112,7 +112,8 @@ Remove the entry and update as soon as a fixed `picomatch` is published.
   spreadsheets do not run them; Excel exports write text cells only. Uploads accept only
   JPEG, PNG, WebP or PDF up to a size limit, into private storage.
 - **Demo APK**: the app link file names only the package and the public fingerprint of
-  the signing key; the signing key stays with the owner (`docs/apk.md`).
+  the signing key; the signing key stays with the owner. (Removed on 22 December 2026:
+  the APK was never made.)
 - **Backups**: written to a private Cloudflare R2 bucket (encrypted at rest), never to
   GitHub. End-to-end test reports uploaded by CI contain only test data.
 
@@ -120,4 +121,5 @@ Remove the entry and update as soon as a fixed `picomatch` is published.
 
 1. Delete the unused Cloudflare API token made while testing analytics (Cloudflare →
    My Profile → API Tokens), so only the token the admin uses remains.
-2. Keep the APK signing key and its passwords private (`docs/apk.md`, step 2).
+2. ~~Keep the APK signing key and its passwords private.~~ No longer applies: the School
+   demo APK was never made, and its code and guide were removed on 22 December 2026.
