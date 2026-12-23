@@ -28,6 +28,7 @@ pnpm format                        # Prettier (with Tailwind class sorting)
 pnpm db:local:start | stop | status | check   # local Supabase (Docker)
 pnpm --filter @corex/db test:db    # database integration tests (needs the local stack)
 pnpm db:provision | db:migrate | db:migrate:all | db:backup | db:restore   # see docs/database.md, docs/restore.md
+pnpm school:import --schema <name> --file <csv>   # students from Excel (docs/import-students.md)
 pnpm demo:seed --demo college|highschool   # rebuild a public demo (docs/demos.md)
 pnpm admin:invite | admin:reset-authenticator | admin:verify-log | admin:schedule   # Corex Admin (apps/admin/README.md)
 ```

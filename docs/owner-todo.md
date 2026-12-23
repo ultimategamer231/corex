@@ -21,7 +21,7 @@ new pages go live with the next merge, on 24 December. Until then the demos show
 
 - [x] Approve the merge into `main` (your "auto pilot" message, 23 December 2026)
 - [ ] Look at the screenshots Claude sent, or the live demo, and say what to change
-- [ ] Read `docs/decisions.md`: what Claude decided for you. Start with the seven major ones
+- [ ] Read `docs/decisions.md`: what Claude decided for you. Start with the twelve major ones
 - [ ] Only if Claude asks: raise the sign-in limit of the demo project in Supabase
 - [ ] Try each role on a computer and a phone, with the checklist below
 - [ ] Show it to one or two schools and tell Claude what confused them
@@ -75,8 +75,8 @@ Claude "I did the checklist", with what worked and what did not.
 ## From earlier work, no hurry
 
 - [ ] **Client logos** are promised on the website but do not exist yet; set aside (your choice,
-      23 December 2026). Student photos are built. The website sells moving data from Excel as a
-      service; the tool for it is Claude's next block.
+      23 December 2026). Student photos are built, and so is the tool
+      for moving students from Excel (`docs/import-students.md`).
 - [ ] **Delete the unused Cloudflare API token** made while testing analytics (Cloudflare,
       **My Profile**, **API Tokens**). Keep the one the admin uses.
 - [ ] **Send `BUSINESS.md`** or confirm the prices on the website, which still come from the
