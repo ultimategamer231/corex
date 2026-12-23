@@ -33,6 +33,13 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "admin", path: "/settings", heading: "Settings" },
   { role: "admin", path: "/settings?tab=users", heading: "Settings" },
   { role: "admin", path: "/settings?tab=branches", heading: "Settings" },
+  { role: "admin", path: "/settings?tab=giving", heading: "Settings" },
+  { role: "treasurer", path: "/", heading: /^Welcome/ },
+  { role: "treasurer", path: "/members?q=toe", heading: "Members" },
+  { role: "treasurer", path: "/giving", heading: "Giving" },
+  { role: "treasurer", path: "/giving/payments", heading: "Mobile money and bank" },
+  { role: "admin", path: "/giving/corrections", heading: "Corrections" },
+  { role: "secretary", path: "/giving", heading: "Giving" },
 ];
 
 for (const screen of screens) {
@@ -114,5 +121,48 @@ test("a member's record, its forms and a department are accessible and fit", asy
     await check(page);
     if (width === 390 || width === 1440)
       await saveScreenshot(page, testInfo, `church-admin-department-${width}`);
+  }
+});
+
+test("an open and a closed day, their forms and a member's giving are accessible and fit", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  await signInAs(page, "treasurer");
+  await setWidth(page, 390);
+  for (const [state, buttons] of [
+    ["Open", ["Add an envelope", "Change my count"]],
+    ["Closed", ["Correct the count", "Add a forgotten envelope", "Correct the gift of Grace Toe"]],
+  ] as const) {
+    await open(page, "/giving");
+    await page
+      .getByRole("list", { name: "Days" })
+      .getByRole("listitem")
+      .filter({ hasText: state })
+      .first()
+      .getByRole("link")
+      .click();
+    await expect(page.getByRole("heading", { name: "Offering count" })).toBeVisible();
+    for (const width of widths) {
+      await setWidth(page, width);
+      await check(page);
+      if (width === 390 || width === 1440)
+        await saveScreenshot(page, testInfo, `church-treasurer-day-${state}-${width}`);
+    }
+    await setWidth(page, 390);
+    for (const button of buttons) {
+      await page.getByRole("button", { name: button }).first().click();
+      await check(page);
+      await saveScreenshot(page, testInfo, `church-treasurer-${button.replaceAll(" ", "-")}`);
+      await page.keyboard.press("Escape");
+    }
+  }
+  await page.getByRole("link", { name: "Grace Toe" }).first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Grace Toe");
+  for (const width of widths) {
+    await setWidth(page, width);
+    await check(page);
+    if (width === 390 || width === 1440)
+      await saveScreenshot(page, testInfo, `church-treasurer-member-${width}`);
   }
 });

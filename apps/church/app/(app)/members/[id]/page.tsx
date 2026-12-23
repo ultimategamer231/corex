@@ -10,7 +10,7 @@ import { Initials } from "@corex/ui/components/initials";
 import { Input } from "@corex/ui/components/input";
 import { Select } from "@corex/ui/components/select";
 import { cn } from "@corex/ui/lib/utils";
-import { CalendarOff, Check, Minus, Pencil, QrCode as QrIcon } from "lucide-react";
+import { CalendarOff, Check, HandCoins, Minus, Pencil, QrCode as QrIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -38,6 +38,7 @@ import {
   monthYear,
   STATUS,
 } from "@/lib/members";
+import { givingAccess } from "@/lib/giving-access";
 import { getSettings } from "@/lib/org";
 import { HEAD, OFFICE } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
@@ -60,7 +61,7 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
   const { supabase, member: me } = await requireRoles(OFFICE);
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const [settings, branches, row, listed, excuses, places, departments, address] =
+  const [settings, branches, row, listed, excuses, places, departments, address, access] =
     await Promise.all([
       getSettings(),
       getBranches(),
@@ -92,6 +93,7 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
         .order("name")
         .then(rows),
       appAddress(),
+      givingAccess(),
     ]);
   if (!row || !listed) notFound();
   const member = listed as MemberRow;
@@ -229,6 +231,15 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
             <QrIcon aria-hidden="true" />
             Print card
           </a>
+          {access.givers ? (
+            <Link
+              href={`/giving/members/${id}`}
+              className={buttonVariants({ variant: "secondary" })}
+            >
+              <HandCoins aria-hidden="true" />
+              Giving
+            </Link>
+          ) : null}
           <Link href={`/members/${id}/edit`} className={buttonVariants({ variant: "primary" })}>
             <Pencil aria-hidden="true" />
             Edit

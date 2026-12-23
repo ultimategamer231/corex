@@ -11,7 +11,7 @@ import {
 } from "@corex/ui/components/dialog";
 import { toast } from "@corex/ui/components/sonner";
 import type * as React from "react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 
 /** A button that opens a small form and closes it once the form is saved. */
@@ -21,6 +21,7 @@ export function FormDialog({
   description,
   action,
   submit = "Save",
+  keepOpen = false,
   children,
   ...button
 }: {
@@ -30,9 +31,17 @@ export function FormDialog({
   description: string;
   action: (previous: FormState, formData: FormData) => Promise<FormState>;
   submit?: string;
+  /** For many in a row: after each save the form is empty again, at its first field. */
+  keepOpen?: boolean;
   children: React.ReactNode;
 } & Omit<ButtonProps, "title" | "children">) {
   const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useState(0);
+  const fields = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (saved > 0)
+      fields.current?.querySelector<HTMLInputElement>("input:not([type=hidden])")?.focus();
+  }, [saved]);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -47,11 +56,17 @@ export function FormDialog({
           action={action}
           aria-label={title}
           onSuccess={(state) => {
+            if (keepOpen) {
+              setSaved((n) => n + 1);
+              return;
+            }
             setOpen(false);
             if (state.message) toast.success(state.message);
           }}
         >
-          {children}
+          <div key={saved} ref={fields} className="flex flex-col gap-4">
+            {children}
+          </div>
           <SubmitButton className="self-start">{submit}</SubmitButton>
         </ActionForm>
       </DialogContent>

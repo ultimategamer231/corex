@@ -1,5 +1,6 @@
 import { ConfirmAction } from "@corex/product/components/confirm-action";
 import { Section } from "@corex/product/components/section";
+import { date } from "@corex/product/format";
 import { rows } from "@corex/product/queries";
 import { Alert } from "@corex/ui/components/alert";
 import { Badge } from "@corex/ui/components/badge";
@@ -11,10 +12,12 @@ import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import type { Metadata } from "next";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { BranchChoice } from "@/components/branch-choice";
+import { Tick } from "@/components/tick";
 import { FormDialog } from "@/components/form-dialog";
 import { getBranches } from "@/lib/branches";
 import { demoInstance } from "@/lib/demo";
 import { readOptions } from "@/lib/options";
+import { givingTypes } from "@/lib/giving-data";
 import { getSettings } from "@/lib/org";
 import { HEAD, ROLE_DETAIL, ROLE_LABEL, ROLES, roleLabel } from "@/lib/roles";
 import { requireRoles, type Session } from "@/lib/session";
@@ -23,13 +26,15 @@ import {
   addStaff,
   saveBranch,
   saveChurch,
+  saveGivingType,
+  setGivingNames,
   setStaffBranches,
   setStaffStatus,
 } from "./actions";
 
 export const metadata: Metadata = { title: "Settings" };
 
-const TABS = { church: "Church", users: "Users", branches: "Branches" } as const;
+const TABS = { church: "Church", users: "Users", giving: "Giving", branches: "Branches" } as const;
 type Tab = keyof typeof TABS;
 const BOX = "rounded-xl border border-border bg-background p-5";
 
@@ -40,7 +45,7 @@ export default async function SettingsPage({
 }) {
   const session = await requireRoles(HEAD);
   const { tab } = await searchParams;
-  const open: Tab = tab === "users" || tab === "branches" ? tab : "church";
+  const open: Tab = tab === "users" || tab === "giving" || tab === "branches" ? tab : "church";
   return (
     <>
       <PageHeader title="Settings" description="Your church, who uses it, and its branches." />
@@ -62,6 +67,8 @@ export default async function SettingsPage({
         <Church />
       ) : open === "users" ? (
         <Users session={session} />
+      ) : open === "giving" ? (
+        <Giving session={session} />
       ) : (
         <Branches session={session} />
       )}
@@ -295,6 +302,91 @@ function RoleSelect() {
         </option>
       ))}
     </Select>
+  );
+}
+
+async function Giving({ session: { supabase } }: { session: Session }) {
+  const [settings, types, names] = await Promise.all([
+    getSettings(),
+    givingTypes(supabase),
+    supabase.rpc("giving_names_state").then((r) => rows(r).at(0)),
+  ]);
+  const opened = names?.opened ?? false;
+  return (
+    <div className="flex max-w-4xl flex-col gap-5">
+      <section className={BOX} aria-labelledby="names">
+        <h2 id="names" className="text-lg font-bold">
+          Who sees names
+        </h2>
+        <p className="mt-1 mb-4 text-[15px] text-ink-soft">
+          {opened
+            ? "The treasurer and the pastors see who gave what."
+            : "Only the treasurer sees who gave what. Pastors see the totals."}
+          {names
+            ? ` Changed by ${names.changed_by}, ${date(names.changed_at, settings.timezone)}.`
+            : ""}
+        </p>
+        <ConfirmAction
+          action={setGivingNames}
+          fields={{ open: opened ? "" : "true" }}
+          triggerLabel={opened ? "Keep names with the treasurer" : "Let pastors see names"}
+          title={opened ? "Close the names again?" : "Let pastors see who gave what?"}
+          description={
+            opened
+              ? "Pastors then see totals only."
+              : "The treasurer sees that this was opened, by whom and when."
+          }
+          confirmLabel={opened ? "Close them" : "Open them"}
+          variant="primary"
+        />
+      </section>
+      <section className={BOX} aria-labelledby="types">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 id="types" className="text-lg font-bold">
+            Types of giving
+          </h2>
+          <FormDialog
+            trigger="Add a type"
+            size="sm"
+            title="Add a type"
+            description="It appears in every count, and on envelopes and payments."
+            action={saveGivingType}
+          >
+            <input type="hidden" name="active" value="true" />
+            <FormField name="name" label="Name" required>
+              <Input maxLength={40} autoComplete="off" />
+            </FormField>
+          </FormDialog>
+        </div>
+        <ul className="flex flex-col divide-y divide-border-subtle">
+          {types.map((t) => (
+            <li key={t.id} className="flex min-h-14 items-center justify-between gap-3 py-2">
+              <p className="min-w-0 font-semibold break-words">
+                {t.name}
+                {t.active ? null : <Badge className="ml-2">Not used now</Badge>}
+              </p>
+              <FormDialog
+                trigger={
+                  <>
+                    Edit<span className="sr-only"> {t.name}</span>
+                  </>
+                }
+                size="sm"
+                title={`Edit ${t.name}`}
+                description="A new name also shows on money already written down."
+                action={saveGivingType}
+              >
+                <input type="hidden" name="id" value={t.id} />
+                <FormField name="name" label="Name" required>
+                  <Input defaultValue={t.name} maxLength={40} autoComplete="off" />
+                </FormField>
+                <Tick name="active" label="Use it for new money" defaultChecked={t.active} />
+              </FormDialog>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
   );
 }
 

@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**20 major** and **58 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty and Corex Church.
+**21 major** and **64 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty and Corex Church.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -144,6 +144,12 @@
 - **Why:** an usher who works all Sunday without internet and connects late at night would otherwise lose the whole morning. What stays is small: who came, and the names, phone numbers and wishes of guests.
 - **To change it:** small. One line makes Church behave like School, Clinic and Finance again.
 
+#### M-21. A second counter learns which lines differ, never the other person's amounts
+
+- **Decision:** when two counts are not the same, both people see which lines differ ("Tithes in US dollars"), not what the other one counted. Everybody can count again, and the page shows how often somebody changed their count. A third person may also count; the day can be closed once any two people have the same count.
+- **Why:** if the first count were shown after a wrong second one, somebody could type anything, read the first count and copy it. Then only one person has really counted.
+- **To change it:** small. Showing both counts side by side is quicker to solve, and weaker as a check.
+
 ---
 
 ## Minor decisions
@@ -225,6 +231,12 @@ Read these only if something in the demo looks odd.
 56. **An usher can start a service nobody planned, for today only.** Other days are for the office.
 57. **An usher undoes only their own check-ins.** The office can take anybody off a service, and can add people later from a paper list.
 58. **The usher's phone has names and departments, never phone numbers.** A guest's phone number is typed in at the door and then seen by the office only.
+59. **Envelopes are part of the count, not added to it.** Cash is counted together, and an envelope says whose part of it was. A day cannot be closed when the envelopes are more than the money counted.
+60. **A correction counts on the day it is approved.** A report of an earlier month stays as it was printed; the correction shows in the month it was approved. Mobile money and bank payments count on the day they were sent.
+61. **A payment under the wrong name is corrected to zero, then written down again.** Its number becomes free for that, once.
+62. **A pastor who approves a correction does not see whose envelope it is,** unless the church opened the names. The reason the treasurer writes is always shown, so the treasurer should not put a name in it.
+63. **What somebody gave is left out of the activity log the head pastor reads,** and so are the counts. They are still recorded.
+64. **The treasurer finds members by name or number only,** and sees what they gave. Phone numbers, families and notes stay with the office.
 
 ---
 

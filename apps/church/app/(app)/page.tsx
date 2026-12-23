@@ -1,17 +1,18 @@
-import { todayIso } from "@corex/product/format";
+import { money, todayIso } from "@corex/product/format";
 import { rows } from "@corex/product/queries";
 import { AttentionList, type AttentionItem, BarSeries } from "@corex/ui/components/dashboard";
 import { PageHeader } from "@corex/ui/components/page-header";
 import { Stat } from "@corex/ui/components/stat";
-import { CalendarCheck, Network, UserPlus, UserRoundX, Users } from "lucide-react";
+import { CalendarCheck, HandCoins, Network, UserPlus, UserRoundX, Users } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { lastServiceDays, serviceBars, whoCame } from "@/lib/attendance";
 import { getBranches } from "@/lib/branches";
 import { longDay } from "@/lib/door";
+import { givenThisMonth, givingNeeds } from "@/lib/giving-needs";
 import { memberQuery } from "@/lib/members";
 import { getSettings } from "@/lib/org";
-import { isUsherOnly, OFFICE } from "@/lib/roles";
+import { isUsherOnly, OFFICE, TREASURER } from "@/lib/roles";
 import { getSession, memberHas } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -26,6 +27,8 @@ export default async function DashboardPage() {
       <PageHeader title={`Welcome, ${member.displayName}`} description={longDay(today)} />
       {memberHas(member, OFFICE) ? (
         <OfficeDashboard today={today} />
+      ) : memberHas(member, TREASURER) ? (
+        <TreasurerDashboard today={today} />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Stat
@@ -53,19 +56,56 @@ export default async function DashboardPage() {
   );
 }
 
+const monthName = (day: string) =>
+  new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" }).format(new Date(day));
+
+/** Two currencies, two amounts: never one number (CHU-07). */
+function GivenStat({
+  given,
+  today,
+  className,
+}: {
+  given: { USD: number; LRD: number };
+  today: string;
+  className?: string;
+}) {
+  return (
+    <Stat
+      label={`Giving in ${monthName(today)}`}
+      value={money(given.USD, "USD")}
+      detail={money(given.LRD, "LRD")}
+      icon={<HandCoins />}
+      href="/giving"
+      className={className}
+    />
+  );
+}
+
+async function TreasurerDashboard({ today }: { today: string }) {
+  const [given, needs] = await Promise.all([givenThisMonth(today), givingNeeds()]);
+  return (
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      {given ? <GivenStat given={given} today={today} /> : null}
+      <AttentionList id="needs" title="Needs you" items={needs} />
+    </div>
+  );
+}
+
 async function OfficeDashboard({ today }: { today: string }) {
   const { supabase } = await getSession();
   const branches = await getBranches();
   const count = async (show: "all" | "new" | "away") =>
     (await memberQuery(supabase, { search: "", show, today, branches }, { head: true })).count ?? 0;
-  const [members, joined, away, days] = await Promise.all([
+  const [members, joined, away, days, given, waiting] = await Promise.all([
     count("all"),
     count("new"),
     count("away"),
     lastServiceDays(supabase, branches.current?.id ?? null),
+    givenThisMonth(today),
+    givingNeeds(),
   ]);
   const last = days.at(-1);
-  const needs: AttentionItem[] = [];
+  const needs: AttentionItem[] = [...waiting];
   if (away > 0)
     needs.push({
       icon: <UserRoundX />,
@@ -99,6 +139,7 @@ async function OfficeDashboard({ today }: { today: string }) {
           icon={<CalendarCheck />}
           href="/attendance"
         />
+        {given ? <GivenStat given={given} today={today} className="max-lg:col-span-2" /> : null}
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         {days.length > 1 ? (

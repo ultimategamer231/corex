@@ -9,6 +9,12 @@ export const HEAD: readonly Role[] = ["admin"];
 export const OFFICE: readonly Role[] = ["admin", "pastor", "secretary"];
 /** Checking in at the door. */
 export const DOOR: readonly Role[] = [...OFFICE, "usher"];
+/** Seeing how much was given; who gave it is another matter (lib/giving.ts). */
+export const MONEY: readonly Role[] = ["admin", "pastor", "treasurer"];
+/** Writing money down. */
+export const TREASURER: readonly Role[] = ["treasurer"];
+/** Counting an offering: two different people, one of them often the secretary. */
+export const COUNTERS: readonly Role[] = [...OFFICE, "treasurer"];
 export const STAFF: readonly Role[] = ROLES;
 
 export const ROLE_LABEL: Record<Role, string> = {
@@ -24,7 +30,8 @@ export const ROLE_LABEL: Record<Role, string> = {
 export const ROLE_DETAIL: Record<Role, string> = {
   admin: "Sees every branch, approves spending and changes the settings.",
   pastor: "Sees one branch, approves its spending and signs certificates.",
-  secretary: "Keeps members, departments, events and messages. Sees no giving.",
+  secretary:
+    "Keeps members, departments, events and messages. Can count an offering; sees no other giving.",
   treasurer: "Records giving, pledges and expenses.",
   usher: "Checks people in and writes down guests. Sees names only.",
   dept_head: "Sees the members of their own department.",

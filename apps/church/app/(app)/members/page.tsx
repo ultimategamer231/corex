@@ -13,6 +13,7 @@ import { cn } from "@corex/ui/lib/utils";
 import { FileUp, QrCode, Search, UserPlus, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { MemberNames } from "@/components/member-names";
 import { StateBadge } from "@/components/state-badge";
 import { getBranches } from "@/lib/branches";
 import { shortDay } from "@/lib/door";
@@ -26,8 +27,8 @@ import {
   type Show,
 } from "@/lib/members";
 import { getSettings } from "@/lib/org";
-import { OFFICE } from "@/lib/roles";
-import { requireRoles } from "@/lib/session";
+import { COUNTERS, OFFICE } from "@/lib/roles";
+import { memberHas, requireRoles } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Members" };
 
@@ -42,7 +43,8 @@ const linkTo = (params: { q?: string; show?: Show; page?: number }, path = "/mem
 };
 
 export default async function MembersPage({ searchParams }: { searchParams: Promise<Params> }) {
-  const { supabase } = await requireRoles(OFFICE);
+  const { supabase, member } = await requireRoles(COUNTERS);
+  if (!memberHas(member, OFFICE)) return <MemberNames search={(await searchParams).q} />;
   const [settings, branches, params] = await Promise.all([
     getSettings(),
     getBranches(),

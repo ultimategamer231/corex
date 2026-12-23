@@ -18,6 +18,7 @@ Sign in as `admin@dev-church.corex.test`, `secretary@…`, `treasurer@…`, `ush
 - The rules are database functions in `packages/db/church/migrations`; the app never writes to a table directly, except the settings row and users.
 - `lib/branches.ts`: the branches a person works in. With one branch the app never mentions branches.
 - `lib/roles.ts`: who may open what. The database checks the same again.
+- Giving: `lib/giving-access.ts` decides what a person sees (totals, names, or only their own count); pages read `gift_list` and `correction_list`, never the tables, which nobody may read.
 
 ## More branches
 

@@ -2,6 +2,7 @@ import type { ShellNavItem } from "@corex/ui/shell";
 import {
   CalendarCheck,
   Clock,
+  HandCoins,
   LayoutDashboard,
   Network,
   ScanLine,
@@ -9,7 +10,16 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import { DOOR, hasAnyRole, HEAD, isUsherOnly, OFFICE, type Role } from "./roles";
+import {
+  COUNTERS,
+  DOOR,
+  hasAnyRole,
+  HEAD,
+  isUsherOnly,
+  OFFICE,
+  type Role,
+  TREASURER,
+} from "./roles";
 
 type Item = Omit<ShellNavItem, "primary"> & {
   roles?: readonly Role[];
@@ -18,17 +28,18 @@ type Item = Omit<ShellNavItem, "primary"> & {
 };
 
 const PEOPLE = "People";
+const MONEY_GROUP = "Money";
 const OFFICE_WORK = "Office";
 
 const ITEMS: Item[] = [
-  { href: "/", label: "Dashboard", icon: <LayoutDashboard />, exact: true, bottom: OFFICE },
+  { href: "/", label: "Dashboard", icon: <LayoutDashboard />, exact: true, bottom: COUNTERS },
   {
     href: "/members",
     label: "Members",
     group: PEOPLE,
     icon: <Users />,
-    roles: OFFICE,
-    bottom: OFFICE,
+    roles: COUNTERS,
+    bottom: COUNTERS,
   },
   {
     href: "/attendance",
@@ -48,6 +59,14 @@ const ITEMS: Item[] = [
     bottom: DOOR,
   },
   { href: "/departments", label: "Departments", group: PEOPLE, icon: <Network />, roles: OFFICE },
+  {
+    href: "/giving",
+    label: "Giving",
+    group: MONEY_GROUP,
+    icon: <HandCoins />,
+    roles: COUNTERS,
+    bottom: TREASURER,
+  },
   { href: "/settings", label: "Settings", group: OFFICE_WORK, icon: <Settings />, roles: HEAD },
 ];
 

@@ -149,6 +149,82 @@ export async function seedChurchFixture(
     `insert into ${s}.services (branch_id, name, service_date, starts_at, is_main)
      select id, 'Prayer day', current_date, '00:00', false from ${s}.branches`,
   );
+  await seedGiving(sql, s, users);
   await exposeSchemaLocally(sql, s);
   return { schema: s, users };
+}
+
+/**
+ * Giving, written through the same functions as in the app: one closed Sunday with a
+ * correction that waits, the last Sunday counted once, and two payments to check.
+ */
+async function seedGiving(sql: Sql, s: string, users: ChurchFixture["users"]) {
+  await sql.begin(async (tx) => {
+    const as = (role: ChurchRole) =>
+      tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: users[role].id, role: "authenticated" })}, true)`;
+    const run = async <T = Record<string, unknown>>(query: string, args: unknown[] = []) =>
+      [...(await tx.unsafe(query, args as never[]))] as T[];
+    const [place] = await run<{ branch: string; before: string; last: string }>(
+      `select b.id as branch, max(v.service_date)::text as last, (max(v.service_date) - 7)::text as before
+       from ${s}.branches b join ${s}.services v on v.branch_id = b.id and v.is_main group by b.id`,
+    );
+    const types = Object.fromEntries(
+      (await run<{ id: string; name: string }>(`select id, name from ${s}.giving_types`)).map(
+        (t) => [t.name, t.id],
+      ),
+    );
+    const people = Object.fromEntries(
+      (
+        await run<{ id: string; first_name: string }>(`select id, first_name from ${s}.members`)
+      ).map((m) => [m.first_name, m.id]),
+    );
+    const day = async (on: string | undefined) =>
+      (await run<{ id: string }>(`select ${s}.open_day($1, $2) as id`, [place?.branch, on]))[0]?.id;
+    const count = (id: string | undefined, lines: [string, string, number][]) =>
+      run(`select ${s}.submit_count($1, $2::text::jsonb)`, [
+        id,
+        JSON.stringify(
+          lines.map(([t, currency, amount]) => ({ type: types[t], currency, amount })),
+        ),
+      ]);
+    const give = (
+      on: string | undefined,
+      who: string,
+      type: string,
+      currency: string,
+      amount: number,
+      method = "cash",
+    ) =>
+      run(
+        `select ${s}.add_gift(gen_random_uuid(), $1, $2, $3, null, $4, $5, $6, $7, null, false)`,
+        [place?.branch, on, people[who], types[type], currency, amount, method],
+      );
+    const counted: [string, string, number][] = [
+      ["Tithes", "LRD", 4_850_000],
+      ["Tithes", "USD", 64_200],
+      ["Offering", "LRD", 3_625_000],
+      ["Offering", "USD", 31_850],
+    ];
+    await as("treasurer");
+    const closed = await day(place?.before);
+    await give(place?.before, "Grace", "Tithes", "USD", 2_000);
+    await give(place?.before, "Mercy", "Offering", "LRD", 250_000);
+    await count(closed, counted);
+    await as("secretary");
+    await count(closed, counted);
+    await as("treasurer");
+    await run(`select ${s}.close_day($1)`, [closed]);
+    await run(
+      `select ${s}.ask_correction(gen_random_uuid(), $1, null, null, null, $2, 'LRD', -50000, true, 'One envelope was entered twice')`,
+      [closed, types.Tithes],
+    );
+    const open = await day(place?.last);
+    await give(place?.last, "Grace", "Tithes", "USD", 2_000);
+    await count(open, [
+      ["Tithes", "USD", 5_000],
+      ["Offering", "LRD", 90_000],
+    ]);
+    await give(place?.last, "Grace", "Tithes", "USD", 2_500, "orange_money");
+    await give(place?.last, "James", "Building fund", "LRD", 300_000, "mtn_momo");
+  });
 }

@@ -216,6 +216,148 @@ export type Database = {
           },
         ];
       };
+      corrections: {
+        Row: {
+          amount_minor: number;
+          asked_at: string;
+          asked_by: string;
+          branch_id: string;
+          changes_total: boolean;
+          counts_on: string | null;
+          currency: string;
+          day_id: string | null;
+          decided_at: string | null;
+          decided_by: string | null;
+          gift_id: string | null;
+          giver: string | null;
+          id: string;
+          member_id: string | null;
+          reason: string;
+          status: string;
+          type_id: string;
+          require_possible: undefined | null;
+        };
+        ComputedFields: "require_possible";
+        Insert: {
+          amount_minor: number;
+          asked_at?: string;
+          asked_by?: string;
+          branch_id: string;
+          changes_total: boolean;
+          counts_on?: string | null;
+          currency: string;
+          day_id?: string | null;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          gift_id?: string | null;
+          giver?: string | null;
+          id: string;
+          member_id?: string | null;
+          reason: string;
+          status?: string;
+          type_id: string;
+        };
+        Update: {
+          amount_minor?: number;
+          asked_at?: string;
+          asked_by?: string;
+          branch_id?: string;
+          changes_total?: boolean;
+          counts_on?: string | null;
+          currency?: string;
+          day_id?: string | null;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          gift_id?: string | null;
+          giver?: string | null;
+          id?: string;
+          member_id?: string | null;
+          reason?: string;
+          status?: string;
+          type_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "corrections_branch_id_fkey";
+            columns: ["branch_id"];
+            isOneToOne: false;
+            referencedRelation: "branches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "corrections_day_id_fkey";
+            columns: ["day_id"];
+            isOneToOne: false;
+            referencedRelation: "giving_days";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "corrections_gift_id_fkey";
+            columns: ["gift_id"];
+            isOneToOne: false;
+            referencedRelation: "gifts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "corrections_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "member_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "corrections_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "corrections_type_id_fkey";
+            columns: ["type_id"];
+            isOneToOne: false;
+            referencedRelation: "giving_types";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      day_totals: {
+        Row: {
+          amount_minor: number;
+          currency: string;
+          day_id: string;
+          type_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          currency: string;
+          day_id: string;
+          type_id: string;
+        };
+        Update: {
+          amount_minor?: number;
+          currency?: string;
+          day_id?: string;
+          type_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "day_totals_day_id_fkey";
+            columns: ["day_id"];
+            isOneToOne: false;
+            referencedRelation: "giving_days";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "day_totals_type_id_fkey";
+            columns: ["type_id"];
+            isOneToOne: false;
+            referencedRelation: "giving_types";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       department_attendance: {
         Row: {
           meeting_id: string;
@@ -506,6 +648,204 @@ export type Database = {
         };
         Relationships: [];
       };
+      gifts: {
+        Row: {
+          amount_minor: number;
+          branch_id: string;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          day_id: string | null;
+          decided_at: string | null;
+          decided_by: string | null;
+          emptied: boolean;
+          from_member: boolean;
+          given_on: string;
+          giver: string | null;
+          id: string;
+          member_id: string | null;
+          method: string;
+          reason: string | null;
+          reference: string | null;
+          status: string;
+          type_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          branch_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency: string;
+          day_id?: string | null;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          emptied?: boolean;
+          from_member?: boolean;
+          given_on: string;
+          giver?: string | null;
+          id: string;
+          member_id?: string | null;
+          method: string;
+          reason?: string | null;
+          reference?: string | null;
+          status: string;
+          type_id: string;
+        };
+        Update: {
+          amount_minor?: number;
+          branch_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          day_id?: string | null;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          emptied?: boolean;
+          from_member?: boolean;
+          given_on?: string;
+          giver?: string | null;
+          id?: string;
+          member_id?: string | null;
+          method?: string;
+          reason?: string | null;
+          reference?: string | null;
+          status?: string;
+          type_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gifts_branch_id_fkey";
+            columns: ["branch_id"];
+            isOneToOne: false;
+            referencedRelation: "branches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gifts_day_id_fkey";
+            columns: ["day_id"];
+            isOneToOne: false;
+            referencedRelation: "giving_days";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gifts_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "member_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gifts_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gifts_type_id_fkey";
+            columns: ["type_id"];
+            isOneToOne: false;
+            referencedRelation: "giving_types";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      giving_days: {
+        Row: {
+          branch_id: string;
+          closed_at: string | null;
+          closed_by: string | null;
+          counted_again_by: string | null;
+          counted_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          held_on: string;
+          id: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          branch_id: string;
+          closed_at?: string | null;
+          closed_by?: string | null;
+          counted_again_by?: string | null;
+          counted_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          held_on: string;
+          id?: string;
+          status?: string;
+        };
+        Update: {
+          branch_id?: string;
+          closed_at?: string | null;
+          closed_by?: string | null;
+          counted_again_by?: string | null;
+          counted_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          held_on?: string;
+          id?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "giving_days_branch_id_fkey";
+            columns: ["branch_id"];
+            isOneToOne: false;
+            referencedRelation: "branches";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      giving_name_access: {
+        Row: {
+          changed_at: string;
+          changed_by: string;
+          id: number;
+          opened: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          changed_at?: string;
+          changed_by?: string;
+          id?: never;
+          opened: boolean;
+        };
+        Update: {
+          changed_at?: string;
+          changed_by?: string;
+          id?: never;
+          opened?: boolean;
+        };
+        Relationships: [];
+      };
+      giving_types: {
+        Row: {
+          active: boolean;
+          created_at: string;
+          id: string;
+          name: string;
+          position: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          created_at?: string;
+          id?: string;
+          name: string;
+          position?: number;
+        };
+        Update: {
+          active?: boolean;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          position?: number;
+        };
+        Relationships: [];
+      };
       guests: {
         Row: {
           came_at: string;
@@ -776,6 +1116,39 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [];
+      };
+      offering_counts: {
+        Row: {
+          counted_at: string;
+          counted_by: string;
+          day_id: string;
+          id: number;
+          lines: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          counted_at?: string;
+          counted_by?: string;
+          day_id: string;
+          id?: never;
+          lines: NonNullable<Json>;
+        };
+        Update: {
+          counted_at?: string;
+          counted_by?: string;
+          day_id?: string;
+          id?: never;
+          lines?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "offering_counts_day_id_fkey";
+            columns: ["day_id"];
+            isOneToOne: false;
+            referencedRelation: "giving_days";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       payments: {
         Row: {
@@ -1144,16 +1517,95 @@ export type Database = {
       };
     };
     Functions: {
+      add_gift: {
+        Args: {
+          p_amount: number;
+          p_branch: string;
+          p_checked: boolean;
+          p_currency: string;
+          p_giver: string;
+          p_id: string;
+          p_member: string;
+          p_method: string;
+          p_on: string;
+          p_reference: string;
+          p_type: string;
+        };
+        Returns: string;
+      };
+      agreed_count: {
+        Args: { p_day: string };
+        Returns: {
+          first_by: string;
+          lines: Json;
+          second_by: string;
+        }[];
+      };
+      ask_correction: {
+        Args: {
+          p_amount: number;
+          p_changes_total: boolean;
+          p_currency: string;
+          p_day: string;
+          p_gift: string;
+          p_giver: string;
+          p_id: string;
+          p_member: string;
+          p_reason: string;
+          p_type: string;
+        };
+        Returns: string;
+      };
       audit_row_visible: { Args: { p_table_name: string }; Returns: boolean };
       billing_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
       can_bill: { Args: Record<PropertyKey, never>; Returns: boolean };
+      cancel_gift: { Args: { p_gift: string; p_reason: string }; Returns: undefined };
       cancel_service: { Args: { p_service: string }; Returns: undefined };
+      check_gift: {
+        Args: { p_found: boolean; p_gift: string; p_reason: string; p_reference: string };
+        Returns: undefined;
+      };
       check_in: {
         Args: { p_at: string; p_member: string; p_method: string; p_service: string };
         Returns: string;
       };
+      close_day: { Args: { p_day: string }; Returns: undefined };
       close_department: { Args: { p_department: string }; Returns: undefined };
+      correction_list: {
+        Args: { p_branch?: string; p_day?: string };
+        Returns: {
+          about: string;
+          amount_minor: number;
+          asked_at: string;
+          asked_by: string;
+          branch_id: string;
+          changes_total: boolean;
+          currency: string;
+          day_id: string;
+          decided_at: string;
+          decided_by: string;
+          id: string;
+          kind: string;
+          mine: boolean;
+          name: string;
+          reason: string;
+          status: string;
+          type: string;
+        }[];
+      };
+      count_state: { Args: { p_day: string }; Returns: Json };
+      current_counts: {
+        Args: { p_day: string };
+        Returns: {
+          counted_at: string;
+          counted_by: string;
+          lines: Json;
+          times: number;
+        }[];
+      };
       current_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
+      day_now: { Args: { p_currency: string; p_day: string; p_type: string }; Returns: number };
+      decide_correction: { Args: { p_approve: boolean; p_correction: string }; Returns: undefined };
       department_last_service: {
         Args: { p_department: string };
         Returns: {
@@ -1221,7 +1673,62 @@ export type Database = {
       };
       enable_audit: { Args: { target: unknown }; Returns: undefined };
       end_excuse: { Args: { p_member: string }; Returns: undefined };
+      envelopes_now: {
+        Args: { p_currency: string; p_day: string; p_type: string };
+        Returns: number;
+      };
       erase_member: { Args: { p_member: string }; Returns: undefined };
+      gift_list: {
+        Args: {
+          p_branch?: string;
+          p_day?: string;
+          p_member?: string;
+          p_method?: string;
+          p_status?: string;
+        };
+        Returns: {
+          amount_minor: number;
+          branch_id: string;
+          counts: boolean;
+          created_at: string;
+          currency: string;
+          day_id: string;
+          from_member: boolean;
+          given_on: string;
+          id: string;
+          member_id: string;
+          method: string;
+          name: string;
+          now_minor: number;
+          number: string;
+          reason: string;
+          reference: string;
+          status: string;
+          type: string;
+          type_id: string;
+          written_by: string;
+        }[];
+      };
+      gift_now: { Args: { p_gift: string }; Returns: number };
+      giving_names_open: { Args: Record<PropertyKey, never>; Returns: boolean };
+      giving_names_state: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          changed_at: string;
+          changed_by: string;
+          opened: boolean;
+        }[];
+      };
+      giving_totals: {
+        Args: { p_branch: string; p_from: string; p_until: string };
+        Returns: {
+          amount_minor: number;
+          currency: string;
+          method: string;
+          type: string;
+          type_id: string;
+        }[];
+      };
       has_role: { Args: { roles: string[] }; Returns: boolean };
       import_members: {
         Args: { p_branch: string; p_rows: Json; p_save: boolean; p_update: boolean };
@@ -1242,6 +1749,13 @@ export type Database = {
       leave_family: { Args: { p_member: string }; Returns: undefined };
       log_login: { Args: Record<PropertyKey, never>; Returns: undefined };
       log_view: { Args: { p_record_id: string; p_table_name: string }; Returns: undefined };
+      member_name: {
+        Args: { p_member: string };
+        Returns: {
+          name: string;
+          number: string;
+        }[];
+      };
       member_names: {
         Args: { p_text: string };
         Returns: {
@@ -1258,6 +1772,15 @@ export type Database = {
       new_member_code: { Args: Record<PropertyKey, never>; Returns: string };
       new_member_number: { Args: Record<PropertyKey, never>; Returns: string };
       next_document_number: { Args: { p_kind: string }; Returns: number };
+      open_day: { Args: { p_branch: string; p_on: string }; Returns: string };
+      people_on: {
+        Args: { p_branch: string; p_on: string };
+        Returns: {
+          people: number;
+          services: string;
+        }[];
+      };
+      plain_reference: { Args: { p_reference: string }; Returns: string };
       record_payment: {
         Args: {
           p_amount_minor: number;
@@ -1277,10 +1800,33 @@ export type Database = {
       };
       refresh_invoice_status: { Args: { p_invoice_id: string }; Returns: string };
       remove_child: { Args: { p_child: string; p_member: string }; Returns: undefined };
+      remove_day: { Args: { p_day: string }; Returns: undefined };
       remove_department_meeting: { Args: { p_meeting: string }; Returns: undefined };
       remove_guest: { Args: { p_guest: string }; Returns: undefined };
       require_billing_role: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_branch: { Args: { p_branch: string }; Returns: undefined };
+      require_counter: { Args: Record<PropertyKey, never>; Returns: undefined };
+      require_day: {
+        Args: { p_day: string; p_open: boolean };
+        Returns: {
+          branch_id: string;
+          closed_at: string | null;
+          closed_by: string | null;
+          counted_again_by: string | null;
+          counted_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          held_on: string;
+          id: string;
+          status: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "giving_days";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       require_department: {
         Args: { p_department: string };
         Returns: {
@@ -1299,6 +1845,36 @@ export type Database = {
         };
       };
       require_door: { Args: Record<PropertyKey, never>; Returns: undefined };
+      require_gift: {
+        Args: { p_gift: string };
+        Returns: {
+          amount_minor: number;
+          branch_id: string;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          day_id: string | null;
+          decided_at: string | null;
+          decided_by: string | null;
+          emptied: boolean;
+          from_member: boolean;
+          given_on: string;
+          giver: string | null;
+          id: string;
+          member_id: string | null;
+          method: string;
+          reason: string | null;
+          reference: string | null;
+          status: string;
+          type_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "gifts";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       require_member_row: {
         Args: { p_member: string };
         Returns: {
@@ -1328,6 +1904,19 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      require_money: {
+        Args: { p_currency: string; p_old: boolean; p_type: string };
+        Returns: undefined;
+      };
+      require_possible: {
+        Args: {
+          c: Omit<
+            Database["church"]["Tables"]["corrections"]["Row"],
+            Database["church"]["Tables"]["corrections"]["ComputedFields"]
+          >;
+        };
+        Returns: undefined;
       };
       require_role: { Args: { p_roles: string[] }; Returns: undefined };
       require_service: {
@@ -1378,6 +1967,10 @@ export type Database = {
           p_reason: string;
           p_until: string;
         };
+        Returns: string;
+      };
+      save_giving_type: {
+        Args: { p_active: boolean; p_id: string; p_name: string };
         Returns: string;
       };
       save_guest: {
@@ -1433,6 +2026,8 @@ export type Database = {
         };
         Returns: string;
       };
+      sees_givers: { Args: Record<PropertyKey, never>; Returns: boolean };
+      sees_giving: { Args: Record<PropertyKey, never>; Returns: boolean };
       set_department_head: {
         Args: { p_department: string; p_on: boolean; p_user: string };
         Returns: undefined;
@@ -1441,12 +2036,15 @@ export type Database = {
         Args: { p_department: string; p_in: boolean; p_member: string; p_part: string };
         Returns: undefined;
       };
+      set_giving_names: { Args: { p_open: boolean }; Returns: undefined };
       set_member_status: { Args: { p_member: string; p_status: string }; Returns: undefined };
       set_staff_branches: {
         Args: { p_all: boolean; p_branches: string[]; p_user: string };
         Returns: undefined;
       };
       shares_branch: { Args: { p_user: string }; Returns: boolean };
+      staff_name: { Args: { p_user: string }; Returns: string };
+      submit_count: { Args: { p_day: string; p_lines: Json }; Returns: undefined };
       today: { Args: Record<PropertyKey, never>; Returns: string };
       undo_check_in: { Args: { p_member: string; p_service: string }; Returns: undefined };
       void_invoice: { Args: { p_invoice_id: string; p_reason: string }; Returns: undefined };

@@ -15,7 +15,7 @@ import {
 } from "@/lib/action";
 import { getSettings } from "@/lib/org";
 import { HEAD, ROLE_LABEL, ROLES } from "@/lib/roles";
-import { uuidList } from "@/lib/schemas";
+import { checkbox, uuidList } from "@/lib/schemas";
 import type { ChurchDb } from "@/lib/supabase";
 
 const churchSchema = z.object({
@@ -187,6 +187,44 @@ export async function setStaffBranches(
       checkScope(d);
       await giveBranches(supabase, d.user_id, d);
       return "Saved.";
+    },
+  );
+}
+
+/** Whether pastors see who gave what; the treasurer sees who changed it (CHU-14). */
+export async function setGivingNames(_previous: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    {
+      roles: HEAD,
+      schema: z.object({ open: checkbox }),
+      revalidate: ["/"],
+      demoBlocked: true,
+    },
+    async (d, { supabase }) => {
+      must(await supabase.rpc("set_giving_names", { p_open: d.open }));
+    },
+  );
+}
+
+const typeSchema = z.object({
+  id: z.uuid().optional(),
+  name: requiredText("the name", 40),
+  active: checkbox,
+});
+
+export async function saveGivingType(_previous: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    { roles: HEAD, schema: typeSchema, revalidate: ["/"], demoBlocked: true },
+    async (d, { supabase }) => {
+      must(
+        await supabase.rpc("save_giving_type", {
+          p_id: orNull(d.id),
+          p_name: d.name,
+          p_active: d.active,
+        }),
+      );
     },
   );
 }

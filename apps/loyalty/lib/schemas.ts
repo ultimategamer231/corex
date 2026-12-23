@@ -1,7 +1,7 @@
 // Rules shared by the server actions and the forms that also work offline.
-import { type Currency, MoneyError, parseMajor } from "@corex/core/money";
+import type { Currency } from "@corex/core/money";
 import { phoneE164 } from "@corex/core/phone";
-import { isoDate, requiredText, uuid } from "@corex/product/fields";
+import { amountField, isoDate, requiredText, uuid } from "@corex/product/fields";
 import { z } from "zod";
 import { guestCode } from "./codes";
 
@@ -33,21 +33,7 @@ export const personSchema = z.object({
   consent: checkbox,
 });
 
-const LIMIT_MINOR = 100_000_000n;
-
-/** A typed amount ("18", "18.50", "1,250") as whole cents; zero only when `zero` allows it. */
-export function amountField(message: string, { zero = false } = {}) {
-  return z.string({ error: message }).transform((v, ctx) => {
-    try {
-      const { amountMinor } = parseMajor(v, "USD");
-      if (amountMinor > (zero ? -1n : 0n) && amountMinor <= LIMIT_MINOR) return Number(amountMinor);
-    } catch (error) {
-      if (!(error instanceof MoneyError)) throw error;
-    }
-    ctx.addIssue({ code: "custom", message });
-    return z.NEVER;
-  });
-}
+export { amountField };
 
 const billField = amountField("Enter the amount, for example 18.50", { zero: true });
 
