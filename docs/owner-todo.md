@@ -12,6 +12,7 @@ Only the things that need you. Claude updates this list after every block of wor
 | 2. Android app           | When you have time | Ready for you      |
 | 3. Small things          | No hurry           | Ready for you      |
 | 4. Corex Loyalty         | After part 1       | Ready soon         |
+| 5. Corex Church          | Now                | Ready for you      |
 
 The new School demo is finished but not live yet: Vercel's free daily limit was used up. Claude plans to bring it live on 24 December and will tell you.
 
@@ -183,6 +184,17 @@ Everything is built, tested and checked for security ([audit report](audits/loya
 
 - [ ] **Live AI for the menu:** create a key for that client in the Anthropic console, with a spending limit. This costs money, so only when a client asks.
 - [ ] **SMS:** the client opens their own account with a provider. WhatsApp works without it.
+
+---
+
+## 5. Corex Church
+
+The new product for churches. Details: [church.md](church.md).
+
+- [ ] Look at the 20 mock-ups (the link is in the chat) and say what you would change
+- [ ] Approve or change the suggested prices in [church.md](church.md)
+
+After that Claude writes the detailed plan and starts building.
 
 ---
 

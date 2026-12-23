@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**16 major** and **48 minor** decisions, from the School demo work, the release that followed it, and Corex Loyalty.
+**17 major** and **50 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty and Corex Church.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -117,6 +117,14 @@
 - **Decision:** Corex Admin keeps its yearly renewals. For a Loyalty client on $45 a month, you make each invoice yourself in Corex Admin.
 - **Why:** automatic monthly invoices change how Corex bills every client. That deserves its own careful piece of work, and there is no monthly client yet.
 - **To change it:** tell Claude when the first monthly client is close, and it will add monthly renewals.
+
+### Corex Church
+
+#### M-17. The pastor sees giving totals, not who gave what
+
+- **Decision:** the pastor sees how much came in, by type and currency. Only the treasurer and the member see what that member gave. A church can open the names to its pastor in the settings.
+- **Why:** members give more freely when it stays private, and it keeps the pastor out of doubt.
+- **To change it:** small, before or after the build.
 
 ---
 
