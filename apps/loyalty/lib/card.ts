@@ -28,6 +28,8 @@ export type Snapshot = {
   id: string;
   name: string;
   code: string;
+  /** For the link the guest passes on; staff never look it up. */
+  invite_code: string;
   birthday_month: number | null;
   consent: boolean;
   today: string;
@@ -107,7 +109,10 @@ export function isUsableToday(reward: Reward, today: string): boolean {
 }
 
 /** "Last day today", "12 days left", or "From next week" style text before it starts. */
-export function validity(reward: Reward, today: string): string {
+export function validity(
+  reward: Pick<Reward, "valid_from" | "valid_until">,
+  today: string,
+): string {
   const starts = daysBetween(today, reward.valid_from);
   if (starts > 0) return starts === 1 ? "Starts tomorrow" : `Starts in ${starts} days`;
   const left = daysBetween(today, reward.valid_until);

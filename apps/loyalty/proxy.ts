@@ -2,8 +2,11 @@ import { refreshSession } from "@corex/product/proxy";
 import type { NextRequest } from "next/server";
 import { GUEST_PATHS } from "./lib/guest-paths";
 
+/** The daily text messages check their own secret. */
+const OPEN = [...GUEST_PATHS, "/api/texts"];
+
 export async function proxy(request: NextRequest) {
-  return refreshSession(request, GUEST_PATHS);
+  return refreshSession(request, OPEN);
 }
 
 // Next.js reads this at build time, so it must be written out here.

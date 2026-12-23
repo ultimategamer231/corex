@@ -1,6 +1,7 @@
+import { Star, UserPlus } from "lucide-react";
 import type { Metadata } from "next";
 import type * as React from "react";
-import { GuestShell } from "@/components/guest-shell";
+import { type GuestPlace, GuestShell } from "@/components/guest-shell";
 import { demoInstance } from "@/lib/demo";
 import { getGuest, getWelcome } from "@/lib/guest";
 
@@ -14,9 +15,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function GuestLayout({ children }: { children: React.ReactNode }) {
-  const [{ orgName }, guest] = await Promise.all([getWelcome(), getGuest()]);
+  const [{ orgName, options }, guest] = await Promise.all([getWelcome(), getGuest()]);
+  const places: GuestPlace[] = [
+    ...(options.ratings ? [{ href: "/me/rate", label: "Rate", icon: <Star /> }] : []),
+    ...(options.invitations ? [{ href: "/me/invite", label: "Invite", icon: <UserPlus /> }] : []),
+  ];
   return (
-    <GuestShell orgName={orgName} corexBrand={Boolean(demoInstance())} nav={guest ? [] : null}>
+    <GuestShell orgName={orgName} corexBrand={Boolean(demoInstance())} nav={guest ? places : null}>
       {children}
     </GuestShell>
   );

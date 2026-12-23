@@ -339,6 +339,7 @@ export type Database = {
           created_at: string;
           erased_at: string | null;
           id: string;
+          invite_code: string;
           name: string;
           phone: string | null;
           referred_by: string | null;
@@ -355,6 +356,7 @@ export type Database = {
           created_at?: string;
           erased_at?: string | null;
           id?: string;
+          invite_code?: string;
           name: string;
           phone?: string | null;
           referred_by?: string | null;
@@ -370,6 +372,7 @@ export type Database = {
           created_at?: string;
           erased_at?: string | null;
           id?: string;
+          invite_code?: string;
           name?: string;
           phone?: string | null;
           referred_by?: string | null;
@@ -1354,6 +1357,7 @@ export type Database = {
       };
       new_code: { Args: { p_name: string }; Returns: string };
       next_document_number: { Args: { p_kind: string }; Returns: number };
+      put_message_back: { Args: { p_message: string }; Returns: undefined };
       record_payment: {
         Args: {
           p_amount_minor: number;

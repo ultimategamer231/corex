@@ -41,3 +41,14 @@ Each client and each demo is its own Vercel project created from this monorepo:
 - Framework preset: Next.js (install and build commands are detected; pnpm runs from the repo root)
 - Environment variables: see `.env.example`. `SUPABASE_SERVICE_ROLE_KEY` is required.
 - `vercel.json` skips builds when nothing in this app or its packages changed (`turbo-ignore`).
+
+## Text messages (SMS), optional
+
+Without SMS, managers send messages from their own WhatsApp. To connect a client's SMS account, set these on the client's Vercel project and redeploy. Never put them in the app, the database or the repository.
+
+- `APP_URL`: the client's address, with https. It is in the link that stops messages.
+- `CRON_SECRET`: at least 16 random characters. Vercel sends it with the daily call to `/api/texts` (10:05 UTC).
+- Twilio: `SMS_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `SMS_FROM` (a number, a sender name, or a messaging service that starts with MG).
+- Another provider with a JSON address: `SMS_PROVIDER=http`, `SMS_URL`, `SMS_AUTHORIZATION` (the whole header, for example `Bearer ...`), `SMS_FROM`, and `SMS_BODY`, the request with `{to}`, `{text}` and `{from}` in it. The provider must answer with an error status when it refuses a text.
+
+Then the owner switches on "Send texts by themselves every morning" in Settings, Messages. At most 200 texts go out a day, a guest gets one a week, and a number that fails three times in a month is left alone. The public demo never sends anything.

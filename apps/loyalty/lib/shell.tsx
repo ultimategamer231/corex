@@ -4,10 +4,12 @@ import {
   Clock,
   Gift,
   LayoutDashboard,
+  MessageCircle,
   QrCode,
   Settings,
   SlidersHorizontal,
   Stamp,
+  Star,
   Users,
 } from "lucide-react";
 import { hasAnyRole, MANAGER, OWNER, type Role } from "./roles";
@@ -37,6 +39,14 @@ const ITEMS: Item[] = [
     roles: MANAGER,
     bottom: "managers",
   },
+  {
+    href: "/messages",
+    label: "Messages",
+    icon: <MessageCircle />,
+    roles: MANAGER,
+    bottom: "managers",
+  },
+  { href: "/ratings", label: "Ratings", icon: <Star />, roles: MANAGER },
   { href: "/reports", label: "Reports", icon: <ChartColumn />, roles: MANAGER },
   {
     href: "/stamp",

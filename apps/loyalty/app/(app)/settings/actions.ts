@@ -12,9 +12,12 @@ import {
   runAction,
 } from "@/lib/action";
 import { BUSINESS_KINDS } from "@/lib/business";
+import { unknownPlaceholder } from "@/lib/messages";
+import type { MessageKind } from "@/lib/options";
 import { getSettings } from "@/lib/org";
 import { OWNER, ROLES } from "@/lib/roles";
 import { checkbox } from "@/lib/schemas";
+import { smsSender } from "@/lib/sms";
 
 const businessSchema = z.object({
   business: z.enum(BUSINESS_KINDS, { error: "Choose the kind of business" }),
@@ -69,6 +72,47 @@ export async function saveBusiness(_previous: FormState, formData: FormData): Pr
               invitations,
             } as NonNullable<Json>,
           })
+          .eq("id", true),
+      );
+      return "Saved.";
+    },
+  );
+}
+
+const wordingField = (kind: MessageKind) =>
+  requiredText("the message", 400).refine((text) => !unknownPlaceholder(kind, text), {
+    error: (issue) =>
+      `Nothing fills in ${unknownPlaceholder(kind, String(issue.input)) ?? "this"}. Use the words listed below.`,
+  });
+
+const messagesSchema = z.object({
+  wording_reward: wordingField("reward"),
+  wording_birthday: wordingField("birthday"),
+  wording_miss_you: wordingField("miss_you"),
+  sms_auto: checkbox,
+});
+
+export async function saveMessages(_previous: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    {
+      roles: OWNER,
+      schema: messagesSchema,
+      revalidate: ["/settings", "/messages"],
+      demoBlocked: true,
+    },
+    async ({ sms_auto, ...wording }, { supabase }) => {
+      const { config } = await getSettings();
+      const next = {
+        ...config,
+        ...wording,
+        // Without a connection there is no switch on the page; the choice stays as it was.
+        ...(smsSender() ? { sms_auto } : {}),
+      };
+      must(
+        await supabase
+          .from("settings")
+          .update({ config: next as NonNullable<Json> })
           .eq("id", true),
       );
       return "Saved.";

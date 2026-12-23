@@ -4,7 +4,15 @@ import { buttonVariants } from "@corex/ui/components/button";
 import { AttentionList, BarSeries, Panel } from "@corex/ui/components/dashboard";
 import { PageHeader } from "@corex/ui/components/page-header";
 import { Stat } from "@corex/ui/components/stat";
-import { QrCode, Repeat2, SlidersHorizontal, Stamp, Star, Users } from "lucide-react";
+import {
+  MessageCircle,
+  QrCode,
+  Repeat2,
+  SlidersHorizontal,
+  Stamp,
+  Star,
+  Users,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -82,10 +90,16 @@ export default async function DashboardPage() {
         title={title}
         description={date(d.today)}
         actions={
-          <Link href="/tables" className={buttonVariants({ variant: "secondary" })}>
-            <QrCode aria-hidden="true" />
-            QR codes
-          </Link>
+          <>
+            <Link href="/tables" className={buttonVariants({ variant: "secondary" })}>
+              <QrCode aria-hidden="true" />
+              QR codes
+            </Link>
+            <Link href="/messages" className={buttonVariants({ variant: "accent" })}>
+              <MessageCircle aria-hidden="true" />
+              Send messages
+            </Link>
+          </>
         }
       />
       <div className="flex flex-col gap-5">
@@ -115,6 +129,7 @@ export default async function DashboardPage() {
             icon={<Star />}
             value={d.rating_average === null ? "None yet" : d.rating_average.toFixed(1)}
             detail={`From ${d.rating_count} ${d.rating_count === 1 ? "rating" : "ratings"}`}
+            href="/ratings"
           />
         </div>
         <div className="grid items-start gap-5 lg:grid-cols-2">
@@ -192,7 +207,11 @@ export default async function DashboardPage() {
             )}
           </Panel>
           {options.ratings ? (
-            <Panel id="latest" title="Latest from guests">
+            <Panel
+              id="latest"
+              title="Latest from guests"
+              link={ratings.length > 0 ? { href: "/ratings", label: "See all" } : undefined}
+            >
               {ratings.length === 0 ? (
                 <p className="text-sm text-muted">No comments yet.</p>
               ) : (

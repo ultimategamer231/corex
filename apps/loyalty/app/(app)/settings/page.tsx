@@ -6,6 +6,7 @@ import { Input } from "@corex/ui/components/input";
 import { PageHeader } from "@corex/ui/components/page-header";
 import { Select } from "@corex/ui/components/select";
 import { TabLinks } from "@corex/ui/components/tab-links";
+import { Textarea } from "@corex/ui/components/textarea";
 import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import type { Metadata } from "next";
 import type * as React from "react";
@@ -13,15 +14,17 @@ import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { BUSINESS_ICON } from "@/components/business-icon";
 import { BUSINESS, BUSINESS_KINDS } from "@/lib/business";
 import { demoInstance } from "@/lib/demo";
-import { type Options, readOptions } from "@/lib/options";
+import { KIND_LABEL, PLACEHOLDERS } from "@/lib/messages";
+import { MESSAGE_KINDS, type Options, readOptions } from "@/lib/options";
 import { getSettings } from "@/lib/org";
 import { OWNER, roleLabel } from "@/lib/roles";
 import { requireRoles, type Session } from "@/lib/session";
-import { addStaff, saveBusiness, setStaffStatus } from "./actions";
+import { smsSender } from "@/lib/sms";
+import { addStaff, saveBusiness, saveMessages, setStaffStatus } from "./actions";
 
 export const metadata: Metadata = { title: "Settings" };
 
-const TABS = { business: "Business", staff: "Staff" } as const;
+const TABS = { business: "Business", messages: "Messages", staff: "Staff" } as const;
 
 export default async function SettingsPage({
   searchParams,
@@ -30,7 +33,7 @@ export default async function SettingsPage({
 }) {
   const session = await requireRoles(OWNER);
   const { tab } = await searchParams;
-  const open = tab === "staff" ? "staff" : "business";
+  const open = tab === "staff" || tab === "messages" ? tab : "business";
   const settings = await getSettings();
   const options = readOptions(settings.config);
   return (
@@ -52,6 +55,8 @@ export default async function SettingsPage({
       />
       {open === "business" ? (
         <Business settings={settings} options={options} />
+      ) : open === "messages" ? (
+        <Messages options={options} />
       ) : (
         <Staff session={session} staffWord={options.words.staff} />
       )}
@@ -169,6 +174,67 @@ function Business({
             </li>
           ))}
         </ul>
+      </Box>
+      <SubmitButton variant="accent" size="lg" className="self-start">
+        Save
+      </SubmitButton>
+    </ActionForm>
+  );
+}
+
+function Messages({ options }: { options: Options }) {
+  const connected = smsSender() !== null;
+  return (
+    <ActionForm
+      action={saveMessages}
+      resetOnSuccess={false}
+      aria-label="Messages"
+      className="max-w-4xl gap-6"
+    >
+      <Box id="words" title="What the messages say">
+        <p className="-mt-2 text-[15px] text-muted">
+          Words in [brackets] are filled in for each guest. A link to stop messages is added at the
+          end.
+        </p>
+        {MESSAGE_KINDS.map((kind) => (
+          <FormField
+            key={kind}
+            name={`wording_${kind}`}
+            label={KIND_LABEL[kind]}
+            hint={`You can use ${PLACEHOLDERS[kind].map((p) => `[${p}]`).join(", ")}.`}
+            required
+          >
+            <Textarea rows={3} maxLength={400} defaultValue={options[`wording_${kind}`]} />
+          </FormField>
+        ))}
+      </Box>
+      <Box id="sms" title="Text messages (SMS)">
+        {connected ? (
+          <label
+            htmlFor="sms_auto"
+            className="flex min-h-14 cursor-pointer items-center gap-3 font-semibold"
+          >
+            <input
+              type="checkbox"
+              id="sms_auto"
+              name="sms_auto"
+              defaultChecked={options.sms_auto}
+              className="size-[22px] shrink-0 accent-primary"
+            />
+            <span className="min-w-0">
+              Send texts by themselves every morning
+              <span className="block text-sm font-normal text-ink-soft">
+                Only to guests who agreed, one a week at most. Your SMS provider charges for each
+                text.
+              </span>
+            </span>
+          </label>
+        ) : (
+          <p className="-mt-2 text-[15px] text-ink-soft">
+            Not connected. Corex can connect your own SMS account, and these messages go out by
+            themselves. Until then you send them on WhatsApp from the Messages page, for free.
+          </p>
+        )}
       </Box>
       <SubmitButton variant="accent" size="lg" className="self-start">
         Save

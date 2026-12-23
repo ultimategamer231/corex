@@ -5,10 +5,12 @@ import { formObject } from "@corex/product/fields";
 import type { FormState } from "@corex/product/form-state";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import {
   deviceHash,
   forgetDevice,
   getGuest,
+  getWelcome,
   guestDatabase,
   newSecret,
   rememberDevice,
@@ -40,6 +42,7 @@ export async function join(_previous: FormState, formData: FormData): Promise<Fo
   if (!(await withinLimit("join", 60))) return TOO_MANY;
   const secret = newSecret();
   const { name, phone, birthday_month, consent } = parsed.data;
+  const { options } = await getWelcome();
   const { data, error } = await guestDatabase().rpc("guest_join", {
     p_name: name,
     p_phone: phone,
@@ -47,7 +50,7 @@ export async function join(_previous: FormState, formData: FormData): Promise<Fo
     p_birthday_month: birthday_month as number,
     p_consent: consent,
     p_table_code: text(formData.get("place"), 20),
-    p_friend_code: text(formData.get("friend"), 20),
+    p_friend_code: options.invitations ? text(formData.get("friend"), 20) : "",
     p_token_hash: secretHash(secret),
   });
   if (error) return FAILED;
@@ -111,4 +114,28 @@ export async function stopMessages(_previous: FormState, formData: FormData): Pr
   const { data, error } = await guestDatabase().rpc("guest_stop_messages", { p_stop_token: token });
   if (error || !data) return { status: "error", message: "This link does not work any more." };
   return { status: "success", message: "Done. You will not get messages from us again." };
+}
+
+const ratingSchema = z.object({
+  stars: z.coerce.number({ error: "Choose the stars" }).int().min(1, "Choose the stars").max(5),
+  comment: z.string().trim().max(1000).default(""),
+});
+
+/** One rating a day; the last one counts. */
+export async function rate(_previous: FormState, formData: FormData): Promise<FormState> {
+  const device = await deviceHash();
+  if (!device) return FAILED;
+  const parsed = ratingSchema.safeParse(formObject(formData));
+  if (!parsed.success) {
+    return { status: "error", message: "Press one to five stars first." };
+  }
+  if (!(await withinLimit("rate", 120))) return TOO_MANY;
+  const { data, error } = await guestDatabase().rpc("guest_rate", {
+    p_token_hash: device,
+    p_stars: parsed.data.stars,
+    p_comment: parsed.data.comment,
+  });
+  if (error || !data) return FAILED;
+  revalidatePath("/me", "layout");
+  return { status: "success", message: "Thank you. The owner has your rating." };
 }

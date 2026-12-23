@@ -67,3 +67,12 @@ export async function find(page: Page, text: string) {
   await page.getByRole("button", { name: "Find", exact: true }).click();
   await expect(page.getByRole("region", { name: "Guest" })).toBeVisible();
 }
+
+/** Adds a stamp for a guest, signed in as staff. */
+export async function stamp(page: Page, code: string) {
+  await open(page, "/stamp");
+  await find(page, code);
+  await page.getByLabel(/Bill amount/).fill("18");
+  await page.getByRole("button", { name: "Add the stamp" }).click();
+  await expect(page.getByRole("status").filter({ hasText: /stamp/ }).first()).toBeVisible();
+}

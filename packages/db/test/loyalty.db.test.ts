@@ -24,6 +24,7 @@ type Snapshot = {
   id: string;
   name: string;
   code: string;
+  invite_code: string;
   stamps: number;
   card_size: number;
   today: string;
@@ -85,6 +86,7 @@ async function join(
     phone,
     id: snapshot?.id ?? "",
     code: snapshot?.code ?? "",
+    invite: snapshot?.invite_code ?? "",
   };
 }
 
@@ -338,7 +340,7 @@ describe("rewards", () => {
   it("thanks the guest who invited a friend after the friend's first stamp, five times at most", async () => {
     const guest = await join();
     for (let i = 0; i < 6; i++) {
-      const friend = await join({ friend: guest.code });
+      const friend = await join({ friend: guest.invite });
       expect(friend.ok).toBe(true);
       await stamp(friend.id);
     }
@@ -556,6 +558,47 @@ describe("messages", () => {
     await sql.unsafe(`select ${s}.guest_stop_messages($1)`, [row?.stop_token ?? ""]);
     expect(await due(guest.id)).toEqual([]);
     await expect(log(missed)).rejects.toThrow(/no longer wants/);
+  });
+
+  it("puts a message back that was opened but not sent, and never a text message", async () => {
+    const guest = await join();
+    await stamps(guest.id, 4);
+    const [first] = await due(guest.id);
+    const [logged] = await log(first);
+    const id = (logged as { log_message: string }).log_message;
+    const back = (user: string) =>
+      asUser(sql, user, (tx) => tx.unsafe(`select ${s}.put_message_back($1)`, [id]));
+    await expect(back(users.waiter)).rejects.toThrow(/role/);
+    await back(users.manager);
+    expect(await due(guest.id)).toHaveLength(1);
+    await expect(back(users.manager)).rejects.toThrow(/no longer/);
+    await sql.unsafe(`update ${s}.messages set status = 'sent', channel = 'sms' where id = $1`, [
+      id,
+    ]);
+    await expect(back(users.manager)).rejects.toThrow(/no longer/);
+  });
+
+  it("lets a guest rate after a visit only", async () => {
+    const guest = await join();
+    const rate = async () => {
+      const [row] = await sql.unsafe<{ ok: boolean }[]>(`select ${s}.guest_rate($1, 5, '') as ok`, [
+        hash(guest.secret),
+      ]);
+      return row?.ok;
+    };
+    expect(await rate()).toBe(false);
+    await stamp(guest.id);
+    expect(await rate()).toBe(true);
+  });
+
+  it("does not accept a guest's counter code as an invitation", async () => {
+    const guest = await join();
+    const friend = await join({ friend: guest.code });
+    const [row] = await sql.unsafe<{ referred_by: string | null }[]>(
+      `select referred_by from ${s}.guests where id = $1`,
+      [friend.id],
+    );
+    expect(row?.referred_by).toBeNull();
   });
 });
 

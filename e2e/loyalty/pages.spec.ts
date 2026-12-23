@@ -8,7 +8,7 @@ import {
   setWidth,
   widths,
 } from "../helpers";
-import { find, joinAsGuest, open, type Role, signInAs } from "./helpers";
+import { find, joinAsGuest, open, type Role, signInAs, stamp } from "./helpers";
 
 async function check(page: Page) {
   await expectNoSeriousA11yViolations(page);
@@ -25,6 +25,10 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "manager", path: "/guests", heading: "Guests" },
   { role: "owner", path: "/card", heading: "Stamp card" },
   { role: "manager", path: "/tables", heading: "QR codes" },
+  { role: "manager", path: "/messages", heading: "Messages" },
+  { role: "manager", path: "/messages?tab=sent", heading: "Messages" },
+  { role: "manager", path: "/ratings", heading: "Ratings" },
+  { role: "owner", path: "/settings?tab=messages", heading: "Settings" },
   { role: "manager", path: "/reports", heading: "Reports" },
   { role: "owner", path: "/settings", heading: "Settings" },
   { role: "owner", path: "/settings?tab=staff", heading: "Settings" },
@@ -83,7 +87,7 @@ test("the join page is accessible and fits", async ({ page }, testInfo) => {
   }
 });
 
-for (const path of ["/me", "/me/settings", "/link/none", "/stop/none"]) {
+for (const path of ["/me", "/me/settings", "/me/invite", "/link/none", "/stop/none"]) {
   test(`the guest's ${path} is accessible and fits`, async ({ page }, testInfo) => {
     await joinAsGuest(page, "Massa Gray");
     for (const width of widths) {
@@ -95,3 +99,18 @@ for (const path of ["/me", "/me/settings", "/link/none", "/stop/none"]) {
     }
   });
 }
+
+test("rating a visit is accessible and fits", async ({ page, browser, baseURL }, testInfo) => {
+  const code = await joinAsGuest(page, "Oretha Wesseh");
+  const waiter = await browser.newPage({ baseURL });
+  await signInAs(waiter, "waiter");
+  await stamp(waiter, code);
+  await waiter.context().close();
+  for (const width of widths) {
+    await setWidth(page, width);
+    await open(page, "/me/rate");
+    await page.getByRole("radio", { name: "4 stars" }).check({ force: true });
+    await check(page);
+    if (width === 390) await saveScreenshot(page, testInfo, "loyalty-guest-me-rate-390");
+  }
+});

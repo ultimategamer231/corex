@@ -39,6 +39,7 @@ const guest = (over: Partial<Snapshot>): Snapshot => ({
   id: "g1",
   name: "Mary Kollie",
   code: "MK-7K24",
+  invite_code: "a1b2c3d4e5f6",
   birthday_month: null,
   consent: true,
   today: "2026-12-23",

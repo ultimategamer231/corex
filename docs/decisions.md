@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**15 major** and **30 minor** decisions, from the School demo work, the release that followed it, and Corex Loyalty.
+**15 major** and **35 minor** decisions, from the School demo work, the release that followed it, and Corex Loyalty.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -162,6 +162,11 @@ Read these only if something in the demo looks odd.
 28. **Deleting a guest** removes the name, number, rewards and messages for good. The stamps stay in the totals without a name.
 29. **Removed QR codes** still let guests join, so an old print on a table never fails.
 30. **The currency** cannot change after the first stamp.
+31. **Every message** ends with a link that stops messages, on WhatsApp too.
+32. **A message counts as sent** when WhatsApp opens. If it was not sent, a manager can put it back within a day.
+33. **Automatic SMS** starts switched off, also after Corex connects it, because each text costs the client money. At most 200 a day.
+34. **Ratings** need at least one visit, and one a day counts.
+35. **An invitation link** has its own code, so sharing it in public never shows a guest's rewards.
 
 One more note from the security audit: six moderate warnings about building tools were left to the weekly updates. They cannot be reached through the apps ([audit](audits/school-upgrade.md)).
 
@@ -184,4 +189,4 @@ These wait in [your to-do list](owner-todo.md) and do not stop other work.
 What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
 
 - **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124.
-- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 30: D124.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124.

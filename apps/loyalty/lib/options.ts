@@ -29,6 +29,8 @@ const optionsSchema = z.object({
   assistant: z.boolean().catch(true).default(true),
   ratings: z.boolean().catch(true).default(true),
   invitations: z.boolean().catch(true).default(true),
+  /** Text messages go out by themselves; works only once Corex connected SMS (lib/sms.ts). */
+  sms_auto: z.boolean().catch(false).default(false),
   wording_reward: wording("reward"),
   wording_birthday: wording("birthday"),
   wording_miss_you: wording("miss_you"),

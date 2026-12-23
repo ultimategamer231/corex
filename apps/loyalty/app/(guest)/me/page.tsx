@@ -1,4 +1,4 @@
-import { CakeSlice, Gift, HandHeart, Info } from "lucide-react";
+import { CakeSlice, ChevronRight, Gift, HandHeart, Info, Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JoinPage } from "@/components/join-page";
@@ -133,6 +133,16 @@ export default async function MyCardPage({
               ))}
           </ul>
         </section>
+      ) : null}
+      {options.ratings && guest.last_visit === guest.today && !guest.rated_today ? (
+        <Link
+          href="/me/rate"
+          className="flex min-h-14 items-center gap-3.5 rounded-2xl border border-border bg-background p-4 font-bold hover:border-border-strong"
+        >
+          <Star aria-hidden="true" className="size-[22px] shrink-0 text-warning" />
+          <span className="flex-1">How was today? Tell the owner</span>
+          <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted" />
+        </Link>
       ) : null}
       {today && today.kind !== "item" ? (
         <p className="flex items-start gap-3 text-sm text-ink-soft">
