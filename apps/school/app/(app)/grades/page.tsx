@@ -11,7 +11,7 @@ import { loadAcademicRecord } from "@/lib/academic";
 import { edition } from "@/lib/edition";
 import { formatGpa } from "@/lib/gpa";
 import { currentTerm, rows, termLabel } from "@/lib/queries";
-import { REGISTRAR, TEACHING } from "@/lib/roles";
+import { GRADES_OFFICE, REGISTRAR, TEACHING } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 import type { SchoolDb } from "@/lib/supabase";
 import { HighSchoolFamilyGrades, HighSchoolStaffGrades } from "./highschool";
@@ -21,9 +21,14 @@ export const metadata: Metadata = { title: "Grades" };
 type Props = { searchParams: Promise<{ student?: string }> };
 
 export default async function GradesPage({ searchParams }: Props) {
-  const { supabase, member } = await requireRoles([...REGISTRAR, ...TEACHING, "student", "parent"]);
+  const { supabase, member } = await requireRoles([
+    ...GRADES_OFFICE,
+    ...TEACHING,
+    "student",
+    "parent",
+  ]);
   if (edition() === "highschool") {
-    return memberHas(member, [...REGISTRAR, ...TEACHING]) ? (
+    return memberHas(member, [...GRADES_OFFICE, ...TEACHING]) ? (
       <HighSchoolStaffGrades db={supabase} member={member} />
     ) : (
       <HighSchoolFamilyGrades

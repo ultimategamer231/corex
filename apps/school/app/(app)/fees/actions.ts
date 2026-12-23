@@ -13,6 +13,7 @@ import {
 } from "@/lib/action";
 import type { FormState } from "@corex/product/form-state";
 import { BURSAR } from "@/lib/roles";
+import { getRules } from "@/lib/rules";
 
 const opts = <T>(schema: z.ZodType<T>) => ({
   roles: BURSAR,
@@ -101,18 +102,37 @@ const paymentSchema = z.object({
   received_on: isoDate("the date received"),
 });
 
-/** Records a full or partial payment and issues its receipt; retrying never pays twice (CORE-06). */
+/**
+ * Records a full or partial payment and issues its receipt; retrying never pays twice
+ * (CORE-06). Where the school checks payments first, only cash counts at once.
+ */
 export async function recordPayment(_p: FormState, formData: FormData): Promise<FormState> {
   return runAction(formData, opts(paymentSchema), async (d, { supabase }) => {
+    const payment = {
+      p_invoice_id: d.invoice_id,
+      p_amount_minor: amountMinor(d.amount, d.currency),
+      p_currency: d.currency,
+      p_method: d.method,
+      p_received_at: `${d.received_on}T12:00:00Z`,
+    };
+    if (d.method !== "cash" && (await getRules()).paymentsWait) {
+      if (!d.reference) {
+        return { status: "error", fieldErrors: { reference: "Enter the reference" } };
+      }
+      must(
+        await supabase.rpc("submit_payment_check", {
+          ...payment,
+          p_id: d.payment_id,
+          p_reference: d.reference,
+        }),
+      );
+      return "Payment saved. It counts once it is confirmed.";
+    }
     const [result] = must(
       await supabase.rpc("record_payment", {
+        ...payment,
         p_payment_id: d.payment_id,
-        p_invoice_id: d.invoice_id,
-        p_amount_minor: amountMinor(d.amount, d.currency),
-        p_currency: d.currency,
-        p_method: d.method,
         p_reference: d.reference ?? undefined,
-        p_received_at: `${d.received_on}T12:00:00Z`,
       }),
     );
     return {
@@ -120,6 +140,14 @@ export async function recordPayment(_p: FormState, formData: FormData): Promise<
       message: `Payment recorded. Receipt RCT-${String(result?.receipt_number ?? "").padStart(6, "0")} issued.`,
       data: { receipt_id: result?.receipt_id ?? "" },
     };
+  });
+}
+
+/** A waiting payment now counts; confirming twice still gives one receipt. */
+export async function confirmPayment(_p: FormState, formData: FormData): Promise<FormState> {
+  return runAction(formData, opts(z.object({ id: uuid() })), async ({ id }, { supabase }) => {
+    const [result] = must(await supabase.rpc("confirm_payment_check", { p_id: id }));
+    return `Payment confirmed. Receipt RCT-${String(result?.receipt_number ?? "").padStart(6, "0")} issued.`;
   });
 }
 
@@ -136,5 +164,16 @@ export async function voidInvoice(_p: FormState, formData: FormData): Promise<Fo
   return runAction(formData, opts(voidSchema), async (d, { supabase }) => {
     must(await supabase.rpc("void_invoice", { p_invoice_id: d.id, p_reason: d.reason }));
     return "Invoice voided.";
+  });
+}
+
+export async function rejectPayment(_p: FormState, formData: FormData): Promise<FormState> {
+  return runAction(formData, opts(voidSchema), async (d, { supabase }) => {
+    const { error } = await supabase.rpc("reject_payment_check", {
+      p_id: d.id,
+      p_reason: d.reason,
+    });
+    must({ data: true, error });
+    return "Payment rejected. The balance did not change.";
   });
 }

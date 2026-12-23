@@ -11,7 +11,8 @@ import { formatScore } from "@/lib/averages";
 import { familyStudents, loadTermReport } from "@/lib/highschool";
 import { personName } from "@corex/product/format";
 import { currentTerm, listTerms, rows, selectAll, termLabel } from "@/lib/queries";
-import { REGISTRAR } from "@/lib/roles";
+import { GRADES_OFFICE } from "@/lib/roles";
+import { getRules } from "@/lib/rules";
 import { memberHas } from "@/lib/session";
 import type { SchoolDb } from "@/lib/supabase";
 
@@ -32,7 +33,7 @@ export const STATUS_BADGE = {
   locked: "brand",
 } as const;
 
-/** Teachers: their subjects. Registrar: every subject, and what waits for approval. */
+/** Teachers: their subjects. The office: every subject; who approves also sees what waits. */
 export async function HighSchoolStaffGrades({
   db,
   member,
@@ -40,7 +41,9 @@ export async function HighSchoolStaffGrades({
   db: SchoolDb;
   member: CurrentMember;
 }) {
-  const registrar = memberHas(member, REGISTRAR);
+  const office = memberHas(member, GRADES_OFFICE);
+  const rules = await getRules();
+  const approver = memberHas(member, rules.gradeApprovers);
   const term = await currentTerm(db);
   if (!term) return <PageHeader title="Grades" description="Set a current term first." />;
   let q = db
@@ -49,7 +52,7 @@ export async function HighSchoolStaffGrades({
       "id, teacher_id, subjects(name), sections!inner(id, name, academic_year_id, grade_levels(name, sort_order), student_placements(id))",
     )
     .eq("sections.academic_year_id", term.academic_year_id);
-  if (!registrar) q = q.eq("teacher_id", member.userId);
+  if (!office) q = q.eq("teacher_id", member.userId);
   const [classes, periods] = await Promise.all([
     q.then(rows),
     db
@@ -87,7 +90,7 @@ export async function HighSchoolStaffGrades({
         .map((s) => s.status),
       size,
     );
-  const waiting = registrar
+  const waiting = approver
     ? classes.flatMap((c) =>
         periods
           .filter((p) =>
@@ -109,11 +112,15 @@ export async function HighSchoolStaffGrades({
     <>
       <PageHeader title="Grades" description={termLabel(term)} />
       <div className="flex flex-col gap-8">
-        {registrar ? (
+        {approver ? (
           <Section
             title="Waiting for you"
             id="waiting"
-            description="Submitted scores to approve, and approved scores to lock and publish."
+            description={
+              rules.principalApproves
+                ? "Grades teachers have submitted. Families see them as soon as you approve."
+                : "Submitted scores to approve, and approved scores to lock and publish."
+            }
           >
             {waiting.length === 0 ? (
               <p className="text-muted">Nothing waiting.</p>
@@ -144,7 +151,7 @@ export async function HighSchoolStaffGrades({
             )}
           </Section>
         ) : null}
-        <Section title={registrar ? "All subjects" : "My subjects"} id="classes">
+        <Section title={office ? "All subjects" : "My subjects"} id="classes">
           {classes.length === 0 ? (
             <EmptyState
               icon={<GraduationCap />}
@@ -255,7 +262,7 @@ export async function HighSchoolFamilyGrades({
         <EmptyState
           icon={<GraduationCap />}
           title="No published scores yet"
-          description="Scores appear here once the Registrar publishes them."
+          description="Grades appear here once the school publishes them."
         />
       ) : (
         <div className="flex flex-col gap-8">

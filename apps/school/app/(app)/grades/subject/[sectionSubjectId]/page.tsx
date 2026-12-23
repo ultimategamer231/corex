@@ -17,7 +17,8 @@ import { requireEdition } from "@/lib/edition";
 import { personName } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
 import { currentTerm, rows, termLabel } from "@/lib/queries";
-import { REGISTRAR } from "@/lib/roles";
+import { GRADES_OFFICE, REGISTRAR } from "@/lib/roles";
+import { getRules } from "@/lib/rules";
 import { memberHas, requireRoles } from "@/lib/session";
 import { approvePeriod, lockPeriod, reopenPeriod, saveHsScores, submitPeriod } from "../../actions";
 import { periodStatus, STATUS_BADGE } from "../../highschool";
@@ -30,11 +31,14 @@ type Props = {
 };
 
 export default async function SubjectScoresPage({ params, searchParams }: Props) {
-  const { supabase, member } = await requireRoles([...REGISTRAR, "teacher"]);
+  const { supabase, member } = await requireRoles([...GRADES_OFFICE, "teacher"]);
   requireEdition("highschool");
   const { sectionSubjectId } = await params;
   if (!isUuid(sectionSubjectId)) notFound();
-  const registrar = memberHas(member, REGISTRAR);
+  const office = memberHas(member, GRADES_OFFICE);
+  const rules = await getRules();
+  const approver = memberHas(member, rules.gradeApprovers);
+  const approverName = rules.principalApproves ? "Principal" : "Registrar";
   const ss = await supabase
     .from("section_subjects")
     .select(
@@ -43,7 +47,7 @@ export default async function SubjectScoresPage({ params, searchParams }: Props)
     .eq("id", sectionSubjectId)
     .maybeSingle()
     .then(rows);
-  if (!ss || (!registrar && ss.teacher_id !== member.userId)) notFound();
+  if (!ss || (!office && ss.teacher_id !== member.userId)) notFound();
   const teaches = ss.teacher_id === member.userId;
   const term = await currentTerm(supabase);
   if (!term) return <PageHeader title="Subject scores" description="Set a current term first." />;
@@ -62,7 +66,9 @@ export default async function SubjectScoresPage({ params, searchParams }: Props)
       .then(rows),
     supabase
       .from("period_scores")
-      .select("id, student_id, marking_period_id, score, status, marking_periods!inner(term_id)")
+      .select(
+        "id, student_id, marking_period_id, score, status, sent_back_reason, marking_periods!inner(term_id)",
+      )
       .eq("section_subject_id", sectionSubjectId)
       .eq("marking_periods.term_id", term.id)
       .then(rows),
@@ -94,6 +100,10 @@ export default async function SubjectScoresPage({ params, searchParams }: Props)
     students.length,
   );
   const editable = !inPeriod.some((s) => s.status !== "draft");
+  const sentBack = editable ? inPeriod.find((s) => s.sent_back_reason)?.sent_back_reason : null;
+  // Without the Principal's rule the Registrar may submit for a teacher.
+  const maySubmit = teaches || (!rules.principalApproves && memberHas(member, REGISTRAR));
+  const reopen = rules.principalApproves && status === "submitted" ? "Send back" : "Reopen";
   const fields = { section_subject_id: sectionSubjectId, marking_period_id: period.id };
   const periodsForAverage = periods.map((p) => ({
     id: p.id,
@@ -110,7 +120,7 @@ export default async function SubjectScoresPage({ params, searchParams }: Props)
         description={`${termLabel(term)} · ${students.length} students`}
         actions={
           <>
-            {editable && (teaches || registrar) && inPeriod.length > 0 ? (
+            {editable && maySubmit && inPeriod.length > 0 ? (
               <ConfirmAction
                 action={submitPeriod}
                 fields={fields}
@@ -118,12 +128,12 @@ export default async function SubjectScoresPage({ params, searchParams }: Props)
                 triggerVariant="accent"
                 triggerSize="md"
                 title={`Submit ${period.name} scores?`}
-                description="The Registrar reviews and approves them. Scores cannot change after submission unless the Registrar reopens them."
+                description={`The ${approverName} reviews and approves them. Scores cannot change after submission unless the ${approverName} reopens them.`}
                 confirmLabel="Submit scores"
                 variant="primary"
               />
             ) : null}
-            {registrar && status === "submitted" && !teaches ? (
+            {approver && status === "submitted" && !teaches ? (
               <ConfirmAction
                 action={approvePeriod}
                 fields={fields}
@@ -131,12 +141,16 @@ export default async function SubjectScoresPage({ params, searchParams }: Props)
                 triggerVariant="primary"
                 triggerSize="md"
                 title={`Approve ${period.name} scores?`}
-                description="Approved scores can then be locked and published."
+                description={
+                  rules.principalApproves
+                    ? "Students and parents see them at once, and they appear on report cards."
+                    : "Approved scores can then be locked and published."
+                }
                 confirmLabel="Approve"
                 variant="primary"
               />
             ) : null}
-            {registrar && status === "approved" ? (
+            {approver && status === "approved" ? (
               <ConfirmAction
                 action={lockPeriod}
                 fields={fields}
@@ -149,15 +163,15 @@ export default async function SubjectScoresPage({ params, searchParams }: Props)
                 variant="primary"
               />
             ) : null}
-            {registrar && !editable ? (
+            {approver && !editable ? (
               <ConfirmAction
                 action={reopenPeriod}
                 fields={fields}
-                triggerLabel={`Reopen ${period.name}`}
+                triggerLabel={`${reopen} ${period.name}`}
                 triggerSize="md"
-                title={`Reopen ${period.name} scores?`}
-                description="Scores return to draft so the teacher can change them. The reason is kept in the audit log."
-                confirmLabel="Reopen scores"
+                title={`${reopen} ${period.name} scores?`}
+                description="The teacher can change them again and sees your reason on the sheet. The reason is also kept in the audit log."
+                confirmLabel={`${reopen} scores`}
                 reasonLabel="Reason"
               />
             ) : null}
@@ -178,15 +192,20 @@ export default async function SubjectScoresPage({ params, searchParams }: Props)
           </Link>
         ))}
       </nav>
-      {registrar && teaches && status === "submitted" ? (
+      {approver && teaches && status === "submitted" ? (
         <Alert tone="info" className="mb-6">
-          You teach this subject, so another Registrar must approve its scores.
+          You teach this subject, so another {approverName} must approve its scores.
+        </Alert>
+      ) : null}
+      {sentBack ? (
+        <Alert tone="warning" className="mb-6">
+          <strong>Sent back:</strong> {sentBack}
         </Alert>
       ) : null}
       {!editable ? (
         <Alert tone="info" className="mb-6">
           {period.name} scores are {status}. They cannot be changed
-          {registrar ? " unless you reopen them" : ""}.
+          {approver ? " unless you reopen them" : ""}.
         </Alert>
       ) : null}
       <Section

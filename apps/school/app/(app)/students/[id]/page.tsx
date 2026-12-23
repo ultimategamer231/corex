@@ -21,7 +21,7 @@ import { formatGpa } from "@/lib/gpa";
 import { schoolEnv } from "@/lib/env";
 import { getSettings } from "@/lib/org";
 import { currentTerm, listTerms, rows, selectAll, termLabel } from "@/lib/queries";
-import { BURSAR, OFFICE, REGISTRAR } from "@/lib/roles";
+import { MONEY, OFFICE, REGISTRAR } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 import {
   addGuardian,
@@ -46,7 +46,7 @@ export default async function StudentPage({ params, searchParams }: Props) {
   const { admitted } = await searchParams;
   if (!UUID.test(id)) notFound();
   const registrar = memberHas(member, REGISTRAR);
-  const bursar = memberHas(member, BURSAR);
+  const seesMoney = memberHas(member, MONEY);
   const superAdmin = memberHas(member, ["super_admin"]);
   // Creating sign-ins is turned off on the demo (SPEC.md 11.3).
   const canCreateLogins = superAdmin && !schoolEnv().demo;
@@ -101,7 +101,7 @@ export default async function StudentPage({ params, searchParams }: Props) {
             .range(from, to),
         )
       : [],
-    bursar
+    seesMoney
       ? supabase
           .from("student_balances")
           .select("currency, balance_minor")
@@ -617,7 +617,7 @@ export default async function StudentPage({ params, searchParams }: Props) {
           </Section>
         ) : null}
 
-        {bursar ? (
+        {seesMoney ? (
           <Section title="Fees" id="fees">
             {balances.length === 0 ? (
               <p className="text-muted">Nothing due.</p>

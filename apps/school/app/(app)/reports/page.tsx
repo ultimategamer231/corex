@@ -9,7 +9,7 @@ import { loadAcademicRecord } from "@/lib/academic";
 import { money, personName, todayIso } from "@corex/product/format";
 import { getSettings } from "@/lib/org";
 import { currentTerm, listTerms, rows, selectAll, termLabel } from "@/lib/queries";
-import { BURSAR, OFFICE, REGISTRAR } from "@/lib/roles";
+import { GRADES_OFFICE, MONEY, OFFICE } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 import type { SchoolDb } from "@/lib/supabase";
 import type { CurrentMember } from "@corex/core/auth";
@@ -32,15 +32,15 @@ export default async function ReportsPage({ searchParams }: Props) {
   const { supabase, member } = await requireRoles([...OFFICE, "student", "parent"]);
   const college = edition() === "college";
   const params = await searchParams;
-  const registrar = memberHas(member, REGISTRAR);
-  const bursar = memberHas(member, BURSAR);
+  const grades = memberHas(member, GRADES_OFFICE);
+  const seesMoney = memberHas(member, MONEY);
   return (
     <>
       <PageHeader title="Reports" />
       <div className="flex flex-col gap-10">
-        {registrar ? <TranscriptFinder db={supabase} q={params.q} college={college} /> : null}
-        {bursar ? <PaymentsReport db={supabase} from={params.from} to={params.to} /> : null}
-        {!registrar && !bursar ? (
+        {grades ? <TranscriptFinder db={supabase} q={params.q} college={college} /> : null}
+        {seesMoney ? <PaymentsReport db={supabase} from={params.from} to={params.to} /> : null}
+        {!grades && !seesMoney ? (
           college ? (
             <MyDocuments db={supabase} userId={member.userId} />
           ) : (

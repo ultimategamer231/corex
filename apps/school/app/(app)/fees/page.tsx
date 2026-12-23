@@ -16,7 +16,8 @@ import { Section } from "@corex/product/components/section";
 import { money, personName } from "@corex/product/format";
 import { familyStudents } from "@/lib/highschool";
 import { listTerms, rows, termLabel } from "@/lib/queries";
-import { BURSAR } from "@/lib/roles";
+import { MONEY } from "@/lib/roles";
+import { getRules } from "@/lib/rules";
 import { memberHas, requireRoles } from "@/lib/session";
 import type { SchoolDb } from "@/lib/supabase";
 import { generateInvoices } from "./actions";
@@ -26,8 +27,9 @@ export const metadata: Metadata = { title: "Fees" };
 type Props = { searchParams: Promise<{ currency?: string; page?: string }> };
 
 export default async function FeesPage({ searchParams }: Props) {
-  const { supabase, member } = await requireRoles([...BURSAR, "student", "parent"]);
-  if (!memberHas(member, BURSAR)) return <FamilyFees db={supabase} member={member} />;
+  const { supabase, member } = await requireRoles([...MONEY, "student", "parent"]);
+  if (!memberHas(member, MONEY)) return <FamilyFees db={supabase} member={member} />;
+  const editor = memberHas(member, (await getRules()).moneyEditors);
   const params = await searchParams;
   const currency =
     params.currency === "LRD" ? "LRD" : params.currency === "USD" ? "USD" : undefined;
@@ -79,36 +81,38 @@ export default async function FeesPage({ searchParams }: Props) {
           )}
         </div>
 
-        <Section
-          title="Issue term invoices"
-          id="generate"
-          description="One invoice per active student and currency, from the fee structures. Students already invoiced for the term are skipped."
-        >
-          <ActionForm
-            action={generateInvoices}
-            aria-label="Issue term invoices"
-            className="max-w-2xl rounded-xl border border-border bg-background p-5"
+        {editor ? (
+          <Section
+            title="Issue term invoices"
+            id="generate"
+            description="One invoice per active student and currency, from the fee structures. Students already invoiced for the term are skipped."
           >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField name="term_id" label="Term" required>
-                <Select defaultValue={terms.find((t) => t.is_current)?.id ?? ""}>
-                  <option value="">Choose a term</option>
-                  {terms.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {termLabel(t)}
-                    </option>
-                  ))}
-                </Select>
-              </FormField>
-              <FormField name="due_date" label="Due date">
-                <Input type="date" />
-              </FormField>
-            </div>
-            <div>
-              <SubmitButton pendingLabel="Issuing invoices...">Issue invoices</SubmitButton>
-            </div>
-          </ActionForm>
-        </Section>
+            <ActionForm
+              action={generateInvoices}
+              aria-label="Issue term invoices"
+              className="max-w-2xl rounded-xl border border-border bg-background p-5"
+            >
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField name="term_id" label="Term" required>
+                  <Select defaultValue={terms.find((t) => t.is_current)?.id ?? ""}>
+                    <option value="">Choose a term</option>
+                    {terms.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {termLabel(t)}
+                      </option>
+                    ))}
+                  </Select>
+                </FormField>
+                <FormField name="due_date" label="Due date">
+                  <Input type="date" />
+                </FormField>
+              </div>
+              <div>
+                <SubmitButton pendingLabel="Issuing invoices...">Issue invoices</SubmitButton>
+              </div>
+            </ActionForm>
+          </Section>
+        ) : null}
 
         <Section
           title="Debtors"

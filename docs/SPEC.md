@@ -294,8 +294,19 @@ One app, two editions selected by `EDITION`. Shared: students, guardians, attend
 | Registrar | yes | yes | Admissions, academic setup, enrollments, approve course plans (College), approve and lock grades, publish results, transcripts/report cards | Record payments |
 | Instructor / Teacher | Instructor | Teacher | Attendance and grade entry for **assigned** offerings/subjects only | Approve own grades, see other classes |
 | Bursar | yes | yes | Fee structures, invoices, payments, receipts, fee reports | Edit grades |
+| Principal | no | yes | View students, attendance, fees and payments; announcements, calendar, report card remarks; with the rules below, approve grades, send them back or reopen them | Settings, users, activity log, change fees or payments |
 | Student | yes | yes | View own profile, published grades, attendance, balance; College: plan and submit course registration | Change approved records |
 | Parent | no | yes | View linked children's published grades, attendance, balance | View other students |
+
+In the High School edition people see "Admin" for Super Admin and "Finance Admin" for Bursar; the stored role names do not change.
+
+**School rules** (owner, 2026-12-23; `docs/school-upgrade-plan.md`, Section 5). Three switches in `settings.config`, each on only when exactly `true`, off by default and never used by College:
+
+| Switch | When on |
+| --- | --- |
+| `principal_approves_grades` | Only the Principal approves, sends back or reopens grades (a reason is required for the last two). Approval publishes at once. Only the assigned teacher submits. |
+| `finance_admin_only` | Only the Finance Admin changes fees, invoices and payments. Admin and Principal look. The Registrar sees no fees or balances. |
+| `payments_wait` | Payments that are not cash wait in `payment_checks` until confirmed; only then the balance drops and a receipt exists. A reference is used once. Rejecting needs a reason. |
 
 ### 7.2 Shared tables
 

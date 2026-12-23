@@ -52,7 +52,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           placeholder="Name, student number or page"
         />
       }
-      user={{ displayName: member.displayName, roleLabel: roleLabel(member.roles) }}
+      user={{
+        displayName: member.displayName,
+        roleLabel: roleLabel(member.roles, schoolEnv().edition),
+      }}
     >
       {children}
     </OfflineShell>

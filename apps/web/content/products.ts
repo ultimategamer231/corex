@@ -157,7 +157,14 @@ export const products: Record<ProductSlug, Product> = {
         can: "Admissions, academic setup, course plan approval, grade approval, transcripts and report cards.",
       },
       { role: "Instructor / Teacher", can: "Attendance and grades for their own classes only." },
-      { role: "Bursar", can: "Fee items, invoices, payments, receipts and fee reports." },
+      {
+        role: "Principal",
+        can: "Approves grades or sends them back, and sees students, fees and payments (High School).",
+      },
+      {
+        role: "Bursar / Finance Admin",
+        can: "Fee items, invoices, payments, receipts and fee reports.",
+      },
       {
         role: "Student",
         can: "Own grades, attendance and balance. College students plan their courses.",
@@ -210,7 +217,7 @@ export const products: Record<ProductSlug, Product> = {
         title: "High School demo",
         subdomain: "demo-school",
         button: "Try the High School demo",
-        roles: ["Admin", "Registrar", "Teacher", "Bursar", "Student", "Parent"],
+        roles: ["Admin", "Principal", "Registrar", "Teacher", "Finance Admin", "Student", "Parent"],
       },
       {
         title: "College / University demo",
@@ -235,7 +242,7 @@ export const products: Record<ProductSlug, Product> = {
       },
       {
         q: "Can a locked grade be changed?",
-        a: "Only the registrar can reopen it, and the reason is recorded.",
+        a: "Only the registrar, or the Principal in a high school, can reopen it, and the reason is recorded.",
       },
     ],
   },

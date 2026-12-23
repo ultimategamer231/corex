@@ -1,7 +1,7 @@
 # School demo upgrade: the plan
 
 Written and **approved by the owner on 23 December 2026**, the changes in Section 5 and the new
-menu items included. Built so far: S1.
+menu items included. Built so far: S1 and S2.
 Goals and decisions are in `docs/school-upgrade.md`. The mock-ups (26 screens) are on the
 owner's private canvas.
 
@@ -141,7 +141,8 @@ billing tables are used by Clinic and Finance too, so they are not touched.
 - The word "bursar" stays inside the database; people see "Finance Admin". `principal` is a new
   role value.
 - New functions: approve and publish, send back, reopen; submit, confirm and reject a payment;
-  admit with several guardians; summary totals for dashboards.
+  admit with several guardians. The summary totals for dashboards come with the larger sample
+  school (S3), in their own migration.
 - Every new table gets access rules, the activity log and the demo protection.
 - Confirming a payment locks it first, so two people clicking at once give one receipt.
 

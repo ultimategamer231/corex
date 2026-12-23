@@ -52,6 +52,34 @@ export type Database = {
         };
         Relationships: [];
       };
+      admission_drafts: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          data: NonNullable<Json>;
+          id: string;
+          step: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          data?: NonNullable<Json>;
+          id?: string;
+          step?: number;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          data?: NonNullable<Json>;
+          id?: string;
+          step?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       announcements: {
         Row: {
           audience_filter: NonNullable<Json>;
@@ -244,6 +272,43 @@ export type Database = {
           reason?: string | null;
           record_id?: string | null;
           table_name?: string;
+        };
+        Relationships: [];
+      };
+      calendar_events: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          ends_on: string;
+          id: string;
+          kind: string;
+          note: string | null;
+          starts_at: string | null;
+          starts_on: string;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          ends_on: string;
+          id?: string;
+          kind?: string;
+          note?: string | null;
+          starts_at?: string | null;
+          starts_on: string;
+          title: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          ends_on?: string;
+          id?: string;
+          kind?: string;
+          note?: string | null;
+          starts_at?: string | null;
+          starts_on?: string;
+          title?: string;
         };
         Relationships: [];
       };
@@ -660,6 +725,7 @@ export type Database = {
           phone: string | null;
           relationship: string | null;
           user_id: string | null;
+          whatsapp: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -671,6 +737,7 @@ export type Database = {
           phone?: string | null;
           relationship?: string | null;
           user_id?: string | null;
+          whatsapp?: string | null;
         };
         Update: {
           created_at?: string;
@@ -681,6 +748,7 @@ export type Database = {
           phone?: string | null;
           relationship?: string | null;
           user_id?: string | null;
+          whatsapp?: string | null;
         };
         Relationships: [];
       };
@@ -837,6 +905,70 @@ export type Database = {
         };
         Relationships: [];
       };
+      payment_checks: {
+        Row: {
+          amount_minor: number;
+          currency: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          id: string;
+          invoice_id: string;
+          method: string;
+          received_at: string;
+          reference: string;
+          reject_reason: string | null;
+          status: string;
+          submitted_at: string;
+          submitted_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          currency: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id: string;
+          invoice_id: string;
+          method: string;
+          received_at?: string;
+          reference: string;
+          reject_reason?: string | null;
+          status?: string;
+          submitted_at?: string;
+          submitted_by?: string | null;
+        };
+        Update: {
+          amount_minor?: number;
+          currency?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id?: string;
+          invoice_id?: string;
+          method?: string;
+          received_at?: string;
+          reference?: string;
+          reject_reason?: string | null;
+          status?: string;
+          submitted_at?: string;
+          submitted_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payment_checks_invoice_id_fkey";
+            columns: ["invoice_id"];
+            isOneToOne: false;
+            referencedRelation: "invoice_balances";
+            referencedColumns: ["invoice_id"];
+          },
+          {
+            foreignKeyName: "payment_checks_invoice_id_fkey";
+            columns: ["invoice_id"];
+            isOneToOne: false;
+            referencedRelation: "invoices";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       payments: {
         Row: {
           amount_minor: number;
@@ -903,6 +1035,8 @@ export type Database = {
           marking_period_id: string;
           score: number;
           section_subject_id: string;
+          sent_back_at: string | null;
+          sent_back_reason: string | null;
           status: string;
           student_id: string;
           submitted_at: string | null;
@@ -918,6 +1052,8 @@ export type Database = {
           marking_period_id: string;
           score: number;
           section_subject_id: string;
+          sent_back_at?: string | null;
+          sent_back_reason?: string | null;
           status?: string;
           student_id: string;
           submitted_at?: string | null;
@@ -932,6 +1068,8 @@ export type Database = {
           marking_period_id?: string;
           score?: number;
           section_subject_id?: string;
+          sent_back_at?: string | null;
+          sent_back_reason?: string | null;
           status?: string;
           student_id?: string;
           submitted_at?: string | null;
@@ -1165,6 +1303,83 @@ export type Database = {
           },
         ];
       };
+      report_remarks: {
+        Row: {
+          author: string;
+          created_at: string;
+          id: string;
+          remark: string;
+          student_id: string;
+          term_id: string;
+          written_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          author: string;
+          created_at?: string;
+          id?: string;
+          remark: string;
+          student_id: string;
+          term_id: string;
+          written_by?: string | null;
+        };
+        Update: {
+          author?: string;
+          created_at?: string;
+          id?: string;
+          remark?: string;
+          student_id?: string;
+          term_id?: string;
+          written_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "report_remarks_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "students";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "report_remarks_term_id_fkey";
+            columns: ["term_id"];
+            isOneToOne: false;
+            referencedRelation: "terms";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      school_periods: {
+        Row: {
+          created_at: string;
+          ends_at: string;
+          id: string;
+          is_break: boolean;
+          name: string;
+          sort_order: number;
+          starts_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          ends_at: string;
+          id?: string;
+          is_break?: boolean;
+          name: string;
+          sort_order: number;
+          starts_at: string;
+        };
+        Update: {
+          created_at?: string;
+          ends_at?: string;
+          id?: string;
+          is_break?: boolean;
+          name?: string;
+          sort_order?: number;
+          starts_at?: string;
+        };
+        Relationships: [];
+      };
       section_subjects: {
         Row: {
           created_at: string;
@@ -1341,6 +1556,42 @@ export type Database = {
         };
         Relationships: [];
       };
+      student_papers: {
+        Row: {
+          created_at: string;
+          id: string;
+          paper: string;
+          received_by: string | null;
+          received_on: string;
+          student_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          paper: string;
+          received_by?: string | null;
+          received_on?: string;
+          student_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          paper?: string;
+          received_by?: string | null;
+          received_on?: string;
+          student_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "student_papers_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "students";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       student_placements: {
         Row: {
           academic_year_id: string;
@@ -1395,12 +1646,18 @@ export type Database = {
           created_by: string | null;
           date_of_birth: string | null;
           email: string | null;
+          emergency_name: string | null;
+          emergency_phone: string | null;
+          emergency_relationship: string | null;
           first_name: string;
           id: string;
           last_name: string;
           middle_name: string | null;
+          nationality: string | null;
           phone: string | null;
           photo_file_id: string | null;
+          previous_grade: string | null;
+          previous_school: string | null;
           sex: string | null;
           status: string;
           student_number: string;
@@ -1413,12 +1670,18 @@ export type Database = {
           created_by?: string | null;
           date_of_birth?: string | null;
           email?: string | null;
+          emergency_name?: string | null;
+          emergency_phone?: string | null;
+          emergency_relationship?: string | null;
           first_name: string;
           id?: string;
           last_name: string;
           middle_name?: string | null;
+          nationality?: string | null;
           phone?: string | null;
           photo_file_id?: string | null;
+          previous_grade?: string | null;
+          previous_school?: string | null;
           sex?: string | null;
           status?: string;
           student_number: string;
@@ -1430,12 +1693,18 @@ export type Database = {
           created_by?: string | null;
           date_of_birth?: string | null;
           email?: string | null;
+          emergency_name?: string | null;
+          emergency_phone?: string | null;
+          emergency_relationship?: string | null;
           first_name?: string;
           id?: string;
           last_name?: string;
           middle_name?: string | null;
+          nationality?: string | null;
           phone?: string | null;
           photo_file_id?: string | null;
+          previous_grade?: string | null;
+          previous_school?: string | null;
           sex?: string | null;
           status?: string;
           student_number?: string;
@@ -1569,6 +1838,72 @@ export type Database = {
           },
         ];
       };
+      timetable_slots: {
+        Row: {
+          academic_year_id: string;
+          created_at: string;
+          id: string;
+          room: string | null;
+          school_period_id: string;
+          section_id: string;
+          section_subject_id: string;
+          teacher_id: string | null;
+          weekday: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          academic_year_id: string;
+          created_at?: string;
+          id?: string;
+          room?: string | null;
+          school_period_id: string;
+          section_id: string;
+          section_subject_id: string;
+          teacher_id?: string | null;
+          weekday: number;
+        };
+        Update: {
+          academic_year_id?: string;
+          created_at?: string;
+          id?: string;
+          room?: string | null;
+          school_period_id?: string;
+          section_id?: string;
+          section_subject_id?: string;
+          teacher_id?: string | null;
+          weekday?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "timetable_slots_academic_year_id_fkey";
+            columns: ["academic_year_id"];
+            isOneToOne: false;
+            referencedRelation: "academic_years";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "timetable_slots_school_period_id_fkey";
+            columns: ["school_period_id"];
+            isOneToOne: false;
+            referencedRelation: "school_periods";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "timetable_slots_section_id_fkey";
+            columns: ["section_id"];
+            isOneToOne: false;
+            referencedRelation: "sections";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "timetable_slots_section_subject_id_fkey";
+            columns: ["section_subject_id"];
+            isOneToOne: false;
+            referencedRelation: "section_subjects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       fee_totals: {
@@ -1636,6 +1971,16 @@ export type Database = {
         };
         Returns: string;
       };
+      admit_with_guardians: {
+        Args: {
+          p_draft_id?: string;
+          p_guardians?: Json;
+          p_papers?: string[];
+          p_section_id: string;
+          p_student: Json;
+        };
+        Returns: string;
+      };
       apply_promotions: { Args: { p_from_year_id: string; p_to_year_id: string }; Returns: number };
       approve_grades: { Args: { p_offering_id: string }; Returns: number };
       approve_period_scores: {
@@ -1645,7 +1990,17 @@ export type Database = {
       audit_row_visible: { Args: { p_table_name: string }; Returns: boolean };
       billing_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
       can_bill: { Args: Record<PropertyKey, never>; Returns: boolean };
+      can_see_money: { Args: Record<PropertyKey, never>; Returns: boolean };
       config_int: { Args: { p_default: number; p_key: string }; Returns: number };
+      confirm_payment_check: {
+        Args: { p_id: string };
+        Returns: {
+          invoice_status: string;
+          payment_id: string;
+          receipt_id: string;
+          receipt_number: number;
+        }[];
+      };
       correct_attendance: {
         Args: { p_id: string; p_reason: string; p_status: string };
         Returns: undefined;
@@ -1669,12 +2024,18 @@ export type Database = {
           created_by: string | null;
           date_of_birth: string | null;
           email: string | null;
+          emergency_name: string | null;
+          emergency_phone: string | null;
+          emergency_relationship: string | null;
           first_name: string;
           id: string;
           last_name: string;
           middle_name: string | null;
+          nationality: string | null;
           phone: string | null;
           photo_file_id: string | null;
+          previous_grade: string | null;
+          previous_school: string | null;
           sex: string | null;
           status: string;
           student_number: string;
@@ -1697,11 +2058,14 @@ export type Database = {
       };
       grade_status: { Args: { p_offering_id: string; p_student_id: string }; Returns: string };
       has_passed: { Args: { p_course_id: string; p_student_id: string }; Returns: boolean };
+      has_published_scores: { Args: { p_student_id: string; p_term_id: string }; Returns: boolean };
       has_role: { Args: { roles: string[] }; Returns: boolean };
       in_section: { Args: { p_section_id: string; p_student_id: string }; Returns: boolean };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_class_teacher_of: { Args: { p_student_id: string; p_term_id: string }; Returns: boolean };
       is_homeroom_teacher: { Args: { p_section_id: string }; Returns: boolean };
       is_member: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_principal: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_registrar: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_school_office: { Args: Record<PropertyKey, never>; Returns: boolean };
       issue_invoice: { Args: { p_invoice_id: string }; Returns: number };
@@ -1721,6 +2085,13 @@ export type Database = {
       };
       my_class_student_ids: { Args: Record<PropertyKey, never>; Returns: string[] };
       my_offering_ids: { Args: Record<PropertyKey, never>; Returns: string[] };
+      my_published_terms: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          student_id: string;
+          term_id: string;
+        }[];
+      };
       my_section_ids: { Args: Record<PropertyKey, never>; Returns: string[] };
       my_section_subject_ids: { Args: Record<PropertyKey, never>; Returns: string[] };
       my_student_id: { Args: Record<PropertyKey, never>; Returns: string };
@@ -1735,6 +2106,7 @@ export type Database = {
         }[];
       };
       on_class_list: { Args: { p_offering_id: string; p_student_id: string }; Returns: boolean };
+      plain_reference: { Args: { p_reference: string }; Returns: string };
       plan_course: { Args: { p_offering_id: string }; Returns: string };
       recompute_final_grade: {
         Args: { p_offering_id: string; p_student_id: string };
@@ -1763,6 +2135,7 @@ export type Database = {
         Args: { p_offering_id: string; p_reason: string; p_student_id: string };
         Returns: string;
       };
+      reject_payment_check: { Args: { p_id: string; p_reason: string }; Returns: undefined };
       reopen_grades: {
         Args: { p_offering_id: string; p_reason: string; p_student_id?: string };
         Returns: number;
@@ -1777,10 +2150,16 @@ export type Database = {
         Returns: number;
       };
       require_billing_role: { Args: Record<PropertyKey, never>; Returns: undefined };
+      require_grade_approver: { Args: Record<PropertyKey, never>; Returns: undefined };
+      require_new_reference: {
+        Args: { p_check_id: string; p_reference: string };
+        Returns: undefined;
+      };
       return_plan: {
         Args: { p_note: string; p_student_id: string; p_term_id: string };
         Returns: number;
       };
+      school_rule: { Args: { p_name: string }; Returns: boolean };
       school_today: { Args: Record<PropertyKey, never>; Returns: string };
       student_rank: {
         Args: { p_student_id: string; p_term_id: string };
@@ -1790,6 +2169,18 @@ export type Database = {
         }[];
       };
       submit_grades: { Args: { p_offering_id: string }; Returns: number };
+      submit_payment_check: {
+        Args: {
+          p_amount_minor: number;
+          p_currency: string;
+          p_id: string;
+          p_invoice_id: string;
+          p_method: string;
+          p_received_at?: string;
+          p_reference: string;
+        };
+        Returns: string;
+      };
       submit_period_scores: {
         Args: { p_marking_period_id: string; p_section_subject_id: string };
         Returns: number;

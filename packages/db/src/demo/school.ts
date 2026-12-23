@@ -124,9 +124,15 @@ const METHODS = [
 
 /**
  * Issues the term's fee invoices as the Bursar, dates them from the term start and
- * records payments so the invoices end up paid, partly paid or unpaid in `mix`.
+ * records payments so the invoices end up paid, partly paid or unpaid in `mix`. With
+ * `checked`, payments that are not cash were first checked and confirmed.
  */
-async function billTerm(ctx: SeedContext, t: Term, mix: FeeMix): Promise<void> {
+async function billTerm(
+  ctx: SeedContext,
+  t: Term,
+  mix: FeeMix,
+  { checked = false } = {},
+): Promise<void> {
   const { tx, schema: s, random } = ctx;
   const bursar = userId(ctx, "bursar");
   const due = addDays(t.startsOn, 30);
@@ -151,7 +157,15 @@ async function billTerm(ctx: SeedContext, t: Term, mix: FeeMix): Promise<void> {
   const yesterday = day(-1);
   const lastDay = t.endsOn < yesterday ? t.endsOn : yesterday;
   const spread = Math.max(1, (Date.parse(lastDay) - Date.parse(t.startsOn)) / DAY);
-  const payments: Row[] = [];
+  const payments: {
+    id: string;
+    invoice: string;
+    amount: number;
+    currency: string;
+    method: string;
+    reference: string | null;
+    received: string;
+  }[] = [];
   for (const invoice of invoices) {
     const total = Number(invoice.total);
     const unit = invoice.currency === "USD" ? 100 : 10_000;
@@ -193,6 +207,28 @@ async function billTerm(ctx: SeedContext, t: Term, mix: FeeMix): Promise<void> {
     }
   }
   if (payments.length === 0) return;
+  if (checked) {
+    await insert(
+      ctx,
+      "payment_checks",
+      payments
+        .filter((p) => p.method !== "cash")
+        .map((p) => ({
+          id: p.id,
+          invoice_id: p.invoice,
+          amount_minor: p.amount,
+          currency: p.currency,
+          method: p.method,
+          reference: p.reference,
+          received_at: p.received,
+          status: "confirmed",
+          submitted_by: bursar,
+          submitted_at: p.received,
+          decided_by: bursar,
+          decided_at: p.received,
+        })),
+    );
+  }
   await asUser(ctx, bursar, () =>
     tx.unsafe(
       `select p.payment_id
@@ -828,7 +864,14 @@ export async function seedHighSchool(ctx: SeedContext): Promise<void> {
       phone: "+231 770 000 200",
       email: "office@school.demo.corex.test",
       letterhead_text: "Discipline, knowledge and service",
-      config: { student_number_prefix: "CIS", pass_mark: 70, show_rank: true },
+      config: {
+        student_number_prefix: "CIS",
+        pass_mark: 70,
+        show_rank: true,
+        principal_approves_grades: true,
+        finance_admin_only: true,
+        payments_wait: true,
+      },
     },
   ]);
   const yearId = await academicYear(ctx, day(-230), day(90), true);
@@ -1011,7 +1054,7 @@ export async function seedHighSchool(ctx: SeedContext): Promise<void> {
   await insert(ctx, "student_guardians", links);
 
   // Published results: every period of Semester 1 and Period 1 of Semester 2.
-  const registrar = userId(ctx, "registrar");
+  const principal = userId(ctx, "principal");
   const published = [
     ...(periods[semester1.id] ?? []).map((id) => ({ id, at: addDays(semester1.endsOn, 3) })),
     { id: periods[semester2.id]?.[0] ?? "", at: day(-10) },
@@ -1032,7 +1075,7 @@ export async function seedHighSchool(ctx: SeedContext): Promise<void> {
           status: "locked",
           entered_by: ss.teacher,
           submitted_at: `${addDays(p.at, -4)}T12:00:00Z`,
-          approved_by: registrar,
+          approved_by: principal,
           approved_at: `${p.at}T12:00:00Z`,
           locked_at: `${p.at}T12:00:00Z`,
         });
@@ -1079,8 +1122,9 @@ export async function seedHighSchool(ctx: SeedContext): Promise<void> {
       .map((l) => fee(yearId, null, `Grade ${l.grade}`, "Science lab", 2_500, "USD")),
     fee(yearId, null, "all", "Development fee", 150_000, "LRD"),
   ]);
-  await billTerm(ctx, semester1, { paid: 75, partial: 18, unpaid: 7 });
-  await billTerm(ctx, semester2, { paid: 30, partial: 35, unpaid: 35 });
+  const checked = { checked: true };
+  await billTerm(ctx, semester1, { paid: 75, partial: 18, unpaid: 7 }, checked);
+  await billTerm(ctx, semester2, { paid: 30, partial: 35, unpaid: 35 }, checked);
 
   await announcements(ctx, [
     {

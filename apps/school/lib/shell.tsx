@@ -14,7 +14,7 @@ import {
   Wallet,
 } from "lucide-react";
 import type { Edition } from "./env";
-import { BURSAR, hasAnyRole, OFFICE, REGISTRAR, type Role, TEACHING } from "./roles";
+import { GRADES_OFFICE, hasAnyRole, MONEY, OFFICE, REGISTRAR, type Role, TEACHING } from "./roles";
 
 type NavEntry = ShellNavItem & { roles: readonly Role[] | "all"; editions?: readonly Edition[] };
 
@@ -64,14 +64,14 @@ const ENTRIES: NavEntry[] = [
     group: "Teaching",
     label: "Grades",
     icon: <GraduationCap />,
-    roles: [...REGISTRAR, ...TEACHING, "student", "parent"],
+    roles: [...GRADES_OFFICE, ...TEACHING, "student", "parent"],
   },
   {
     href: "/fees",
     group: "Money",
     label: "Fees",
     icon: <Wallet />,
-    roles: [...BURSAR, "student", "parent"],
+    roles: [...MONEY, "student", "parent"],
   },
   {
     href: "/reports",

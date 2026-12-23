@@ -8,7 +8,7 @@ import { personName } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
 import { getSettings, letterhead } from "@/lib/org";
 import { pdfResponse } from "@corex/product/pdf";
-import { REGISTRAR } from "@/lib/roles";
+import { GRADES_OFFICE } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 
 /**
@@ -19,14 +19,14 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ studentId: string; termId: string }> },
 ) {
-  const { supabase, member } = await requireRoles([...REGISTRAR, "student", "parent"]);
+  const { supabase, member } = await requireRoles([...GRADES_OFFICE, "student", "parent"]);
   requireEdition("highschool");
   const { studentId, termId } = await params;
   const periodId = request.nextUrl.searchParams.get("period") ?? undefined;
   if (!isUuid(studentId) || !isUuid(termId) || (periodId !== undefined && !isUuid(periodId)))
     notFound();
   if (
-    !memberHas(member, REGISTRAR) &&
+    !memberHas(member, GRADES_OFFICE) &&
     !(await familyStudents(supabase, member)).some((s) => s.id === studentId)
   )
     notFound();

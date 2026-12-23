@@ -11,7 +11,8 @@ import {
   type ScoreRow,
   scoresSchema,
 } from "@/lib/schemas";
-import { REGISTRAR, type Role, TEACHING } from "@/lib/roles";
+import { GRADES_OFFICE, REGISTRAR, type Role, TEACHING } from "@/lib/roles";
+import { getRules } from "@/lib/rules";
 
 const STAFF: readonly Role[] = [...TEACHING, ...REGISTRAR];
 const opts = <T>(schema: z.ZodType<T>, roles: readonly Role[] = STAFF) => ({
@@ -152,6 +153,8 @@ export async function saveHsScores(_p: FormState, formData: FormData): Promise<F
   });
 }
 
+/** Who approves depends on the school's rules; the database decides. */
+const APPROVERS = GRADES_OFFICE;
 const periodSchema = z.object({ section_subject_id: uuid(), marking_period_id: uuid() });
 
 export async function submitPeriod(_p: FormState, formData: FormData): Promise<FormState> {
@@ -162,24 +165,25 @@ export async function submitPeriod(_p: FormState, formData: FormData): Promise<F
         p_marking_period_id: d.marking_period_id,
       }),
     );
-    return `${n} score${n === 1 ? "" : "s"} submitted to the Registrar.`;
+    return `${n} score${n === 1 ? "" : "s"} submitted for approval.`;
   });
 }
 
 export async function approvePeriod(_p: FormState, formData: FormData): Promise<FormState> {
-  return runAction(formData, opts(periodSchema, REGISTRAR), async (d, { supabase }) => {
+  return runAction(formData, opts(periodSchema, APPROVERS), async (d, { supabase }) => {
+    const { principalApproves } = await getRules();
     const n = must(
       await supabase.rpc("approve_period_scores", {
         p_section_subject_id: d.section_subject_id,
         p_marking_period_id: d.marking_period_id,
       }),
     );
-    return `${n} score${n === 1 ? "" : "s"} approved.`;
+    return `${n} score${n === 1 ? "" : "s"} approved${principalApproves ? " and published" : ""}.`;
   });
 }
 
 export async function lockPeriod(_p: FormState, formData: FormData): Promise<FormState> {
-  return runAction(formData, opts(periodSchema, REGISTRAR), async (d, { supabase }) => {
+  return runAction(formData, opts(periodSchema, APPROVERS), async (d, { supabase }) => {
     const n = must(
       await supabase.rpc("lock_period_scores", {
         p_section_subject_id: d.section_subject_id,
@@ -193,7 +197,7 @@ export async function lockPeriod(_p: FormState, formData: FormData): Promise<For
 export async function reopenPeriod(_p: FormState, formData: FormData): Promise<FormState> {
   return runAction(
     formData,
-    opts(periodSchema.extend({ reason: requiredText("a reason", 500) }), REGISTRAR),
+    opts(periodSchema.extend({ reason: requiredText("a reason", 500) }), APPROVERS),
     async (d, { supabase }) => {
       const n = must(
         await supabase.rpc("reopen_period_scores", {

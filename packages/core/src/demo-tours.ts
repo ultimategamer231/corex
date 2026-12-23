@@ -154,13 +154,45 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "Students, attendance and fees, on one page.",
       ),
       collegeStudents,
-      feesPage,
+      stop(
+        "/fees",
+        "Fees, to look at",
+        "Who has paid, and who has not",
+        "You see every invoice and payment. Only the Finance Admin can change them.",
+      ),
       schoolReports,
       stop(
         "/settings",
         "Staff and settings",
         "You decide who sees what",
         "Add staff and give each one a role. A role opens only the pages that person needs.",
+      ),
+    ],
+    principal: [
+      stop(
+        "/",
+        "The school at a glance",
+        "Start here every morning",
+        "Attendance, fees and the grades waiting for you, on one page.",
+      ),
+      stop(
+        "/grades",
+        "Approving grades",
+        "Nothing goes out without you",
+        "Teachers submit their grades here. Approve them and families see them at once, or send them back with a reason.",
+      ),
+      collegeStudents,
+      stop(
+        "/fees",
+        "Fees, to look at",
+        "Who has paid, and who has not",
+        "You see every invoice and payment. Only the Finance Admin can change them.",
+      ),
+      stop(
+        "/announcements",
+        "Talking to families",
+        "One message, the right people",
+        "Write an announcement for everyone, or only for parents, students or teachers.",
       ),
     ],
     registrar: [

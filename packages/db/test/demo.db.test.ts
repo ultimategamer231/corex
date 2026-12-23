@@ -240,7 +240,68 @@ describe("high school demo seed", () => {
         [parent],
       ),
     ).toBe(2);
+    // Every payment that is not cash was checked first.
+    expect(await count(`${h}.payment_checks where status = 'confirmed'`)).toBe(
+      await count(`${h}.payments where method <> 'cash'`),
+    );
   }, 120_000);
+
+  it("lets visitors finish the work left for them, but not change published records", async () => {
+    const as = async (slug: string) =>
+      (
+        await one<{ id: string }>(`select id from auth.users where email = $1`, [
+          DEMOS.highschool.accounts.find((a) => a.slug === slug)?.email,
+        ])
+      ).id;
+    const [teacher, principal, registrar, finance] = await Promise.all(
+      ["teacher", "principal", "registrar", "bursar"].map(as),
+    );
+    const sheet = await one<{ section_subject_id: string; marking_period_id: string }>(
+      `select ps.section_subject_id, ps.marking_period_id from ${h}.period_scores ps
+       join ${h}.section_subjects ss on ss.id = ps.section_subject_id
+       where ss.teacher_id = $1 limit 1`,
+      [teacher],
+    );
+    const params = [sheet.section_subject_id, sheet.marking_period_id];
+    const where = "where section_subject_id = $1 and marking_period_id = $2";
+    await expect(
+      asUser(sql, principal ?? "", (tx) =>
+        tx.unsafe(`select ${h}.reopen_period_scores($1, $2, 'Check')`, params),
+      ),
+    ).rejects.toThrow(/sample records/);
+
+    // The seeding switch puts one sheet and one admission in progress, as sample records.
+    await sql.begin(async (tx) => {
+      await tx.unsafe(`select set_config('corex.demo_seeding', 'on', true),
+                              set_config('corex.grade_workflow', 'on', true)`);
+      await tx.unsafe(`update ${h}.period_scores set status = 'draft' ${where}`, params);
+      await tx.unsafe(`insert into ${h}.admission_drafts (data) values ('{"first_name": "Yah"}')`);
+      await tx.unsafe(
+        `insert into ${h}.payment_checks (id, invoice_id, amount_minor, currency, method, reference)
+         select gen_random_uuid(), invoice_id, 100, currency, 'bank', 'WAIT-1'
+         from ${h}.invoice_balances where total_minor - paid_minor > 100 limit 1`,
+      );
+    });
+    await asUser(sql, teacher ?? "", async (tx) => {
+      await tx.unsafe(`update ${h}.period_scores set score = 75 ${where}`, params);
+      await tx.unsafe(`select ${h}.submit_period_scores($1, $2)`, params);
+    });
+    await asUser(sql, principal ?? "", (tx) =>
+      tx.unsafe(`select ${h}.approve_period_scores($1, $2)`, params),
+    );
+    await asUser(sql, registrar ?? "", (tx) => tx.unsafe(`delete from ${h}.admission_drafts`));
+    expect(await count(`${h}.admission_drafts`)).toBe(0);
+    const waiting = await one<{ id: string }>(
+      `select id from ${h}.payment_checks where status = 'waiting'`,
+    );
+    await expect(
+      asUser(sql, finance ?? "", (tx) => tx.unsafe(`delete from ${h}.payment_checks`)),
+    ).rejects.toThrow(/permission denied/);
+    await asUser(sql, finance ?? "", (tx) =>
+      tx.unsafe(`select ${h}.confirm_payment_check($1)`, [waiting.id]),
+    );
+    expect(await count(`${h}.receipts where payment_id = $1`, [waiting.id])).toBe(1);
+  }, 60_000);
 });
 
 describe("finance demo seed", () => {

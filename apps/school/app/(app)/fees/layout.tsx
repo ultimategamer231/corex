@@ -1,6 +1,6 @@
 import type * as React from "react";
 import { SubNav } from "@corex/product/components/sub-nav";
-import { BURSAR } from "@/lib/roles";
+import { MONEY } from "@/lib/roles";
 import { getSession, memberHas } from "@/lib/session";
 
 const ITEMS = [
@@ -13,7 +13,7 @@ export default async function FeesLayout({ children }: { children: React.ReactNo
   const { member } = await getSession();
   return (
     <>
-      {memberHas(member, BURSAR) ? <SubNav label="Fees" items={ITEMS} /> : null}
+      {memberHas(member, MONEY) ? <SubNav label="Fees" items={ITEMS} /> : null}
       {children}
     </>
   );

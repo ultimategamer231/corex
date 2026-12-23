@@ -5,14 +5,14 @@ import { isUuid } from "@corex/product/ids";
 import { getSettings, letterhead } from "@/lib/org";
 import { pdfResponse, toMoney } from "@corex/product/pdf";
 import { rows } from "@/lib/queries";
-import { BURSAR } from "@/lib/roles";
+import { MONEY } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 
 const METHODS = ["cash", "mobile_money", "bank", "other"] as const;
 
 /** Receipt PDF; a voided payment's receipt stays printable, marked void (CORE-07). */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { supabase } = await requireRoles([...BURSAR, "student", "parent"]);
+  const { supabase } = await requireRoles([...MONEY, "student", "parent"]);
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const receipt = await supabase

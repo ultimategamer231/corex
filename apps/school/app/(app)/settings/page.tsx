@@ -206,7 +206,7 @@ export default async function SettingsPage() {
                 {members.map((m) => (
                   <tr key={`${m.user_id}-${m.role}`}>
                     <Td className="font-semibold">{m.display_name}</Td>
-                    <Td>{ROLE_LABEL[m.role as Role] ?? m.role}</Td>
+                    <Td>{ROLE_LABEL[edition][m.role as Role] ?? m.role}</Td>
                     <Td>
                       <Badge variant={m.status === "active" ? "brand" : "danger"}>{m.status}</Badge>
                     </Td>
@@ -264,7 +264,7 @@ export default async function SettingsPage() {
                     <option value="">Choose a role</option>
                     {staffRoles.map((r) => (
                       <option key={r} value={r}>
-                        {ROLE_LABEL[r]}
+                        {ROLE_LABEL[edition][r]}
                       </option>
                     ))}
                   </Select>

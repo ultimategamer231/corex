@@ -30,7 +30,8 @@ import { formatGpa } from "@/lib/gpa";
 import { money, percent, personName, todayIso } from "@corex/product/format";
 import { getSettings } from "@/lib/org";
 import { currentTerm, rows, selectAll, termLabel } from "@/lib/queries";
-import { BURSAR, OFFICE, REGISTRAR, TEACHING } from "@/lib/roles";
+import { MONEY, OFFICE, REGISTRAR, TEACHING } from "@/lib/roles";
+import { getRules } from "@/lib/rules";
 import { getSession, memberHas } from "@/lib/session";
 import type { SchoolDb } from "@/lib/supabase";
 
@@ -41,7 +42,8 @@ export default async function DashboardPage() {
   const college = edition() === "college";
   const term = await currentTerm(supabase);
   const registrar = memberHas(member, REGISTRAR);
-  const bursar = memberHas(member, BURSAR);
+  const rules = await getRules();
+  const editsMoney = memberHas(member, rules.moneyEditors);
   return (
     <>
       <PageHeader
@@ -55,7 +57,7 @@ export default async function DashboardPage() {
                 Admit a student
               </Link>
             ) : null}
-            {bursar ? (
+            {editsMoney ? (
               <Link className={buttonVariants({ variant: "secondary" })} href="/fees/invoices">
                 Record a payment
               </Link>
@@ -70,7 +72,13 @@ export default async function DashboardPage() {
       />
       <div className="flex flex-col gap-8">
         {memberHas(member, OFFICE) ? (
-          <OfficeOverview college={college} db={supabase} registrar={registrar} bursar={bursar} />
+          <OfficeOverview
+            college={college}
+            db={supabase}
+            teaching={registrar || memberHas(member, ["principal"])}
+            money={memberHas(member, MONEY)}
+            approver={memberHas(member, rules.gradeApprovers)}
+          />
         ) : null}
         {memberHas(member, TEACHING) ? (
           college ? (
@@ -119,13 +127,16 @@ function lastSixMonths(today: string): string[] {
 async function OfficeOverview({
   college,
   db,
-  registrar,
-  bursar,
+  teaching,
+  money: seesMoney,
+  approver,
 }: {
   college: boolean;
   db: SchoolDb;
-  registrar: boolean;
-  bursar: boolean;
+  /** Attendance and course plans. */
+  teaching: boolean;
+  money: boolean;
+  approver: boolean;
 }) {
   const settings = await getSettings();
   const today = todayIso(settings.timezone);
@@ -136,12 +147,12 @@ async function OfficeOverview({
       count(
         db.from("students").select("id", { count: "exact", head: true }).eq("status", "active"),
       ),
-      registrar
+      teaching
         ? count(
             db.from("attendance").select("id", { count: "exact", head: true }).eq("date", today),
           )
         : 0,
-      registrar
+      teaching
         ? count(
             db
               .from("attendance")
@@ -150,7 +161,7 @@ async function OfficeOverview({
               .in("status", ["present", "late"]),
           )
         : 0,
-      registrar && college
+      teaching && college
         ? count(
             db
               .from("course_registrations")
@@ -158,7 +169,7 @@ async function OfficeOverview({
               .eq("status", "submitted"),
           )
         : 0,
-      registrar
+      approver
         ? count(
             db
               .from(college ? "final_grades" : "period_scores")
@@ -166,10 +177,10 @@ async function OfficeOverview({
               .in("status", ["submitted", "approved"]),
           )
         : 0,
-      bursar
+      seesMoney
         ? db.from("fee_totals").select("currency, collected_minor, outstanding_minor").then(rows)
         : [],
-      bursar
+      seesMoney
         ? selectAll((from, to) =>
             db
               .from("payments")
@@ -180,7 +191,7 @@ async function OfficeOverview({
               .range(from, to),
           )
         : [],
-      bursar
+      seesMoney
         ? selectAll((from, to) =>
             db
               .from("student_balances")
@@ -263,7 +274,7 @@ async function OfficeOverview({
       </h2>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat icon={<Users />} label="Active students" value={students.toLocaleString("en-US")} />
-        {registrar ? (
+        {teaching ? (
           <Stat
             icon={<CalendarCheck />}
             label="Attendance today"
@@ -288,7 +299,7 @@ async function OfficeOverview({
         })}
       </div>
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-        {bursar ? (
+        {seesMoney ? (
           <BarSeries
             id="fees-chart-title"
             title="Fees collected by month"
@@ -312,7 +323,7 @@ async function OfficeOverview({
         )}
         <AttentionList id="attention-title" items={attention} />
       </div>
-      {bursar ? (
+      {seesMoney ? (
         <ShareList
           id="groups-title"
           title={college ? "Students by program" : "Students by class"}
