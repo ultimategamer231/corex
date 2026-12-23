@@ -3,6 +3,8 @@ import type * as React from "react";
 import { CorexLogo } from "../brand";
 
 export type DemoSignInProps = {
+  /** The fictional organization this demo is set up for. */
+  orgName: string;
   /** Product name, for example "School Management". */
   product: string;
   /** Short label for this demo, for example "College demo". */
@@ -17,7 +19,7 @@ export type DemoSignInProps = {
  * Sign-in page of a public demo: what the demo is on the left, the role cards and the
  * form on the right. On phones the panel becomes a short band above the form.
  */
-export function DemoSignIn({ product, tag, lead, tries, children }: DemoSignInProps) {
+export function DemoSignIn({ orgName, product, tag, lead, tries, children }: DemoSignInProps) {
   return (
     <div className="grid min-h-[calc(100dvh-3.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       <section
@@ -34,6 +36,7 @@ export function DemoSignIn({ product, tag, lead, tries, children }: DemoSignInPr
             {tag}
           </span>
         </div>
+        <p className="font-display text-lg font-bold text-white">{orgName}</p>
         <p className="font-display text-[clamp(28px,3.4vw,42px)] leading-[1.08] font-extrabold tracking-[-0.03em]">
           Try {product}, one role at a time.
         </p>

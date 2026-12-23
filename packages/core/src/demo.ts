@@ -24,6 +24,8 @@ export type DemoAccount = {
 export type DemoInstance = {
   name: DemoName;
   schema: string;
+  /** The fictional organization, on every page, PDF and the demo sign-in page. */
+  orgName: string;
   product: "school" | "clinic" | "finance";
   /** Quote form product on the website (`/contact?product=`). */
   quoteProduct: string;
@@ -100,6 +102,7 @@ export const DEMOS: Record<DemoName, DemoInstance> = {
   college: {
     name: "college",
     schema: "demo_college",
+    orgName: "Corex International College",
     product: "school",
     quoteProduct: "school-college",
     accounts: [
@@ -142,6 +145,7 @@ export const DEMOS: Record<DemoName, DemoInstance> = {
   highschool: {
     name: "highschool",
     schema: "demo_highschool",
+    orgName: "Corex International School",
     product: "school",
     quoteProduct: "school-highschool",
     accounts: [
@@ -184,6 +188,7 @@ export const DEMOS: Record<DemoName, DemoInstance> = {
   clinic: {
     name: "clinic",
     schema: "demo_clinic",
+    orgName: "Corex Medical Center",
     product: "clinic",
     quoteProduct: "clinic",
     accounts: [
@@ -224,6 +229,7 @@ export const DEMOS: Record<DemoName, DemoInstance> = {
   finance: {
     name: "finance",
     schema: "demo_finance",
+    orgName: "Corex Trading Company",
     product: "finance",
     quoteProduct: "finance",
     accounts: [

@@ -2,20 +2,27 @@
 
 What only you can do, in order. Claude updates this list at the end of every block. A box is
 ticked only when you confirm it or Claude has checked it. Last updated: 23 December 2026,
-after the clean-up block.
+after your decisions on the School demo.
 
-## Decide now
+## Now: the School demo upgrade
 
-- [ ] **Allow the clean-up block into `main`.** Right after it is merged, the **Demo reset**
-      workflow must run once, or admitting a student fails in the two live School demos
-      until the nightly reset.
-- [ ] **Choose the first feature.** The website already promises client logos, student
-      photos, Excel import and School exports, and none of them exist yet.
+**Goal:** someone who clicks "Try the demo" is inside within two clicks, is shown around, and
+sees a full school from Kindergarten to Grade 12. The full list is in `docs/school-upgrade.md`.
+
+**Where we stand:** comparison and decisions are done. Nothing is built yet.
+
+- [x] Decide on colors, grades, payments, roles, messages and the College demo
+- [ ] **Claude:** make the mock-ups, computer and phone
+- [ ] **You:** approve the mock-ups or ask for changes
+- [ ] **You:** answer the three small questions under "Still to confirm" in that file
+- [ ] **Claude:** write the detailed plan
+- [ ] **You:** approve the plan
+- [ ] **Claude:** build it, then do the security audit and fixes
 
 ## Android app, when you have time
 
-Nothing breaks while this waits. When you are ready, start at step 1. After step 7, tell Claude "I did the checklist", with what worked and
-what did not.
+Nothing breaks while this waits. When you are ready, start at step 1. After step 7, tell
+Claude "I did the checklist", with what worked and what did not.
 
 ### Get the app onto your phone
 
@@ -39,6 +46,8 @@ what did not.
 
 ## From earlier work, no hurry
 
+- [ ] **Client logos, student photos and Excel import** are promised on the website but do not
+      exist yet. Logos are set aside (your choice, 23 December 2026).
 - [ ] **Delete the unused Cloudflare API token** made while testing analytics (Cloudflare,
       **My Profile**, **API Tokens**). Keep the one the admin uses.
 - [ ] **Send `BUSINESS.md`** or confirm the prices on the website, which still come from the
@@ -50,6 +59,8 @@ what did not.
 
 ## Done
 
+- [x] New Corex demo names approved for `main` (23 December 2026)
+- [x] Clean-up block merged into `main` and the live demos reset (23 December 2026)
 - [x] Confirmed the payment terms: 70% and 30% (23 December 2026)
 - [x] Approved the Android app plan and mock-ups (22 December 2026)
 - [x] Blocks M1, M2, M3 and M4 merged into `main` (22 December 2026)

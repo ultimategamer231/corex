@@ -2,6 +2,7 @@
 // of visits with vitals and signed notes, appointments for the coming two weeks,
 // today's queue, a service price list and bills in every payment state. Fully
 // fictional, from a fixed random seed, dated relative to today.
+import { DEMOS } from "@corex/core/demo";
 import { randomUUID } from "node:crypto";
 import { address, firstName, person, phone, type Sex } from "./people.ts";
 import type { Random } from "./random.ts";
@@ -286,7 +287,7 @@ export async function seedClinic(ctx: SeedContext): Promise<void> {
 
   await insert(ctx, "settings", [
     {
-      org_name: "Corex Demo Health Centre",
+      org_name: DEMOS.clinic.orgName,
       address: "Tubman Boulevard, Sinkor, Monrovia",
       phone: "+231 770 000 200",
       email: "frontdesk@clinic.demo.corex.test",

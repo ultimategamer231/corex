@@ -32,6 +32,7 @@ export function AuthShell({
       <>
         <DemoBanner quoteUrl={quoteUrl(demo)} />
         <DemoSignIn
+          orgName={demo.orgName}
           product={product}
           tag={demo.pitch.tag}
           lead={demo.pitch.lead}

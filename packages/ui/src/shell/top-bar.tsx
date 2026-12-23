@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type * as React from "react";
-import { CorexLogo } from "../brand";
+import { CorexLogo, CorexMark } from "../brand";
 import { initials } from "./nav-utils";
 import type { ShellOrg } from "./types";
 
@@ -17,8 +17,10 @@ export function TopBar({ org, children }: TopBarProps) {
       <div className="flex min-w-0 items-center gap-2.5">
         {org.corexBrand ? (
           <>
-            <CorexLogo tagline={false} className="shrink-0 [&_svg]:size-8" />
-            <span aria-hidden="true" className="h-7 w-px shrink-0 bg-border" />
+            {/* On phones only the mark, so the organization's name has room. */}
+            <CorexMark className="size-8 md:hidden" />
+            <CorexLogo tagline={false} className="hidden shrink-0 md:inline-flex [&_svg]:size-8" />
+            <span aria-hidden="true" className="hidden h-7 w-px shrink-0 bg-border md:block" />
           </>
         ) : org.logoUrl ? (
           <Image
@@ -37,7 +39,9 @@ export function TopBar({ org, children }: TopBarProps) {
             {initials(org.name).charAt(0)}
           </span>
         )}
-        <p className="truncate font-display text-base font-bold text-ink">{org.name}</p>
+        <p className="line-clamp-3 font-display text-[13px] leading-[1.2] font-bold text-ink md:line-clamp-1 md:text-base">
+          {org.name}
+        </p>
       </div>
       <div className="flex shrink-0 items-center gap-2 md:gap-4">{children}</div>
     </header>

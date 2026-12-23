@@ -2,6 +2,7 @@
 // random seed, with dates relative to today so the demo always looks current. Runs
 // inside the reset transaction with `corex.demo_seeding` on, so every row is marked
 // as a sample record (is_seed).
+import { DEMOS } from "@corex/core/demo";
 import { randomUUID } from "node:crypto";
 import { address, firstName, person, phone, type Person } from "./people.ts";
 import type { Random } from "./random.ts";
@@ -374,12 +375,12 @@ export async function seedCollege(ctx: SeedContext): Promise<void> {
   const { random } = ctx;
   await insert(ctx, "settings", [
     {
-      org_name: "Corex Demo College",
+      org_name: DEMOS.college.orgName,
       address: "Tubman Boulevard, Sinkor, Monrovia",
       phone: "+231 770 000 100",
       email: "registrar@college.demo.corex.test",
       letterhead_text: "Knowledge for service",
-      config: { student_number_prefix: "CDC", max_credits_per_term: 18, min_credits_per_term: 6 },
+      config: { student_number_prefix: "CIC", max_credits_per_term: 18, min_credits_per_term: 6 },
     },
   ]);
 
@@ -822,12 +823,12 @@ export async function seedHighSchool(ctx: SeedContext): Promise<void> {
   const { random } = ctx;
   await insert(ctx, "settings", [
     {
-      org_name: "Corex Demo High School",
+      org_name: DEMOS.highschool.orgName,
       address: "Somalia Drive, Gardnersville",
       phone: "+231 770 000 200",
       email: "office@school.demo.corex.test",
       letterhead_text: "Discipline, knowledge and service",
-      config: { student_number_prefix: "CDS", pass_mark: 70, show_rank: true },
+      config: { student_number_prefix: "CIS", pass_mark: 70, show_rank: true },
     },
   ]);
   const yearId = await academicYear(ctx, day(-230), day(90), true);
