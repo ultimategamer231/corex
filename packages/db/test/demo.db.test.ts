@@ -247,7 +247,14 @@ describe("high school demo seed", () => {
       await count(`(select distinct date from ${h}.attendance where date < current_date) d`),
     ).toBe(60);
     expect(await count(`${h}.period_scores where status = 'locked'`)).toBeGreaterThan(30_000);
-    expect(await count(`${h}.audit_events`)).toBe(0);
+    // Building the school leaves no trace; only the sample activity of its people is there.
+    expect(await count(`${h}.audit_events`)).toBeGreaterThan(100);
+    expect(
+      await count(
+        `${h}.audit_events a where a.created_at > now() or not exists (
+           select from ${h}.memberships m where m.user_id = a.actor_id)`,
+      ),
+    ).toBe(0);
     const parent = DEMOS.highschool.accounts.find((a) => a.slug === "parent")?.email ?? "";
     expect(
       await count(

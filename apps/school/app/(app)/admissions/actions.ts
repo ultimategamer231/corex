@@ -24,6 +24,7 @@ import { getSession, memberHas } from "@/lib/session";
 import type { SchoolDb } from "@/lib/supabase";
 
 const GONE = "This admission was already finished or removed.";
+const FINISHED = "This admission is already finished. Start a new one to admit another student.";
 
 async function loadDraft(db: SchoolDb, id: string): Promise<Draft | null> {
   const row = must(await db.from("admission_drafts").select("data").eq("id", id).maybeSingle());
@@ -51,6 +52,13 @@ export async function saveAdmissionStep(
     async (d, { supabase }) => {
       const stored = await loadDraft(supabase, d.draft_id);
       if (!stored && d.is_new !== "yes") throw new ActionError(GONE);
+      // The student gets the draft's id. The browser's Back button can bring back the first
+      // step of a finished admission; a brother or sister typed into it would be lost.
+      if (
+        !stored &&
+        must(await supabase.from("students").select("id").eq("id", d.draft_id).limit(1)).length > 0
+      )
+        throw new ActionError(FINISHED);
       const draft = applyStep(stored ?? { student: {}, guardians: [], papers: [] }, d.step, d);
       const at = STEPS.indexOf(d.step);
       if (d.mode === "next") {

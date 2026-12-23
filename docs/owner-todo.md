@@ -2,33 +2,48 @@
 
 What only you can do, in order. Claude updates this list at the end of every block. A box is
 ticked only when you confirm it or Claude has checked it. Last updated: 23 December 2026,
-with blocks S1 to S8 of the School demo built.
+with the School demo built and audited.
 
 ## Now: the School demo upgrade
 
 **Goal:** someone who clicks "Try the demo" is inside within two clicks, is shown around, and
 sees a full school from Kindergarten to Grade 12. The full list is in `docs/school-upgrade.md`.
 
-**Where we stand:** you approved the plan on 23 December 2026. Blocks S1 to S8 are
-built and tested: opening a demo, the role switcher and the tour; the Principal, the Finance
-Admin and the rules for grades and payments; the sample school with 1,008 students; the new
-look and dashboards; students, admissions, guardians, staff and WhatsApp messages;
-attendance, grade approval, the timetable and
-payments; the home page for parents and students, report card remarks, ID cards and the
-calendar. They wait on the branch. The live demos do not change until you approve the merge at the end.
+**Where we stand:** everything in the plan is built, tested and checked for security. The
+audit found two important problems and both are fixed (`docs/audits/school-upgrade.md`). It
+all waits on the branch: the live demos do not change until you approve the merge.
 
 - [x] **You:** approve the plan, `docs/school-upgrade-plan.md`
-- [ ] **Claude, now:** build blocks S1 to S9, the security audit included. You are not needed until
-      it is finished.
+- [x] **Claude:** build blocks S1 to S9, the security audit included
 
-**Final stage, after the build (you):**
+**Final stage (you), in this order:**
 
 - [ ] Look at the screenshots Claude sends and say what to change
 - [ ] Approve the merge into `main`; Claude then resets and checks the live demos
 - [ ] Only if Claude asks: raise the sign-in limit of the demo project in Supabase
-- [ ] Try each role on a computer and a phone, with the checklist Claude writes
+- [ ] After the merge: try each role on a computer and a phone, with the checklist below
 - [ ] Show it to one or two schools and tell Claude what confused them
 - [ ] Say it is finished, or what to fix
+
+### Checklist: trying the School demo
+
+Open corexlr.com, press **Try a live demo**, choose School. Tick what works and tell Claude what
+does not, or what confused you. What you change is cleared every night.
+
+- [ ] **Getting in:** two clicks from the website to a dashboard; the tour starts by itself and
+      can be skipped; the role switcher at the top changes to another person.
+- [ ] **Registrar:** admit a new student with two guardians; find the student in the list; print
+      the ID card.
+- [ ] **Teacher:** take attendance with **Mark all present**; open the grade sheet that was sent
+      back, correct a grade and submit it.
+- [ ] **Principal:** approve one grade sheet, send another back with a reason; write a remark.
+- [ ] **Finance Admin:** record a mobile money payment and see that the balance does not change;
+      confirm it and open the receipt; reject another one with a reason.
+- [ ] **Parent:** switch between the children; see grades, fees and the report card.
+- [ ] **Student:** see only your own grades, attendance and timetable.
+- [ ] **Admin:** open **Activity** and find the payment you confirmed; open **Reports** and
+      download one; open the WhatsApp message on a student (a preview only).
+- [ ] **On a phone:** repeat the Teacher and Parent steps.
 
 ## Android app, when you have time
 
@@ -66,6 +81,9 @@ Claude "I did the checklist", with what worked and what did not.
 - [ ] **Decide on Vercel Pro** before promoting the demos widely.
 - [ ] **Say yes to moving the status and daily checks** to Supabase's free scheduler in block
       M5. GitHub runs them hours late, so "system down" alerts arrive late too.
+- [ ] **Say whether grade weights should be locked** once grades are published. Today a
+      technically skilled Registrar or Admin could still change them; it would be recorded
+      (`docs/audits/school-upgrade.md`, Known limits).
 - [ ] **Decide on a "Project" line on invoices** (a small database change).
 
 ## Done

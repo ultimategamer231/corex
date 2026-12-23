@@ -11,11 +11,12 @@ every step. Last updated: 23 December 2026.
 | 2. Owner's decisions                      | Done (23 December 2026)     |
 | 3. Mock-ups, computer and phone           | Done (23 December 2026)     |
 | 4. Detailed plan, block by block          | Approved (23 December 2026) |
-| 5. Build                                  | S1 to S8 done, S9 next      |
-| 6. Security audit and fixes               | After the build             |
+| 5. Build                                  | Done, S1 to S9              |
+| 6. Security audit and fixes               | Done (23 December 2026)     |
 
 The plan is in `docs/school-upgrade-plan.md`. A ticked item below is built and tested on the
-branch; the live demos change after the owner approves the merge.
+branch; the live demos change after the owner approves the merge. The audit report is
+`docs/audits/school-upgrade.md`.
 
 ## Goal
 
@@ -70,7 +71,7 @@ The demos now allow 40 sign-ins and role changes per internet address every 15 m
       the previous school.
 - [x] **Student list:** filters for class, gender and balance, sorting and export. The empty
       "Program" column becomes "Class".
-- [ ] **Dashboard:** cards that open the matching page, an attendance trend, recent activity
+- [x] **Dashboard:** cards that open the matching page, an attendance trend, recent activity
       and upcoming dates.
 - [x] **Attendance:** live counts, "Mark all present" and clearer buttons on phones.
 - [x] **Grades:** when grades are sent back, the teacher sees why.
@@ -80,13 +81,13 @@ The demos now allow 40 sign-ins and role changes per internet address every 15 m
 - [x] **Parent and student home:** simpler than the staff layout, with a child switcher,
       grades, balance and announcements.
 - [x] **WhatsApp message** button, with a preview only in the demo.
-- [ ] **Reports:** more of them, with export to Excel (CSV).
+- [x] **Reports:** more of them, with export to Excel and PDF.
 - [x] **Student ID card** to print.
-- [ ] **Activity history** screen for the Admin.
+- [x] **Activity history** screen for the Admin.
 - [x] **Timetable, Guardians and Staff** pages.
 - [x] **Calendar** page.
-- [ ] **Design:** clearer page headers, compact tables, consistent status colors, side panels,
-      and cards instead of wide tables on phones (the grade boxes are cut off there today).
+- [x] **Design:** clearer page headers, compact tables, consistent status colors, side panels,
+      and cards instead of wide tables on phones.
 - [x] **Sample data:** Kindergarten to Grade 12, about 1,000 students, some grades waiting for
       approval, some payments waiting for a check, and most families paid up.
 

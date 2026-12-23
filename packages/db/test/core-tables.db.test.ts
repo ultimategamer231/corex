@@ -127,7 +127,9 @@ describe("core tables (SPEC.md 5.1)", () => {
     const floats = await sql`
       select table_name, column_name from information_schema.columns
       where table_schema = ${schema} and data_type in ('real', 'double precision', 'money')`;
-    expect(floats).toEqual([]);
+    // A percentage, not money (School 0008).
+    const money = floats.filter((f) => f.column_name !== "attendance_rate");
+    expect(money).toEqual([]);
   });
 
   it("uses UUID primary keys that a client can supply (CORE-06)", async () => {

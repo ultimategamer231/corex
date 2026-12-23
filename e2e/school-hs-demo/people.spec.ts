@@ -186,4 +186,18 @@ test("a brother is admitted with the parent the school already knows", async ({ 
   const comfort = page.getByRole("region", { name: "Comfort Doe" });
   await expect(comfort).toContainText("Also at the school");
   await expect(comfort).toContainText("Kebeh Doe");
+
+  // The browser's Back button can bring back the first step of this admission. Another
+  // child typed into it must not disappear into the student who was just admitted.
+  const admitted = new URL(page.url()).pathname.split("/")[2] ?? "";
+  await open(page, "/admissions/new");
+  await page.locator('input[name="draft_id"]').evaluate((input, id) => {
+    (input as HTMLInputElement).value = id;
+  }, admitted);
+  await page.getByRole("textbox", { name: "First name" }).fill("Musu");
+  await page.getByRole("textbox", { name: "Last name" }).fill(last);
+  await page.getByRole("combobox", { name: "Girl or boy" }).selectOption("female");
+  await page.getByLabel("Date of birth").fill("2019-03-01");
+  await page.getByRole("button", { name: "Next: guardians" }).click();
+  await expect(page.getByText(/This admission is already finished/)).toBeVisible();
 });
