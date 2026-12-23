@@ -21,6 +21,7 @@ export const PRODUCT_NAMES: Record<string, string> = {
   clinic: "Clinic Management",
   finance: "Financial Management",
   loyalty: "Customer Loyalty",
+  church: "Church Management",
   custom: "Built on request",
   other: "Other invoices",
 };

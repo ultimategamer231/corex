@@ -17,14 +17,14 @@ export function GET() {
     "",
     `> ${site.description}`,
     "",
-    `${site.name} (Corex) is a software company in ${site.address.city}, ${site.address.country}. It builds management systems for schools, colleges, clinics, restaurants, businesses and NGOs, lets every client test a working demo with sample data before paying, then sets the system up, moves data in, trains staff and supports it locally. Key tasks keep working offline, and payments can be recorded in US dollars and Liberian dollars.`,
+    `${site.name} (Corex) is a software company in ${site.address.city}, ${site.address.country}. It builds management systems for schools, colleges, clinics, churches, restaurants, businesses and NGOs, lets every client test a working demo with sample data before paying, then sets the system up, moves data in, trains staff and supports it locally. Key tasks keep working offline, and payments can be recorded in US dollars and Liberian dollars.`,
     "",
     "## Software",
     ...productOrder.map(
       (slug) =>
         `- [${products[slug].name}](${absoluteUrl(`/software/${slug}`)}): ${products[slug].tagline}`,
     ),
-    `- [Custom software](${absoluteUrl("/software/on-request")}): systems built on request, such as point of sale, pharmacy, church, hotel and payroll.`,
+    `- [Custom software](${absoluteUrl("/software/on-request")}): systems built on request, such as point of sale, pharmacy, property, hotel and payroll.`,
     "",
     "## Services",
     ...serviceOrder.map(

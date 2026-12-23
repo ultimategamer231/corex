@@ -1,4 +1,11 @@
-import { ChartColumn, GraduationCap, type LucideIcon, Stamp, Stethoscope } from "lucide-react";
+import {
+  ChartColumn,
+  Church,
+  GraduationCap,
+  type LucideIcon,
+  Stamp,
+  Stethoscope,
+} from "lucide-react";
 import type { ProductSlug } from "@/content/products";
 
 export const productIcons: Record<ProductSlug, LucideIcon> = {
@@ -6,4 +13,5 @@ export const productIcons: Record<ProductSlug, LucideIcon> = {
   clinic: Stethoscope,
   finance: ChartColumn,
   loyalty: Stamp,
+  church: Church,
 };

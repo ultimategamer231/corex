@@ -3,7 +3,7 @@ import { cronRoute } from "@/lib/cron";
 import { getServiceSupabase } from "@/lib/supabase";
 
 const visitSchema = z.object({
-  demo: z.enum(["college", "highschool", "clinic", "finance", "loyalty"]),
+  demo: z.enum(["college", "highschool", "clinic", "finance", "loyalty", "church"]),
   role: z.string().regex(/^[a-z][a-z0-9_]{0,30}$/),
 });
 

@@ -16,6 +16,7 @@ const routes = [
   { path: "/software/clinic", name: "clinic" },
   { path: "/software/finance", name: "finance" },
   { path: "/software/loyalty", name: "loyalty" },
+  { path: "/software/church", name: "church" },
   { path: "/software/on-request", name: "on-request" },
   { path: "/services/ai-automation", name: "ai-automation" },
   { path: "/services/it-consultancy", name: "it-consultancy" },
@@ -151,6 +152,22 @@ test("Customer Loyalty shows its prices, and asks for a demonstration until its 
   await expect(ask).toHaveCount(2);
   await expect(ask.first()).toHaveAttribute("href", /^https:\/\/wa\.me\//);
   await expect(page.locator('a[href*="demo-loyalty"]')).toHaveCount(0);
+});
+
+test("Church Management is a system of its own, with its prices and a demonstration to ask for", async ({
+  page,
+}) => {
+  await page.goto("/software/church");
+  const row = page.getByRole("row", { name: /Church Management/ });
+  for (const price of ["$950", "$450", "$2,200"]) await expect(row).toContainText(price);
+  await expect(page.getByText("$70 a month, plus $200 setup")).toBeVisible();
+  await expect(page.getByText("$400 a year or $40 a month")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ask for a demonstration" })).toHaveCount(2);
+  await expect(page.locator('a[href*="demo-church"]')).toHaveCount(0);
+  await page.goto("/software/on-request");
+  await expect(page.getByRole("heading", { name: "Church Management" })).toHaveCount(0);
+  await page.goto("/contact?product=church");
+  await expect(page.locator("#f-product")).toHaveValue("church");
 });
 
 test("Try a live demo lets a visitor choose a system", async ({ page }, testInfo) => {

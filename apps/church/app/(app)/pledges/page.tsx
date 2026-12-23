@@ -380,7 +380,7 @@ function PledgeTable({
                 <Td className="text-right font-semibold whitespace-nowrap tabular-nums">
                   {money(p.left_minor, p.currency)}
                 </Td>
-                <Td className="min-w-32">
+                <Td className="min-w-20">
                   {state(p) ?? (
                     <>
                       <span className="sr-only">{percent(p.promised, p.left_minor)}%</span>

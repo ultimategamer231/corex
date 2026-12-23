@@ -49,7 +49,7 @@ export default async function ProductPage({ params }: Props) {
   if (!p) notFound();
   const request = whatsappLink(`Hello Corex, I would like a quote for ${p.name}.`);
   const mainDemo = demoLink(p, p.demos[0], "Try the demo");
-  const soon = p.demos[0].soon === true;
+  const soon = p.demos[0].soon;
   const priceRows = prices.filter((row) => p.priceIds.includes(row.id));
 
   return (
@@ -267,9 +267,8 @@ export default async function ProductPage({ params }: Props) {
             titleId="demo-title"
             title={soon ? "See it on your own phone" : "Try it yourself"}
             lead={
-              soon
-                ? "We bring the demo to you. Scan the code as a guest, then see it as the waiter and the owner."
-                : "Choose who you want to be and you are in. No sign-up, and you can change anything."
+              soon ??
+              "Choose who you want to be and you are in. No sign-up, and you can change anything."
             }
           />
           <ul className={p.demos.length > 1 ? "grid gap-6 lg:grid-cols-2" : "grid gap-6"}>

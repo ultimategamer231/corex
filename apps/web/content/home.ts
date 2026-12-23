@@ -26,7 +26,7 @@ export const home = {
   products: {
     eyebrow: "Ready to try",
     title: "Our software",
-    lead: "Four systems, for education, healthcare, business finance and customer loyalty.",
+    lead: "Five systems, for education, healthcare, business finance, customer loyalty and churches.",
   },
   tryIt: {
     title: "Try it. See how it works.",
@@ -39,7 +39,7 @@ export const home = {
   },
   onRequest: {
     title: "Built on request",
-    text: "Need something different? We also build systems such as point of sale, pharmacy, church and hotel management.",
+    text: "Need something different? We also build systems such as point of sale, pharmacy, property and hotel management.",
     link: "Request a custom system",
   },
   steps: {
@@ -88,7 +88,7 @@ export const home = {
       },
       {
         q: "We need a system that is not listed. Can you build it?",
-        a: "Often, yes. We build systems such as point of sale, church, pharmacy and hotel management on request.",
+        a: "Often, yes. We build systems such as point of sale, pharmacy, property and hotel management on request.",
         link: { label: "See systems built on request", href: "/software/on-request" },
       },
     ],

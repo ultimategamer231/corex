@@ -57,6 +57,7 @@ export function siteGraph() {
           "Clinic management software",
           "Financial and accounting software",
           "Customer loyalty and digital stamp card software",
+          "Church management software",
           "Offline-first web applications",
           "Custom software development",
           "AI automation",

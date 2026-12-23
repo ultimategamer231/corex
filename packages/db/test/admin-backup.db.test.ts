@@ -56,7 +56,7 @@ beforeAll(async () => {
         name: "Hope Medical Center",
         contact_name: "Esther Dolo",
         contact_phone: "+231 88 555 0601",
-        product: "loyalty",
+        product: "church",
         plan: "managed",
         total_minor: 250000,
         currency: "USD",

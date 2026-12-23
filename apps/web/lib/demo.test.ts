@@ -13,6 +13,7 @@ describe("demo links", () => {
     expect(products.clinic.demos[0].roles).toEqual(labels("clinic"));
     expect(products.finance.demos[0].roles).toEqual(labels("finance"));
     expect(products.loyalty.demos[0].roles).toEqual(labels("loyalty"));
+    expect(products.church.demos[0].roles).toEqual(labels("church"));
   });
 
   it("go straight to the demo's sign-in page", () => {
@@ -22,7 +23,7 @@ describe("demo links", () => {
   });
 
   it("never point at a demo that is not online yet", () => {
-    const demo = { ...products.loyalty.demos[0], soon: true as const };
+    const demo = { ...products.loyalty.demos[0], soon: "We bring it to you." };
     const link = demoLink(products.loyalty, demo);
     expect(link.label).toBe("Ask for a demonstration");
     expect(link.href).toMatch(/^https:\/\/wa\.me\//);

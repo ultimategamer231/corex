@@ -113,6 +113,33 @@ const data: Record<
       ["Richard Doe · 4 of 10", "50% off next", "teal"],
     ],
   },
+  church: {
+    org: "Sample Community Church",
+    page: "Dashboard",
+    period: "This month",
+    nav: ["Dashboard", "Members", "Attendance", "Giving", "Events", "Reports"],
+    kpis: [
+      ["Members", "486"],
+      ["Sunday", "312"],
+      ["Follow-up", "15"],
+    ],
+    chartTitle: "Sunday attendance",
+    legend: ["Members", "Guests"],
+    bars: [
+      [66, 12],
+      [72, 18],
+      [61, 10],
+      [78, 22],
+      [70, 14],
+      [83, 20],
+    ],
+    rowsTitle: "Waiting for you",
+    rows: [
+      ["Mobile money to check", "4 payments", "orange"],
+      ["Sound system repair", "To approve", "orange"],
+      ["Sunday offering", "Counted by two", "teal"],
+    ],
+  },
 };
 
 export function AppPreview({

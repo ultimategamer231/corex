@@ -1,4 +1,5 @@
 import { Button } from "@corex/ui/components/button";
+import { cn } from "@corex/ui/lib/utils";
 import {
   ArrowRight,
   Check,
@@ -160,9 +161,18 @@ export default function HomePage() {
             />
             <ArrowLink href="/software">View all software</ArrowLink>
           </div>
-          <ul id="demos" className="grid scroll-mt-24 gap-6 md:grid-cols-2">
+          <ul id="demos" className="grid scroll-mt-24 gap-6 md:grid-cols-6">
             {productOrder.map((slug, i) => (
-              <Reveal as="li" key={slug} delay={i * 0.08}>
+              <Reveal
+                as="li"
+                key={slug}
+                delay={i * 0.08}
+                className={cn(
+                  "md:col-span-3",
+                  i >= 2 && "lg:col-span-2",
+                  i === productOrder.length - 1 && i % 2 === 0 && "md:max-lg:col-span-6",
+                )}
+              >
                 <ProductCard slug={slug} />
               </Reveal>
             ))}

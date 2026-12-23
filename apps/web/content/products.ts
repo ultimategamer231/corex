@@ -1,8 +1,8 @@
-// The ready-built systems (SPEC.md 6.1-6.3; Customer Loyalty: docs/loyalty.md).
+// The ready-built systems (SPEC.md 6.1-6.3; Customer Loyalty: docs/loyalty.md; Church: docs/church.md).
 import type { Shot } from "@/components/product-shot";
 import type { PriceRow } from "./pricing";
 
-export type ProductSlug = "school" | "clinic" | "finance" | "loyalty";
+export type ProductSlug = "school" | "clinic" | "finance" | "loyalty" | "church";
 export type PreviewKind = ProductSlug;
 
 export type Demo = {
@@ -14,10 +14,10 @@ export type Demo = {
   /** Who a visitor can choose to be (SPEC.md 11.2). */
   roles: string[];
   /**
-   * The demo is built but not online yet: pages offer a demonstration instead of a link.
-   * Remove it once the address answers.
+   * The demo is built but not online yet: pages offer a demonstration with this text
+   * instead of a link. Remove it once the address answers.
    */
-  soon?: true;
+  soon?: string;
 };
 
 export type Product = {
@@ -650,7 +650,7 @@ export const products: Record<ProductSlug, Product> = {
         subdomain: "demo-loyalty",
         button: "Try the Loyalty demo",
         roles: ["Guest", "Waiter", "Owner"],
-        soon: true,
+        soon: "We bring the demo to you. Scan the code as a guest, then see it as the waiter and the owner.",
       },
     ],
     priceIds: ["loyalty"],
@@ -677,6 +677,160 @@ export const products: Record<ProductSlug, Product> = {
       },
     ],
   },
+  church: {
+    slug: "church",
+    name: "Church Management",
+    audience: "For churches and their branches",
+    badges: ["Churches", "Ministries with branches"],
+    tagline:
+      "Members, attendance, giving, pledges and follow-up in one place, with a page on each member’s phone.",
+    cardFeatures: [
+      "Check-in at the door, also without internet",
+      "Offerings counted by two people, in USD and LRD",
+      "A page for each member with their own giving",
+    ],
+    catalog: {
+      description:
+        "Know who came, who is missing and who needs a visit. Offerings are counted by two people, every dollar spent is approved, and each member sees their own giving on their phone.",
+      highlights: [
+        "Ushers check people in by name or QR code",
+        "Pledges that show what was promised, paid and left",
+        "One church or many branches, each with its own records",
+      ],
+    },
+    problemTitle: "Look after people, and account for every offering",
+    problemText:
+      "Names sit in one notebook, the offering in another, and a member can be away for a month before anybody notices. Church Management keeps both together, shows who has been away, and gives your treasurer records the whole church can trust.",
+    modules: [
+      {
+        title: "Members and departments",
+        items: [
+          "Families, departments and baptism records",
+          "Your list moved in from Excel",
+          "Printed member cards with a QR code",
+        ],
+      },
+      {
+        title: "At the door",
+        items: [
+          "Check-in by name or QR code, also offline",
+          "Guests welcomed and written down",
+          "Who has been away, with a list to call",
+        ],
+      },
+      {
+        title: "Offerings and giving",
+        items: [
+          "Two people count, and Corex compares them",
+          "Tithes, offerings and mobile money, in USD and LRD",
+          "A yearly giving statement for each member",
+        ],
+      },
+      {
+        title: "Pledges and expenses",
+        items: [
+          "Campaigns with what was promised, paid and left",
+          "Expenses with receipts, approved before they are paid",
+          "Nobody can approve money they asked for",
+        ],
+      },
+      {
+        title: "Soul-winning, events and messages",
+        items: [
+          "Follow-up from the first visit to baptism",
+          "Events with a list of who is coming",
+          "WhatsApp messages ready to send, and SMS if you want it",
+        ],
+      },
+      {
+        title: "Certificates, Bible and reports",
+        items: [
+          "Baptism, child dedication and marriage certificates",
+          "The King James Bible with search",
+          "Reports exported to Excel and PDF",
+        ],
+      },
+    ],
+    note: "It records money your church receives. It does not take payments itself: members give by cash, bank or mobile money as they do today.",
+    roles: [
+      { role: "Pastor", can: "Everything the church does, approvals, reports and settings." },
+      { role: "Treasurer", can: "Offerings, giving, pledges, expenses and statements." },
+      { role: "Secretary", can: "Members, attendance, events, messages and certificates." },
+      { role: "Usher", can: "Checks people in and welcomes guests. Nothing else." },
+      { role: "Department head", can: "Their own department and the people given to them." },
+      { role: "Member", can: "Their own card, giving, pledges and events, on their phone." },
+    ],
+    callout:
+      "Giving is private. Pastors see totals and not who gave what, unless the church decides otherwise. A closed offering is never changed: a correction is added with a reason.",
+    shots: {
+      desktop: {
+        src: "/screens/church-dashboard.webp",
+        alt: "The pastor's dashboard in the Church demo: members, attendance on Sundays, people in follow-up and what is waiting for approval.",
+      },
+      phone: {
+        src: "/screens/church-member-phone.webp",
+        alt: "A member's own page on a phone, with their card and QR code.",
+      },
+    },
+    screens: [
+      {
+        title: "Giving",
+        description: "Each Sunday’s offering, counted by two people and closed.",
+        image: {
+          src: "/screens/church-giving.webp",
+          alt: "The Giving page with offerings by Sunday in US and Liberian dollars.",
+        },
+      },
+      {
+        title: "Soul-winning",
+        description: "Everybody in follow-up, from the first visit to baptism.",
+        image: {
+          src: "/screens/church-follow-up.webp",
+          alt: "The Soul-winning board with people grouped by how far their follow-up has come.",
+        },
+      },
+      {
+        title: "Pledges",
+        description: "What was promised for the new roof, what was paid and what is left.",
+        image: {
+          src: "/screens/church-pledges.webp",
+          alt: "The Pledges page with a campaign, the amount promised, paid and left.",
+        },
+      },
+    ],
+    demos: [
+      {
+        title: "Church demo",
+        subdomain: "demo-church",
+        button: "Try the Church demo",
+        roles: ["Pastor", "Secretary", "Treasurer", "Usher", "Department head", "Member"],
+        soon: "We bring the demo to you. Check people in as an usher, then see it as the pastor, the treasurer and a member.",
+      },
+    ],
+    priceIds: ["church"],
+    faqs: [
+      {
+        q: "Can everybody see what a member gives?",
+        a: "No. The treasurer and the member see it. Pastors see totals only, unless the church decides that they may see names. Ushers and department heads see no giving at all.",
+      },
+      {
+        q: "We have more than one branch. Does it work for us?",
+        a: "Yes. Each branch sees its own members and money, and the head pastor and head treasurer see every branch. A member who moves keeps their history.",
+      },
+      {
+        q: "Do members need to install an app?",
+        a: "No. The church sends each member a private link, and their page opens in the browser of their phone. Members without a smartphone can use a printed card.",
+      },
+      {
+        q: "What if there is no internet on Sunday?",
+        a: "Ushers can keep checking people in. The names are saved on the phone and sent when the connection is back.",
+      },
+      {
+        q: "Can members give through the system?",
+        a: "Not directly. A member can tell the treasurer about a mobile money or bank payment, and it counts after the treasurer has found it in the account.",
+      },
+    ],
+  },
 };
 
-export const productOrder: ProductSlug[] = ["school", "clinic", "finance", "loyalty"];
+export const productOrder: ProductSlug[] = ["school", "clinic", "finance", "loyalty", "church"];
