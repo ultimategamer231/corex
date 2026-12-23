@@ -11,8 +11,12 @@ describe("the staff menu", () => {
     }
   });
 
-  it("gives waiters only the counter", () => {
-    expect(navFor(["waiter"]).map((i) => i.href)).toEqual(["/stamp", "/redeem", "/today"]);
+  it("gives waiters only the counter and the menu", () => {
+    expect(navFor(["waiter"]).map((i) => i.href)).toEqual(["/stamp", "/redeem", "/today", "/menu"]);
+  });
+
+  it("calls the menu what this business calls it", () => {
+    expect(navFor(["waiter"], "Prices").map((i) => i.label)).toContain("Prices");
   });
 
   it("shows settings to the owner only", () => {

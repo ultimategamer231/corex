@@ -1,4 +1,4 @@
-import { CakeSlice, ChevronRight, Gift, HandHeart, Info, Star } from "lucide-react";
+import { CakeSlice, ChevronRight, Gift, HandHeart, Info, Sparkles, Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JoinPage } from "@/components/join-page";
@@ -15,7 +15,7 @@ import {
   sortRewards,
   validity,
 } from "@/lib/card";
-import { getGuest, getWelcome } from "@/lib/guest";
+import { getGuest, getGuestMenu, getWelcome } from "@/lib/guest";
 
 export const metadata: Metadata = { title: "My stamp card" };
 
@@ -28,7 +28,12 @@ export default async function MyCardPage({
 }: {
   searchParams: Promise<{ new?: string }>;
 }) {
-  const [guest, welcome, address] = await Promise.all([getGuest(), getWelcome(), appAddress()]);
+  const [guest, welcome, address, menu] = await Promise.all([
+    getGuest(),
+    getWelcome(),
+    appAddress(),
+    getGuestMenu(),
+  ]);
   if (!guest) return <JoinPage />;
   const { new: isNew } = await searchParams;
   const { currency, options } = welcome;
@@ -141,6 +146,16 @@ export default async function MyCardPage({
         >
           <Star aria-hidden="true" className="size-[22px] shrink-0 text-warning" />
           <span className="flex-1">How was today? Tell the owner</span>
+          <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted" />
+        </Link>
+      ) : null}
+      {options.assistant && menu.length > 0 ? (
+        <Link
+          href="/me/menu"
+          className="flex min-h-14 items-center gap-3.5 rounded-2xl border border-border bg-background p-4 font-bold hover:border-border-strong"
+        >
+          <Sparkles aria-hidden="true" className="size-[22px] shrink-0 text-primary" />
+          <span className="flex-1">Ask about the {words.menu.toLowerCase()}</span>
           <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted" />
         </Link>
       ) : null}

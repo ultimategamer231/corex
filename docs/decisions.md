@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**15 major** and **35 minor** decisions, from the School demo work, the release that followed it, and Corex Loyalty.
+**15 major** and **40 minor** decisions, from the School demo work, the release that followed it, and Corex Loyalty.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -167,6 +167,11 @@ Read these only if something in the demo looks odd.
 33. **Automatic SMS** starts switched off, also after Corex connects it, because each text costs the client money. At most 200 a day.
 34. **Ratings** need at least one visit, and one a day counts.
 35. **An invitation link** has its own code, so sharing it in public never shows a guest's rewards.
+36. **Allergy questions** are answered from the menu's own list and always ask the guest to confirm with a waiter. AI never answers them.
+37. **AI answers are checked** against the menu before a guest sees them. If a dish, price or diet is wrong, the built-in answer is shown instead.
+38. **AI answers stop at 1,000 questions a month** for each client, to cap the cost. The built-in assistant then takes over. The number can be changed per client.
+39. **Questions are not stored,** and the guest's name, number and card are never sent to the AI.
+40. **Waiters** can mark a dish as sold out. Only managers can change the menu.
 
 One more note from the security audit: six moderate warnings about building tools were left to the weekly updates. They cannot be reached through the apps ([audit](audits/school-upgrade.md)).
 
@@ -189,4 +194,4 @@ These wait in [your to-do list](owner-todo.md) and do not stop other work.
 What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
 
 - **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124.
-- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125.

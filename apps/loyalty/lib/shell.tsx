@@ -11,6 +11,7 @@ import {
   Stamp,
   Star,
   Users,
+  Utensils,
 } from "lucide-react";
 import { hasAnyRole, MANAGER, OWNER, type Role } from "./roles";
 
@@ -65,17 +66,22 @@ const ITEMS: Item[] = [
     bottom: "waiters",
   },
   { href: "/today", label: "Today", group: COUNTER, icon: <Clock />, bottom: "waiters" },
+  { href: "/menu", label: "Menu", group: COUNTER, icon: <Utensils />, bottom: "waiters" },
   { href: "/card", label: "Stamp card", group: SETUP, icon: <SlidersHorizontal />, roles: MANAGER },
   { href: "/tables", label: "QR codes", group: SETUP, icon: <QrCode />, roles: MANAGER },
   { href: "/settings", label: "Settings", group: SETUP, icon: <Settings />, roles: OWNER },
 ];
 
-/** The menu for the member's roles; waiters see only what they use. */
-export function navFor(roles: readonly string[]): ShellNavItem[] {
+/**
+ * The navigation for the member's roles; waiters see only what they use. `menuWord` is what
+ * this kind of business calls its menu ("Prices", "Products").
+ */
+export function navFor(roles: readonly string[], menuWord = "Menu"): ShellNavItem[] {
   const who = hasAnyRole(roles, MANAGER) ? "managers" : "waiters";
   return ITEMS.filter((i) => !i.roles || hasAnyRole(roles, i.roles)).map(
     ({ roles: _roles, bottom, ...item }) => ({
       ...item,
+      label: item.href === "/menu" ? menuWord : item.label,
       primary: bottom === "all" || bottom === who,
     }),
   );

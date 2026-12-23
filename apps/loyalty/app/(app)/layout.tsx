@@ -55,7 +55,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             />
           ) : undefined
         }
-        nav={navFor(member.roles)}
+        nav={navFor(member.roles, words.menu)}
         user={{ displayName: member.displayName, roleLabel: roleLabel(member.roles, words.staff) }}
       >
         {children}

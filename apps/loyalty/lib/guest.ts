@@ -8,6 +8,7 @@ import { cookies, headers } from "next/headers";
 import { connection } from "next/server";
 import { cache } from "react";
 import type { Snapshot, Step } from "./card";
+import type { MenuItem } from "./menu";
 import { type Options, readOptions } from "./options";
 import { getAdminSupabase } from "./supabase";
 
@@ -85,6 +86,17 @@ export const getWelcome = cache(async (place?: string, friend?: string): Promise
   };
 });
 
+/** What the business sells, for its guests; sold out items included. */
+export const getGuestMenu = cache(async (): Promise<MenuItem[]> => {
+  await connection();
+  return answer<MenuItem[]>(await database().rpc("guest_menu"));
+});
+
+/** Counts one live AI answer; false when the month's are used up. */
+export async function countLiveAnswer(limit: number): Promise<boolean> {
+  return answer<boolean>(await database().rpc("assistant_allowed", { p_limit: limit }));
+}
+
 /** The hash of this phone's secret, or null when it has none. */
 export async function deviceHash(): Promise<string | null> {
   const secret = (await cookies()).get(COOKIE)?.value;
@@ -129,11 +141,11 @@ export async function cardVersion(): Promise<string | null> {
 /**
  * True while this internet address stays within `limit` per quarter of an hour. Everyone on
  * a restaurant's Wi-Fi shares one address, so limits are generous; they stop programs, not
- * people. Only a keyed hash of the address is stored.
+ * people. Only a keyed hash of the address is stored. `who` counts one guest instead.
  */
-export async function withinLimit(what: string, limit: number): Promise<boolean> {
+export async function withinLimit(what: string, limit: number, who?: string): Promise<boolean> {
   const forwarded = (await headers()).get("x-forwarded-for");
-  const ip = forwarded?.split(",")[0]?.trim() || "unknown";
+  const ip = who ?? (forwarded?.split(",")[0]?.trim() || "unknown");
   const key = createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY ?? "")
     .update(`${what}:${ip}`)
     .digest("hex");

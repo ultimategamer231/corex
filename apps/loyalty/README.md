@@ -42,6 +42,16 @@ Each client and each demo is its own Vercel project created from this monorepo:
 - Environment variables: see `.env.example`. `SUPABASE_SERVICE_ROLE_KEY` is required.
 - `vercel.json` skips builds when nothing in this app or its packages changed (`turbo-ignore`).
 
+## Menu assistant, optional AI
+
+Guests ask about the menu at `/me/menu`. The built-in assistant (`lib/assistant/scripted.ts`) answers from the menu and needs nothing. For a client with live AI, set these on the client's Vercel project and redeploy:
+
+- `ANTHROPIC_API_KEY`: a key of its own per client, with a spending limit set in the Anthropic console. Without it, and always when `DEMO_MODE=true`, the built-in assistant answers.
+- `ASSISTANT_MONTHLY_LIMIT`: questions a month that may use the key (1,000 when empty). After that the built-in assistant takes over until next month. The menu page shows the owner how many were used.
+- `ASSISTANT_MODEL`: another model, normally not set.
+
+Only the menu, the question and the earlier questions about the menu are sent, never the guest's name, number or card. Every AI answer is checked against the menu before a guest sees it (`grounded` in `lib/assistant/live.ts`); a wrong name, price or diet means the built-in answer is shown. Allergies are always answered from the menu's own lists. Questions are not stored.
+
 ## Text messages (SMS), optional
 
 Without SMS, managers send messages from their own WhatsApp. To connect a client's SMS account, set these on the client's Vercel project and redeploy. Never put them in the app, the database or the repository.

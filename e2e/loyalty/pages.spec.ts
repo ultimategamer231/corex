@@ -21,6 +21,10 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "waiter", path: "/stamp/new", heading: "Add a guest" },
   { role: "waiter", path: "/redeem", heading: "Give a reward" },
   { role: "owner", path: "/today", heading: "Today" },
+  { role: "waiter", path: "/menu", heading: "Menu" },
+  { role: "manager", path: "/menu", heading: "Menu" },
+  { role: "manager", path: "/menu/new", heading: "Add a dish" },
+  { role: "manager", path: "/menu/try", heading: "Try the assistant" },
   { role: "owner", path: "/", heading: /^Good / },
   { role: "manager", path: "/guests", heading: "Guests" },
   { role: "owner", path: "/card", heading: "Stamp card" },
@@ -99,6 +103,22 @@ for (const path of ["/me", "/me/settings", "/me/invite", "/link/none", "/stop/no
     }
   });
 }
+
+test("a conversation about the menu is accessible and fits", async ({ page }, testInfo) => {
+  await joinAsGuest(page, "Finda Koroma");
+  await open(page, "/me/menu?view=all");
+  await check(page);
+  await saveScreenshot(page, testInfo, "loyalty-guest-me-menu-all");
+  await open(page, "/me/menu");
+  await page.getByRole("textbox").fill("I have $10 and I don't eat meat. What can I get?");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("log").getByRole("listitem").first()).toBeVisible();
+  for (const width of widths) {
+    await setWidth(page, width);
+    await check(page);
+    if (width === 390) await saveScreenshot(page, testInfo, "loyalty-guest-me-menu-390");
+  }
+});
 
 test("rating a visit is accessible and fits", async ({ page, browser, baseURL }, testInfo) => {
   const code = await joinAsGuest(page, "Oretha Wesseh");

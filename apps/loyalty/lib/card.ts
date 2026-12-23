@@ -83,7 +83,7 @@ export function giftLimit(
 }
 
 /** Inside a sentence about a visit: "is half price", "is 90% off", "comes with free dessert". */
-function giftSentence(gift: Gift, currency: Currency): string {
+export function giftSentence(gift: Gift, currency: Currency): string {
   if (gift.kind === "percent" && gift.percent === 50) return "is half price";
   if (gift.kind !== "item") return `is ${giftName(gift, currency)}`;
   const item = gift.item ?? "a gift";
