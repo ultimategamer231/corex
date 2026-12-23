@@ -271,6 +271,17 @@ describe("Y1: the Principal approves grades", () => {
     ).rejects.toThrow(/cannot be changed/);
   });
 
+  it("a published period keeps its weight; one without published grades may change", async () => {
+    const weight = (user: "admin" | "registrar", period: string, value: number) =>
+      as(user, `update ${s}.marking_periods set weight = $2 where id = $1`, [period, value]);
+    for (const user of ["admin", "registrar"] as const) {
+      await expect(weight(user, ids.p1, 5), user).rejects.toThrow(/published/);
+    }
+    await as("registrar", `update ${s}.marking_periods set name = name where id = $1`, [ids.p1]);
+    await weight("registrar", ids.p2, 2);
+    await weight("registrar", ids.p2, 1);
+  });
+
   it("nobody approves a subject they teach, the Principal included", async () => {
     await sql.unsafe(
       `insert into ${s}.memberships (user_id, role, display_name) values ($1, 'principal', 'Both')`,

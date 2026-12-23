@@ -29,7 +29,7 @@ pnpm db:local:start | stop | status | check   # local Supabase (Docker)
 pnpm --filter @corex/db test:db    # database integration tests (needs the local stack)
 pnpm db:provision | db:migrate | db:migrate:all | db:backup | db:restore   # see docs/database.md, docs/restore.md
 pnpm demo:seed --demo college|highschool   # rebuild a public demo (docs/demos.md)
-pnpm admin:invite | admin:reset-authenticator | admin:verify-log   # Corex Admin (apps/admin/README.md)
+pnpm admin:invite | admin:reset-authenticator | admin:verify-log | admin:schedule   # Corex Admin (apps/admin/README.md)
 ```
 
 Lint runs with `--max-warnings=0`. App `typecheck` runs `next typegen` first.
@@ -59,6 +59,7 @@ pnpm workspaces + Turborepo. Workspace packages ship TypeScript source (no build
 - Working rule from the owner (autopilot, 2026-12-23; replaces the earlier rule): build, test, push and merge phase after phase without waiting. At the end of every phase, audit it like a senior engineer (bugs, security, similar faults elsewhere), fix what is found, then start the next. Think decisions through and make them, minor and major, and add each to `docs/decisions.md` in plain words. The owner's own tasks and the review of those decisions go in the last phase (`docs/owner-todo.md`). Leave to the owner, without stopping other work: spending money, passwords and keys, messages to real people, deleting real client data, prices and contracts. Keep chat updates short.
 - Run the full database tests (`pnpm --filter @corex/db test:db`) and check that CI on GitHub is green at the end of every block, not only the tests of the changed part.
 
+- Vercel's free plan allows about 100 deployments a day and every push to `main` uses six. Merge finished phases, not single commits; after a merge check the commit status on GitHub before running **Demo reset**, which needs the new pages to be live.
 - Conventional Commits, one commit per block. Never force-push or rewrite pushed history.
 - Accessibility, security headers, contrast and touch-target checks are part of every "done"; extend the e2e suite for new pages.
 - No em-dash style decoration in UI copy; keep the mockup's copy and section order.

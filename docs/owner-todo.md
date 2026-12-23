@@ -10,7 +10,9 @@ with the School demo built and audited.
 sees a full school from Kindergarten to Grade 12. The full list is in `docs/school-upgrade.md`.
 
 **Where we stand:** everything in the plan is built, tested and checked for security. The
-audit found two important problems and both are fixed (`docs/audits/school-upgrade.md`). You asked Claude to carry on without waiting, so it goes live now.
+audit found two important problems and both are fixed (`docs/audits/school-upgrade.md`). It is
+merged, but Vercel's free plan allows about 100 deployments a day and that was used up, so the
+new pages go live with the next merge, on 24 December. Until then the demos show the old pages.
 
 - [x] **You:** approve the plan, `docs/school-upgrade-plan.md`
 - [x] **Claude:** build blocks S1 to S9, the security audit included
@@ -79,11 +81,9 @@ Claude "I did the checklist", with what worked and what did not.
 - [ ] **Send `BUSINESS.md`** or confirm the prices on the website, which still come from the
       first mock-up.
 - [ ] **Decide on Vercel Pro** before promoting the demos widely.
-- [ ] **Say yes to moving the status and daily checks** to Supabase's free scheduler in block
-      M5. GitHub runs them hours late, so "system down" alerts arrive late too.
-- [ ] **Say whether grade weights should be locked** once grades are published. Today a
-      technically skilled Registrar or Admin could still change them; it would be recorded
-      (`docs/audits/school-upgrade.md`, Known limits).
+- [x] Moving the status and daily checks to Supabase's free scheduler: built, starts with the next
+      merge (decision M-9)
+- [x] Grade weights are locked once grades are published (decision M-8)
 - [ ] **Decide on a "Project" line on invoices** (a small database change).
 
 ## Done
