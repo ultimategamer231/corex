@@ -142,8 +142,9 @@ Nothing breaks while this waits. Do the steps in order. The full guide is [admin
 
 The new product for restaurants. Details: [loyalty.md](loyalty.md).
 
-- [ ] **Look at the mock-ups** and say what to change
-- [ ] **Decide the price**, starting from Claude's suggestion in the chat
+- [x] Approve the mock-ups, the price and the demo's name (23 December)
+
+Nothing for now. Your next tasks come when the demo is built.
 
 ---
 

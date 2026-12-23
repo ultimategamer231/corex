@@ -9,8 +9,8 @@ A stamp card for restaurants, and later for other businesses. Guests scan a QR c
 - [x] Look at the restaurant loyalty system the owner built earlier
 - [x] The owner's six decisions
 - [x] Mock-ups: 15 screens on a private design canvas
-- [ ] The owner approves the mock-ups and the price
-- [ ] Detailed plan, block by block
+- [x] The owner approved the mock-ups and the price (23 December 2026)
+- [x] Detailed plan, block by block: [loyalty-plan.md](loyalty-plan.md)
 - [ ] Build, security audit and fixes
 - [ ] The owner tries the demo
 
@@ -22,11 +22,20 @@ A stamp card for restaurants, and later for other businesses. Guests scan a QR c
 4. **Messages through WhatsApp**, with the option to connect an SMS provider.
 5. **The menu assistant** uses better built-in answers in the demo, and live AI for clients.
 6. **Two ways to buy:** hosted by Corex, paid monthly or yearly; or a one-time fee with optional maintenance.
+7. **Demo name:** Corex Restaurant and Bar.
+8. **A real database**, so that scanning the QR codes and everything else works for real.
+
+## Prices
+
+- **Monthly, hosted:** $45 a month, plus $150 setup.
+- **Yearly, hosted:** $600 the first year with setup included, then $450 a year.
+- **One-time, they host:** $1,500.
+- **Maintenance, optional:** $300 a year or $30 a month.
+- **Extras:** each extra branch $20 a month; SMS connection $100 once. The client pays the SMS provider directly.
 
 ## What Claude chose, for review
 
 - **A fourth Corex product:** same sign-in, security, nightly demo reset and Corex Admin as School, Clinic and Finance. The earlier system's guest screens, rules and presenter mode are reused; its database and sign-in are rebuilt.
-- **Demo name:** Corex Bistro, like the other demos.
 - **A limit on each discount:** the owner of the business sets the most they give, so a large table cannot turn 90% off into a big loss.
 - **Rules against cheating:** one stamp a day, a smallest bill, and the waiter's name on every stamp.
 - **Google reviews:** every guest sees the button, whatever their rating. Google does not allow asking only happy guests.
