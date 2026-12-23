@@ -511,6 +511,63 @@ describe("Y3: payments wait for a check", () => {
   });
 });
 
+describe("the list of payments", () => {
+  const list = (user: User, where = "true") =>
+    as<{ id: string; status: string; first_name: string | null; receipt_number: string | null }>(
+      user,
+      `select id, status, first_name, receipt_number from ${s}.payment_list where ${where} order by id`,
+    );
+
+  it("shows every payment once: counting, waiting or rejected", async () => {
+    const all = await list("finance");
+    expect(new Set(all.map((p) => p.id)).size).toBe(all.length);
+    const tally = (status: string) => all.filter((p) => p.status === status).length;
+    // The same numbers as the tables: a confirmed check is its payment, not a second line.
+    const table = (from: string) => count("finance", `${s}.${from}`);
+    expect(tally("confirmed")).toBe(await table("payments where status = 'posted'"));
+    expect(tally("void")).toBe(await table("payments where status = 'void'"));
+    expect(tally("waiting")).toBe(await table("payment_checks where status = 'waiting'"));
+    expect(tally("rejected")).toBe(await table("payment_checks where status = 'rejected'"));
+    for (const p of all) expect(p.receipt_number !== null).toBe(/confirmed|void/.test(p.status));
+    const counts = await as<{ status: string; payments: number }>(
+      "finance",
+      `select status, sum(payments)::int as payments from ${s}.payment_counts() group by status`,
+    );
+    for (const c of counts) expect(c.payments, c.status).toBe(tally(c.status));
+  });
+
+  it("finds a reference however it is typed", async () => {
+    for (const typed of ["mm-7781", "mm7781"])
+      expect(await list("finance", `search_text like '%${typed}%'`), typed).not.toHaveLength(0);
+  });
+
+  it("is open to the Admin and Principal, a family sees its own, others nothing", async () => {
+    const all = (await list("finance")).length;
+    for (const user of ["admin", "principal"] as const)
+      expect(await list(user), user).toHaveLength(all);
+    const family = await list("parent");
+    expect(family.length).toBeGreaterThan(0);
+    expect(family.length).toBeLessThan(all);
+    expect(new Set(family.map((p) => p.first_name))).toEqual(new Set(["Kebeh"]));
+    for (const user of ["registrar", "teacher"] as const)
+      expect(await list(user), user).toHaveLength(0);
+  });
+
+  it("names who entered a payment only for those who may see money", async () => {
+    const names = (user: User) =>
+      as<{ display_name: string }>(
+        user,
+        `select display_name from ${s}.payment_people(array[$1, $2]::uuid[])`,
+        [users.finance, users.parent],
+      );
+    // The parent's id is not staff, so it gives no name.
+    for (const user of ["finance", "admin", "principal"] as const)
+      expect(await names(user), user).toEqual([{ display_name: "finance" }]);
+    for (const user of ["registrar", "teacher", "parent", "student"] as const)
+      expect(await names(user), user).toEqual([]);
+  });
+});
+
 describe("admissions", () => {
   const admit = (
     user: User,

@@ -103,7 +103,7 @@ test("a mobile money payment waits, and counts once it is confirmed", async ({
   await expect(page.getByText("It counts once it is confirmed.")).toBeVisible();
 
   const waiting = page.getByRole("region", { name: "Being checked" });
-  await expect(waiting.getByText(reference, { exact: true })).toBeVisible();
+  await expect(waiting.getByRole("cell", { name: `Mobile money ${reference}` })).toBeVisible();
   for (const width of widths) {
     await setWidth(page, width);
     await expectNoSeriousA11yViolations(page);

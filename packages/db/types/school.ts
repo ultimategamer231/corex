@@ -2123,6 +2123,33 @@ export type Database = {
           },
         ];
       };
+      payment_list: {
+        Row: {
+          amount_minor: number | null;
+          class: string | null;
+          currency: string | null;
+          decided_at: string | null;
+          decided_by: string | null;
+          entered_by: string | null;
+          first_name: string | null;
+          id: string | null;
+          invoice_id: string | null;
+          invoice_number: number | null;
+          last_name: string | null;
+          method: string | null;
+          middle_name: string | null;
+          reason: string | null;
+          receipt_id: string | null;
+          receipt_number: number | null;
+          received_at: string | null;
+          reference: string | null;
+          search_text: string | null;
+          status: string | null;
+          student_id: string;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       student_balances: {
         Row: {
           balance_minor: number | null;
@@ -2361,6 +2388,22 @@ export type Database = {
         }[];
       };
       on_class_list: { Args: { p_offering_id: string; p_student_id: string }; Returns: boolean };
+      payment_counts: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          amount_minor: number;
+          currency: string;
+          payments: number;
+          status: string;
+        }[];
+      };
+      payment_people: {
+        Args: { p_ids: string[] };
+        Returns: {
+          display_name: string;
+          user_id: string;
+        }[];
+      };
       plain_reference: { Args: { p_reference: string }; Returns: string };
       plan_course: { Args: { p_offering_id: string }; Returns: string };
       recompute_final_grade: {

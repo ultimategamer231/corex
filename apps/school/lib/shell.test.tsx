@@ -63,6 +63,16 @@ describe("app navigation", () => {
     expect(has("registrar", "college")).toBe(false);
   });
 
+  it("shows Payments to those who see money, in High Schools only", () => {
+    const has = (role: string, edition: "college" | "highschool") =>
+      navFor([role], edition).some((i) => i.href === "/payments");
+    for (const role of ["super_admin", "principal", "bursar"])
+      expect(has(role, "highschool"), role).toBe(true);
+    for (const role of ["registrar", "teacher", "student", "parent"])
+      expect(has(role, "highschool"), role).toBe(false);
+    expect(has("bursar", "college")).toBe(false);
+  });
+
   it("uses the High School's words and shows what waits", () => {
     const menu = navFor(["principal", "registrar"], "highschool", {
       "/grades": { count: 24, label: "grade sheets to approve" },

@@ -11,7 +11,7 @@ every step. Last updated: 23 December 2026.
 | 2. Owner's decisions                      | Done (23 December 2026)     |
 | 3. Mock-ups, computer and phone           | Done (23 December 2026)     |
 | 4. Detailed plan, block by block          | Approved (23 December 2026) |
-| 5. Build                                  | S1 to S6 done, S7 next      |
+| 5. Build                                  | S1 to S7 done, S8 next      |
 | 6. Security audit and fixes               | After the build             |
 
 The plan is in `docs/school-upgrade-plan.md`. A ticked item below is built and tested on the
@@ -75,8 +75,7 @@ The demos now allow 40 sign-ins and role changes per internet address every 15 m
 - [x] **Attendance:** live counts, "Mark all present" and clearer buttons on phones.
 - [x] **Grades:** when grades are sent back, the teacher sees why.
 - [ ] **Report card:** typed remarks, the promotion result and signature lines.
-- [ ] **Payments:** a "waiting for check" step, then confirm or reject with a reason. (Works on
-      each invoice since S2; the page with all waiting payments comes in S7.)
+- [x] **Payments:** a "waiting for check" step, then confirm or reject with a reason.
 - [x] **Principal** role and the **Finance Admin** name.
 - [ ] **Parent and student home:** simpler than the staff layout, with a child switcher,
       grades, balance and announcements.

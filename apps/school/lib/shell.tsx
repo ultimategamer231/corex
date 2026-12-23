@@ -1,6 +1,7 @@
 import type { ShellNavItem } from "@corex/ui/shell";
 import {
   ArrowUpRight,
+  Banknote,
   BookOpen,
   CalendarCheck,
   CalendarClock,
@@ -127,6 +128,14 @@ const ENTRIES: NavEntry[] = [
     label: "Fees",
     icon: <Wallet />,
     roles: [...MONEY, "student", "parent"],
+  },
+  {
+    href: "/payments",
+    group: "Money",
+    label: "Payments",
+    icon: <Banknote />,
+    roles: MONEY,
+    editions: ["highschool"],
   },
   {
     href: "/announcements",

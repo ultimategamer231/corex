@@ -1,4 +1,5 @@
 import type { CurrentMember } from "@corex/core/auth";
+import { Alert } from "@corex/ui/components/alert";
 import { Button } from "@corex/ui/components/button";
 import { EmptyState } from "@corex/ui/components/empty-state";
 import { Input } from "@corex/ui/components/input";
@@ -15,6 +16,7 @@ import { InvoiceTable } from "@/components/invoice-table";
 import { Section } from "@corex/product/components/section";
 import { money, personName } from "@corex/product/format";
 import { familyStudents } from "@/lib/highschool";
+import { familyChecks, methodLabel } from "@/lib/payments";
 import { listTerms, rows, termLabel } from "@/lib/queries";
 import { MONEY } from "@/lib/roles";
 import { getRules } from "@/lib/rules";
@@ -211,6 +213,10 @@ async function FamilyFees({ db, member }: { db: SchoolDb; member: CurrentMember 
         children.map((c) => c.id),
       ),
   );
+  const checks = await familyChecks(
+    db,
+    children.map((c) => c.id),
+  );
   return (
     <>
       <PageHeader title={own ? "My fees" : "Fees"} />
@@ -236,6 +242,20 @@ async function FamilyFees({ db, member }: { db: SchoolDb; member: CurrentMember 
                   ))
                 )}
               </div>
+              {checks
+                .filter((p) => p.student_id === c.id)
+                .map((p) => (
+                  <Alert key={p.id} tone={p.status === "rejected" ? "danger" : "warning"}>
+                    <strong>
+                      {money(p.amount_minor ?? 0, p.currency ?? "USD")}{" "}
+                      {p.status === "rejected" ? "was not accepted" : "is being checked"}.
+                    </strong>{" "}
+                    {methodLabel(p.method)}, reference {p.reference}.{" "}
+                    {p.status === "rejected"
+                      ? `Reason: ${p.reason ?? ""}`
+                      : "The balance goes down once the school confirms it."}
+                  </Alert>
+                ))}
               <InvoiceTable
                 db={db}
                 studentId={c.id}

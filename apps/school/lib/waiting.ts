@@ -18,6 +18,6 @@ export async function getWaiting(): Promise<Waiting> {
     ...(approves
       ? { "/grades": { count: work.grade_sheets, label: "grade sheets to approve" } }
       : {}),
-    ...(checks ? { "/fees": { count: work.payments, label: "payments to check" } } : {}),
+    ...(checks ? { "/payments": { count: work.payments, label: "payments to check" } } : {}),
   };
 }

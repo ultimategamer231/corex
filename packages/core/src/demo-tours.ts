@@ -252,6 +252,12 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "What came in, and what is still owed.",
       ),
       feesPage,
+      stop(
+        "/payments",
+        "Checking payments",
+        "Mobile money counts only once you confirm it",
+        "Compare the reference with your statement, then confirm or reject it. The balance and the receipt follow by themselves.",
+      ),
       schoolReports,
     ],
     student: [

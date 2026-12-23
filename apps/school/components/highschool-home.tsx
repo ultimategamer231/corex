@@ -95,7 +95,7 @@ export async function HighSchoolHome({ db, member }: Props) {
       </Link>
     ),
     has(rules.moneyEditors) && has(["bursar"]) && (
-      <Link key="pay" className={buttonVariants({ variant: "accent" })} href="/fees/invoices">
+      <Link key="pay" className={buttonVariants({ variant: "accent" })} href="/payments/new">
         <Receipt aria-hidden="true" />
         Record a payment
       </Link>
@@ -241,7 +241,7 @@ async function OfficeHome({
       icon: <Clock />,
       title: `${number(waiting.payments)} ${waiting.payments === 1 ? "payment" : "payments"} waiting for a check`,
       detail: editsMoney ? "Balances change once you confirm them" : "With the Finance Admin",
-      href: "/fees",
+      href: "/payments",
       action: editsMoney ? "Check" : "View",
     });
   }
@@ -289,7 +289,7 @@ async function OfficeHome({
             label="Payments to check"
             value={number(waiting.payments)}
             detail="Mobile money and bank transfers"
-            href="/fees"
+            href="/payments"
           />
         )}
         {fees.map((f) => {

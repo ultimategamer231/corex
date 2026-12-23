@@ -135,7 +135,9 @@ export function DemoBar({ demo, orgName, accounts, current, stops, quoteUrl, ent
               <Repeat className="size-4 shrink-0" aria-hidden="true" />
             )}
             <span className="truncate">
-              <span className="font-medium">{going ? "Changing to" : "Viewing as"}</span>{" "}
+              <span className="font-medium max-[420px]:sr-only">
+                {going ? "Changing to" : "Viewing as"}
+              </span>{" "}
               {(going ?? me)?.label ?? "Visitor"}
             </span>
             <ChevronDown className="size-4 shrink-0" aria-hidden="true" />

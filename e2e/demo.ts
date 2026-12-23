@@ -1,5 +1,6 @@
 // What every public demo shares (SPEC.md 11.2, 11.3): the sign-in page, one-click sign-in,
 // the role switcher, sign-outs that leave other visitors alone, and the guided tour.
+import { randomInt } from "node:crypto";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { DEMOS, type DemoName } from "../packages/core/src/demo";
 import { DEMO_TOURS } from "../packages/core/src/demo-tours";
@@ -48,6 +49,9 @@ async function logIn(page: Page, label: string, home: string | RegExp) {
 /** Signs in as a demo role with the welcome message out of the way. */
 export function demoLogin({ demo, home }: Pick<Options, "demo" | "home">) {
   return async (page: Page, label: string) => {
+    // Each sign-in is another visitor, so a long run does not reach the sign-in limit.
+    const visitor = [randomInt(256), randomInt(256), randomInt(1, 255)].join(".");
+    await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.${visitor}` });
     await skipTours(page, demo);
     await logIn(page, label, home);
   };
