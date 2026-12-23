@@ -12,7 +12,9 @@ import type { AdminClient } from "../supabase-admin.ts";
 import { seededRandom } from "./random.ts";
 import { seedClinic } from "./clinic.ts";
 import { seedFinance } from "./finance.ts";
-import { seedCollege, seedHighSchool, type SeedContext } from "./school.ts";
+import { seedHighSchool, seedHighSchoolActivity } from "./highschool.ts";
+import { seedCollege } from "./school.ts";
+import type { SeedContext } from "./seed.ts";
 
 /**
  * A random password for accounts nobody signs in to, with the upper-case letter,
@@ -30,6 +32,11 @@ const SEEDERS: Record<DemoName, (ctx: SeedContext) => Promise<void>> = {
   highschool: seedHighSchool,
   clinic: seedClinic,
   finance: seedFinance,
+};
+
+/** What the staff did in the last days, for demos that show the activity log. */
+const ACTIVITY: Partial<Record<DemoName, (ctx: SeedContext) => Promise<void>>> = {
+  highschool: seedHighSchoolActivity,
 };
 
 /** The main record each demo is counted by in the reset summary. */
@@ -129,9 +136,24 @@ export async function resetDemo(
         ),
       ],
     );
+    // Seeding is not activity anyone did, so the audit log starts empty, or with what the
+    // sample staff did in the last days. Writing its entries only to delete them would
+    // double the work; the log is back on in the same
+    // transaction, so a failed rebuild cannot leave it off.
+    const audited = await tx<{ name: string }[]>`
+      select c.relname as name
+      from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = ${s} and t.tgname = 'audit_row'`;
+    const auditing = async (state: "enable" | "disable") => {
+      for (const table of audited) {
+        await tx.unsafe(`alter table ${s}."${table.name}" ${state} trigger audit_row`);
+      }
+    };
+    await auditing("disable");
     await SEEDERS[name]({ tx, schema: s, random: seededRandom(DEMO_SEED), users });
-    // Seeding is not activity anyone did; start the audit log empty.
     await tx.unsafe(`truncate ${s}.audit_events`);
+    await ACTIVITY[name]?.({ tx, schema: s, random: seededRandom(DEMO_SEED), users });
+    await auditing("enable");
     const [count] = await tx.unsafe<{ n: string }[]>(
       `select count(*)::text as n from ${s}.${MAIN_TABLE[name]}`,
     );

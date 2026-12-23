@@ -10,6 +10,7 @@ import { Container, Section, SectionHeader } from "@/components/layout";
 import { Reveal } from "@/components/reveal";
 import { onRequestSystems } from "@/content/on-request";
 import { productOrder, products } from "@/content/products";
+import { demoUrl } from "@/lib/demo";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -29,8 +30,8 @@ export default function SoftwarePage() {
             Systems you can try today
           </h1>
           <p className="max-w-[620px] text-[clamp(17px,1.5vw,19px)] leading-relaxed text-muted">
-            Each system has a live demo with sample data. Choose a role, log in, and work through it
-            the way your staff would.
+            Each system has a live demo with sample data. Choose who you want to be and work through
+            it the way your staff would.
           </p>
         </Container>
       </section>
@@ -66,9 +67,13 @@ export default function SoftwarePage() {
                     <p className="text-base leading-relaxed text-muted">{p.catalog.description}</p>
                     <CheckList items={p.catalog.highlights} />
                     <div className="flex flex-wrap gap-2.5">
-                      {p.catalog.demoButtons.map((label) => (
-                        <Button key={label} asChild variant="accent">
-                          <Link href={`/software/${slug}#demo`}>{label}</Link>
+                      {p.demos.map((demo, n) => (
+                        <Button
+                          key={demo.subdomain}
+                          asChild
+                          variant={n === 0 ? "accent" : "outline"}
+                        >
+                          <a href={demoUrl(demo)}>{demo.button}</a>
                         </Button>
                       ))}
                       <Button asChild variant="secondary">
@@ -95,9 +100,15 @@ export default function SoftwarePage() {
           </h2>
           <ol className="grid gap-6 md:grid-cols-3">
             {[
-              ["Pick a role", "Admin, registrar, teacher, doctor, cashier, accountant and more."],
-              ["Log in with one click", "Every demo account uses the password Demo@2026."],
-              ["Change anything", "The sample data resets every night, so you cannot break it."],
+              ["Choose who to be", "Admin, teacher, parent, doctor, cashier, accountant and more."],
+              [
+                "Take the short tour",
+                "One click and you are in. A one-minute tour shows you around.",
+              ],
+              [
+                "Change anything",
+                "Add records, take payments, switch roles. It is all sample data.",
+              ],
             ].map(([title, text], i) => (
               <li key={title} className="flex gap-4">
                 <span

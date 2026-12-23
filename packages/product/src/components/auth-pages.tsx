@@ -4,7 +4,7 @@ import { DemoBanner, DemoSignIn } from "@corex/ui/shell";
 import Link from "next/link";
 import type * as React from "react";
 import { SESSION_HOURS } from "@corex/core/auth";
-import { quoteUrl } from "../demo";
+import { type EnterDemo, quoteUrl, website } from "../demo";
 import type { FormState } from "../form-state";
 import type { ProductApp } from "../server";
 import { ActionForm, FormField, SubmitButton } from "./action-form";
@@ -19,11 +19,9 @@ const LINK =
 
 /** Sign-in pages: a centered card, or the demo's split screen with role cards. */
 export function AuthShell({
-  product,
   demo,
   children,
 }: {
-  product: string;
   demo: DemoInstance | null;
   children: React.ReactNode;
 }) {
@@ -33,10 +31,9 @@ export function AuthShell({
         <DemoBanner quoteUrl={quoteUrl(demo)} />
         <DemoSignIn
           orgName={demo.orgName}
-          product={product}
-          tag={demo.pitch.tag}
+          headline={demo.pitch.headline}
           lead={demo.pitch.lead}
-          tries={demo.pitch.tries}
+          website={website()}
         >
           {children}
         </DemoSignIn>
@@ -65,6 +62,7 @@ export function SignInForm({
   demo,
   params,
   signIn,
+  enterDemo,
 }: {
   app: ProductApp;
   product: string;
@@ -73,6 +71,8 @@ export function SignInForm({
   demo: DemoInstance | null;
   params: LoginParams;
   signIn: Action;
+  /** One-click sign-in for the public demos. */
+  enterDemo: EnterDemo;
 }) {
   const { next, reason, role } = params;
   const notice =
@@ -81,25 +81,45 @@ export function SignInForm({
       : reason === "no-access"
         ? noAccess
         : undefined;
-  // On a public demo the website can preselect a role with ?role=<slug>.
-  const preselected = demo?.accounts.find((a) => a.slug === role);
+  const form = (
+    <ActionForm action={signIn} resetOnSuccess={false} aria-label="Sign in">
+      <input type="hidden" name="next" value={next ?? ""} />
+      <FormField name="email" label="Email" id="email" required>
+        <Input type="email" autoComplete="email" />
+      </FormField>
+      <FormField name="password" label="Password" id="password" required>
+        <Input type="password" autoComplete="current-password" />
+      </FormField>
+      <SubmitButton variant={demo ? "primary" : "accent"} size="lg" pendingLabel="Signing in...">
+        Sign in
+      </SubmitButton>
+    </ActionForm>
+  );
   return (
     <div className="flex flex-col gap-6">
       {/* The session ended: records and pages kept on this device are removed (SPEC.md 10.2). */}
       {reason === "signed-out" ? <ClearDevice app={app} /> : null}
       {demo ? (
         <>
+          {notice ? <p className="text-[15px] text-ink-soft">{notice}</p> : null}
           <DemoLogins
             accounts={demo.accounts}
-            password={DEMO_PASSWORD}
-            emailId="email"
-            passwordId="password"
-            selected={preselected?.slug}
+            enter={enterDemo}
+            next={next}
+            selected={demo.accounts.find((a) => a.slug === role)?.slug}
           />
-          {notice ? <p className="text-[15px] text-ink-soft">{notice}</p> : null}
-          <p className="flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
-            or sign in with an email and password
-          </p>
+          <details className="group">
+            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center font-semibold text-primary hover:underline [&::-webkit-details-marker]:hidden">
+              Sign in with an email and password instead
+            </summary>
+            <div className="flex max-w-md flex-col gap-4 pt-3">
+              <p className="text-[15px] text-ink-soft">
+                Every demo account uses the password{" "}
+                <span className="font-semibold">{DEMO_PASSWORD}</span>.
+              </p>
+              {form}
+            </div>
+          </details>
         </>
       ) : (
         <>
@@ -108,28 +128,11 @@ export function SignInForm({
             <h1 className="text-2xl font-bold">Sign in</h1>
             {notice ? <p className="text-[15px] text-ink-soft">{notice}</p> : null}
           </div>
+          {form}
+          <Link href="/forgot-password" className={LINK}>
+            Forgot your password?
+          </Link>
         </>
-      )}
-      <ActionForm action={signIn} resetOnSuccess={false} aria-label="Sign in">
-        <input type="hidden" name="next" value={next ?? ""} />
-        <FormField name="email" label="Email" id="email" required>
-          <Input type="email" autoComplete="email" defaultValue={preselected?.email} />
-        </FormField>
-        <FormField name="password" label="Password" id="password" required>
-          <Input
-            type="password"
-            autoComplete="current-password"
-            defaultValue={preselected ? DEMO_PASSWORD : undefined}
-          />
-        </FormField>
-        <SubmitButton variant={demo ? "primary" : "accent"} size="lg" pendingLabel="Signing in...">
-          Sign in
-        </SubmitButton>
-      </ActionForm>
-      {demo ? null : (
-        <Link href="/forgot-password" className={LINK}>
-          Forgot your password?
-        </Link>
       )}
     </div>
   );

@@ -3,22 +3,17 @@ import { buttonVariants } from "@corex/ui/components/button";
 import { PageHeader } from "@corex/ui/components/page-header";
 import { BarSeries } from "@corex/ui/components/dashboard";
 import { Stat } from "@corex/ui/components/stat";
-import { DemoChecklist } from "@corex/ui/shell";
-import { demoSteps } from "@corex/core/demo";
 import { CalendarDays, ListOrdered, Receipt, UserCheck, Wallet } from "lucide-react";
 import { CURRENCIES } from "@corex/core/money";
 import Link from "next/link";
 import { Section } from "@corex/product/components/section";
 import { appointmentStatus, dayBounds, loadClinicians, timeOf } from "@/lib/clinic";
-import { quoteUrl } from "@corex/product/demo";
-import { demoInstance } from "@/lib/demo";
 import { money, personName, todayIso } from "@corex/product/format";
 import { getSettings } from "@/lib/org";
 import { monthToDate } from "@corex/product/period";
 import { rows, selectAll } from "@corex/product/queries";
 import { CLINICIAN, FRONT_DESK, REPORTS } from "@/lib/roles";
 import { getSession, memberHas, type Session } from "@/lib/session";
-import { navFor } from "@/lib/shell";
 
 /** Today (SPEC.md 8.4): the day's work, plus money for the Admin and Cashier. */
 export default async function TodayPage() {
@@ -36,13 +31,6 @@ export default async function TodayPage() {
     return d.toISOString().slice(0, 10);
   });
   const weekStart = dayBounds(week[0] ?? today, tz).start;
-  const demo = demoInstance();
-  const steps = demo
-    ? demoSteps(
-        demo,
-        navFor(member.roles).map((n) => n.href),
-      )
-    : [];
   const [recent, visits, appointments, waiting] = await Promise.all([
     selectAll((from, to) =>
       supabase
@@ -120,7 +108,7 @@ export default async function TodayPage() {
             />
           </div>
         </Section>
-        <div className={steps.length > 0 ? "grid gap-4 lg:grid-cols-[1.6fr_1fr]" : "grid gap-4"}>
+        <div className="grid gap-4">
           <BarSeries
             id="visits-chart-title"
             title="Visits per day"
@@ -141,13 +129,6 @@ export default async function TodayPage() {
               };
             })}
           />
-          {demo && steps.length > 0 ? (
-            <DemoChecklist
-              storageKey={`corex-demo-${demo.name}`}
-              steps={steps}
-              quoteUrl={quoteUrl(demo)}
-            />
-          ) : null}
         </div>
         {showMoney ? <Money session={session} today={today} timezone={tz} /> : null}
         {frontDesk ? <TodayAppointments session={session} bounds={bounds} timezone={tz} /> : null}

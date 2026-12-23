@@ -1,4 +1,5 @@
-import type { Demo, DemoRole } from "@/content/products";
+import type { DemoChoice } from "@/components/try-demo";
+import { type Demo, productOrder, products } from "@/content/products";
 
 /** Root domain for demo subdomains (SPEC.md 11.1): corexlr.com unless set (owner, 2026-11-11). */
 export function rootDomain(env: Record<string, string | undefined> = process.env): string {
@@ -19,11 +20,18 @@ export function demoHost(
   return `${demo.subdomain}.${rootDomain(env)}`;
 }
 
-/** "Log in as" link: the demo's login page with the role preselected (SPEC.md 6.3, 11.2). */
-export function demoLoginUrl(
+/** The demo's sign-in page, where the visitor chooses who to be (SPEC.md 11.2). */
+export function demoUrl(
   demo: Pick<Demo, "subdomain">,
-  role: DemoRole,
   env?: Record<string, string | undefined>,
 ): string {
-  return `https://${demoHost(demo, env)}/login?role=${encodeURIComponent(role.slug)}`;
+  return `https://${demoHost(demo, env)}/login`;
+}
+
+/** The systems offered by "Try a live demo", each with its main demo. */
+export function demoChoices(env?: Record<string, string | undefined>): DemoChoice[] {
+  return productOrder.map((slug) => {
+    const { name, audience, demos } = products[slug];
+    return { slug, name, audience, href: demoUrl(demos[0], env) };
+  });
 }

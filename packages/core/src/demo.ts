@@ -8,9 +8,9 @@ export const DEMO_PASSWORD = "Demo@2026";
 export type DemoName = "college" | "highschool" | "clinic" | "finance";
 
 export type DemoAccount = {
-  /** The `?role=` value on the login page and the email's local part. */
+  /** Names the account when signing in or switching, and is the email's local part. */
   slug: string;
-  /** Button text: "Log in as <label>". */
+  /** Shown on the role cards and in the role switcher. */
   label: string;
   /** Membership role in the schema. */
   role: string;
@@ -33,32 +33,9 @@ export type DemoInstance = {
   accounts: DemoAccount[];
   /** Other fictional staff who teach classes; their passwords are random and never shown. */
   staff: DemoAccount[];
-  /** Sign-in page copy: a short lead and a few things worth trying. */
-  pitch: { tag: string; lead: string; tries: string[] };
-  /** "Things to try" on the dashboard; a step ticks when one of its pages is opened. */
-  steps: DemoStep[];
+  /** Sign-in page copy. */
+  pitch: { headline: string; lead: string };
 };
-
-export type DemoStep = {
-  id: string;
-  label: string;
-  /** Where the step starts; also the menu entry a role needs to see the step. */
-  href: string;
-  /** Regular expression (as text) for the pages that complete the step. */
-  match: string;
-};
-
-const step = (id: string, label: string, href: string, match: string): DemoStep => ({
-  id,
-  label,
-  href,
-  match,
-});
-
-/** The steps this visitor's menu can reach. */
-export function demoSteps(demo: DemoInstance, navHrefs: readonly string[]): DemoStep[] {
-  return demo.steps.filter((s) => navHrefs.includes(s.href));
-}
 
 /** What each published demo role can do, keyed by "<demo domain>:<slug>". */
 const SUMMARIES: Record<string, string> = {
@@ -67,12 +44,13 @@ const SUMMARIES: Record<string, string> = {
   "college:instructor": "Takes attendance and enters grades for their own classes.",
   "college:bursar": "Issues fee invoices, records payments and prints receipts.",
   "college:student": "Plans courses, and sees grades and the fee balance.",
-  "school:admin": "Sees everything: students, fees, reports and settings.",
+  "school:admin": "Manages staff, students and settings. Looks at grades and fees.",
+  "school:principal": "Approves grades, and sees students, attendance and fees.",
   "school:registrar": "Admits students, sets up classes and promotes them at year end.",
-  "school:teacher": "Takes attendance and enters marks for their own classes.",
-  "school:bursar": "Issues fee invoices, records payments and prints receipts.",
+  "school:teacher": "Takes attendance and enters grades for their own classes.",
+  "school:bursar": "Issues invoices, confirms payments and prints receipts.",
   "school:student": "Sees report cards, attendance and the fee balance.",
-  "school:parent": "Follows their child's marks, attendance and fees.",
+  "school:parent": "Follows their child's grades, attendance and fees.",
   "clinic:admin": "Sees patients, appointments, reports and settings, and manages staff.",
   "clinic:doctor": "Opens visits, writes notes, diagnoses and prescriptions.",
   "clinic:nurse": "Records vital signs and prepares patients for the doctor.",
@@ -123,24 +101,9 @@ export const DEMOS: Record<DemoName, DemoInstance> = {
       account("college.demo.corex.test", slug, "Instructor", "instructor", name),
     ),
     pitch: {
-      tag: "College demo",
-      lead: "A working copy with 300 sample students. Pick a role and you are signed in straight away. Nothing you do here affects anyone.",
-      tries: [
-        "Approve course registrations",
-        "Enter grades and print a transcript",
-        "Record a fee payment in USD or LRD",
-        "Take attendance without internet",
-      ],
+      headline: "Step into a working college.",
+      lead: "300 sample students with courses, grades and fees. Change anything you like. You can switch roles at any time.",
     },
-    steps: [
-      step("student", "Open a student's record", "/students", "^/students/[^/]+"),
-      step("registration", "Review course registrations", "/registration", "^/registration"),
-      step("attendance", "Open an attendance register", "/attendance", "^/attendance"),
-      step("grades", "Open a class grade sheet", "/grades", "^/grades/.+"),
-      step("fees", "See who owes fees", "/fees", "^/fees"),
-      step("reports", "Open the reports", "/reports", "^/reports"),
-      step("planning", "Plan your courses", "/planning", "^/planning"),
-    ],
   },
   highschool: {
     name: "highschool",
@@ -150,40 +113,59 @@ export const DEMOS: Record<DemoName, DemoInstance> = {
     quoteProduct: "school-highschool",
     accounts: [
       account("school.demo.corex.test", "admin", "Admin", "super_admin", "Rebecca Nagbe"),
+      account("school.demo.corex.test", "principal", "Principal", "principal", "Joseph Tarpeh"),
       account("school.demo.corex.test", "registrar", "Registrar", "registrar", "Lusu Massaquoi"),
       account("school.demo.corex.test", "teacher", "Teacher", "teacher", "Musa Kromah"),
-      account("school.demo.corex.test", "bursar", "Bursar", "bursar", "Patience Flomo"),
+      account("school.demo.corex.test", "bursar", "Finance Admin", "bursar", "Patience Flomo"),
       account("school.demo.corex.test", "student", "Student", "student", "Kebeh Doe"),
       account("school.demo.corex.test", "parent", "Parent", "parent", "Comfort Doe"),
     ],
+    // 18 class teachers (ABC to Grade 6), then 19 subject teachers.
     staff: [
-      ["faculty1", "Esther Karnga"],
-      ["faculty2", "Samuel Dolo"],
-      ["faculty3", "Watta Sumo"],
-      ["faculty4", "Moses Fahnbulleh"],
-      ["faculty5", "Decontee Quaye"],
-      ["faculty6", "Isaac Yarkpawolo"],
-      ["faculty7", "Teta Garnett"],
-    ].map(([slug = "", name = ""]) =>
-      account("school.demo.corex.test", slug, "Teacher", "teacher", name),
+      "Esther Karnga",
+      "Samuel Dolo",
+      "Watta Sumo",
+      "Decontee Quaye",
+      "Teta Garnett",
+      "Martha Kpadeh",
+      "Hannah Tarr",
+      "Garmai Pewee",
+      "Annie Freeman",
+      "Felecia Howard",
+      "Satta Jallah",
+      "Josephine Mulbah",
+      "Korpo Zinnah",
+      "Victoria Dennis",
+      "Oretha Gray",
+      "Finda Kamara",
+      "Leemu Barclay",
+      "Yassah Toe",
+      "Moses Fahnbulleh",
+      "Precious Cole",
+      "Francis Nyumah",
+      "Isaac Yarkpawolo",
+      "Weade Kiazolu",
+      "Stephen Harris",
+      "Boima Varney",
+      "Zoe Cooper",
+      "Thomas Kollie",
+      "Siah Morris",
+      "Lawrence Wleh",
+      "Mamie Tamba",
+      "Emmanuel Zayzay",
+      "Hawa Sackor",
+      "Richard Kpoto",
+      "Sekou Kromah",
+      "Kumba Flomo",
+      "Edwin Massaquoi",
+      "Sarah Pewee",
+    ].map((name, i) =>
+      account("school.demo.corex.test", `faculty${i + 1}`, "Teacher", "teacher", name),
     ),
     pitch: {
-      tag: "High School demo",
-      lead: "A working copy with sample students, classes and marks. Pick a role and you are signed in straight away. Nothing you do here affects anyone.",
-      tries: [
-        "Enter marks and print a report card",
-        "Take attendance without internet",
-        "Record a fee payment in USD or LRD",
-        "Promote a class to the next grade",
-      ],
+      headline: "Step into a working school.",
+      lead: "1,008 sample students from ABC to Grade 12, with classes, grades and fees. Change anything you like. You can switch roles at any time.",
     },
-    steps: [
-      step("student", "Open a student's record", "/students", "^/students/[^/]+"),
-      step("attendance", "Open an attendance register", "/attendance", "^/attendance"),
-      step("grades", "Open a class mark sheet", "/grades", "^/grades"),
-      step("fees", "See who owes fees", "/fees", "^/fees"),
-      step("reports", "Open the reports", "/reports", "^/reports"),
-    ],
   },
   clinic: {
     name: "clinic",
@@ -209,22 +191,9 @@ export const DEMOS: Record<DemoName, DemoInstance> = {
       account("clinic.demo.corex.test", "doctor3", "Doctor", "clinician", "Dr. Weade Barclay"),
     ],
     pitch: {
-      tag: "Clinic demo",
-      lead: "A working copy with 400 sample patients. Pick a role and you are signed in straight away. Nothing you do here affects anyone.",
-      tries: [
-        "Register a patient and book an appointment",
-        "Run the queue and open a visit",
-        "Bill a visit and print the receipt",
-        "Keep working when the internet drops",
-      ],
+      headline: "Step into a working clinic.",
+      lead: "400 sample patients with visits, appointments and bills. Change anything you like. You can switch roles at any time.",
     },
-    steps: [
-      step("patient", "Open a patient's record", "/patients", "^/patients/[^/]+"),
-      step("appointments", "See today's appointments", "/appointments", "^/appointments"),
-      step("queue", "Open the waiting queue", "/queue", "^/queue"),
-      step("billing", "Open billing", "/billing", "^/billing"),
-      step("reports", "Open the reports", "/reports", "^/reports"),
-    ],
   },
   finance: {
     name: "finance",
@@ -239,24 +208,16 @@ export const DEMOS: Record<DemoName, DemoInstance> = {
     ],
     staff: [],
     pitch: {
-      tag: "Finance demo",
-      lead: "A working copy with a year of sample income and expenses. Pick a role and you are signed in straight away. Nothing you do here affects anyone.",
-      tries: [
-        "Record income and expenses in USD or LRD",
-        "Send an invoice and record its payment",
-        "Run payroll and print payslips",
-        "See profit and loss for any period",
-      ],
+      headline: "Step into a working business.",
+      lead: "A year of sample income, expenses, invoices and payroll. Change anything you like. You can switch roles at any time.",
     },
-    steps: [
-      step("transactions", "See money in and out", "/transactions", "^/transactions"),
-      step("invoice", "Open an invoice", "/invoices", "^/invoices/[^/]+"),
-      step("accounts", "Check the account balances", "/accounts", "^/accounts"),
-      step("payroll", "Open payroll", "/payroll", "^/payroll"),
-      step("reports", "Open the reports", "/reports", "^/reports"),
-    ],
   },
 };
+
+/** The published account a visitor asks for by slug, or null: staff accounts are never offered. */
+export function demoAccount(demo: DemoInstance, slug: unknown): DemoAccount | null {
+  return demo.accounts.find((a) => a.slug === slug) ?? null;
+}
 
 /** The role a demo account signs in as (for example "registrar"), or null for others. */
 export function demoRoleFor(demo: DemoInstance, email: string): string | null {

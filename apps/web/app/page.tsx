@@ -21,10 +21,12 @@ import { CtaBand } from "@/components/cta-band";
 import { Faq } from "@/components/faq";
 import { Container, Eyebrow, Section, SectionHeader } from "@/components/layout";
 import { Reveal } from "@/components/reveal";
+import { TryDemoDialog } from "@/components/try-demo";
 import { home } from "@/content/home";
 import { plans } from "@/content/pricing";
 import { productOrder } from "@/content/products";
 import { whatsappLink } from "@/lib/contact";
+import { demoChoices } from "@/lib/demo";
 import { pageMetadata } from "@/lib/seo";
 import { allWork } from "@/lib/work";
 
@@ -90,12 +92,10 @@ export default function HomePage() {
                   <ArrowRight aria-hidden="true" />
                 </Link>
               </Button>
-              <Button asChild variant="outline" size="lg">
-                <Link href="#demos">
-                  <Play aria-hidden="true" />
-                  Try a live demo
-                </Link>
-              </Button>
+              <TryDemoDialog choices={demoChoices()} variant="outline" size="lg">
+                <Play aria-hidden="true" />
+                Try a live demo
+              </TryDemoDialog>
             </div>
             <ul
               className="rise-in flex flex-wrap gap-x-5 gap-y-2 pt-1 text-sm font-medium text-muted"
@@ -315,7 +315,7 @@ export default function HomePage() {
       <CtaBand
         title={home.finalCta.title}
         lead={home.finalCta.lead}
-        primary={{ label: "Try a live demo", href: "/software" }}
+        primary={<TryDemoDialog choices={demoChoices()} size="lg" />}
         secondary={{ label: "Request a quote", href: "/contact" }}
       />
     </>

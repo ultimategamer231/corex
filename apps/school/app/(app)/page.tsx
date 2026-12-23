@@ -8,8 +8,6 @@ import {
   ShareList,
 } from "@corex/ui/components/dashboard";
 import { Stat } from "@corex/ui/components/stat";
-import { DemoChecklist } from "@corex/ui/shell";
-import { demoSteps } from "@corex/core/demo";
 import {
   CalendarCheck,
   ClipboardCheck,
@@ -22,38 +20,35 @@ import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import type { Metadata } from "next";
 import type * as React from "react";
 import Link from "next/link";
-import type { CurrentMember } from "@corex/core/auth";
 import { AnnouncementList } from "@/components/announcement-list";
-import { formatScore } from "@/lib/averages";
-import { quoteUrl } from "@corex/product/demo";
-import { demoInstance } from "@/lib/demo";
+import { HighSchoolHome } from "@/components/highschool-home";
 import { edition } from "@/lib/edition";
-import { familyStudents, loadTermReport } from "@/lib/highschool";
 import { loadAcademicRecord } from "@/lib/academic";
 import { formatGpa } from "@/lib/gpa";
-import { money, percent, personName, todayIso } from "@corex/product/format";
+import { money, percent, todayIso } from "@corex/product/format";
 import { getSettings } from "@/lib/org";
 import { currentTerm, rows, selectAll, termLabel } from "@/lib/queries";
-import { BURSAR, OFFICE, REGISTRAR, TEACHING } from "@/lib/roles";
+import { MONEY, OFFICE, REGISTRAR, TEACHING } from "@/lib/roles";
+import { getRules } from "@/lib/rules";
 import { getSession, memberHas } from "@/lib/session";
-import { navFor } from "@/lib/shell";
 import type { SchoolDb } from "@/lib/supabase";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ student?: string }>;
+}) {
   const { supabase, member } = await getSession();
-  const college = edition() === "college";
+  if (edition() === "highschool") {
+    const { student } = await searchParams;
+    return <HighSchoolHome db={supabase} member={member} child={student} />;
+  }
   const term = await currentTerm(supabase);
-  const demo = demoInstance();
-  const steps = demo
-    ? demoSteps(
-        demo,
-        navFor(member.roles, edition()).map((n) => n.href),
-      )
-    : [];
   const registrar = memberHas(member, REGISTRAR);
-  const bursar = memberHas(member, BURSAR);
+  const rules = await getRules();
+  const editsMoney = memberHas(member, rules.moneyEditors);
   return (
     <>
       <PageHeader
@@ -67,7 +62,7 @@ export default async function DashboardPage() {
                 Admit a student
               </Link>
             ) : null}
-            {bursar ? (
+            {editsMoney ? (
               <Link className={buttonVariants({ variant: "secondary" })} href="/fees/invoices">
                 Record a payment
               </Link>
@@ -81,42 +76,19 @@ export default async function DashboardPage() {
         }
       />
       <div className="flex flex-col gap-8">
-        {demo && steps.length > 0 && !memberHas(member, OFFICE) ? (
-          <DemoChecklist
-            storageKey={`corex-demo-${demo.name}`}
-            steps={steps}
-            quoteUrl={quoteUrl(demo)}
-          />
-        ) : null}
         {memberHas(member, OFFICE) ? (
           <OfficeOverview
-            college={college}
             db={supabase}
-            registrar={registrar}
-            bursar={bursar}
-            checklist={
-              demo && steps.length > 0 ? (
-                <DemoChecklist
-                  storageKey={`corex-demo-${demo.name}`}
-                  steps={steps}
-                  quoteUrl={quoteUrl(demo)}
-                />
-              ) : null
-            }
+            teaching={registrar}
+            money={memberHas(member, MONEY)}
+            approver={memberHas(member, rules.gradeApprovers)}
           />
         ) : null}
         {memberHas(member, TEACHING) ? (
-          college ? (
-            <TeachingOverview db={supabase} userId={member.userId} />
-          ) : (
-            <TeacherOverview db={supabase} userId={member.userId} />
-          )
+          <TeachingOverview db={supabase} userId={member.userId} />
         ) : null}
-        {memberHas(member, ["student"]) && college ? (
+        {memberHas(member, ["student"]) ? (
           <StudentOverview db={supabase} userId={member.userId} />
-        ) : null}
-        {memberHas(member, ["student", "parent"]) && !college ? (
-          <FamilyOverview db={supabase} member={member} />
         ) : null}
         <section aria-labelledby="news-title" className="flex flex-col gap-3">
           <h2 id="news-title" className="text-xl font-bold">
@@ -149,34 +121,39 @@ function lastSixMonths(today: string): string[] {
   });
 }
 
+/** How often each name appears, most frequent first. */
+function countBy(names: string[]): { label: string; value: number }[] {
+  const tally = new Map<string, number>();
+  for (const name of names) tally.set(name, (tally.get(name) ?? 0) + 1);
+  return [...tally].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
+}
+
 async function OfficeOverview({
-  college,
   db,
-  registrar,
-  bursar,
-  checklist,
+  teaching,
+  money: seesMoney,
+  approver,
 }: {
-  college: boolean;
   db: SchoolDb;
-  registrar: boolean;
-  bursar: boolean;
-  checklist: React.ReactNode;
+  /** Attendance and course plans. */
+  teaching: boolean;
+  money: boolean;
+  approver: boolean;
 }) {
   const settings = await getSettings();
   const today = todayIso(settings.timezone);
   const months = lastSixMonths(today);
-  const term = await currentTerm(db);
-  const [students, marked, present, plans, grades, fees, payments, debtors, groups] =
+  const [students, marked, present, plans, grades, fees, payments, owing, groups] =
     await Promise.all([
       count(
         db.from("students").select("id", { count: "exact", head: true }).eq("status", "active"),
       ),
-      registrar
+      teaching
         ? count(
             db.from("attendance").select("id", { count: "exact", head: true }).eq("date", today),
           )
         : 0,
-      registrar
+      teaching
         ? count(
             db
               .from("attendance")
@@ -185,7 +162,7 @@ async function OfficeOverview({
               .in("status", ["present", "late"]),
           )
         : 0,
-      registrar && college
+      teaching
         ? count(
             db
               .from("course_registrations")
@@ -193,58 +170,27 @@ async function OfficeOverview({
               .eq("status", "submitted"),
           )
         : 0,
-      registrar
+      approver
         ? count(
             db
-              .from(college ? "final_grades" : "period_scores")
+              .from("final_grades")
               .select("id", { count: "exact", head: true })
               .in("status", ["submitted", "approved"]),
           )
         : 0,
-      bursar
+      seesMoney
         ? db.from("fee_totals").select("currency, collected_minor, outstanding_minor").then(rows)
         : [],
-      bursar
-        ? selectAll((from, to) =>
-            db
-              .from("payments")
-              .select("amount_minor, currency, received_at")
-              .eq("status", "posted")
-              .gte("received_at", `${months[0]}-01T00:00:00Z`)
-              .order("id")
-              .range(from, to),
-          )
-        : [],
-      bursar
-        ? selectAll((from, to) =>
-            db
-              .from("student_balances")
-              .select("student_id")
-              .gt("balance_minor", 0)
-              .order("student_id")
-              .order("currency")
-              .range(from, to),
-          )
-        : [],
-      college
-        ? selectAll((from, to) =>
-            db
-              .from("program_enrollments")
-              .select("programs(name)")
-              .eq("status", "active")
-              .order("id")
-              .range(from, to),
-          ).then((list) => list.map((e) => e.programs?.name ?? "No program"))
-        : term
-          ? selectAll((from, to) =>
-              db
-                .from("student_placements")
-                .select("sections(grade_levels(name))")
-                .eq("academic_year_id", term.academic_year_id)
-                .order("id")
-                .range(from, to),
-            ).then((list) => list.map((p) => p.sections?.grade_levels?.name ?? "No class"))
-          : [],
+      seesMoney ? db.rpc("fees_by_month", { p_since: `${months[0]}-01` }).then(rows) : [],
+      seesMoney ? db.rpc("students_owing").then(rows) : 0,
+      selectAll((from, to) =>
+        db
+          .from("program_enrollments")
+          .select("programs(name)")
+          .eq("status", "active")
+          .order("id")
+          .range(from, to),
+      ).then((list) => countBy(list.map((e) => e.programs?.name ?? "No program"))),
     ]);
 
   // One currency per chart (amounts are never added across currencies): USD when the
@@ -252,16 +198,11 @@ async function OfficeOverview({
   const chartCurrency = fees.some((f) => f.currency === "USD")
     ? "USD"
     : (fees[0]?.currency ?? "USD");
-  const byMonth = new Map(months.map((m) => [m, 0]));
-  for (const p of payments) {
-    const key = p.received_at.slice(0, 7);
-    if (p.currency === chartCurrency && byMonth.has(key)) {
-      byMonth.set(key, (byMonth.get(key) ?? 0) + p.amount_minor);
-    }
-  }
-  const tally = new Map<string, number>();
-  for (const name of groups) tally.set(name, (tally.get(name) ?? 0) + 1);
-  const owing = new Set(debtors.map((d) => d.student_id)).size;
+  const byMonth = new Map(
+    payments
+      .filter((p) => p.currency === chartCurrency)
+      .map((p) => [p.month, p.collected_minor] as const),
+  );
 
   const attention: AttentionItem[] = [];
   if (plans > 0) {
@@ -276,7 +217,7 @@ async function OfficeOverview({
   if (grades > 0) {
     attention.push({
       icon: <GraduationCap />,
-      title: `${grades.toLocaleString("en-US")} ${college ? "grades" : "scores"} waiting for approval or lock`,
+      title: `${grades.toLocaleString("en-US")} grades waiting for approval or lock`,
       href: "/grades",
       action: "Open",
     });
@@ -298,7 +239,7 @@ async function OfficeOverview({
       </h2>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat icon={<Users />} label="Active students" value={students.toLocaleString("en-US")} />
-        {registrar ? (
+        {teaching ? (
           <Stat
             icon={<CalendarCheck />}
             label="Attendance today"
@@ -323,7 +264,7 @@ async function OfficeOverview({
         })}
       </div>
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-        {bursar ? (
+        {seesMoney ? (
           <BarSeries
             id="fees-chart-title"
             title="Fees collected by month"
@@ -338,28 +279,21 @@ async function OfficeOverview({
         ) : (
           <ShareList
             id="groups-title"
-            title={college ? "Students by program" : "Students by class"}
-            rows={[...tally]
-              .map(([label, value]) => ({ label, value }))
-              .sort((a, b) => b.value - a.value)}
+            title="Students by program"
+            rows={groups}
             empty="No students placed yet."
           />
         )}
         <AttentionList id="attention-title" items={attention} />
       </div>
-      <div className={checklist ? "grid gap-4 lg:grid-cols-[1.6fr_1fr]" : "grid gap-4"}>
-        {bursar ? (
-          <ShareList
-            id="groups-title"
-            title={college ? "Students by program" : "Students by class"}
-            rows={[...tally]
-              .map(([label, value]) => ({ label, value }))
-              .sort((a, b) => b.value - a.value)}
-            empty="No students placed yet."
-          />
-        ) : null}
-        {checklist}
-      </div>
+      {seesMoney ? (
+        <ShareList
+          id="groups-title"
+          title="Students by program"
+          rows={groups}
+          empty="No students placed yet."
+        />
+      ) : null}
     </section>
   );
 }
@@ -496,133 +430,5 @@ async function StudentOverview({ db, userId }: { db: SchoolDb; userId: string })
         </Link>
       </div>
     </section>
-  );
-}
-
-async function TeacherOverview({ db, userId }: { db: SchoolDb; userId: string }) {
-  const term = await currentTerm(db);
-  if (!term) return null;
-  const [homerooms, subjects] = await Promise.all([
-    db
-      .from("sections")
-      .select("id, name, grade_levels(name), student_placements(id)")
-      .eq("academic_year_id", term.academic_year_id)
-      .eq("homeroom_teacher_id", userId)
-      .then(rows),
-    db
-      .from("section_subjects")
-      .select("id, subjects(name), sections!inner(name, academic_year_id, grade_levels(name))")
-      .eq("teacher_id", userId)
-      .eq("sections.academic_year_id", term.academic_year_id)
-      .then(rows),
-  ]);
-  return (
-    <section aria-labelledby="classes-title" className="flex flex-col gap-3">
-      <h2 id="classes-title" className="text-xl font-bold">
-        My classes, {termLabel(term)}
-      </h2>
-      {homerooms.length === 0 && subjects.length === 0 ? (
-        <p className="text-muted">You have no classes this year.</p>
-      ) : null}
-      <div className="flex flex-wrap gap-2">
-        {homerooms.map((h) => (
-          <Link
-            key={h.id}
-            className={buttonVariants({ variant: "primary" })}
-            href={`/attendance?class=${h.id}`}
-          >
-            Attendance, {h.grade_levels?.name} {h.name} ({h.student_placements.length})
-          </Link>
-        ))}
-        {subjects.map((s) => (
-          <Link
-            key={s.id}
-            className={buttonVariants({ variant: "secondary" })}
-            href={`/grades/subject/${s.id}`}
-          >
-            {s.sections.grade_levels?.name} {s.sections.name} · {s.subjects?.name}
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-async function FamilyOverview({ db, member }: { db: SchoolDb; member: CurrentMember }) {
-  const [children, term] = await Promise.all([familyStudents(db, member), currentTerm(db)]);
-  if (children.length === 0)
-    return (
-      <p className="text-muted">No student record is linked to this account yet. Ask the school.</p>
-    );
-  const summaries = await Promise.all(
-    children.map(async (c) => ({
-      child: c,
-      report: term ? await loadTermReport(db, c.id, term.id) : null,
-      balances: await db
-        .from("student_balances")
-        .select("currency, balance_minor")
-        .eq("student_id", c.id)
-        .then(rows),
-    })),
-  );
-  return (
-    <>
-      {summaries.map(({ child, report, balances }) => {
-        const days = report
-          ? report.attendance.present +
-            report.attendance.absent +
-            report.attendance.late +
-            report.attendance.excused
-          : 0;
-        return (
-          <section
-            key={child.id}
-            aria-labelledby={`child-${child.id}`}
-            className="flex flex-col gap-3"
-          >
-            <h2 id={`child-${child.id}`} className="text-xl font-bold">
-              {personName(child)}{" "}
-              <span className="text-base font-normal text-muted">
-                {report?.gradeSection ?? child.student_number}
-              </span>
-            </h2>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <Stat
-                label={`Average, ${term?.name ?? "this term"}`}
-                value={formatScore(report?.overall ?? null)}
-                detail={report ? `Pass mark ${report.passMark}` : undefined}
-              />
-              <Stat
-                label="Attendance this term"
-                value={percent(
-                  (report?.attendance.present ?? 0) + (report?.attendance.late ?? 0),
-                  days,
-                )}
-                detail={`${days} days recorded`}
-              />
-              {balances.length === 0 ? (
-                <Stat label="Fee balance" value="Nothing due" />
-              ) : (
-                balances.map((b) => (
-                  <Stat
-                    key={b.currency}
-                    label={`Fee balance (${b.currency})`}
-                    value={money(b.balance_minor ?? 0, b.currency ?? "USD")}
-                  />
-                ))
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Link
-                className={buttonVariants({ variant: "secondary" })}
-                href={`/grades?student=${child.id}`}
-              >
-                Grades<span className="sr-only"> for {personName(child)}</span>
-              </Link>
-            </div>
-          </section>
-        );
-      })}
-    </>
   );
 }

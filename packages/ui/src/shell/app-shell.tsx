@@ -2,11 +2,13 @@
 
 import { usePathname } from "next/navigation";
 import type * as React from "react";
+import { cn } from "../lib/utils";
 import { BottomNav } from "./bottom-nav";
 import { NavigationProgress } from "./navigation-progress";
 import { OnlineStatus } from "./online-status";
 import { SidebarNav } from "./sidebar-nav";
 import { SkipLink } from "./skip-link";
+import { TabsNav } from "./tabs-nav";
 import { TopBar } from "./top-bar";
 import type { ShellNavItem, ShellOrg, ShellUser } from "./types";
 import { useSidebarCollapsed } from "./use-sidebar-collapsed";
@@ -20,6 +22,8 @@ export type AppShellProps = {
   pendingSyncCount?: number;
   /** Show the online/offline badge (default true; apps without offline mode turn it off). */
   showConnection?: boolean;
+  /** "tabs": a row of links under the top bar in place of the sidebar, for short menus. */
+  layout?: "sidebar" | "tabs";
   /** Full-width notice above the top bar, for example the demo banner (SPEC.md 11.3). */
   banner?: React.ReactNode;
   /** Extra user-menu items. */
@@ -40,6 +44,7 @@ export function AppShell({
   user,
   pendingSyncCount = 0,
   showConnection = true,
+  layout = "sidebar",
   banner,
   userMenuItems,
   topBarActions,
@@ -53,30 +58,43 @@ export function AppShell({
     <div className="flex min-h-dvh flex-col bg-surface">
       <NavigationProgress />
       <SkipLink />
-      {banner}
-      <TopBar org={org}>
-        {topBarActions}
-        {showConnection ? <OnlineStatus pendingCount={pendingSyncCount} /> : null}
-        <UserMenu user={user} onSignOut={onSignOut}>
-          {userMenuItems}
-        </UserMenu>
-      </TopBar>
+      {/* On paper only the page itself. */}
+      <div className="contents print:hidden">
+        {banner}
+        <TopBar org={org}>
+          {topBarActions}
+          {showConnection ? <OnlineStatus pendingCount={pendingSyncCount} /> : null}
+          <UserMenu user={user} onSignOut={onSignOut}>
+            {userMenuItems}
+          </UserMenu>
+        </TopBar>
+        {layout === "tabs" ? <TabsNav items={nav} pathname={pathname} /> : null}
+      </div>
       <div className="flex flex-1">
-        <SidebarNav
-          items={nav}
-          pathname={pathname}
-          collapsed={collapsed}
-          onToggleCollapsed={toggleCollapsed}
-        />
+        {layout === "sidebar" ? (
+          <div className="contents print:hidden">
+            <SidebarNav
+              items={nav}
+              pathname={pathname}
+              collapsed={collapsed}
+              onToggleCollapsed={toggleCollapsed}
+            />
+          </div>
+        ) : null}
         <main
           id="main"
           tabIndex={-1}
-          className="min-w-0 flex-1 px-4 pt-6 pb-24 transition-opacity duration-200 outline-none aria-busy:opacity-50 motion-reduce:transition-none md:px-8 md:pt-8 md:pb-10"
+          className={cn(
+            "min-w-0 flex-1 px-4 pt-6 pb-24 transition-opacity duration-200 outline-none aria-busy:opacity-50 motion-reduce:transition-none md:px-8 md:pt-8 md:pb-10",
+            layout === "tabs" && "mx-auto max-w-6xl",
+          )}
         >
           {children}
         </main>
       </div>
-      <BottomNav items={nav} pathname={pathname} />
+      <div className="contents print:hidden">
+        <BottomNav items={nav} pathname={pathname} />
+      </div>
     </div>
   );
 }

@@ -1,35 +1,29 @@
-import { Badge } from "@corex/ui/components/badge";
 import { buttonVariants } from "@corex/ui/components/button";
-import { Input } from "@corex/ui/components/input";
 import { PageHeader } from "@corex/ui/components/page-header";
-import { Select } from "@corex/ui/components/select";
 import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
+import { StatusBadge } from "@/components/status-badge";
 import { ConfirmAction } from "@corex/product/components/confirm-action";
-import { INVOICE_STATUS_BADGE, invoiceLabel } from "@/components/invoice-table";
+import { invoiceLabel } from "@/components/invoice-table";
 import { Section } from "@corex/product/components/section";
 import { date, money, personName, todayIso } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
+import { PaymentForm } from "@/components/payment-form";
 import { getSettings } from "@/lib/org";
+import { METHOD } from "@/lib/payments";
 import { rows } from "@/lib/queries";
-import { BURSAR } from "@/lib/roles";
+import { MONEY } from "@/lib/roles";
+import { getRules } from "@/lib/rules";
 import { memberHas, requireRoles } from "@/lib/session";
-import { recordPayment, voidInvoice, voidPayment } from "../../actions";
+import { confirmPayment, rejectPayment, voidInvoice, voidPayment } from "../../actions";
 
 export const metadata: Metadata = { title: "Invoice" };
 
-const METHOD = {
-  cash: "Cash",
-  mobile_money: "Mobile money",
-  bank: "Bank transfer",
-  other: "Other",
-} as const;
-
 export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
-  const { supabase, member } = await requireRoles([...BURSAR, "student", "parent"]);
-  const bursar = memberHas(member, BURSAR);
+  const { supabase, member } = await requireRoles([...MONEY, "student", "parent"]);
+  const rules = await getRules();
+  const editor = memberHas(member, rules.moneyEditors);
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const settings = await getSettings();
@@ -40,7 +34,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!invoice) notFound();
-  const [lines, payments, balance, student] = await Promise.all([
+  const [lines, payments, checks, balance, student] = await Promise.all([
     supabase
       .from("invoice_lines")
       .select("id, description, quantity, unit_amount_minor, amount_minor")
@@ -54,6 +48,13 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
       )
       .eq("invoice_id", id)
       .order("received_at")
+      .then(rows),
+    supabase
+      .from("payment_checks")
+      .select("id, amount_minor, currency, method, reference, received_at, status, reject_reason")
+      .eq("invoice_id", id)
+      .neq("status", "confirmed")
+      .order("submitted_at")
       .then(rows),
     supabase
       .from("invoice_balances")
@@ -71,6 +72,9 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const total = balance?.total_minor ?? 0;
   const paid = balance?.paid_minor ?? 0;
   const due = total - paid;
+  const waiting = checks
+    .filter((c) => c.status === "waiting")
+    .reduce((sum, c) => sum + c.amount_minor, 0);
   const label = invoiceLabel(invoice.number);
   const open = invoice.status === "issued" || invoice.status === "partially_paid";
   const tz = settings.timezone;
@@ -90,7 +94,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                 Invoice PDF
               </a>
             ) : null}
-            {bursar && open && payments.every((p) => p.status === "void") ? (
+            {editor && open && waiting === 0 && payments.every((p) => p.status === "void") ? (
               <ConfirmAction
                 action={voidInvoice}
                 fields={{ id }}
@@ -107,13 +111,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
       />
       <div className="flex flex-col gap-8">
         <div className="flex flex-wrap items-center gap-3">
-          <Badge
-            variant={
-              INVOICE_STATUS_BADGE[invoice.status as keyof typeof INVOICE_STATUS_BADGE] ?? "neutral"
-            }
-          >
-            {invoice.status.replace("_", " ")}
-          </Badge>
+          <StatusBadge status={invoice.status} />
           <p>
             Total <strong>{money(total, invoice.currency)}</strong> · Paid{" "}
             <strong>{money(paid, invoice.currency)}</strong> · Balance due{" "}
@@ -193,7 +191,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                           )}
                           {p.status === "void" ? (
                             <p className="text-sm text-danger">
-                              <Badge variant="danger">void</Badge> {p.void_reason}
+                              <StatusBadge status="void" /> {p.void_reason}
                             </p>
                           ) : null}
                         </Td>
@@ -201,7 +199,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                           {money(p.amount_minor, p.currency)}
                         </Td>
                         <Td className="text-right">
-                          {bursar && p.status === "posted" ? (
+                          {editor && p.status === "posted" ? (
                             <ConfirmAction
                               action={voidPayment}
                               fields={{ id: p.id }}
@@ -222,50 +220,89 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           )}
         </Section>
 
-        {bursar && open ? (
+        {checks.length > 0 ? (
+          <Section
+            title="Being checked"
+            id="checks"
+            description="These payments count, and get a receipt, once the school confirms them."
+          >
+            <TableScroll label="Payments being checked">
+              <Table>
+                <thead>
+                  <tr>
+                    <Th>Received</Th>
+                    <Th>Method</Th>
+                    <Th>State</Th>
+                    <Th className="text-right">Amount ({invoice.currency})</Th>
+                    <Th>
+                      <span className="sr-only">Actions</span>
+                    </Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {checks.map((c) => (
+                    <tr key={c.id}>
+                      <Td className="whitespace-nowrap">{date(c.received_at, tz)}</Td>
+                      <Td>
+                        {METHOD[c.method as keyof typeof METHOD] ?? c.method}
+                        <p className="text-sm text-muted">{c.reference}</p>
+                      </Td>
+                      <Td>
+                        <StatusBadge status={c.status} />
+                        {c.reject_reason ? (
+                          <p className="text-sm text-danger">{c.reject_reason}</p>
+                        ) : null}
+                      </Td>
+                      <Td className="text-right whitespace-nowrap">
+                        {money(c.amount_minor, c.currency)}
+                      </Td>
+                      <Td className="text-right">
+                        {editor && c.status === "waiting" ? (
+                          <div className="flex justify-end gap-2">
+                            <ConfirmAction
+                              action={confirmPayment}
+                              fields={{ id: c.id }}
+                              triggerLabel={
+                                <>
+                                  Confirm<span className="sr-only"> {c.reference}</span>
+                                </>
+                              }
+                              title={`Confirm ${money(c.amount_minor, c.currency)}?`}
+                              description="The balance goes down and a receipt is issued."
+                              confirmLabel="Confirm payment"
+                              variant="primary"
+                            />
+                            <ConfirmAction
+                              action={rejectPayment}
+                              fields={{ id: c.id }}
+                              triggerLabel={
+                                <>
+                                  Reject<span className="sr-only"> {c.reference}</span>
+                                </>
+                              }
+                              title={`Reject ${money(c.amount_minor, c.currency)}?`}
+                              description="The balance stays as it is. The family can read your reason."
+                              confirmLabel="Reject payment"
+                              reasonLabel="Reason"
+                            />
+                          </div>
+                        ) : null}
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </TableScroll>
+          </Section>
+        ) : null}
+
+        {editor && open && due > waiting ? (
           <Section
             title="Record a payment"
             id="pay"
-            description={`Full or part payment in ${invoice.currency}. Up to ${money(due, invoice.currency)} is due.`}
+            description={`Full or part payment in ${invoice.currency}. Up to ${money(due - waiting, invoice.currency)} is due.${rules.paymentsWait ? " Mobile money and bank transfers wait for a check; cash counts at once." : ""}`}
           >
-            <ActionForm
-              action={recordPayment}
-              aria-label="Record a payment"
-              className="max-w-2xl rounded-xl border border-border bg-background p-5"
-            >
-              <input type="hidden" name="payment_id" value={crypto.randomUUID()} />
-              <input type="hidden" name="invoice_id" value={id} />
-              <input type="hidden" name="currency" value={invoice.currency} />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FormField name="amount" label={`Amount (${invoice.currency})`} required>
-                  <Input inputMode="decimal" placeholder="1,000.00" />
-                </FormField>
-                <FormField name="method" label="Paid by" required>
-                  <Select defaultValue="cash">
-                    {Object.entries(METHOD).map(([value, text]) => (
-                      <option key={value} value={value}>
-                        {text}
-                      </option>
-                    ))}
-                  </Select>
-                </FormField>
-                <FormField
-                  name="reference"
-                  label="Reference"
-                  hint="Mobile money or bank reference."
-                >
-                  <Input />
-                </FormField>
-                <FormField name="received_on" label="Date received" required>
-                  <Input type="date" defaultValue={todayIso(tz)} max={todayIso(tz)} />
-                </FormField>
-              </div>
-              <div>
-                <SubmitButton variant="accent" pendingLabel="Recording...">
-                  Record payment
-                </SubmitButton>
-              </div>
-            </ActionForm>
+            <PaymentForm invoiceId={id} currency={invoice.currency} today={todayIso(tz)} />
           </Section>
         ) : null}
       </div>

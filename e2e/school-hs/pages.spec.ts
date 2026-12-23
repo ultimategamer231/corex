@@ -8,19 +8,23 @@ import {
   setWidth,
   widths,
 } from "../helpers";
-import { type Role, signInAs } from "../school/helpers";
+import { HOME, type Role, signInAs } from "../school/helpers";
 
 const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "registrar", path: "/academics/sections", heading: "Sections" },
   { role: "registrar", path: "/academics/marking-periods", heading: "Marking periods" },
   { role: "registrar", path: "/promotions", heading: "Promotions" },
-  { role: "registrar", path: "/students/new", heading: "Admit a student" },
-  { role: "teacher", path: "/", heading: "Dashboard" },
+  { role: "registrar", path: "/admissions/new", heading: "Admit a student" },
+  { role: "teacher", path: "/", heading: HOME },
   { role: "teacher", path: "/grades", heading: "Grades" },
   { role: "teacher", path: "/attendance", heading: "Attendance" },
-  { role: "parent", path: "/", heading: "Dashboard" },
+  { role: "teacher", path: "/timetable", heading: "Timetable" },
+  { role: "registrar", path: "/timetable/times", heading: "Lesson times" },
+  { role: "parent", path: "/", heading: HOME },
   { role: "parent", path: "/grades", heading: /Grades: Kebeh Doe/ },
   { role: "parent", path: "/fees", heading: "Fees" },
+  { role: "parent", path: "/attendance", heading: "Attendance" },
+  { role: "registrar", path: "/calendar", heading: /20\d\d$/ },
 ];
 
 for (const screen of screens) {

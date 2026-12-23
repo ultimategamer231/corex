@@ -1,5 +1,6 @@
-import { Badge } from "@corex/ui/components/badge";
+import { Alert } from "@corex/ui/components/alert";
 import { buttonVariants } from "@corex/ui/components/button";
+import { CardList, CardListItem } from "@corex/ui/components/card-list";
 import { EmptyState } from "@corex/ui/components/empty-state";
 import { PageHeader } from "@corex/ui/components/page-header";
 import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
@@ -7,50 +8,63 @@ import type { CurrentMember } from "@corex/core/auth";
 import { GraduationCap } from "lucide-react";
 import Link from "next/link";
 import { Section } from "@corex/product/components/section";
+import { StatusBadge } from "@/components/status-badge";
 import { formatScore } from "@/lib/averages";
-import { familyStudents, loadTermReport } from "@/lib/highschool";
+import { classProgress, SHEET_LABEL, type SheetStatus, sheetStatus } from "@/lib/grade-check";
+import { ChildSwitcher } from "@/components/child-switcher";
+import { familyChildren, loadRemarks, loadTermReport } from "@/lib/highschool";
 import { personName } from "@corex/product/format";
 import { currentTerm, listTerms, rows, selectAll, termLabel } from "@/lib/queries";
-import { REGISTRAR } from "@/lib/roles";
+import { GRADES_OFFICE } from "@/lib/roles";
+import { getRules } from "@/lib/rules";
 import { memberHas } from "@/lib/session";
 import type { SchoolDb } from "@/lib/supabase";
+import { ApproveSheets } from "./approve";
 
-/** Status of a set of scores: the least advanced one decides. */
-export function periodStatus(statuses: string[], expected: number): string {
-  if (statuses.length === 0) return "not started";
-  if (statuses.includes("draft") || statuses.length < expected) return "draft";
-  if (statuses.includes("submitted")) return "submitted";
-  if (statuses.includes("approved")) return "approved";
-  return "locked";
+export type StaffGradesParams = {
+  /** The sheet to approve that is open, as class subject and marking period. */
+  sheet?: string;
+  period?: string;
+  /** `all` for the overview of every class, also for the approver. */
+  view?: string;
+  class?: string;
+  /** What just happened to the sheet `of` in period `in`. */
+  done?: string;
+  of?: string;
+  in?: string;
+};
+
+function RemarksLink() {
+  return (
+    <Link href="/grades/remarks" className={buttonVariants({ variant: "secondary" })}>
+      Report card remarks
+    </Link>
+  );
 }
 
-export const STATUS_BADGE = {
-  "not started": "neutral",
-  draft: "neutral",
-  submitted: "warning",
-  approved: "warning",
-  locked: "brand",
-} as const;
-
-/** Teachers: their subjects. Registrar: every subject, and what waits for approval. */
+/** Teachers: their subjects. The office: every class; who approves starts with what waits. */
 export async function HighSchoolStaffGrades({
   db,
   member,
+  params,
 }: {
   db: SchoolDb;
   member: CurrentMember;
+  params: StaffGradesParams;
 }) {
-  const registrar = memberHas(member, REGISTRAR);
+  const office = memberHas(member, GRADES_OFFICE);
+  const rules = await getRules();
+  const approver = memberHas(member, rules.gradeApprovers);
   const term = await currentTerm(db);
   if (!term) return <PageHeader title="Grades" description="Set a current term first." />;
   let q = db
     .from("section_subjects")
     .select(
-      "id, teacher_id, subjects(name), sections!inner(id, name, academic_year_id, grade_levels(name, sort_order), student_placements(id))",
+      "id, teacher_id, subjects(name), sections!inner(id, name, academic_year_id, grade_levels(name, sort_order))",
     )
     .eq("sections.academic_year_id", term.academic_year_id);
-  if (!registrar) q = q.eq("teacher_id", member.userId);
-  const [classes, periods] = await Promise.all([
+  if (!office) q = q.eq("teacher_id", member.userId);
+  const [subjects, periods, sheets, staff, homeroom] = await Promise.all([
     q.then(rows),
     db
       .from("marking_periods")
@@ -58,145 +72,343 @@ export async function HighSchoolStaffGrades({
       .eq("term_id", term.id)
       .order("number")
       .then(rows),
+    selectAll((from, to) => {
+      const read = db
+        .from("grade_sheets")
+        .select("section_subject_id, marking_period_id, status, submitted_at, sent_back_reason")
+        .eq("term_id", term.id);
+      return (office ? read : read.eq("teacher_id", member.userId))
+        .order("section_subject_id")
+        .order("marking_period_id")
+        .range(from, to);
+    }),
+    office ? db.rpc("staff_directory").then(rows) : [],
+    office
+      ? []
+      : db
+          .from("sections")
+          .select("id")
+          .eq("academic_year_id", term.academic_year_id)
+          .eq("homeroom_teacher_id", member.userId)
+          .then(rows),
   ]);
-  const ids = classes.map((c) => c.id);
-  const scores = ids.length
-    ? await selectAll((from, to) =>
-        db
-          .from("period_scores")
-          .select("section_subject_id, marking_period_id, status")
-          .in("section_subject_id", ids)
-          .in(
-            "marking_period_id",
-            periods.map((p) => p.id),
-          )
-          .order("id")
-          .range(from, to),
-      )
-    : [];
-  classes.sort(
-    (a, b) =>
-      (a.sections.grade_levels?.sort_order ?? 0) - (b.sections.grade_levels?.sort_order ?? 0) ||
-      a.sections.name.localeCompare(b.sections.name) ||
-      (a.subjects?.name ?? "").localeCompare(b.subjects?.name ?? ""),
+  const teacherName = new Map(staff.map((s) => [s.user_id, s.display_name]));
+  const sheetOf = new Map(
+    sheets.map((s) => [`${s.section_subject_id}|${s.marking_period_id}`, s] as const),
   );
-  const statusOf = (ssId: string, mpId: string, size: number) =>
-    periodStatus(
-      scores
-        .filter((s) => s.section_subject_id === ssId && s.marking_period_id === mpId)
-        .map((s) => s.status),
-      size,
+  const list = subjects
+    .sort(
+      (a, b) =>
+        (a.sections.grade_levels?.sort_order ?? 0) - (b.sections.grade_levels?.sort_order ?? 0) ||
+        a.sections.name.localeCompare(b.sections.name) ||
+        (a.subjects?.name ?? "").localeCompare(b.subjects?.name ?? ""),
+    )
+    .map((s) => ({
+      id: s.id,
+      classId: s.sections.id,
+      class: `${s.sections.grade_levels?.name ?? ""} ${s.sections.name}`,
+      subject: s.subjects?.name ?? "",
+      teacher: teacherName.get(s.teacher_id ?? "") ?? "No teacher",
+      sheets: periods.map((p) => {
+        const sheet = sheetOf.get(`${s.id}|${p.id}`);
+        return {
+          period: p,
+          status: sheetStatus(sheet?.status ?? null, sheet?.sent_back_reason),
+          submittedAt: sheet?.submitted_at ?? null,
+        };
+      }),
+    }));
+
+  if (list.length === 0 || periods.length === 0)
+    return (
+      <>
+        <PageHeader title="Grades" description={termLabel(term)} />
+        <EmptyState
+          icon={<GraduationCap />}
+          title={list.length === 0 ? "No subjects" : "No marking periods yet"}
+          description={
+            list.length === 0
+              ? "No subjects are assigned this year."
+              : "The Registrar adds the periods of a semester under Classes."
+          }
+        />
+      </>
     );
-  const waiting = registrar
-    ? classes.flatMap((c) =>
-        periods
-          .filter((p) =>
-            ["submitted", "approved"].includes(
-              statusOf(c.id, p.id, c.sections.student_placements.length),
-            ),
-          )
-          .map((p) => ({
-            c,
-            p,
-            status: statusOf(c.id, p.id, c.sections.student_placements.length),
-          })),
+
+  if (!office)
+    return (
+      <>
+        <PageHeader
+          title="Grades"
+          description={termLabel(term)}
+          actions={homeroom.length > 0 ? <RemarksLink /> : null}
+        />
+        <SheetTable list={list} label="My grade sheets" />
+      </>
+    );
+
+  const done = list.find((s) => s.id === params.of);
+  const result = {
+    approved: rules.principalApproves
+      ? "is approved. Families can see the grades now."
+      : "is approved. Publish it when it is ready.",
+    published: "is published. Families can see the grades now.",
+    back: `went back to ${done?.teacher ?? "the teacher"} with your reason.`,
+  }[params.done ?? ""];
+  const notice =
+    done && result ? (
+      <Alert tone={params.done === "back" ? "info" : "success"} className="mb-5">
+        {done.class}, {done.subject} {result}
+      </Alert>
+    ) : null;
+
+  const waiting = approver
+    ? list.flatMap((s) =>
+        s.sheets
+          .filter((x) => x.status === "submitted" || x.status === "approved")
+          .map((x) => ({ ...s, ...x })),
       )
     : [];
-  const label = (c: (typeof classes)[number]) =>
-    `${c.sections.grade_levels?.name ?? ""} ${c.sections.name} · ${c.subjects?.name ?? ""}`;
+  if (waiting.length > 0 && params.view !== "all" && !params.class) {
+    waiting.sort((a, b) => (a.submittedAt ?? "").localeCompare(b.submittedAt ?? ""));
+    const open =
+      waiting.find((w) => w.id === params.sheet && w.period.id === params.period) ?? waiting[0];
+    return (
+      <>
+        <PageHeader
+          title="Grades to approve"
+          description={`${termLabel(term)}, ${waiting.length} ${waiting.length === 1 ? "sheet" : "sheets"}`}
+          actions={
+            <>
+              <Link href="/grades?view=all" className={buttonVariants({ variant: "secondary" })}>
+                All grade sheets
+              </Link>
+              {memberHas(member, ["principal"]) ? <RemarksLink /> : null}
+            </>
+          }
+        />
+        {notice}
+        <ApproveSheets
+          db={db}
+          member={member}
+          termId={term.id}
+          waiting={waiting}
+          open={open}
+          chosen={params.sheet !== undefined && open?.id === params.sheet}
+          publishes={rules.principalApproves}
+        />
+      </>
+    );
+  }
 
+  const classes = [...new Map(list.map((s) => [s.classId, s.class]))];
+  const chosen = classes.find(([id]) => id === params.class);
   return (
     <>
-      <PageHeader title="Grades" description={termLabel(term)} />
-      <div className="flex flex-col gap-8">
-        {registrar ? (
-          <Section
-            title="Waiting for you"
-            id="waiting"
-            description="Submitted scores to approve, and approved scores to lock and publish."
-          >
-            {waiting.length === 0 ? (
-              <p className="text-muted">Nothing waiting.</p>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {waiting.map(({ c, p, status }) => (
-                  <li
-                    key={`${c.id}-${p.id}`}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background px-4 py-2"
-                  >
-                    <span>
-                      <span className="font-semibold">{label(c)}</span>, {p.name}{" "}
-                      <Badge variant="warning">{status}</Badge>
-                    </span>
-                    <Link
-                      className={buttonVariants({ variant: "secondary", size: "sm" })}
-                      href={`/grades/subject/${c.id}?period=${p.id}`}
-                    >
-                      Review
-                      <span className="sr-only">
-                        {" "}
-                        {label(c)}, {p.name}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
-        ) : null}
-        <Section title={registrar ? "All subjects" : "My subjects"} id="classes">
-          {classes.length === 0 ? (
-            <EmptyState
-              icon={<GraduationCap />}
-              title="No subjects"
-              description="No subjects are assigned this year."
-            />
-          ) : periods.length === 0 ? (
-            <p className="text-muted">The current term has no marking periods yet.</p>
+      <PageHeader
+        title={chosen ? `Grades, ${chosen[1]}` : "Grades"}
+        description={termLabel(term)}
+        actions={
+          chosen ? (
+            <Link href="/grades?view=all" className={buttonVariants({ variant: "secondary" })}>
+              All classes
+            </Link>
           ) : (
-            <TableScroll label="Subjects and marking periods">
-              <Table>
-                <thead>
-                  <tr>
-                    <Th>Class and subject</Th>
-                    {periods.map((p) => (
-                      <Th key={p.id}>{p.name}</Th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {classes.map((c) => (
-                    <tr key={c.id}>
-                      <Td>
-                        <Link
-                          className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline"
-                          href={`/grades/subject/${c.id}`}
-                        >
-                          {label(c)}
-                        </Link>
-                      </Td>
-                      {periods.map((p) => {
-                        const status = statusOf(c.id, p.id, c.sections.student_placements.length);
-                        return (
-                          <Td key={p.id}>
-                            <Badge
-                              variant={
-                                STATUS_BADGE[status as keyof typeof STATUS_BADGE] ?? "neutral"
-                              }
-                            >
-                              {status}
-                            </Badge>
-                          </Td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </TableScroll>
-          )}
-        </Section>
-      </div>
+            <>
+              {memberHas(member, ["principal"]) ? <RemarksLink /> : null}
+              {waiting.length > 0 ? (
+                <Link href="/grades" className={buttonVariants({ variant: "primary" })}>
+                  {waiting.length} to approve
+                </Link>
+              ) : null}
+            </>
+          )
+        }
+      />
+      {notice}
+      {chosen ? (
+        <SheetTable
+          list={list.filter((s) => s.classId === chosen[0])}
+          label="Grade sheets"
+          office
+        />
+      ) : (
+        <ClassTable
+          classes={classes.map(([id, name]) => ({
+            id,
+            name,
+            periods: periods.map((p) => ({
+              id: p.id,
+              ...classProgress(
+                list
+                  .filter((s) => s.classId === id)
+                  .flatMap((s) => s.sheets.filter((x) => x.period.id === p.id))
+                  .map((x) => x.status),
+              ),
+            })),
+          }))}
+          periods={periods}
+        />
+      )}
+    </>
+  );
+}
+
+type Sheet = {
+  id: string;
+  class: string;
+  subject: string;
+  teacher: string;
+  sheets: { period: { id: string; name: string }; status: SheetStatus }[];
+};
+
+const SheetBadge = ({ status }: { status: SheetStatus }) => (
+  <StatusBadge status={status} label={SHEET_LABEL[status]} />
+);
+
+/** The period being worked on: the first one that is not published. */
+const current = (s: Sheet) =>
+  s.sheets.find((x) => x.status !== "locked") ?? s.sheets[s.sheets.length - 1];
+
+/** Class subjects with the state of each period; on phones only the current period. */
+function SheetTable({
+  list,
+  label,
+  office = false,
+}: {
+  list: Sheet[];
+  label: string;
+  office?: boolean;
+}) {
+  const name = (s: Sheet) => (office ? s.subject : `${s.class}, ${s.subject}`);
+  return (
+    <>
+      <CardList label={label}>
+        {list.map((s) => {
+          const now = current(s);
+          return (
+            <CardListItem
+              key={s.id}
+              title={
+                <Link
+                  href={`/grades/subject/${s.id}`}
+                  className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary"
+                >
+                  {name(s)}
+                </Link>
+              }
+              badge={now ? <SheetBadge status={now.status} /> : undefined}
+            >
+              <span>{now?.period.name}</span>
+              {office ? <span>{s.teacher}</span> : null}
+            </CardListItem>
+          );
+        })}
+      </CardList>
+      <TableScroll label={label} className="hidden md:block">
+        <Table>
+          <thead>
+            <tr>
+              <Th>{office ? "Subject" : "Class and subject"}</Th>
+              {office ? <Th>Teacher</Th> : null}
+              {list[0]?.sheets.map((x) => (
+                <Th key={x.period.id}>{x.period.name}</Th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((s) => (
+              <tr key={s.id}>
+                <Td>
+                  <Link
+                    className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary hover:underline"
+                    href={`/grades/subject/${s.id}`}
+                  >
+                    {name(s)}
+                  </Link>
+                </Td>
+                {office ? <Td>{s.teacher}</Td> : null}
+                {s.sheets.map((x) => (
+                  <Td key={x.period.id}>
+                    <SheetBadge status={x.status} />
+                  </Td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </TableScroll>
+    </>
+  );
+}
+
+/** Every class with how far its grades are in each period. */
+function ClassTable({
+  classes,
+  periods,
+}: {
+  classes: {
+    id: string;
+    name: string;
+    periods: { id: string; status: SheetStatus; label: string }[];
+  }[];
+  periods: { id: string; name: string }[];
+}) {
+  return (
+    <>
+      <CardList label="Classes">
+        {classes.map((c) => {
+          const at = c.periods.findIndex((p) => p.status !== "locked");
+          const now = c.periods[at === -1 ? c.periods.length - 1 : at];
+          return (
+            <CardListItem
+              key={c.id}
+              title={
+                <Link
+                  href={`/grades?class=${c.id}`}
+                  className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary"
+                >
+                  {c.name}
+                </Link>
+              }
+              badge={now ? <StatusBadge status={now.status} label={now.label} /> : undefined}
+            >
+              <span>{periods.find((p) => p.id === now?.id)?.name}</span>
+            </CardListItem>
+          );
+        })}
+      </CardList>
+      <TableScroll label="Classes" className="hidden md:block">
+        <Table>
+          <thead>
+            <tr>
+              <Th>Class</Th>
+              {periods.map((p) => (
+                <Th key={p.id}>{p.name}</Th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {classes.map((c) => (
+              <tr key={c.id}>
+                <Td>
+                  <Link
+                    href={`/grades?class=${c.id}`}
+                    className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary hover:underline"
+                  >
+                    {c.name}
+                  </Link>
+                </Td>
+                {c.periods.map((p) => (
+                  <Td key={p.id}>
+                    <StatusBadge status={p.status} label={p.label} />
+                  </Td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </TableScroll>
     </>
   );
 }
@@ -211,19 +423,24 @@ export async function HighSchoolFamilyGrades({
   member: CurrentMember;
   studentId?: string;
 }) {
-  const children = await familyStudents(db, member);
+  const term = await currentTerm(db);
+  const children = await familyChildren(db, member, term?.academic_year_id);
   const child = children.find((c) => c.id === studentId) ?? children[0];
   if (!child)
     return (
       <PageHeader title="Grades" description="No student record is linked to this account yet." />
     );
-  const term = await currentTerm(db);
   const terms = term
     ? (await listTerms(db)).filter((t) => t.academic_year_id === term.academic_year_id).reverse()
     : [];
-  const reports = (await Promise.all(terms.map((t) => loadTermReport(db, child.id, t.id)))).filter(
-    (r) => r !== null,
-  );
+  const reports = (
+    await Promise.all(
+      terms.map(async (t) => {
+        const report = await loadTermReport(db, child.id, t.id);
+        return report ? { ...report, remarks: await loadRemarks(db, child.id, t.id) } : null;
+      }),
+    )
+  ).filter((r) => r !== null);
   return (
     <>
       <PageHeader
@@ -234,28 +451,12 @@ export async function HighSchoolFamilyGrades({
         }
         description={child.student_number}
       />
-      {children.length > 1 ? (
-        <nav aria-label="Children" className="mb-6 flex flex-wrap gap-2">
-          {children.map((c) => (
-            <Link
-              key={c.id}
-              href={`/grades?student=${c.id}`}
-              aria-current={c.id === child.id ? "page" : undefined}
-              className={buttonVariants({
-                variant: c.id === child.id ? "primary" : "secondary",
-                size: "sm",
-              })}
-            >
-              {personName(c)}
-            </Link>
-          ))}
-        </nav>
-      ) : null}
+      <ChildSwitcher items={children} current={child.id} path="/grades" />
       {reports.length === 0 ? (
         <EmptyState
           icon={<GraduationCap />}
-          title="No published scores yet"
-          description="Scores appear here once the Registrar publishes them."
+          title="No published grades yet"
+          description="Grades appear here once the school publishes them."
         />
       ) : (
         <div className="flex flex-col gap-8">
@@ -264,7 +465,7 @@ export async function HighSchoolFamilyGrades({
               key={r.term.id}
               title={r.term.label}
               id={`term-${r.term.id}`}
-              description={`${r.gradeSection ?? ""} · overall average ${formatScore(r.overall)} · pass mark ${r.passMark}`}
+              description={`${r.gradeSection ?? ""}, average ${formatScore(r.overall)}, pass mark ${r.passMark}`}
               actions={
                 <a
                   className={buttonVariants({ variant: "secondary", size: "sm" })}
@@ -274,7 +475,7 @@ export async function HighSchoolFamilyGrades({
                 </a>
               }
             >
-              <TableScroll label={`Scores for ${r.term.label}`}>
+              <TableScroll label={`Grades for ${r.term.label}`}>
                 <Table>
                   <thead>
                     <tr>
@@ -305,6 +506,26 @@ export async function HighSchoolFamilyGrades({
                   </tbody>
                 </Table>
               </TableScroll>
+              {r.remarks.teacher || r.remarks.principal ? (
+                <dl className="grid gap-3 md:grid-cols-2">
+                  {(
+                    [
+                      ["Class teacher's remarks", r.remarks.teacher],
+                      ["Principal's remarks", r.remarks.principal],
+                    ] as const
+                  ).map(([title, text]) =>
+                    text ? (
+                      <div
+                        key={title}
+                        className="rounded-xl border border-border bg-background px-4 py-3"
+                      >
+                        <dt className="text-sm font-bold text-primary-dark">{title}</dt>
+                        <dd className="mt-1">{text}</dd>
+                      </div>
+                    ) : null,
+                  )}
+                </dl>
+              ) : null}
             </Section>
           ))}
         </div>

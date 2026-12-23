@@ -1,3 +1,5 @@
+import { ChevronRight } from "lucide-react";
+import Link from "next/link";
 import type * as React from "react";
 import { cn } from "../lib/utils";
 
@@ -8,6 +10,7 @@ export function Stat({
   detail,
   icon,
   progress,
+  href,
   className,
 }: {
   label: string;
@@ -17,25 +20,37 @@ export function Stat({
   icon?: React.ReactNode;
   /** 0 to 100: a thin bar under the value, for "collected of billed" figures. */
   progress?: number;
+  /** Where the figure comes from; the whole card becomes the link. */
+  href?: string;
   className?: string;
 }) {
   return (
     <div
       className={cn(
-        "@container flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-background p-5",
+        "@container relative flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-background p-4 md:p-5",
+        href && "transition-colors duration-150 hover:border-primary",
         className,
       )}
     >
-      <p className="flex items-center gap-3 text-sm font-semibold text-muted">
+      <p className="flex items-center gap-2 text-sm font-semibold text-ink-soft">
         {icon ? (
           <span
             aria-hidden="true"
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-tint text-primary [&_svg]:size-[18px]"
+            className="hidden shrink-0 text-primary @[11rem]:block [&_svg]:size-[18px]"
           >
             {icon}
           </span>
         ) : null}
-        {label}
+        {href ? (
+          <Link href={href} className="after:absolute after:inset-0 after:rounded-xl">
+            {label}
+          </Link>
+        ) : (
+          label
+        )}
+        {href ? (
+          <ChevronRight aria-hidden="true" className="ml-auto size-4 shrink-0 text-muted" />
+        ) : null}
       </p>
       {/* The size follows the card's width, so a long amount stays on one line. */}
       <p className="font-display text-[clamp(17px,10.5cqi,26px)] leading-tight font-bold break-words text-ink">

@@ -9,6 +9,7 @@ import {
   DialogTrigger,
 } from "@corex/ui/components/dialog";
 import { Textarea } from "@corex/ui/components/textarea";
+import type * as React from "react";
 import { useState } from "react";
 import type { FormState } from "../form-state";
 import { ActionForm, FormField, SubmitButton } from "./action-form";
@@ -32,7 +33,7 @@ export function ConfirmAction({
 }: {
   action: (previous: FormState, formData: FormData) => Promise<FormState>;
   fields: Record<string, string>;
-  triggerLabel: string;
+  triggerLabel: React.ReactNode;
   title: string;
   description: string;
   confirmLabel: string;

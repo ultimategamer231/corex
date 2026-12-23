@@ -1,7 +1,7 @@
 import { type LoginParams, SignInForm } from "@corex/product/components/auth-pages";
 import type { Metadata } from "next";
 import { demoInstance } from "@/lib/demo";
-import { signIn } from "../actions";
+import { enterDemo, signIn } from "../actions";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -14,6 +14,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       demo={demoInstance()}
       params={await searchParams}
       signIn={signIn}
+      enterDemo={enterDemo}
     />
   );
 }

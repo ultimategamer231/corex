@@ -4,6 +4,7 @@ import { OfflineProvider, type SyncAction, useOffline } from "@corex/core/offlin
 import { AppShell, type AppShellProps } from "@corex/ui/shell";
 import { useRouter } from "next/navigation";
 import type { ProductApp } from "../server";
+import { confirmLosing } from "./confirm-losing";
 
 type Props = Omit<AppShellProps, "pendingSyncCount" | "onSignOut"> & {
   /** Names this product's records on the device. */
@@ -36,14 +37,7 @@ function ShellWithOutbox({
       {...shell}
       pendingSyncCount={items.length}
       onSignOut={async () => {
-        if (
-          items.length > 0 &&
-          !window.confirm(
-            `${items.length} ${items.length === 1 ? "record has" : "records have"} not reached the server yet. Signing out deletes ${items.length === 1 ? "it" : "them"} from this device. Sign out anyway?`,
-          )
-        ) {
-          return;
-        }
+        if (!confirmLosing(items.length, "Signing out")) return;
         await clear();
         await signOut();
       }}

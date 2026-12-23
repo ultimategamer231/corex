@@ -3,6 +3,7 @@ import { ArrowRight, ChartColumn, GraduationCap, Stethoscope } from "lucide-reac
 import Image from "next/image";
 import Link from "next/link";
 import { products, type ProductSlug } from "@/content/products";
+import { demoUrl } from "@/lib/demo";
 import type { WorkMeta } from "@/lib/work";
 import { AppPreview } from "./app-preview";
 
@@ -30,13 +31,13 @@ export function ProductCard({ slug }: { slug: ProductSlug }) {
       </div>
       <p className="grow text-[15px] leading-relaxed text-ink-soft">{p.tagline}</p>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-        <Link
-          href={`/software/${slug}#demo`}
+        <a
+          href={demoUrl(p.demos[0])}
           className="nudge inline-flex min-h-11 items-center gap-1.5 font-bold text-primary hover:underline"
         >
           Try the demo<span className="sr-only"> of {p.name}</span>
           <ArrowRight className="size-4" aria-hidden="true" />
-        </Link>
+        </a>
         <Link
           href={`/software/${slug}`}
           className="inline-flex min-h-11 items-center font-semibold text-ink-soft hover:text-primary hover:underline"

@@ -1,7 +1,8 @@
 // The Clinic demo (SPEC.md 11.2, 11.3): banner, role logins, sample records protected
 // while visitors try the workflows on their own records, settings read-only, the
 // export limit, and its screens at every width.
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { demoLogin, demoTests } from "../demo";
 import {
   expectNoHorizontalOverflow,
   expectNoSeriousA11yViolations,
@@ -12,37 +13,10 @@ import {
 } from "../helpers";
 import { open } from "../clinic/helpers";
 
-async function logInAs(page: Page, label: string) {
-  await open(page, "/login");
-  await page.getByRole("button", { name: `Log in as ${label}`, exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
-}
+const demo = { demo: "clinic", home: "Today", quote: "clinic" } as const;
+const logInAs = demoLogin(demo);
 
-test("the login page lists every role and shows the demo banner", async ({ page }, testInfo) => {
-  for (const width of widths) {
-    await setWidth(page, width);
-    await open(page, "/login");
-    const banner = page.getByRole("complementary", { name: "Demo notice" });
-    await expect(banner).toContainText("Demo with sample data. Resets every night.");
-    await expect(banner.getByRole("link", { name: "Get this system" })).toHaveAttribute(
-      "href",
-      /\/contact\?product=clinic/,
-    );
-    for (const label of ["Admin", "Doctor", "Nurse", "Receptionist", "Cashier"]) {
-      await expect(page.getByRole("button", { name: `Log in as ${label}` })).toBeVisible();
-    }
-    await expectNoSeriousA11yViolations(page);
-    await expectNoHorizontalOverflow(page);
-    await expectTouchTargets(page);
-    if (width === 390) await saveScreenshot(page, testInfo, `clinic-demo-login-${width}`);
-  }
-});
-
-test("?role= preselects the credentials", async ({ page }) => {
-  await open(page, "/login?role=reception");
-  await expect(page.getByLabel("Email")).toHaveValue("reception@clinic.demo.corex.test");
-  await expect(page.getByLabel("Password")).toHaveValue("Demo@2026");
-});
+demoTests(demo);
 
 test("sample appointments cannot be cancelled, the visitor's own can", async ({ page }) => {
   await logInAs(page, "Receptionist");

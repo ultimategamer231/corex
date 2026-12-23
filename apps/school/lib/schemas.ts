@@ -90,10 +90,10 @@ export function hsScoreRows(values: Record<string, unknown>): HsScores {
     const existing = values[`old_${studentId}`];
     const score = Number(raw);
     if (!Number.isFinite(score) || score < 0 || score > 100) {
-      throw new Error(`"${raw}" is not a score from 0 to 100.`);
+      throw new Error(`"${raw}" is not a grade from 0 to 100.`);
     }
     if (!z.uuid().safeParse(id).success || !z.uuid().safeParse(studentId).success) {
-      throw new Error("The score sheet is incomplete. Reload the page and try again.");
+      throw new Error("The grade sheet is incomplete. Reload the page and try again.");
     }
     if (typeof existing === "string" && existing !== "") {
       if (Number(existing) !== score) out.updates.push({ id: id as string, score });
@@ -122,5 +122,5 @@ function withRows<T extends z.ZodType>(schema: T, rows: (v: Record<string, unkno
 export const registerForm = withRows(registerSchema, registerEntries);
 export const scoresForm = withRows(scoresSchema, collegeScoreRows);
 export const hsScoresForm = withRows(hsScoresSchema, (v) => {
-  if (hsScoreRows(v).inserts.length === 0) throw new Error("Enter at least one new score.");
+  if (hsScoreRows(v).inserts.length === 0) throw new Error("Enter at least one new grade.");
 });

@@ -225,13 +225,36 @@ describe("demo restrictions", () => {
 describe("high school demo seed", () => {
   it("has the sizes SPEC.md 11.4 asks for", async () => {
     await resetDemo(sql, admin, "highschool", { exposeLocally: true });
-    expect(await count(`${h}.grade_levels`)).toBe(6);
-    expect(await count(`${h}.sections`)).toBe(12);
-    expect(await count(`${h}.subjects`)).toBe(12);
-    expect(await count(`${h}.students`)).toBe(360);
-    expect(await count(`${h}.student_guardians`)).toBeGreaterThanOrEqual(360);
-    expect(await count(`(select distinct date from ${h}.attendance) d`)).toBe(60);
-    expect(await count(`${h}.period_scores where status = 'locked'`)).toBeGreaterThan(10_000);
+    expect(await count(`${h}.grade_levels`)).toBe(15);
+    expect(await count(`${h}.sections`)).toBe(30);
+    expect(await count(`${h}.students`)).toBe(1008);
+    expect(await count(`${h}.students where not is_seed`)).toBe(0);
+    const sizes = await sql.unsafe<{ size: number }[]>(
+      `select count(*)::integer as size from ${h}.student_placements group by section_id`,
+    );
+    expect(new Set(sizes.map((s) => s.size)).size).toBeGreaterThan(10);
+    expect(await count(`${h}.memberships where role = 'teacher'`)).toBe(38);
+    expect(await count(`${h}.section_subjects where teacher_id is null`)).toBe(0);
+    // Every teacher has classes, and every class teacher teaches their own class.
+    expect(await count(`(select distinct teacher_id from ${h}.section_subjects) t`)).toBe(38);
+    expect(
+      await count(
+        `${h}.sections s where not exists (select from ${h}.section_subjects ss
+         where ss.section_id = s.id and ss.teacher_id = s.homeroom_teacher_id)`,
+      ),
+    ).toBe(0);
+    expect(
+      await count(`(select distinct date from ${h}.attendance where date < current_date) d`),
+    ).toBe(60);
+    expect(await count(`${h}.period_scores where status = 'locked'`)).toBeGreaterThan(30_000);
+    // Building the school leaves no trace; only the sample activity of its people is there.
+    expect(await count(`${h}.audit_events`)).toBeGreaterThan(100);
+    expect(
+      await count(
+        `${h}.audit_events a where a.created_at > now() or not exists (
+           select from ${h}.memberships m where m.user_id = a.actor_id)`,
+      ),
+    ).toBe(0);
     const parent = DEMOS.highschool.accounts.find((a) => a.slug === "parent")?.email ?? "";
     expect(
       await count(
@@ -240,7 +263,260 @@ describe("high school demo seed", () => {
         [parent],
       ),
     ).toBe(2);
+    // Every payment that is not cash was checked first.
+    expect(await count(`${h}.payment_checks where status = 'confirmed'`)).toBe(
+      await count(`${h}.payments where method <> 'cash'`),
+    );
   }, 120_000);
+
+  it("leaves work for visitors, and most families have paid", async () => {
+    expect(await count(`${h}.grade_sheets where status = 'submitted'`)).toBe(24);
+    expect(await count(`${h}.grade_sheets where sent_back_reason is not null`)).toBe(1);
+    expect(await count(`${h}.payment_checks where status = 'waiting'`)).toBe(40);
+    expect(await count(`${h}.payment_checks where status = 'rejected'`)).toBe(5);
+    const owing = await count(
+      `(select distinct student_id from ${h}.student_balances where balance_minor > 0) d`,
+    );
+    expect(owing).toBeGreaterThan(100);
+    expect(owing).toBeLessThan(1008 / 3);
+    // Every class has its full week, and the calendar has something coming up.
+    expect(await count(`${h}.timetable_slots`)).toBe(6 * 25 + 24 * 35 - 12);
+    expect(await count(`${h}.calendar_events where starts_on >= current_date`)).toBeGreaterThan(5);
+  });
+
+  it("is the same on every run, money and marks included", async () => {
+    const sums = () =>
+      sql.unsafe(
+        `select s.student_number, s.last_name,
+           (select sum(balance_minor)::text from ${h}.student_balances b where b.student_id = s.id) as owed,
+           (select sum(p.score)::text from ${h}.period_scores p where p.student_id = s.id) as marks,
+           (select count(*)::text from ${h}.attendance a where a.student_id = s.id and a.status = 'present') as present
+         from ${h}.students s order by s.student_number`,
+      );
+    const before = [...(await sums())];
+    await resetDemo(sql, admin, "highschool", { exposeLocally: true });
+    expect([...(await sums())]).toEqual(before);
+  }, 60_000);
+
+  it("logs changes again after the rebuild", async () => {
+    expect(
+      await count(
+        `pg_trigger t join pg_class r on r.oid = t.tgrelid
+         where r.relnamespace = $1::regnamespace and t.tgname = 'audit_row' and t.tgenabled <> 'O'`,
+        [h],
+      ),
+    ).toBe(0);
+  });
+
+  it("adds totals up in the database, over more than 1,000 rows, for who may see them", async () => {
+    const as = async <T extends object>(slug: string, query: string, params: unknown[] = []) => {
+      const { id } = await one<{ id: string }>(`select id from auth.users where email = $1`, [
+        DEMOS.highschool.accounts.find((a) => a.slug === slug)?.email,
+      ]);
+      return asUser(sql, id, (tx) => tx.unsafe<T[]>(query, params as never[]));
+    };
+    const direct = <T extends object>(query: string) => sql.unsafe<T[]>(query);
+    const months = `select to_char(received_at at time zone 'UTC', 'YYYY-MM') as month, currency,
+      sum(amount_minor)::bigint as collected_minor from ${h}.payments
+      where status = 'posted' and received_at >= '2020-01-01' group by 1, 2 order by 1, 2`;
+    const byMonth = `select * from ${h}.fees_by_month('2020-01-01')`;
+    expect([...(await as("principal", byMonth))]).toEqual([...(await direct(months))]);
+    expect([...(await as("registrar", byMonth))]).toEqual([]);
+
+    const owing = `select ${h}.students_owing() as n`;
+    expect((await as<{ n: number }>("bursar", owing))[0]?.n).toBe(
+      await count(
+        `(select distinct student_id from ${h}.student_balances where balance_minor > 0) d`,
+      ),
+    );
+    expect((await as<{ n: number }>("registrar", owing))[0]?.n).toBe(0);
+    expect((await as<{ n: number }>("parent", owing))[0]?.n).toBe(1);
+
+    const days = `select sum(present + late + absent + excused)::integer as n
+      from ${h}.attendance_by_day('2020-01-01', current_date)`;
+    expect((await as<{ n: number }>("principal", days))[0]?.n).toBe(await count(`${h}.attendance`));
+    const [family] = await as<{ n: number }>("parent", days);
+    expect(family?.n).toBeGreaterThan(100);
+    expect(family?.n).toBeLessThan(130);
+
+    const levels = `select sum(students)::integer as n from ${h}.level_counts`;
+    expect((await as<{ n: number }>("registrar", levels))[0]?.n).toBe(1008);
+    expect((await as<{ n: number }>("parent", levels))[0]?.n).toBe(2);
+
+    const waiting = `select count(*)::integer as n from ${h}.grade_sheets where status = 'submitted'`;
+    expect((await as<{ n: number }>("principal", waiting))[0]?.n).toBe(24);
+    // Families see published grades only.
+    expect((await as<{ n: number }>("parent", waiting))[0]?.n).toBe(0);
+  });
+
+  it("tells each role what waits for them, and which classes have no attendance", async () => {
+    const as = async <T extends object>(slug: string, query: string, params: unknown[] = []) => {
+      const { id } = await one<{ id: string }>(`select id from auth.users where email = $1`, [
+        DEMOS.highschool.accounts.find((a) => a.slug === slug)?.email,
+      ]);
+      return asUser(sql, id, (tx) => tx.unsafe<T[]>(query, params as never[]));
+    };
+    const waiting = `select * from ${h}.waiting_work()`;
+    expect([...(await as("principal", waiting))]).toEqual([{ grade_sheets: 24, payments: 40 }]);
+    expect([...(await as("bursar", waiting))]).toEqual([{ grade_sheets: 0, payments: 40 }]);
+    expect([...(await as("registrar", waiting))]).toEqual([{ grade_sheets: 24, payments: 0 }]);
+
+    const missing = `select class from ${h}.classes_without_attendance($1)`;
+    // A recorded day, the same day without one class, a weekend and a holiday.
+    const { day } = await one<{ day: string }>(
+      `select min(date)::text as day from ${h}.attendance`,
+    );
+    expect(await as("registrar", missing, [day])).toHaveLength(0);
+    const undo = new Error("undo");
+    await sql
+      .begin(async (tx) => {
+        await tx.unsafe(`select set_config('corex.demo_seeding', 'on', true)`);
+        await tx.unsafe(
+          `delete from ${h}.attendance where date = $1 and class_ref_id = (
+             select s.id from ${h}.sections s join ${h}.grade_levels g on g.id = s.grade_level_id
+             where g.name = 'K-I' and s.name = 'B')`,
+          [day],
+        );
+        const left = (query: string, on: string) => tx.unsafe<{ class: string }[]>(query, [on]);
+        expect([...(await left(missing, day))]).toEqual([{ class: "K-I B" }]);
+        expect(
+          await left(
+            `${missing.replace("$1", "$1::date - extract(isodow from $1::date)::integer")}`,
+            day,
+          ),
+        ).toHaveLength(0);
+        await tx.unsafe(
+          `insert into ${h}.calendar_events (title, kind, starts_on, ends_on) values ('Closed', 'holiday', $1, $1)`,
+          [day],
+        );
+        expect(await left(missing, day)).toHaveLength(0);
+        throw undo;
+      })
+      .catch((error: unknown) => {
+        if (error !== undo) throw error;
+      });
+  });
+
+  it("lists students, guardians and staff, with only what each role may see", async () => {
+    const as = async <T extends object>(slug: string, query: string, params: unknown[] = []) => {
+      const { id } = await one<{ id: string }>(`select id from auth.users where email = $1`, [
+        DEMOS.highschool.accounts.find((a) => a.slug === slug)?.email,
+      ]);
+      return [...(await asUser(sql, id, (tx) => tx.unsafe<T[]>(query, params as never[])))];
+    };
+    type Row = {
+      class: string;
+      guardian: { name: string } | null;
+      attendance_rate: number | null;
+      balances: Record<string, number> | null;
+      owes: boolean;
+    };
+    const kebeh = `select class, guardian, attendance_rate, balances, owes from ${h}.student_directory
+      where search_text like '%kebeh%' and search_text like '%doe%' and class = 'Grade 11 A'`;
+    const [principal] = await as<Row>("principal", kebeh);
+    expect(principal?.guardian?.name).toBe("Comfort Doe");
+    expect(principal?.attendance_rate).toBeGreaterThan(50);
+    const due = await sql.unsafe<{ currency: string; n: string }[]>(
+      `select b.currency, b.balance_minor::text as n from ${h}.student_balances b
+       join ${h}.student_directory d on d.id = b.student_id
+       where d.search_text like '%kebeh%doe%' and d.class = 'Grade 11 A' and b.balance_minor > 0`,
+    );
+    expect(principal?.owes).toBe(due.length > 0);
+    expect(principal?.balances ?? {}).toEqual(
+      Object.fromEntries(due.map((d) => [d.currency, Number(d.n)])),
+    );
+    // The Registrar sees no money, the Finance Admin no attendance.
+    expect((await as<Row>("registrar", kebeh))[0]).toMatchObject({ balances: null, owes: false });
+    expect((await as<Row>("bursar", kebeh))[0]).toMatchObject({ attendance_rate: null });
+
+    const n = (table: string) => `select count(*)::integer as n from ${h}.${table}`;
+    expect(await as("registrar", n("student_directory"))).toEqual([{ n: 1008 }]);
+    expect(await as("bursar", `${n("student_directory")} where owes`)).toEqual([
+      {
+        n: await count(
+          `(select distinct student_id from ${h}.student_balances where balance_minor > 0) d`,
+        ),
+      },
+    ]);
+    expect(await as("parent", n("student_directory"))).toEqual([{ n: 2 }]);
+
+    // A phone is found however it is written; brothers and sisters are together.
+    const comfort = await as<{ child_count: number; children: { name: string }[] }>(
+      "registrar",
+      `select child_count, children from ${h}.guardian_directory where search_text like '%770111222%'`,
+    );
+    expect(comfort).toHaveLength(1);
+    expect(comfort[0]?.child_count).toBe(2);
+    expect(comfort[0]?.children).toHaveLength(2);
+    expect(await as("registrar", n("guardian_directory"))).toEqual([
+      { n: await count(`${h}.guardians`) },
+    ]);
+    expect(await as("parent", n("guardian_directory"))).toEqual([{ n: 1 }]);
+    expect(await as("teacher", n("guardian_directory"))).toEqual([{ n: 0 }]);
+
+    const staff = `select display_name, roles from ${h}.staff_directory()`;
+    expect(await as("registrar", staff)).toHaveLength(
+      await count(
+        `(select distinct user_id from ${h}.memberships where role not in ('student', 'parent')) m`,
+      ),
+    );
+    for (const slug of ["bursar", "teacher", "parent"]) expect(await as(slug, staff)).toEqual([]);
+  });
+
+  it("lets visitors finish the work left for them, but not change published records", async () => {
+    const as = async (slug: string) =>
+      (
+        await one<{ id: string }>(`select id from auth.users where email = $1`, [
+          DEMOS.highschool.accounts.find((a) => a.slug === slug)?.email,
+        ])
+      ).id;
+    const [teacher, principal, registrar, finance] = await Promise.all(
+      ["teacher", "principal", "registrar", "bursar"].map(as),
+    );
+    const locked = await one<{ section_subject_id: string; marking_period_id: string }>(
+      `select section_subject_id, marking_period_id from ${h}.period_scores
+       where status = 'locked' limit 1`,
+    );
+    const sheet = await one<{ section_subject_id: string; marking_period_id: string }>(
+      `select section_subject_id, marking_period_id from ${h}.grade_sheets
+       where sent_back_reason is not null`,
+    );
+    const params = [sheet.section_subject_id, sheet.marking_period_id];
+    const where = "where section_subject_id = $1 and marking_period_id = $2";
+    await expect(
+      asUser(sql, principal ?? "", (tx) =>
+        tx.unsafe(`select ${h}.reopen_period_scores($1, $2, 'Check')`, [
+          locked.section_subject_id,
+          locked.marking_period_id,
+        ]),
+      ),
+    ).rejects.toThrow(/sample records/);
+
+    // The seeding switch marks one half-finished admission as a sample record.
+    await sql.begin(async (tx) => {
+      await tx.unsafe(`select set_config('corex.demo_seeding', 'on', true)`);
+      await tx.unsafe(`insert into ${h}.admission_drafts (data) values ('{"first_name": "Yah"}')`);
+    });
+    await asUser(sql, teacher ?? "", async (tx) => {
+      await tx.unsafe(`update ${h}.period_scores set score = 75 ${where}`, params);
+      await tx.unsafe(`select ${h}.submit_period_scores($1, $2)`, params);
+    });
+    await asUser(sql, principal ?? "", (tx) =>
+      tx.unsafe(`select ${h}.approve_period_scores($1, $2)`, params),
+    );
+    await asUser(sql, registrar ?? "", (tx) => tx.unsafe(`delete from ${h}.admission_drafts`));
+    expect(await count(`${h}.admission_drafts`)).toBe(0);
+    const waiting = await one<{ id: string }>(
+      `select id from ${h}.payment_checks where status = 'waiting' limit 1`,
+    );
+    await expect(
+      asUser(sql, finance ?? "", (tx) => tx.unsafe(`delete from ${h}.payment_checks`)),
+    ).rejects.toThrow(/permission denied/);
+    await asUser(sql, finance ?? "", (tx) =>
+      tx.unsafe(`select ${h}.confirm_payment_check($1)`, [waiting.id]),
+    );
+    expect(await count(`${h}.receipts where payment_id = $1`, [waiting.id])).toBe(1);
+  }, 60_000);
 });
 
 describe("finance demo seed", () => {

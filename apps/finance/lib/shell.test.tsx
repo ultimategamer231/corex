@@ -1,3 +1,5 @@
+import { DEMOS } from "@corex/core/demo";
+import { DEMO_TOURS } from "@corex/core/demo-tours";
 import { describe, expect, it } from "vitest";
 import { navFor } from "./shell";
 
@@ -16,5 +18,15 @@ describe("finance navigation", () => {
     const staff = navFor(["staff"]).map((i) => i.href);
     expect(staff).toEqual(["/", "/transactions", "/counterparties"]);
     expect(navFor(["accountant"]).map((i) => i.href)).toContain("/payroll");
+  });
+});
+
+describe("the demo's tour", () => {
+  it.each(DEMOS.finance.accounts)("shows the $label only pages in their menu", (account) => {
+    const stops = DEMO_TOURS.finance[account.slug] ?? [];
+    const menu = navFor([account.role]).map((i) => i.href);
+    expect(stops.length).toBeGreaterThanOrEqual(3);
+    expect(stops.length).toBeLessThanOrEqual(6);
+    for (const stop of stops) expect(menu).toContain(stop.href);
   });
 });

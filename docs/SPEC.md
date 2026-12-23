@@ -234,7 +234,7 @@ All product, pricing, service and use case content lives in typed files under `a
 
 ### 6.3 Product page template
 
-Problem it solves → feature list grouped by module → roles → screenshots → **demo credentials box** with one-click "Log in as" buttons per role (links to the demo subdomain with the role preselected) → plan pricing → FAQ → **Request this system** (WhatsApp link with the product name prefilled).
+Problem it solves → feature list grouped by module → roles → screenshots → **the demos**, one button each that opens the demo's sign-in page (no second role picker; owner, 2026-12-23) → plan pricing → FAQ → **Request this system** (WhatsApp link with the product name prefilled).
 
 ### 6.4 On-request systems
 
@@ -294,8 +294,19 @@ One app, two editions selected by `EDITION`. Shared: students, guardians, attend
 | Registrar | yes | yes | Admissions, academic setup, enrollments, approve course plans (College), approve and lock grades, publish results, transcripts/report cards | Record payments |
 | Instructor / Teacher | Instructor | Teacher | Attendance and grade entry for **assigned** offerings/subjects only | Approve own grades, see other classes |
 | Bursar | yes | yes | Fee structures, invoices, payments, receipts, fee reports | Edit grades |
+| Principal | no | yes | View students, attendance, fees and payments; announcements, calendar, report card remarks; with the rules below, approve grades, send them back or reopen them | Settings, users, activity log, change fees or payments |
 | Student | yes | yes | View own profile, published grades, attendance, balance; College: plan and submit course registration | Change approved records |
 | Parent | no | yes | View linked children's published grades, attendance, balance | View other students |
+
+In the High School edition people see "Admin" for Super Admin and "Finance Admin" for Bursar; the stored role names do not change.
+
+**School rules** (owner, 2026-12-23; `docs/school-upgrade-plan.md`, Section 5). Three switches in `settings.config`, each on only when exactly `true`, off by default and never used by College:
+
+| Switch | When on |
+| --- | --- |
+| `principal_approves_grades` | Only the Principal approves, sends back or reopens grades (a reason is required for the last two). Approval publishes at once. Only the assigned teacher submits. |
+| `finance_admin_only` | Only the Finance Admin changes fees, invoices and payments. Admin and Principal look. The Registrar sees no fees or balances. |
+| `payments_wait` | Payments that are not cash wait in `payment_checks` until confirmed; only then the balance drops and a receipt exists. A reference is used once. Rejecting needs a reason. |
 
 ### 7.2 Shared tables
 
@@ -545,13 +556,15 @@ Password for every demo account: `Demo@2026`. Emails:
 | Clinic | `admin@clinic.demo.corex.test`, `doctor@…`, `nurse@…`, `reception@…`, `cashier@…` |
 | Finance | `owner@finance.demo.corex.test`, `accountant@…`, `staff@…` |
 
-The demo login page lists every role with a **Log in as** button that fills the credentials. The website links can preselect a role via `?role=registrar`.
+The demo login page lists every role; one click signs in, and email and password stay available below. Website buttons open this page directly (owner, 2026-12-23).
 
 ### 11.3 Demo behaviour when `DEMO_MODE=true`
 
-- Fixed banner on every screen: "Demo with sample data. Resets every night." plus a **Get this system** button linking to the website quote page with the product prefilled.
+- Banner on every screen: "Demo with sample data", **Take the tour**, a role switcher (**Viewing as ...**) and **Get this system**, linking to the website quote page with the product prefilled. The nightly reset is mentioned only on the website's legal page (owner, 2026-12-23).
+- A short guided tour per role: offered on the first visit, skippable, and started again from the banner. Every stop points at a page in that role's menu.
+- Role switching and one-click sign-in accept only the published demo accounts and do nothing when `DEMO_MODE` is off. Signing out ends only that visitor's session; real clients are signed out everywhere.
 - Disabled (button hidden and server rejects): password change, creating or suspending users, changing roles, settings changes, real email sending, uploads over 1 MB, exports over 200 rows.
-- Rate limit: 10 logins per IP per 15 minutes; 60 writes per user per minute.
+- Rate limit: 40 sign-ins and role changes per IP per 15 minutes (owner, 2026-12-23; was 10); 60 writes per user per minute.
 - Seed records created by the seed script are marked `is_seed = true` (column added to main tables in demo schemas via a demo-only migration); visitors can view but not edit or void them. Visitors can create and edit their own new records, which are wiped at reset.
 
 ### 11.4 Seed data
@@ -561,7 +574,7 @@ The demo login page lists every role with a **Log in as** button that fills the 
 | Demo | Data |
 | --- | --- |
 | College | 3 departments, 4 programs, 40 courses with prerequisites, 2 years of terms, 300 students across programs, offerings with instructors, completed grades for past terms (GPAs varied), current term open for registration with some plans submitted, fee invoices with mixed payment states in USD and LRD |
-| High School | Grades 7–12, 2 sections each, 12 subjects, 360 students with guardians, marking periods with scores for completed periods, attendance for the last 60 school days, fees with mixed states |
+| High School | ABC to Grade 12 (15 levels), 30 classes of different sizes, 17 subjects, 38 teachers, 1,008 students with guardians, marking periods with grades for completed periods, about 24 grade sheets waiting for approval, attendance for the last 60 school days, timetable and calendar, fees mostly paid with about 40 payments waiting for a check |
 | Clinic | 400 fictional patients, 18 months of visits with vitals and notes, appointments for the coming 2 weeks, today's queue, service price list, invoices with mixed payment states |
 | Finance | 3 accounts (cash, bank, mobile money) in USD and LRD, 18 months of income and expenses with seasonal variation, 25 customers/vendors, 30 invoices, 12 employees, 12 approved payroll runs |
 

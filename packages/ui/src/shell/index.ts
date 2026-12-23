@@ -1,7 +1,6 @@
 export { AppShell, type AppShellProps } from "./app-shell";
 export { BottomNav } from "./bottom-nav";
 export { DemoBanner, type DemoBannerProps } from "./demo-banner";
-export { DemoChecklist, DemoStepTracker, type DemoStep } from "./demo-checklist";
 export { DemoSignIn, type DemoSignInProps } from "./demo-sign-in";
 export { GlobalSearch, type GlobalSearchProps, type SearchHit } from "./global-search";
 export { bottomBarItems, initials, isNavItemActive } from "./nav-utils";
@@ -13,3 +12,4 @@ export type { ShellNavItem, ShellOrg, ShellUser } from "./types";
 export { useOnlineStatus } from "./use-online-status";
 export { UserMenu } from "./user-menu";
 export { NavigationProgress } from "./navigation-progress";
+export { GuidedTour, type GuidedTourStop, type TourState } from "./guided-tour";

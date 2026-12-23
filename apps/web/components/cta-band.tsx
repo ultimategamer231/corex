@@ -11,7 +11,8 @@ export function CtaBand({
 }: {
   title: string;
   lead?: string;
-  primary: { label: string; href: string };
+  /** A link, or a ready-made button such as "Try a live demo". */
+  primary: { label: string; href: string } | React.ReactElement;
   secondary?: { label: string; href: string };
 }) {
   const link = (href: string, children: React.ReactNode) =>
@@ -26,9 +27,13 @@ export function CtaBand({
           {lead ? <p className="text-[17px] leading-relaxed text-on-dark">{lead}</p> : null}
         </div>
         <div className="flex flex-wrap gap-3">
-          <Button asChild variant="accent" size="lg">
-            {link(primary.href, primary.label)}
-          </Button>
+          {"href" in primary ? (
+            <Button asChild variant="accent" size="lg">
+              {link(primary.href, primary.label)}
+            </Button>
+          ) : (
+            primary
+          )}
           {secondary ? (
             <Button
               asChild

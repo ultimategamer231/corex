@@ -14,10 +14,12 @@
     "./offline": "./src/offline/outbox.ts",
     "./dates": "./src/dates.ts",
     "./demo": "./src/demo.ts",
+    "./demo-tours": "./src/demo-tours.ts",
     "./xlsx": "./src/xlsx.ts",
     "./offline/react": "./src/offline/react.tsx",
     "./offline/transport": "./src/offline/transport.ts",
     "./offline/server": "./src/offline/server.ts",
+    "./offline/worker": "./src/offline/worker.ts",
     "./keepalive": "./src/keepalive.ts"
   },
   "scripts": {

@@ -1,15 +1,11 @@
 import { buttonVariants } from "@corex/ui/components/button";
 import { PageHeader } from "@corex/ui/components/page-header";
 import { Stat } from "@corex/ui/components/stat";
-import { DemoChecklist } from "@corex/ui/shell";
-import { demoSteps } from "@corex/core/demo";
 import { Banknote, Landmark, Smartphone } from "lucide-react";
 import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import Link from "next/link";
 import { CategoryChart, IncomeExpenseChart } from "@/components/charts";
 import { Section } from "@corex/product/components/section";
-import { quoteUrl } from "@corex/product/demo";
-import { demoInstance } from "@/lib/demo";
 import { ACCOUNT_TYPES, loadAccounts, loadCategories, loadCounterparties } from "@/lib/finance";
 import { date, money, todayIso } from "@corex/product/format";
 import { baseIncomeExpense, monthOf, monthsBetween } from "@/lib/ledger";
@@ -19,17 +15,9 @@ import { rows } from "@corex/product/queries";
 import { entriesIn } from "@/lib/reports";
 import { MANAGER } from "@/lib/roles";
 import { getSession, memberHas, type Session } from "@/lib/session";
-import { navFor } from "@/lib/shell";
 
 export default async function OverviewPage() {
   const session = await getSession();
-  const demo = demoInstance();
-  const steps = demo
-    ? demoSteps(
-        demo,
-        navFor(session.member.roles).map((n) => n.href),
-      )
-    : [];
   return (
     <>
       <PageHeader
@@ -52,14 +40,6 @@ export default async function OverviewPage() {
           </>
         }
       />
-      {demo && steps.length > 0 ? (
-        <DemoChecklist
-          className="mb-8"
-          storageKey={`corex-demo-${demo.name}`}
-          steps={steps}
-          quoteUrl={quoteUrl(demo)}
-        />
-      ) : null}
       {memberHas(session.member, MANAGER) ? (
         <ManagerOverview session={session} />
       ) : (

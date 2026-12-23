@@ -35,7 +35,41 @@ export async function familyStudents(db: SchoolDb, member: CurrentMember): Promi
     for (const l of links)
       if (l.students && !out.some((s) => s.id === l.students?.id)) out.push(l.students);
   }
-  return out;
+  return out.sort((a, b) => a.first_name.localeCompare(b.first_name));
+}
+
+export type Child = StudentRef & { sectionId: string | null; class: string | null };
+
+/** The member's own students with their class in a school year. */
+export async function familyChildren(
+  db: SchoolDb,
+  member: CurrentMember,
+  yearId: string | undefined,
+): Promise<Child[]> {
+  const students = await familyStudents(db, member);
+  const placements =
+    yearId && students.length > 0
+      ? rows(
+          await db
+            .from("student_placements")
+            .select("student_id, section_id, sections(name, grade_levels(name))")
+            .eq("academic_year_id", yearId)
+            .in(
+              "student_id",
+              students.map((s) => s.id),
+            ),
+        )
+      : [];
+  return students.map((s) => {
+    const p = placements.find((x) => x.student_id === s.id);
+    return {
+      ...s,
+      sectionId: p?.section_id ?? null,
+      class: p?.sections
+        ? `${p.sections.grade_levels?.name ?? ""} ${p.sections.name}`.trim()
+        : null,
+    };
+  });
 }
 
 export type SubjectResult = {
@@ -183,6 +217,40 @@ export async function loadTermReport(
       excused: count("excused"),
     },
   };
+}
+
+/**
+ * "Passed all 9 subjects", or "Passing 8 of 9 subjects so far" until every period has a
+ * grade; null without grades.
+ */
+export function resultText(
+  subjects: readonly Pick<SubjectResult, "passed" | "complete">[],
+): string | null {
+  const graded = subjects.filter((s) => s.passed !== null);
+  if (graded.length === 0) return null;
+  const passed = graded.filter((s) => s.passed).length;
+  const of = graded.length === 1 ? "1 subject" : `${graded.length} subjects`;
+  const count = passed === graded.length ? (passed === 1 ? of : `all ${of}`) : `${passed} of ${of}`;
+  return subjects.every((s) => s.complete) ? `Passed ${count}` : `Passing ${count} so far`;
+}
+
+export type Remarks = { teacher: string | null; principal: string | null };
+
+/** Remarks on a semester's report card; families see them once grades are published. */
+export async function loadRemarks(
+  db: SchoolDb,
+  studentId: string,
+  termId: string,
+): Promise<Remarks> {
+  const list = rows(
+    await db
+      .from("report_remarks")
+      .select("author, remark")
+      .eq("student_id", studentId)
+      .eq("term_id", termId),
+  );
+  const by = (author: string) => list.find((r) => r.author === author)?.remark ?? null;
+  return { teacher: by("class_teacher"), principal: by("principal") };
 }
 
 export function studentLabel(s: StudentRef): string {

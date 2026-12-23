@@ -1,9 +1,10 @@
-import { demoSteps } from "@corex/core/demo";
-import { DemoBanner, DemoStepTracker, GlobalSearch } from "@corex/ui/shell";
+import { DEMO_TOURS } from "@corex/core/demo-tours";
+import { GlobalSearch } from "@corex/ui/shell";
 import type * as React from "react";
-import { signOut } from "../(auth)/actions";
+import { enterDemo, signOut } from "../(auth)/actions";
 import { searchAll } from "./search-actions";
 import { syncOutbox } from "./sync-actions";
+import { DemoBar } from "@corex/product/components/demo-bar";
 import { OfflineShell } from "@corex/product/components/offline-shell";
 import { quoteUrl } from "@corex/product/demo";
 import { demoInstance } from "@/lib/demo";
@@ -11,22 +12,37 @@ import { schoolEnv } from "@/lib/env";
 import { getSettings } from "@/lib/org";
 import { roleLabel } from "@/lib/roles";
 import { getSession } from "@/lib/session";
-import { navFor } from "@/lib/shell";
+import { familyLayout, navFor } from "@/lib/shell";
+import { getWaiting } from "@/lib/waiting";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { member } = await getSession();
-  const settings = await getSettings();
+  const [settings, waiting] = await Promise.all([getSettings(), getWaiting()]);
   const demo = demoInstance();
-  const nav = navFor(member.roles, schoolEnv().edition);
+  const nav = navFor(member.roles, schoolEnv().edition, waiting);
+  const account = demo?.accounts.find((a) => member.roles.includes(a.role));
   return (
     <OfflineShell
       app="school"
       userId={member.userId}
       sync={syncOutbox}
       signOut={signOut}
-      banner={demo ? <DemoBanner quoteUrl={quoteUrl(demo)} /> : undefined}
+      banner={
+        demo && account ? (
+          <DemoBar
+            demo={demo.name}
+            orgName={demo.orgName}
+            accounts={demo.accounts.map(({ slug, label, name }) => ({ slug, label, name }))}
+            current={account.slug}
+            stops={DEMO_TOURS[demo.name][account.slug] ?? []}
+            quoteUrl={quoteUrl(demo)}
+            enter={enterDemo}
+          />
+        ) : undefined
+      }
       org={{ name: settings.orgName, logoUrl: null, corexBrand: Boolean(demo) }}
       nav={nav}
+      layout={familyLayout(member.roles, schoolEnv().edition) ? "tabs" : "sidebar"}
       topBarActions={
         <GlobalSearch
           search={searchAll}
@@ -38,17 +54,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           placeholder="Name, student number or page"
         />
       }
-      user={{ displayName: member.displayName, roleLabel: roleLabel(member.roles) }}
+      user={{
+        displayName: member.displayName,
+        roleLabel: roleLabel(member.roles, schoolEnv().edition),
+      }}
     >
-      {demo ? (
-        <DemoStepTracker
-          storageKey={`corex-demo-${demo.name}`}
-          steps={demoSteps(
-            demo,
-            nav.map((n) => n.href),
-          )}
-        />
-      ) : null}
       {children}
     </OfflineShell>
   );

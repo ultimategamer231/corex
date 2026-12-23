@@ -41,6 +41,7 @@ export default async function BillingPage({ searchParams }: Props) {
     })
     .eq("party_type", "patient")
     .order("created_at", { ascending: false })
+    .order("id")
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (status) query = query.eq("status", status);
   const since = dayBounds(shiftDay(todayIso(tz), -7), tz).start;

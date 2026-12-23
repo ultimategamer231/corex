@@ -10,14 +10,16 @@ import { money } from "@corex/product/format";
 import { edition } from "@/lib/edition";
 import { getSettings } from "@/lib/org";
 import { listTerms, rows, termLabel } from "@/lib/queries";
-import { BURSAR } from "@/lib/roles";
-import { requireRoles } from "@/lib/session";
+import { MONEY } from "@/lib/roles";
+import { getRules } from "@/lib/rules";
+import { memberHas, requireRoles } from "@/lib/session";
 import { addFeeStructure, removeFeeStructure } from "../actions";
 
 export const metadata: Metadata = { title: "Fee structures" };
 
 export default async function FeeStructuresPage() {
-  const { supabase } = await requireRoles(BURSAR);
+  const { supabase, member } = await requireRoles(MONEY);
+  const editor = memberHas(member, (await getRules()).moneyEditors);
   const settings = await getSettings();
   const [structures, years, terms, programs, gradeLevels] = await Promise.all([
     supabase
@@ -44,7 +46,7 @@ export default async function FeeStructuresPage() {
         title="Fee structures"
         description="Items charged per term, for all students or one program or grade level."
       />
-      <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
+      <div className={editor ? "grid gap-8 lg:grid-cols-[1fr_380px]" : ""}>
         <Section title="Fee items" id="list">
           {structures.length === 0 ? (
             <p className="text-muted">No fee items yet.</p>
@@ -57,9 +59,11 @@ export default async function FeeStructuresPage() {
                     <Th>Year and term</Th>
                     <Th>Applies to</Th>
                     <Th className="text-right">Amount</Th>
-                    <Th>
-                      <span className="sr-only">Actions</span>
-                    </Th>
+                    {editor ? (
+                      <Th>
+                        <span className="sr-only">Actions</span>
+                      </Th>
+                    ) : null}{" "}
                   </tr>
                 </thead>
                 <tbody>
@@ -73,16 +77,18 @@ export default async function FeeStructuresPage() {
                       <Td className="text-right whitespace-nowrap">
                         {money(f.amount_minor, f.currency)}
                       </Td>
-                      <Td className="text-right">
-                        <ConfirmAction
-                          action={removeFeeStructure}
-                          fields={{ id: f.id }}
-                          triggerLabel={`Remove ${f.item}`}
-                          title={`Remove ${f.item}?`}
-                          description="Invoices already issued keep their lines."
-                          confirmLabel="Remove"
-                        />
-                      </Td>
+                      {editor ? (
+                        <Td className="text-right">
+                          <ConfirmAction
+                            action={removeFeeStructure}
+                            fields={{ id: f.id }}
+                            triggerLabel={`Remove ${f.item}`}
+                            title={`Remove ${f.item}?`}
+                            description="Invoices already issued keep their lines."
+                            confirmLabel="Remove"
+                          />
+                        </Td>
+                      ) : null}
                     </tr>
                   ))}
                 </tbody>
@@ -90,68 +96,70 @@ export default async function FeeStructuresPage() {
             </TableScroll>
           )}
         </Section>
-        <Section title="Add a fee item" id="add">
-          <ActionForm
-            action={addFeeStructure}
-            aria-label="Add a fee item"
-            className="rounded-xl border border-border bg-background p-5"
-          >
-            <FormField name="item" label="Item" hint="For example Tuition or Lab fee." required>
-              <Input />
-            </FormField>
-            <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
-              <FormField name="amount" label="Amount" required>
-                <Input inputMode="decimal" placeholder="1,500.00" />
+        {editor ? (
+          <Section title="Add a fee item" id="add">
+            <ActionForm
+              action={addFeeStructure}
+              aria-label="Add a fee item"
+              className="rounded-xl border border-border bg-background p-5"
+            >
+              <FormField name="item" label="Item" hint="For example Tuition or Lab fee." required>
+                <Input />
               </FormField>
-              <FormField name="currency" label="Currency" required>
-                <Select defaultValue={settings.baseCurrency}>
-                  {settings.enabledCurrencies.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
+              <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
+                <FormField name="amount" label="Amount" required>
+                  <Input inputMode="decimal" placeholder="1,500.00" />
+                </FormField>
+                <FormField name="currency" label="Currency" required>
+                  <Select defaultValue={settings.baseCurrency}>
+                    {settings.enabledCurrencies.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </Select>
+                </FormField>
+              </div>
+              <FormField name="academic_year_id" label="Academic year" required>
+                <Select defaultValue={years.find((y) => y.is_current)?.id ?? ""}>
+                  <option value="">Choose a year</option>
+                  {years.map((y) => (
+                    <option key={y.id} value={y.id}>
+                      {y.name}
                     </option>
                   ))}
                 </Select>
               </FormField>
-            </div>
-            <FormField name="academic_year_id" label="Academic year" required>
-              <Select defaultValue={years.find((y) => y.is_current)?.id ?? ""}>
-                <option value="">Choose a year</option>
-                {years.map((y) => (
-                  <option key={y.id} value={y.id}>
-                    {y.name}
-                  </option>
-                ))}
-              </Select>
-            </FormField>
-            <FormField
-              name="term_id"
-              label="Term"
-              hint="Leave as every term to charge it each term of the year."
-            >
-              <Select defaultValue="">
-                <option value="">Every term</option>
-                {terms.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {termLabel(t)}
-                  </option>
-                ))}
-              </Select>
-            </FormField>
-            <FormField name="applies_to" label="Applies to">
-              <Select defaultValue="all">
-                <option value="all">All students</option>
-                {groups.map((g) => (
-                  <option key={g.value} value={g.value}>
-                    {g.label}
-                  </option>
-                ))}
-              </Select>
-            </FormField>
-            <div>
-              <SubmitButton>Add fee item</SubmitButton>
-            </div>
-          </ActionForm>
-        </Section>
+              <FormField
+                name="term_id"
+                label="Term"
+                hint="Leave as every term to charge it each term of the year."
+              >
+                <Select defaultValue="">
+                  <option value="">Every term</option>
+                  {terms.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {termLabel(t)}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+              <FormField name="applies_to" label="Applies to">
+                <Select defaultValue="all">
+                  <option value="all">All students</option>
+                  {groups.map((g) => (
+                    <option key={g.value} value={g.value}>
+                      {g.label}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+              <div>
+                <SubmitButton>Add fee item</SubmitButton>
+              </div>
+            </ActionForm>
+          </Section>
+        ) : null}
       </div>
     </>
   );

@@ -8,7 +8,7 @@ import { ConfirmAction } from "@corex/product/components/confirm-action";
 import { Section } from "@corex/product/components/section";
 import { schoolEnv } from "@/lib/env";
 import { rows } from "@/lib/queries";
-import { EDITION_ROLES, REGISTRAR, ROLE_LABEL } from "@/lib/roles";
+import { ANNOUNCERS, EDITION_ROLES, ROLE_LABEL } from "@/lib/roles";
 import { getSession, memberHas } from "@/lib/session";
 import { createAnnouncement, publishAnnouncement } from "./actions";
 
@@ -16,8 +16,8 @@ export const metadata: Metadata = { title: "Announcements" };
 
 export default async function AnnouncementsPage() {
   const { supabase, member } = await getSession();
-  const registrar = memberHas(member, REGISTRAR);
-  const drafts = registrar
+  const writer = memberHas(member, ANNOUNCERS);
+  const drafts = writer
     ? rows(
         await supabase
           .from("announcements")
@@ -29,7 +29,7 @@ export default async function AnnouncementsPage() {
   return (
     <>
       <PageHeader title="Announcements" />
-      <div className={registrar ? "grid gap-8 lg:grid-cols-[1fr_380px]" : ""}>
+      <div className={writer ? "grid gap-8 lg:grid-cols-[1fr_380px]" : ""}>
         <div className="flex flex-col gap-8">
           {drafts.length > 0 ? (
             <Section title="Drafts" id="drafts">
@@ -61,7 +61,7 @@ export default async function AnnouncementsPage() {
             <AnnouncementList db={supabase} />
           </Section>
         </div>
-        {registrar ? (
+        {writer ? (
           <Section title="New announcement" id="new">
             <ActionForm
               action={createAnnouncement}
@@ -80,7 +80,7 @@ export default async function AnnouncementsPage() {
                 {EDITION_ROLES[schoolEnv().edition].map((role) => (
                   <label key={role} className="flex min-h-11 items-center gap-3">
                     <input type="checkbox" name="audience_roles" value={role} className="size-5" />
-                    {ROLE_LABEL[role]}
+                    {ROLE_LABEL[schoolEnv().edition][role]}
                   </label>
                 ))}
               </fieldset>

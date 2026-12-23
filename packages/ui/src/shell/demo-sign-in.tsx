@@ -1,68 +1,52 @@
-import { Check } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import type * as React from "react";
 import { CorexLogo } from "../brand";
 
 export type DemoSignInProps = {
   /** The fictional organization this demo is set up for. */
   orgName: string;
-  /** Product name, for example "School Management". */
-  product: string;
-  /** Short label for this demo, for example "College demo". */
-  tag: string;
+  headline: string;
   lead: string;
-  /** A few things worth trying. */
-  tries: string[];
+  /** The website, to go back to. */
+  website: { href: string; label: string };
   children: React.ReactNode;
 };
 
 /**
- * Sign-in page of a public demo: what the demo is on the left, the role cards and the
- * form on the right. On phones the panel becomes a short band above the form.
+ * Sign-in page of a public demo: what the demo is on the left, the role cards on the
+ * right. On phones the panel becomes a short band above the cards.
  */
-export function DemoSignIn({ orgName, product, tag, lead, tries, children }: DemoSignInProps) {
+export function DemoSignIn({ orgName, headline, lead, website, children }: DemoSignInProps) {
   return (
-    <div className="grid min-h-[calc(100dvh-3.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+    <div className="grid min-h-[calc(100dvh-3.25rem)] grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1fr)] lg:grid-rows-1">
       <section
         aria-label="About this demo"
-        className="dark-surface relative isolate flex flex-col gap-5 overflow-hidden bg-primary-dark px-6 py-8 text-white lg:gap-6 lg:px-14 lg:py-14"
+        className="dark-surface flex flex-col gap-6 bg-primary-dark px-5 py-6 text-white sm:px-8 lg:gap-10 lg:px-14 lg:py-14"
       >
-        <div
-          aria-hidden="true"
-          className="absolute -right-32 -bottom-40 -z-10 hidden size-[420px] rotate-[24deg] rounded-[60px] bg-white/5 lg:block"
-        />
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <CorexLogo tone="dark" />
-          <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-white">
-            {tag}
-          </span>
+        <CorexLogo tone="dark" />
+        <div className="flex flex-col gap-2 lg:my-auto lg:gap-4">
+          <p className="font-display font-semibold text-on-dark lg:text-lg">{orgName}</p>
+          <p className="font-display text-[clamp(26px,3.6vw,48px)] leading-[1.06] font-extrabold tracking-[-0.03em]">
+            {headline}
+          </p>
+          <p className="max-w-[460px] text-[15px] leading-relaxed text-on-dark lg:text-[17px]">
+            {lead}
+          </p>
         </div>
-        <p className="font-display text-lg font-bold text-white">{orgName}</p>
-        <p className="font-display text-[clamp(28px,3.4vw,42px)] leading-[1.08] font-extrabold tracking-[-0.03em]">
-          Try {product}, one role at a time.
-        </p>
-        <p className="max-w-[420px] leading-relaxed text-on-dark">{lead}</p>
-        <ul className="hidden flex-col gap-2.5 lg:flex">
-          {tries.map((item) => (
-            <li key={item} className="flex items-start gap-2.5 text-on-dark">
-              <Check
-                className="mt-0.5 size-5 shrink-0 text-accent-on-dark"
-                strokeWidth={2.6}
-                aria-hidden="true"
-              />
-              {item}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-auto hidden text-sm text-on-dark-muted lg:block">
-          Developed by Corex Digital Solutions | www.corexlr.com
-        </p>
+        <a
+          href={website.href}
+          className="hidden min-h-11 items-center gap-2 self-start font-semibold text-white hover:underline lg:inline-flex"
+        >
+          <ArrowLeft className="size-[18px]" aria-hidden="true" />
+          Back to {website.label}
+        </a>
       </section>
       <main
         id="main"
         tabIndex={-1}
-        className="flex flex-col justify-center bg-background px-5 py-8 outline-none sm:px-8 lg:px-14 lg:py-12"
+        className="flex flex-col bg-background px-5 py-7 outline-none sm:px-8 lg:justify-center lg:px-14 lg:py-12"
       >
-        <div className="mx-auto w-full max-w-[640px]">{children}</div>
+        <div className="mx-auto w-full max-w-[720px]">{children}</div>
       </main>
     </div>
   );

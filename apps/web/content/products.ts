@@ -5,14 +5,14 @@ import type { PriceRow } from "./pricing";
 export type ProductSlug = "school" | "clinic" | "finance";
 export type PreviewKind = ProductSlug;
 
-/** A demo login role: the button label and the `?role=` value the demo login page reads (SPEC.md 11.2). */
-export type DemoRole = { label: string; slug: string };
-
 export type Demo = {
   title: string;
   /** Subdomain under NEXT_PUBLIC_ROOT_DOMAIN (SPEC.md 11.1). */
   subdomain: string;
-  roles: DemoRole[];
+  /** The button that opens it. */
+  button: string;
+  /** Who a visitor can choose to be (SPEC.md 11.2). */
+  roles: string[];
 };
 
 export type Product = {
@@ -25,8 +25,7 @@ export type Product = {
   /** Home page card: three key capabilities. */
   cardFeatures: [string, string, string];
   /** Software catalog entry. */
-  catalog: { description: string; highlights: [string, string, string]; demoButtons: string[] };
-  demoCta: string;
+  catalog: { description: string; highlights: [string, string, string] };
   problemTitle: string;
   problemText: string;
   modules: { title: string; items: string[] }[];
@@ -38,12 +37,10 @@ export type Product = {
   shots: { desktop: Shot; phone: Shot };
   /** Screens shown in the Screenshots section (SPEC.md 6.3), each a real demo screen. */
   screens: { title: string; description: string; image: Shot }[];
-  demos: Demo[];
+  demos: [Demo, ...Demo[]];
   priceIds: PriceRow["id"][];
   faqs: { q: string; a: string }[];
 };
-
-const role = (label: string, slug = label.toLowerCase()): DemoRole => ({ label, slug });
 
 export const products: Record<ProductSlug, Product> = {
   school: {
@@ -66,9 +63,7 @@ export const products: Record<ProductSlug, Product> = {
         "Grades approved and locked by the registrar",
         "Transcripts and report cards on your letterhead",
       ],
-      demoButtons: ["College demo", "High School demo"],
     },
-    demoCta: "Try the demos",
     problemTitle: "Stop chasing records across spreadsheets and paper files",
     problemText:
       "Grades sit in one teacher’s notebook, fee balances in another office, and transcripts are typed by hand. School Management keeps every record in one place, with approvals so results cannot change after they are published.",
@@ -162,7 +157,14 @@ export const products: Record<ProductSlug, Product> = {
         can: "Admissions, academic setup, course plan approval, grade approval, transcripts and report cards.",
       },
       { role: "Instructor / Teacher", can: "Attendance and grades for their own classes only." },
-      { role: "Bursar", can: "Fee items, invoices, payments, receipts and fee reports." },
+      {
+        role: "Principal",
+        can: "Approves grades or sends them back, and sees students, fees and payments (High School).",
+      },
+      {
+        role: "Bursar / Finance Admin",
+        can: "Fee items, invoices, payments, receipts and fee reports.",
+      },
       {
         role: "Student",
         can: "Own grades, attendance and balance. College students plan their courses.",
@@ -212,27 +214,16 @@ export const products: Record<ProductSlug, Product> = {
     ],
     demos: [
       {
-        title: "College / University demo",
-        subdomain: "demo-college",
-        roles: [
-          role("Admin"),
-          role("Registrar"),
-          role("Instructor"),
-          role("Bursar"),
-          role("Student"),
-        ],
-      },
-      {
         title: "High School demo",
         subdomain: "demo-school",
-        roles: [
-          role("Admin"),
-          role("Registrar"),
-          role("Teacher"),
-          role("Bursar"),
-          role("Student"),
-          role("Parent"),
-        ],
+        button: "Try the High School demo",
+        roles: ["Admin", "Principal", "Registrar", "Teacher", "Finance Admin", "Student", "Parent"],
+      },
+      {
+        title: "College / University demo",
+        subdomain: "demo-college",
+        button: "Try the College demo",
+        roles: ["Admin", "Registrar", "Instructor", "Bursar", "Student"],
       },
     ],
     priceIds: ["school-highschool", "school-college"],
@@ -251,7 +242,7 @@ export const products: Record<ProductSlug, Product> = {
       },
       {
         q: "Can a locked grade be changed?",
-        a: "Only the registrar can reopen it, and the reason is recorded.",
+        a: "Only the registrar, or the Principal in a high school, can reopen it, and the reason is recorded.",
       },
     ],
   },
@@ -275,9 +266,7 @@ export const products: Record<ProductSlug, Product> = {
         "Every view of a patient record is logged",
         "Daily cash report and revenue by service",
       ],
-      demoButtons: ["Try the Clinic demo"],
     },
-    demoCta: "Try the demo",
     problemTitle: "Find any patient’s history in seconds",
     problemText:
       "Paper cards get lost and visits go unbilled. Clinic Management puts registration, visits, vitals, notes and billing in one system, and keeps clinical notes away from staff who do not need them.",
@@ -380,13 +369,8 @@ export const products: Record<ProductSlug, Product> = {
       {
         title: "Clinic demo",
         subdomain: "demo-clinic",
-        roles: [
-          role("Admin"),
-          role("Doctor"),
-          role("Nurse"),
-          role("Receptionist", "reception"),
-          role("Cashier"),
-        ],
+        button: "Try the Clinic demo",
+        roles: ["Admin", "Doctor", "Nurse", "Receptionist", "Cashier"],
       },
     ],
     priceIds: ["clinic"],
@@ -426,9 +410,7 @@ export const products: Record<ProductSlug, Product> = {
         "Payslips as PDF, with your own allowances and deductions",
         "Reports exported to Excel and PDF",
       ],
-      demoButtons: ["Try the Finance demo"],
     },
-    demoCta: "Try the demo",
     problemTitle: "Know where your money is, every day",
     problemText:
       "Cash in one drawer, mobile money on one phone, a bank account somewhere else. Financial Management brings them together so you can see income, spending and balances at a glance.",
@@ -517,7 +499,8 @@ export const products: Record<ProductSlug, Product> = {
       {
         title: "Finance demo",
         subdomain: "demo-finance",
-        roles: [role("Owner"), role("Accountant"), role("Staff")],
+        button: "Try the Finance demo",
+        roles: ["Owner", "Accountant", "Staff"],
       },
     ],
     priceIds: ["finance"],

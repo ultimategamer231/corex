@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { must, requiredText, runAction, uuid } from "@/lib/action";
 import type { FormState } from "@corex/product/form-state";
-import { REGISTRAR, ROLES } from "@/lib/roles";
+import { ANNOUNCERS, ROLES } from "@/lib/roles";
 
 const schema = z.object({
   title: requiredText("a title", 160),
@@ -22,7 +22,7 @@ const schema = z.object({
 export async function createAnnouncement(_p: FormState, formData: FormData): Promise<FormState> {
   return runAction(
     formData,
-    { roles: REGISTRAR, schema, revalidate: ["/announcements", "/"] },
+    { roles: ANNOUNCERS, schema, revalidate: ["/announcements", "/"] },
     async (d, { supabase }) => {
       must(
         await supabase.from("announcements").insert({
@@ -40,7 +40,7 @@ export async function createAnnouncement(_p: FormState, formData: FormData): Pro
 export async function publishAnnouncement(_p: FormState, formData: FormData): Promise<FormState> {
   return runAction(
     formData,
-    { roles: REGISTRAR, schema: z.object({ id: uuid() }), revalidate: ["/announcements", "/"] },
+    { roles: ANNOUNCERS, schema: z.object({ id: uuid() }), revalidate: ["/announcements", "/"] },
     async ({ id }, { supabase }) => {
       must(
         await supabase

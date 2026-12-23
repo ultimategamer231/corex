@@ -4,21 +4,22 @@ import { Label } from "@corex/ui/components/label";
 import { PageHeader } from "@corex/ui/components/page-header";
 import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Section } from "@corex/product/components/section";
 import { loadAcademicRecord } from "@/lib/academic";
-import { money, personName, todayIso } from "@corex/product/format";
+import { money, todayIso } from "@corex/product/format";
 import { getSettings } from "@/lib/org";
-import { currentTerm, listTerms, rows, selectAll, termLabel } from "@/lib/queries";
-import { BURSAR, OFFICE, REGISTRAR } from "@/lib/roles";
+import { selectAll } from "@/lib/queries";
+import { GRADES_OFFICE, MONEY, OFFICE } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 import type { SchoolDb } from "@/lib/supabase";
-import type { CurrentMember } from "@corex/core/auth";
+import { DocumentFinder } from "@/components/document-finder";
 import { edition } from "@/lib/edition";
-import { familyStudents } from "@/lib/highschool";
+import { HighSchoolReports } from "./highschool";
 
 export const metadata: Metadata = { title: "Reports" };
 
-type Props = { searchParams: Promise<{ q?: string; from?: string; to?: string }> };
+type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const METHOD = {
@@ -30,110 +31,23 @@ const METHOD = {
 
 export default async function ReportsPage({ searchParams }: Props) {
   const { supabase, member } = await requireRoles([...OFFICE, "student", "parent"]);
-  const college = edition() === "college";
   const params = await searchParams;
-  const registrar = memberHas(member, REGISTRAR);
-  const bursar = memberHas(member, BURSAR);
+  if (edition() === "highschool") {
+    // High School families open the report card from their grades.
+    if (!memberHas(member, OFFICE)) redirect("/grades");
+    return <HighSchoolReports db={supabase} roles={member.roles} params={params} />;
+  }
+  const grades = memberHas(member, GRADES_OFFICE);
+  const seesMoney = memberHas(member, MONEY);
   return (
     <>
       <PageHeader title="Reports" />
       <div className="flex flex-col gap-10">
-        {registrar ? <TranscriptFinder db={supabase} q={params.q} college={college} /> : null}
-        {bursar ? <PaymentsReport db={supabase} from={params.from} to={params.to} /> : null}
-        {!registrar && !bursar ? (
-          college ? (
-            <MyDocuments db={supabase} userId={member.userId} />
-          ) : (
-            <FamilyReportCards db={supabase} member={member} />
-          )
-        ) : null}
+        {grades ? <DocumentFinder db={supabase} q={params.q} college /> : null}
+        {seesMoney ? <PaymentsReport db={supabase} from={params.from} to={params.to} /> : null}
+        {!grades && !seesMoney ? <MyDocuments db={supabase} userId={member.userId} /> : null}
       </div>
     </>
-  );
-}
-
-async function TranscriptFinder({
-  db,
-  q: raw,
-  college,
-}: {
-  db: SchoolDb;
-  q?: string;
-  college: boolean;
-}) {
-  const term = college ? null : await currentTerm(db);
-  const q = (raw ?? "")
-    .replace(/[,()*%\\]/g, " ")
-    .trim()
-    .slice(0, 80);
-  const students = q
-    ? rows(
-        await db
-          .from("students")
-          .select("id, student_number, first_name, middle_name, last_name")
-          .or(`first_name.ilike.*${q}*,last_name.ilike.*${q}*,student_number.ilike.*${q}*`)
-          .order("last_name")
-          .limit(25),
-      )
-    : [];
-  return (
-    <Section
-      title="Transcripts and grade reports"
-      id="transcripts"
-      description="Find a student to print their transcript."
-    >
-      <form className="flex flex-wrap items-end gap-3" role="search" aria-label="Find a student">
-        <div className="flex min-w-60 flex-1 flex-col gap-1.5">
-          <Label htmlFor="q">Name or student number</Label>
-          <Input id="q" name="q" type="search" defaultValue={q} />
-        </div>
-        <Button type="submit" variant="secondary">
-          Find
-        </Button>
-      </form>
-      {q && students.length === 0 ? <p className="text-muted">No students match.</p> : null}
-      {students.length > 0 ? (
-        <TableScroll label="Students found">
-          <Table>
-            <thead>
-              <tr>
-                <Th>Student</Th>
-                <Th>
-                  <span className="sr-only">Documents</span>
-                </Th>
-              </tr>
-            </thead>
-            <tbody>
-              {students.map((s) => (
-                <tr key={s.id}>
-                  <Td>
-                    <span className="font-semibold">{personName(s)}</span>
-                    <p className="text-sm text-muted">{s.student_number}</p>
-                  </Td>
-                  <Td className="text-right">
-                    {college ? (
-                      <a
-                        className={buttonVariants({ variant: "secondary", size: "sm" })}
-                        href={`/reports/transcript/${s.id}`}
-                      >
-                        Transcript<span className="sr-only"> for {personName(s)}</span>
-                      </a>
-                    ) : term ? (
-                      <a
-                        className={buttonVariants({ variant: "secondary", size: "sm" })}
-                        href={`/reports/report-card/${s.id}/${term.id}`}
-                      >
-                        Report card<span className="sr-only"> for {personName(s)}</span>
-                      </a>
-                    ) : null}
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </TableScroll>
-      ) : null}
-    </Section>
   );
 }
 
@@ -254,38 +168,5 @@ async function MyDocuments({ db, userId }: { db: SchoolDb; userId: string }) {
         ))}
       </div>
     </Section>
-  );
-}
-
-async function FamilyReportCards({ db, member }: { db: SchoolDb; member: CurrentMember }) {
-  const [children, term, terms] = await Promise.all([
-    familyStudents(db, member),
-    currentTerm(db),
-    listTerms(db),
-  ]);
-  const yearTerms = term
-    ? terms.filter((t) => t.academic_year_id === term.academic_year_id).reverse()
-    : [];
-  if (children.length === 0)
-    return <p className="text-muted">No student record is linked to this account yet.</p>;
-  return (
-    <>
-      {children.map((c) => (
-        <Section key={c.id} title={`Report cards: ${personName(c)}`} id={`cards-${c.id}`}>
-          <div className="flex flex-wrap gap-2">
-            {yearTerms.map((t) => (
-              <a
-                key={t.id}
-                className={buttonVariants({ variant: "secondary" })}
-                href={`/reports/report-card/${c.id}/${t.id}`}
-              >
-                {termLabel(t)}
-                <span className="sr-only"> for {personName(c)}</span>
-              </a>
-            ))}
-          </div>
-        </Section>
-      ))}
-    </>
   );
 }

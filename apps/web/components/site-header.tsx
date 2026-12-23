@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { productOrder, products } from "@/content/products";
 import { serviceOrder, services } from "@/content/services";
 import { site } from "@/content/site";
+import { type DemoChoice, TryDemoDialog } from "./try-demo";
 
 type NavLink = { href: string; label: string; match: string };
 
@@ -176,7 +177,7 @@ function MobileGroup({
   );
 }
 
-export function SiteHeader({ showWork }: { showWork: boolean }) {
+export function SiteHeader({ showWork, demos }: { showWork: boolean; demos: DemoChoice[] }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -276,9 +277,7 @@ export function SiteHeader({ showWork }: { showWork: boolean }) {
         </nav>
 
         <div className="hidden items-center gap-2.5 lg:ml-auto lg:flex">
-          <Button asChild variant="accent">
-            <Link href="/software">Try a live demo</Link>
-          </Button>
+          <TryDemoDialog choices={demos} />
           <Button asChild variant="outline" className="hidden xl:inline-flex">
             <Link href="/contact">Get a quote</Link>
           </Button>
@@ -340,11 +339,7 @@ export function SiteHeader({ showWork }: { showWork: boolean }) {
             ))}
           </ul>
           <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-            <Button asChild variant="accent" size="lg">
-              <Link href="/software" onClick={close}>
-                Try a live demo
-              </Link>
-            </Button>
+            <TryDemoDialog choices={demos} size="lg" />
             <Button asChild variant="outline" size="lg">
               <Link href="/contact" onClick={close}>
                 Get a quote

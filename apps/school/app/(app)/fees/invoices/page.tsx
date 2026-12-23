@@ -9,7 +9,7 @@ import type { Metadata } from "next";
 import { InvoiceTable } from "@/components/invoice-table";
 import { personName } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
-import { BURSAR } from "@/lib/roles";
+import { MONEY } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Invoices" };
@@ -19,7 +19,7 @@ const STATUSES = ["issued", "partially_paid", "paid", "void"] as const;
 type Props = { searchParams: Promise<{ student?: string; status?: string; page?: string }> };
 
 export default async function InvoicesPage({ searchParams }: Props) {
-  const { supabase } = await requireRoles(BURSAR);
+  const { supabase } = await requireRoles(MONEY);
   const params = await searchParams;
   const studentId = isUuid(params.student) ? params.student : undefined;
   const status = STATUSES.find((s) => s === params.status);

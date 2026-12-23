@@ -2,104 +2,66 @@
 
 import type { DemoAccount } from "@corex/core/demo";
 import { cn } from "@corex/ui/lib/utils";
-import {
-  CalendarCheck,
-  ClipboardCheck,
-  GraduationCap,
-  HeartPulse,
-  Loader2,
-  ShieldCheck,
-  Stethoscope,
-  User,
-  Users,
-  Wallet,
-} from "lucide-react";
-import { useEffect, useState } from "react";
-import type * as React from "react";
+import { Loader2 } from "lucide-react";
+import { useState, useTransition } from "react";
+import type { EnterDemo } from "../demo";
+import { RoleIcon } from "./role-icon";
 
 type Props = {
   accounts: DemoAccount[];
-  password: string;
-  /** Ids of the sign-in form's email and password inputs. */
-  emailId: string;
-  passwordId: string;
+  /** Signs in as one of the accounts and opens the app. */
+  enter: EnterDemo;
+  /** Highlighted by an older `?role=` link. */
   selected?: string;
+  /** The page to open afterwards. */
+  next?: string;
 };
 
-const ICONS: Record<string, React.ReactElement> = {
-  admin: <ShieldCheck />,
-  owner: <ShieldCheck />,
-  registrar: <ClipboardCheck />,
-  instructor: <GraduationCap />,
-  teacher: <GraduationCap />,
-  bursar: <Wallet />,
-  cashier: <Wallet />,
-  accountant: <Wallet />,
-  student: <User />,
-  staff: <User />,
-  parent: <Users />,
-  doctor: <Stethoscope />,
-  nurse: <HeartPulse />,
-  reception: <CalendarCheck />,
-};
-
-/** Demo sign-in: one card per role that fills the credentials and signs in (SPEC.md 11.2). */
-export function DemoLogins({ accounts, password, emailId, passwordId, selected }: Props) {
-  // The role being signed in, shown on its card while the sign-in form works.
-  const [busy, setBusy] = useState<string | null>(null);
+/** Demo sign-in: one card per role; one click signs in (SPEC.md 11.2). */
+export function DemoLogins({ accounts, enter, selected, next }: Props) {
+  const [pending, startTransition] = useTransition();
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  // The card says "Signing in..." until the next page is on the screen.
+  const busy = pending ? chosen : null;
 
   function logIn(account: DemoAccount) {
-    if (busy) return;
-    const email = document.getElementById(emailId);
-    const secret = document.getElementById(passwordId);
-    if (!(email instanceof HTMLInputElement) || !(secret instanceof HTMLInputElement)) return;
-    email.value = account.email;
-    secret.value = password;
-    setBusy(account.slug);
-    email.form?.requestSubmit();
+    if (pending) return;
+    setChosen(account.slug);
+    setError(null);
+    startTransition(async () => {
+      try {
+        const result = await enter(account.slug, next);
+        if (result.status === "error") setError(result.message ?? "That did not work. Try again.");
+      } catch {
+        setError("The demo could not be reached. Check your internet and try again.");
+      }
+    });
   }
 
-  // The card stops saying "Signing in..." when the form's button is ready again (for
-  // example after a wrong password or too many tries); on success the page changes.
-  useEffect(() => {
-    if (!busy) return;
-    const form = document.getElementById(emailId)?.closest("form");
-    const submit = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
-    if (!submit) return;
-    let started = submit.disabled;
-    const observer = new MutationObserver(() => {
-      if (submit.disabled) started = true;
-      else if (started) setBusy(null);
-    });
-    observer.observe(submit, { attributes: true, attributeFilter: ["disabled"] });
-    const giveUp = window.setTimeout(() => setBusy(null), 20_000);
-    return () => {
-      observer.disconnect();
-      window.clearTimeout(giveUp);
-    };
-  }, [busy, emailId]);
-
   return (
-    <section aria-labelledby="demo-logins-title" className="flex flex-col gap-4">
+    <section aria-labelledby="demo-logins-title" className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
         <h1
           id="demo-logins-title"
-          className="font-display text-[clamp(24px,2.6vw,30px)] font-bold tracking-[-0.02em]"
+          className="font-display text-[clamp(24px,2.6vw,32px)] font-bold tracking-[-0.02em]"
         >
-          Choose who to sign in as
+          Who would you like to be?
         </h1>
-        <p className="text-[15px] text-ink-soft">
-          One click, no typing. Every account uses the password{" "}
-          <span className="font-semibold">{password}</span>.
-        </p>
+        <p className="text-[15px] text-muted">One click and you are in.</p>
       </div>
+      {error ? (
+        <p role="alert" className="rounded-lg bg-danger-subtle px-4 py-3 text-[15px] text-danger">
+          {error}
+        </p>
+      ) : null}
       <ul className="grid gap-3 sm:grid-cols-2">
         {accounts.map((a) => (
           <li key={a.slug}>
             {/* The button covers the whole card; its name is just "Log in as <role>". */}
             <div
               className={cn(
-                "relative flex h-full min-h-[76px] items-start gap-3 rounded-xl border-[1.5px] bg-background p-4 transition-colors focus-within:border-primary hover:border-primary hover:bg-surface",
+                "relative flex h-full min-h-[76px] items-start gap-3.5 rounded-xl border bg-background p-4 transition-[background-color,border-color,opacity,transform] duration-150 ease-out focus-within:border-primary hover:border-primary hover:bg-surface has-[button:active]:scale-[0.98]",
                 a.slug === selected || a.slug === busy
                   ? "border-primary bg-surface"
                   : "border-border",
@@ -118,18 +80,18 @@ export function DemoLogins({ accounts, password, emailId, passwordId, selected }
               </button>
               <span
                 aria-hidden="true"
-                className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-tint text-primary [&_svg]:size-5"
+                className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-tint text-primary [&_svg]:size-5"
               >
-                {ICONS[a.slug] ?? <User />}
+                <RoleIcon slug={a.slug} />
               </span>
               <span className="pointer-events-none flex min-w-0 flex-col gap-0.5">
-                <span aria-hidden="true" className="font-bold text-ink">
+                <span aria-hidden="true" className="font-display text-[17px] font-bold text-ink">
                   {a.label}
                 </span>
                 {busy === a.slug ? (
                   <span
                     role="status"
-                    className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary"
                   >
                     <Loader2
                       aria-hidden="true"
@@ -138,7 +100,7 @@ export function DemoLogins({ accounts, password, emailId, passwordId, selected }
                     Signing in...
                   </span>
                 ) : a.summary ? (
-                  <span id={`demo-role-${a.slug}`} className="text-[13px] leading-snug text-muted">
+                  <span id={`demo-role-${a.slug}`} className="text-sm leading-snug text-muted">
                     {a.summary}
                   </span>
                 ) : null}

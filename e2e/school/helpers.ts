@@ -12,6 +12,9 @@ export function emailFor(role: Role): string {
   return `${role.replace("_", "-")}@${SCHEMA.replace(/_/g, "-")}.corex.test`;
 }
 
+/** The first page after signing in: the College's title or the High School's greeting. */
+export const HOME = /^(Dashboard$|Good (morning|afternoon|evening), )/;
+
 /** Navigates and waits until the page is interactive (forms are hydrated). */
 export async function open(page: Page, path: string) {
   await page.goto(path);
@@ -24,7 +27,7 @@ export async function signIn(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   // Signing in can take a few seconds while other tests load the server.
-  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible({
+  await expect(page.getByRole("heading", { level: 1, name: HOME })).toBeVisible({
     timeout: 15_000,
   });
 }

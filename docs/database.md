@@ -52,6 +52,16 @@ Then:
 
 The project must have email (SMTP) configured so the invitation reaches the administrator.
 
+### School rules (High School)
+
+Three optional rules are switched on per school, for example when it is set up. SPEC.md 7.1 says what each one does.
+
+```sql
+update client_name.settings set config = config || '{"principal_approves_grades": true, "finance_admin_only": true, "payments_wait": true}';
+```
+
+Give someone the Principal and the Finance Admin (`bursar`) role first, or nobody can approve grades or take payments. The database enforces the rules; there is no switch in the app, so an Admin cannot quietly lift them.
+
 ## Migrations
 
 ```bash
