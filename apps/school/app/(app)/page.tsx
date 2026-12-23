@@ -25,14 +25,15 @@ import Link from "next/link";
 import type { CurrentMember } from "@corex/core/auth";
 import { AnnouncementList } from "@/components/announcement-list";
 import { formatScore } from "@/lib/averages";
-import { demoInstance, quoteUrl } from "@/lib/demo";
+import { quoteUrl } from "@corex/product/demo";
+import { demoInstance } from "@/lib/demo";
 import { edition } from "@/lib/edition";
 import { familyStudents, loadTermReport } from "@/lib/highschool";
 import { loadAcademicRecord } from "@/lib/academic";
 import { formatGpa } from "@/lib/gpa";
-import { money, percent, personName, todayIso } from "@/lib/format";
+import { money, percent, personName, todayIso } from "@corex/product/format";
 import { getSettings } from "@/lib/org";
-import { currentTerm, rows, termLabel } from "@/lib/queries";
+import { currentTerm, rows, selectAll, termLabel } from "@/lib/queries";
 import { BURSAR, OFFICE, REGISTRAR, TEACHING } from "@/lib/roles";
 import { getSession, memberHas } from "@/lib/session";
 import { navFor } from "@/lib/shell";
@@ -204,31 +205,45 @@ async function OfficeOverview({
         ? db.from("fee_totals").select("currency, collected_minor, outstanding_minor").then(rows)
         : [],
       bursar
-        ? db
-            .from("payments")
-            .select("amount_minor, currency, received_at")
-            .eq("status", "posted")
-            .gte("received_at", `${months[0]}-01T00:00:00Z`)
-            .limit(5000)
-            .then(rows)
+        ? selectAll((from, to) =>
+            db
+              .from("payments")
+              .select("amount_minor, currency, received_at")
+              .eq("status", "posted")
+              .gte("received_at", `${months[0]}-01T00:00:00Z`)
+              .order("id")
+              .range(from, to),
+          )
         : [],
       bursar
-        ? db.from("student_balances").select("student_id").gt("balance_minor", 0).then(rows)
+        ? selectAll((from, to) =>
+            db
+              .from("student_balances")
+              .select("student_id")
+              .gt("balance_minor", 0)
+              .order("student_id")
+              .order("currency")
+              .range(from, to),
+          )
         : [],
       college
-        ? db
-            .from("program_enrollments")
-            .select("programs(name)")
-            .eq("status", "active")
-            .then(rows)
-            .then((list) => list.map((e) => e.programs?.name ?? "No program"))
+        ? selectAll((from, to) =>
+            db
+              .from("program_enrollments")
+              .select("programs(name)")
+              .eq("status", "active")
+              .order("id")
+              .range(from, to),
+          ).then((list) => list.map((e) => e.programs?.name ?? "No program"))
         : term
-          ? db
-              .from("student_placements")
-              .select("sections(grade_levels(name))")
-              .eq("academic_year_id", term.academic_year_id)
-              .then(rows)
-              .then((list) => list.map((p) => p.sections?.grade_levels?.name ?? "No class"))
+          ? selectAll((from, to) =>
+              db
+                .from("student_placements")
+                .select("sections(grade_levels(name))")
+                .eq("academic_year_id", term.academic_year_id)
+                .order("id")
+                .range(from, to),
+            ).then((list) => list.map((p) => p.sections?.grade_levels?.name ?? "No class"))
           : [],
     ]);
 

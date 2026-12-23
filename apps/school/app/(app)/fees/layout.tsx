@@ -1,5 +1,5 @@
 import type * as React from "react";
-import { SubNav } from "@/components/sub-nav";
+import { SubNav } from "@corex/product/components/sub-nav";
 import { BURSAR } from "@/lib/roles";
 import { getSession, memberHas } from "@/lib/session";
 

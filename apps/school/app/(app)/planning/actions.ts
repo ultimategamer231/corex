@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { must, runAction, uuid } from "@/lib/action";
-import type { FormState } from "@/lib/form-state";
+import type { FormState } from "@corex/product/form-state";
 
 const opts = <T>(schema: z.ZodType<T>) => ({
   roles: ["student"] as const,

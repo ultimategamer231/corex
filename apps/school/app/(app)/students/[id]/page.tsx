@@ -10,17 +10,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
-import { ConfirmAction } from "@/components/confirm-action";
-import { Section } from "@/components/section";
+import { ConfirmAction } from "@corex/product/components/confirm-action";
+import { Section } from "@corex/product/components/section";
 import { loadAcademicRecord } from "@/lib/academic";
 import { formatScore } from "@/lib/averages";
 import { edition } from "@/lib/edition";
 import { loadTermReport } from "@/lib/highschool";
-import { date, money, percent, personName } from "@/lib/format";
+import { date, money, percent, personName } from "@corex/product/format";
 import { formatGpa } from "@/lib/gpa";
 import { schoolEnv } from "@/lib/env";
 import { getSettings } from "@/lib/org";
-import { currentTerm, listTerms, rows, termLabel } from "@/lib/queries";
+import { currentTerm, listTerms, rows, selectAll, termLabel } from "@/lib/queries";
 import { BURSAR, OFFICE, REGISTRAR } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 import {
@@ -91,7 +91,16 @@ export default async function StudentPage({ params, searchParams }: Props) {
 
   const [record, attendance, balances, offerings, placements, sections] = await Promise.all([
     registrar && college ? loadAcademicRecord(supabase, id) : null,
-    registrar ? supabase.from("attendance").select("status").eq("student_id", id).then(rows) : [],
+    registrar
+      ? selectAll((from, to) =>
+          supabase
+            .from("attendance")
+            .select("status")
+            .eq("student_id", id)
+            .order("id")
+            .range(from, to),
+        )
+      : [],
     bursar
       ? supabase
           .from("student_balances")

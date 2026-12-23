@@ -7,10 +7,10 @@ import { ClipboardCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { ConfirmAction } from "@/components/confirm-action";
-import { date, personName } from "@/lib/format";
+import { ConfirmAction } from "@corex/product/components/confirm-action";
+import { date, personName } from "@corex/product/format";
 import { getSettings } from "@/lib/org";
-import { currentTerm, rows, termLabel } from "@/lib/queries";
+import { currentTerm, rows, selectAll, termLabel } from "@/lib/queries";
 import { REGISTRAR } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { requireEdition } from "@/lib/edition";
@@ -38,15 +38,18 @@ export default async function RegistrationPage({ searchParams }: Props) {
     );
   }
   const [submitted, seats] = await Promise.all([
-    supabase
-      .from("course_registrations")
-      .select(
-        "id, submitted_at, student_id, offering_id, students(id, student_number, first_name, middle_name, last_name), course_offerings!inner(term_id, section, courses(code, title, credits))",
-      )
-      .eq("status", "submitted")
-      .eq("course_offerings.term_id", term.id)
-      .order("submitted_at")
-      .then(rows),
+    selectAll((from, to) =>
+      supabase
+        .from("course_registrations")
+        .select(
+          "id, submitted_at, student_id, offering_id, students(id, student_number, first_name, middle_name, last_name), course_offerings!inner(term_id, section, courses(code, title, credits))",
+        )
+        .eq("status", "submitted")
+        .eq("course_offerings.term_id", term.id)
+        .order("submitted_at")
+        .order("id")
+        .range(from, to),
+    ),
     supabase.rpc("offering_seats", { p_term_id: term.id }).then(rows),
   ]);
   const seatMap = new Map(seats.map((s) => [s.offering_id, s]));

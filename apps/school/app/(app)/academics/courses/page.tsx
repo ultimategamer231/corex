@@ -9,7 +9,7 @@ import { Textarea } from "@corex/ui/components/textarea";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
-import { Section } from "@/components/section";
+import { Section } from "@corex/product/components/section";
 import { rows } from "@/lib/queries";
 import { REGISTRAR } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";

@@ -1,7 +1,7 @@
 "use server";
 
 import type { SearchHit } from "@corex/ui/shell";
-import { rows } from "@/lib/queries";
+import { rows } from "@corex/product/queries";
 import { MANAGER } from "@/lib/roles";
 import { getSession, memberHas } from "@/lib/session";
 import { navFor } from "@/lib/shell";

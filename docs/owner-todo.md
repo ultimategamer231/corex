@@ -1,14 +1,23 @@
 # Your to-do list
 
 What only you can do, in order. Claude updates this list at the end of every block. A box is
-ticked only when you confirm it or Claude has checked it. Last updated: 22 December 2026,
-after block M4 (notifications).
+ticked only when you confirm it or Claude has checked it. Last updated: 23 December 2026,
+after the clean-up block.
 
-**Work is paused here until you have time.** Nothing breaks while you wait. When you are
-back, start at step 1. After step 7, tell Claude "I did the checklist", with what worked and
+## Decide now
+
+- [ ] **Allow the clean-up block into `main`.** Right after it is merged, the **Demo reset**
+      workflow must run once, or admitting a student fails in the two live School demos
+      until the nightly reset.
+- [ ] **Choose the first feature.** The website already promises client logos, student
+      photos, Excel import and School exports, and none of them exist yet.
+
+## Android app, when you have time
+
+Nothing breaks while this waits. When you are ready, start at step 1. After step 7, tell Claude "I did the checklist", with what worked and
 what did not.
 
-## Do now: get the app onto your phone
+### Get the app onto your phone
 
 - [ ] **1. Update the live database.** In GitHub: **Actions**, **Website database**, **Run
       workflow**. It should finish green. (It also runs by itself on Mondays and Thursdays, so
@@ -41,5 +50,6 @@ what did not.
 
 ## Done
 
+- [x] Confirmed the payment terms: 70% and 30% (23 December 2026)
 - [x] Approved the Android app plan and mock-ups (22 December 2026)
 - [x] Blocks M1, M2, M3 and M4 merged into `main` (22 December 2026)

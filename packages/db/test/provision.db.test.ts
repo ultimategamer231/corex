@@ -70,6 +70,7 @@ describe("db:provision (SPEC.md 4.4)", () => {
         "school/0001_school",
         "school/0002_college",
         "school/0003_highschool",
+        "school/0004_admission",
       ],
       [clinicSchema]: ["clinic/0001_clinic", "clinic/0002_workflow_guards", ...core],
     };

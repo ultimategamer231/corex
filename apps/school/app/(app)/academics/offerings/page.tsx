@@ -7,7 +7,7 @@ import { Select } from "@corex/ui/components/select";
 import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import type { Metadata } from "next";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
-import { Section } from "@/components/section";
+import { Section } from "@corex/product/components/section";
 import { listTerms, rows, termLabel } from "@/lib/queries";
 import { REGISTRAR } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";

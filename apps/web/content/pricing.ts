@@ -130,10 +130,10 @@ export const addOns: { name: string; price: string }[] = [
   { name: "Extra branches or many more users", price: "Quoted" },
 ];
 
+/** How clients pay (owner, 2026-11-14 and 2026-12-23): the pricing page and the Terms both use this. */
 export const paymentSchedule = [
-  { percent: 50, when: "when the contract is signed" },
-  { percent: 30, when: "when you approve the test version" },
-  { percent: 20, when: "at go-live" },
+  { percent: 70, when: "when you approve the mock-up and design, before we build the system" },
+  { percent: 30, when: "when we deliver the finished system and you approve it" },
 ] as const;
 
 export const paymentMethods = [

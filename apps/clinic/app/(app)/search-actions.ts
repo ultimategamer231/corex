@@ -1,9 +1,9 @@
 "use server";
 
 import type { SearchHit } from "@corex/ui/shell";
-import { personName } from "@/lib/format";
+import { personName } from "@corex/product/format";
 import { searchPatients, searchTerm } from "@/lib/patients";
-import { rows } from "@/lib/queries";
+import { rows } from "@corex/product/queries";
 import { getSession } from "@/lib/session";
 import { navFor } from "@/lib/shell";
 

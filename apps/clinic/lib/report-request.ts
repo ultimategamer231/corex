@@ -1,13 +1,6 @@
-import { monthToDate, periodFrom } from "./period";
-import {
-  cashReport,
-  type Period,
-  REPORTS,
-  type ReportKind,
-  type ReportTable,
-  servicesReport,
-  visitsReport,
-} from "./reports";
+import { monthToDate, periodFrom } from "@corex/product/period";
+import { cashReport, REPORTS, type ReportKind, servicesReport, visitsReport } from "./reports";
+import type { Period, ReportTable } from "@corex/product/report-table";
 import type { ClinicDb } from "./supabase";
 
 export type ReportParams = { report?: string; from?: string; to?: string };

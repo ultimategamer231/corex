@@ -6,7 +6,7 @@ import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import { GraduationCap } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Section } from "@/components/section";
+import { Section } from "@corex/product/components/section";
 import { loadAcademicRecord } from "@/lib/academic";
 import { edition } from "@/lib/edition";
 import { formatGpa } from "@/lib/gpa";

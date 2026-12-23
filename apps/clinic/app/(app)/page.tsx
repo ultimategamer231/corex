@@ -8,13 +8,14 @@ import { demoSteps } from "@corex/core/demo";
 import { CalendarDays, ListOrdered, Receipt, UserCheck, Wallet } from "lucide-react";
 import { CURRENCIES } from "@corex/core/money";
 import Link from "next/link";
-import { Section } from "@/components/section";
+import { Section } from "@corex/product/components/section";
 import { appointmentStatus, dayBounds, loadClinicians, timeOf } from "@/lib/clinic";
-import { demoInstance, quoteUrl } from "@/lib/demo";
-import { money, personName, todayIso } from "@/lib/format";
+import { quoteUrl } from "@corex/product/demo";
+import { demoInstance } from "@/lib/demo";
+import { money, personName, todayIso } from "@corex/product/format";
 import { getSettings } from "@/lib/org";
-import { monthToDate } from "@/lib/period";
-import { rows, selectAll } from "@/lib/queries";
+import { monthToDate } from "@corex/product/period";
+import { rows, selectAll } from "@corex/product/queries";
 import { CLINICIAN, FRONT_DESK, REPORTS } from "@/lib/roles";
 import { getSession, memberHas, type Session } from "@/lib/session";
 import { navFor } from "@/lib/shell";
@@ -43,19 +44,24 @@ export default async function TodayPage() {
       )
     : [];
   const [recent, visits, appointments, waiting] = await Promise.all([
-    supabase
-      .from("encounters")
-      .select("opened_at")
-      .gte("opened_at", weekStart)
-      .lt("opened_at", bounds.end)
-      .limit(5000)
-      .then(rows),
-    supabase
-      .from("encounters")
-      .select("patient_id")
-      .gte("opened_at", bounds.start)
-      .lt("opened_at", bounds.end)
-      .then(rows),
+    selectAll((from, to) =>
+      supabase
+        .from("encounters")
+        .select("opened_at")
+        .gte("opened_at", weekStart)
+        .lt("opened_at", bounds.end)
+        .order("id")
+        .range(from, to),
+    ),
+    selectAll((from, to) =>
+      supabase
+        .from("encounters")
+        .select("patient_id")
+        .gte("opened_at", bounds.start)
+        .lt("opened_at", bounds.end)
+        .order("id")
+        .range(from, to),
+    ),
     supabase
       .from("appointments")
       .select("id", { count: "exact", head: true })
@@ -173,6 +179,7 @@ async function Money({
           .select("amount_minor, currency, received_at")
           .eq("status", "posted")
           .gte("received_at", start)
+          .order("id")
           .range(a, b) as unknown as PromiseLike<{ data: Pay[]; error: null }>,
     ),
     selectAll<{ id: string; currency: string }>(
@@ -181,6 +188,7 @@ async function Money({
           .from("invoices")
           .select("id, currency")
           .in("status", ["issued", "partially_paid"])
+          .order("id")
           .range(a, b) as unknown as PromiseLike<{
           data: { id: string; currency: string }[];
           error: null;

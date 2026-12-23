@@ -2,12 +2,12 @@
 
 import { z } from "zod";
 import { ActionError, must, optionalText, requiredText, runAction } from "@/lib/action";
-import type { FormState } from "@/lib/form-state";
+import type { FormState } from "@corex/product/form-state";
 import { schoolEnv } from "@/lib/env";
 import { edition } from "@/lib/edition";
 import { getSettings } from "@/lib/org";
 import { EDITION_ROLES, type Role } from "@/lib/roles";
-import { createMemberUser } from "@/lib/users";
+import { createMemberUser } from "@/lib/action";
 
 const ADMIN = ["super_admin"] as const;
 const credits = (label: string) =>

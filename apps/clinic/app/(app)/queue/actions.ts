@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ActionError, must, runAction, uuid } from "@/lib/action";
-import type { FormState } from "@/lib/form-state";
+import type { FormState } from "@corex/product/form-state";
 import { vitalsSchema } from "@/lib/schemas";
 import { CLINICAL, CLINICIAN, FRONT_DESK } from "@/lib/roles";
 

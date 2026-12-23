@@ -10,10 +10,10 @@ import {
   runAction,
   uuid,
 } from "@/lib/action";
-import type { FormState } from "@/lib/form-state";
+import type { FormState } from "@corex/product/form-state";
 import { getSettings } from "@/lib/org";
 import { MANAGER, OWNER, type Role } from "@/lib/roles";
-import { createMemberUser } from "@/lib/users";
+import { createMemberUser } from "@/lib/action";
 
 const settingsSchema = z.object({
   org_name: requiredText("the organization name", 160),

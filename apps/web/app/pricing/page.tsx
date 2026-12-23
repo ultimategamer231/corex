@@ -180,9 +180,8 @@ export default function PricingPage() {
             <SectionTitle className="text-[clamp(24px,2.6vw,32px)]">How you pay</SectionTitle>
             <div className="flex flex-col gap-4 rounded-2xl bg-background p-5">
               <div className="flex h-3 overflow-hidden rounded-full" aria-hidden="true">
-                <span className="w-1/2 bg-primary" />
-                <span className="w-[30%] bg-primary/60" />
-                <span className="w-1/5 bg-accent" />
+                <span className="w-[70%] bg-primary" />
+                <span className="w-[30%] bg-accent" />
               </div>
               <ol className="flex flex-col gap-2 text-[15px]">
                 {paymentSchedule.map((p) => (

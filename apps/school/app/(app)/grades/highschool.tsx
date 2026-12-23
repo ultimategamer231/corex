@@ -6,11 +6,11 @@ import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import type { CurrentMember } from "@corex/core/auth";
 import { GraduationCap } from "lucide-react";
 import Link from "next/link";
-import { Section } from "@/components/section";
+import { Section } from "@corex/product/components/section";
 import { formatScore } from "@/lib/averages";
 import { familyStudents, loadTermReport } from "@/lib/highschool";
-import { personName } from "@/lib/format";
-import { currentTerm, listTerms, rows, termLabel } from "@/lib/queries";
+import { personName } from "@corex/product/format";
+import { currentTerm, listTerms, rows, selectAll, termLabel } from "@/lib/queries";
 import { REGISTRAR } from "@/lib/roles";
 import { memberHas } from "@/lib/session";
 import type { SchoolDb } from "@/lib/supabase";
@@ -61,15 +61,17 @@ export async function HighSchoolStaffGrades({
   ]);
   const ids = classes.map((c) => c.id);
   const scores = ids.length
-    ? rows(
-        await db
+    ? await selectAll((from, to) =>
+        db
           .from("period_scores")
           .select("section_subject_id, marking_period_id, status")
           .in("section_subject_id", ids)
           .in(
             "marking_period_id",
             periods.map((p) => p.id),
-          ),
+          )
+          .order("id")
+          .range(from, to),
       )
     : [];
   classes.sort(

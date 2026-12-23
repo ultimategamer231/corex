@@ -6,13 +6,13 @@ import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
-import { ConfirmAction } from "@/components/confirm-action";
-import { Section } from "@/components/section";
+import { ConfirmAction } from "@corex/product/components/confirm-action";
+import { Section } from "@corex/product/components/section";
 import { rows } from "@/lib/queries";
 import { REGISTRAR } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { requireEdition } from "@/lib/edition";
-import { isUuid } from "@/lib/ids";
+import { isUuid } from "@corex/product/ids";
 import { addRequirement, removeRequirement } from "../../actions";
 
 export const metadata: Metadata = { title: "Program" };

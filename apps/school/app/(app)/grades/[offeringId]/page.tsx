@@ -7,12 +7,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PendingSheets } from "@/components/pending";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
-import { ConfirmAction } from "@/components/confirm-action";
-import { Section } from "@/components/section";
-import { personName } from "@/lib/format";
+import { ConfirmAction } from "@corex/product/components/confirm-action";
+import { Section } from "@corex/product/components/section";
+import { personName } from "@corex/product/format";
 import { requireEdition } from "@/lib/edition";
-import { isUuid } from "@/lib/ids";
-import { rows, termLabel } from "@/lib/queries";
+import { isUuid } from "@corex/product/ids";
+import { rows, selectAll, termLabel } from "@/lib/queries";
 import { REGISTRAR, TEACHING } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 import {
@@ -60,11 +60,14 @@ export default async function OfferingGradesPage({ params }: Props) {
       .eq("offering_id", offeringId)
       .eq("status", "approved")
       .then(rows),
-    supabase
-      .from("assessment_scores")
-      .select("id, assessment_id, student_id, score, assessments!inner(offering_id)")
-      .eq("assessments.offering_id", offeringId)
-      .then(rows),
+    selectAll((from, to) =>
+      supabase
+        .from("assessment_scores")
+        .select("id, assessment_id, student_id, score, assessments!inner(offering_id)")
+        .eq("assessments.offering_id", offeringId)
+        .order("id")
+        .range(from, to),
+    ),
     supabase
       .from("final_grades")
       .select("student_id, numeric_score, letter, grade_points, status")

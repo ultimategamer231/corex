@@ -1,6 +1,6 @@
 import { type Currency, isCurrency, MoneyError, parseMajor } from "@corex/core/money";
 import { z } from "zod";
-import { rows } from "./queries";
+import { rows, selectAll } from "@corex/product/queries";
 import type { FinanceDb } from "./supabase";
 
 export const ACCOUNT_TYPES = { cash: "Cash", bank: "Bank", mobile_money: "Mobile money" } as const;
@@ -60,8 +60,13 @@ export type CounterpartyRow = {
 };
 
 export async function loadCounterparties(db: FinanceDb): Promise<CounterpartyRow[]> {
-  const data = rows(
-    await db.from("counterparties").select("id, name, type, phone, email").order("name"),
+  const data = await selectAll((from, to) =>
+    db
+      .from("counterparties")
+      .select("id, name, type, phone, email")
+      .order("name")
+      .order("id")
+      .range(from, to),
   );
   return data.map((c) => ({ ...c, type: c.type as CounterpartyRow["type"] }));
 }

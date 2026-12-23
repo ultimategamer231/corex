@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { ActionError } from "./action";
-import { financeEnv } from "./env";
+import { productEnv } from "@corex/product/env";
 import { getAdminSupabase } from "./supabase";
 
 const TYPES: Record<string, string> = {
@@ -12,7 +12,7 @@ const TYPES: Record<string, string> = {
 
 /** Largest receipt file; the demo allows 1 MB (SPEC.md 11.3). */
 export function maxReceiptBytes(): number {
-  return financeEnv().demo ? 1_000_000 : 5_000_000;
+  return productEnv().demo ? 1_000_000 : 5_000_000;
 }
 
 /**
@@ -29,7 +29,7 @@ export async function uploadReceipt(file: File, ownerId: string, userId: string)
   const admin = getAdminSupabase();
   const path = `receipts/${randomUUID()}.${ext}`;
   const { error } = await admin.storage
-    .from(financeEnv().bucket)
+    .from(productEnv().bucket)
     .upload(path, file, { contentType: file.type, upsert: false });
   if (error) throw new ActionError("The file could not be uploaded. Try again.");
   const { data, error: rowError } = await admin
@@ -54,7 +54,7 @@ export async function signedFileUrl(fileId: string): Promise<string | null> {
   const { data } = await admin.from("files").select("bucket_path").eq("id", fileId).maybeSingle();
   if (!data) return null;
   const signed = await admin.storage
-    .from(financeEnv().bucket)
+    .from(productEnv().bucket)
     .createSignedUrl(data.bucket_path, 300);
   return signed.data?.signedUrl ?? null;
 }

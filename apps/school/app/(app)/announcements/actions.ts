@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { must, requiredText, runAction, uuid } from "@/lib/action";
-import type { FormState } from "@/lib/form-state";
+import type { FormState } from "@corex/product/form-state";
 import { REGISTRAR, ROLES } from "@/lib/roles";
 
 const schema = z.object({

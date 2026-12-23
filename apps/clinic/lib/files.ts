@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { ActionError } from "./action";
-import { clinicEnv } from "./env";
+import { productEnv } from "@corex/product/env";
 import { getAdminSupabase, type ClinicDb } from "./supabase";
 
 const TYPES: Record<string, string> = {
@@ -11,7 +11,7 @@ const TYPES: Record<string, string> = {
 
 /** Largest patient attachment: 10 MB, or 1 MB on the demo (CLN-06, SPEC.md 11.3). */
 export function maxAttachmentBytes(): number {
-  return clinicEnv().demo ? 1_000_000 : 10_000_000;
+  return productEnv().demo ? 1_000_000 : 10_000_000;
 }
 
 /**
@@ -43,7 +43,7 @@ export async function uploadPatientFile(
   if (rowError) throw new ActionError("You do not have permission to attach files.");
   const admin = getAdminSupabase();
   const { error } = await admin.storage
-    .from(clinicEnv().bucket)
+    .from(productEnv().bucket)
     .upload(path, file, { contentType: file.type, upsert: false });
   if (error) {
     await admin.from("files").delete().eq("id", id);
@@ -69,7 +69,7 @@ export async function signedPatientFileUrl(
     .maybeSingle();
   if (!data) return null;
   const signed = await getAdminSupabase()
-    .storage.from(clinicEnv().bucket)
+    .storage.from(productEnv().bucket)
     .createSignedUrl(data.bucket_path, 600);
   return signed.data?.signedUrl ?? null;
 }

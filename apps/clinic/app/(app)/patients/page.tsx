@@ -11,11 +11,11 @@ import { Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ageText, SEX } from "@/lib/clinic";
-import { personName, todayIso } from "@/lib/format";
+import { personName, todayIso } from "@corex/product/format";
 import { getSettings } from "@/lib/org";
 import { searchPatients } from "@/lib/patients";
 import { PendingRecords } from "@/components/pending";
-import { rows } from "@/lib/queries";
+import { rows } from "@corex/product/queries";
 import { FRONT_DESK } from "@/lib/roles";
 import { getSession, memberHas } from "@/lib/session";
 

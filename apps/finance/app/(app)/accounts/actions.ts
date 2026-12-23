@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { isoDate, must, requiredText, runAction, uuid } from "@/lib/action";
 import { toMinor } from "@/lib/finance";
-import type { FormState } from "@/lib/form-state";
+import type { FormState } from "@corex/product/form-state";
 import { MANAGER } from "@/lib/roles";
 
 const accountSchema = z.object({

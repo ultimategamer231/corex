@@ -3,9 +3,9 @@ import { Input } from "@corex/ui/components/input";
 import { Label } from "@corex/ui/components/label";
 import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import Link from "next/link";
-import { date, personName } from "@/lib/format";
+import { date, personName } from "@corex/product/format";
 import { searchPatients } from "@/lib/patients";
-import { rows } from "@/lib/queries";
+import { rows } from "@corex/product/queries";
 import type { ClinicDb } from "@/lib/supabase";
 
 /**

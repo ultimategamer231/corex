@@ -4,8 +4,9 @@ import type * as React from "react";
 import { signOut } from "../(auth)/actions";
 import { searchAll } from "./search-actions";
 import { syncOutbox } from "./sync-actions";
-import { OfflineShell } from "@/components/offline-shell";
-import { demoInstance, quoteUrl } from "@/lib/demo";
+import { OfflineShell } from "@corex/product/components/offline-shell";
+import { quoteUrl } from "@corex/product/demo";
+import { demoInstance } from "@/lib/demo";
 import { schoolEnv } from "@/lib/env";
 import { getSettings } from "@/lib/org";
 import { roleLabel } from "@/lib/roles";
@@ -19,6 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const nav = navFor(member.roles, schoolEnv().edition);
   return (
     <OfflineShell
+      app="school"
       userId={member.userId}
       sync={syncOutbox}
       signOut={signOut}

@@ -1,9 +1,9 @@
 import { renderReceiptPdf } from "@corex/pdf";
 import { notFound } from "next/navigation";
-import { isUuid } from "@/lib/ids";
-import { getSettings } from "@/lib/org";
-import { letterhead, pdfResponse, toMoney } from "@/lib/pdf";
-import { rows } from "@/lib/queries";
+import { isUuid } from "@corex/product/ids";
+import { getSettings, letterhead } from "@/lib/org";
+import { pdfResponse, toMoney } from "@corex/product/pdf";
+import { rows } from "@corex/product/queries";
 import { MANAGER } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 

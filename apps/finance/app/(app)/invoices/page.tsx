@@ -11,10 +11,10 @@ import { FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { loadCounterparties } from "@/lib/finance";
-import { date, money } from "@/lib/format";
-import { INVOICE_STATUS, invoiceStatus, type InvoiceStatus } from "@/lib/invoices";
+import { date, money } from "@corex/product/format";
+import { INVOICE_STATUS, invoiceStatus, type InvoiceStatus } from "@corex/product/invoices";
 import { getSettings } from "@/lib/org";
-import { rows } from "@/lib/queries";
+import { rows } from "@corex/product/queries";
 import { MANAGER } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 

@@ -8,11 +8,11 @@ import { Textarea } from "@corex/ui/components/textarea";
 import { configNumber } from "@corex/core/settings";
 import type { Metadata } from "next";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
-import { ConfirmAction } from "@/components/confirm-action";
-import { Section } from "@/components/section";
+import { ConfirmAction } from "@corex/product/components/confirm-action";
+import { Section } from "@corex/product/components/section";
 import { schoolEnv } from "@/lib/env";
 import { getSettings } from "@/lib/org";
-import { rows } from "@/lib/queries";
+import { selectAll } from "@/lib/queries";
 import { EDITION_ROLES, ROLE_LABEL, type Role } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { createUser, saveSettings, setMembershipStatus } from "./actions";
@@ -23,11 +23,14 @@ export default async function SettingsPage() {
   const { supabase, member } = await requireRoles(["super_admin"]);
   const settings = await getSettings();
   const edition = schoolEnv().edition;
-  const members = rows(
-    await supabase
+  const members = await selectAll((from, to) =>
+    supabase
       .from("memberships")
       .select("user_id, role, status, display_name, created_at")
-      .order("display_name"),
+      .order("display_name")
+      .order("user_id")
+      .order("role")
+      .range(from, to),
   );
   const staffRoles = EDITION_ROLES[edition].filter((r) => r !== "student" && r !== "parent");
   const prefix =

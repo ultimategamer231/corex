@@ -1616,6 +1616,26 @@ export type Database = {
       };
     };
     Functions: {
+      admit_student: {
+        Args: {
+          p_address?: string;
+          p_date_of_birth?: string;
+          p_email?: string;
+          p_first_name: string;
+          p_guardian_first_name?: string;
+          p_guardian_last_name?: string;
+          p_guardian_phone?: string;
+          p_guardian_relationship?: string;
+          p_last_name: string;
+          p_middle_name?: string;
+          p_phone?: string;
+          p_program_id?: string;
+          p_section_id?: string;
+          p_sex?: string;
+          p_start_term_id?: string;
+        };
+        Returns: string;
+      };
       apply_promotions: { Args: { p_from_year_id: string; p_to_year_id: string }; Returns: number };
       approve_grades: { Args: { p_offering_id: string }; Returns: number };
       approve_period_scores: {
@@ -1636,6 +1656,10 @@ export type Database = {
         Returns: string;
       };
       enable_audit: { Args: { target: unknown }; Returns: undefined };
+      enroll_in_program: {
+        Args: { p_program_id: string; p_start_term_id: string; p_student_id: string };
+        Returns: undefined;
+      };
       ensure_seat: { Args: { p_offering_id: string }; Returns: undefined };
       find_possible_duplicates: {
         Args: { p_date_of_birth: string; p_first_name: string; p_last_name: string };

@@ -1,5 +1,5 @@
-import { personName } from "./format";
-import { rows } from "./queries";
+import { personName } from "@corex/product/format";
+import { rows } from "@corex/product/queries";
 import type { ClinicDb } from "./supabase";
 
 /** Patient names for bills, which reference patients by `party_id`. */

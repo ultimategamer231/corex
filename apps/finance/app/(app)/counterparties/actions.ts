@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { must, optionalText, requiredText, runAction, uuid } from "@/lib/action";
-import type { FormState } from "@/lib/form-state";
+import type { FormState } from "@corex/product/form-state";
 import { MANAGER, RECORDERS } from "@/lib/roles";
 
 const counterpartySchema = z.object({

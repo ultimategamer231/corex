@@ -3,21 +3,9 @@
 import type { Currency } from "@corex/core/money";
 import { loadAccounts, loadCategories, loadCounterparties } from "./finance";
 import { baseIncomeExpense, effectOn, type Entry, monthOf, monthsBetween } from "./ledger";
-import { rows, selectAll } from "./queries";
+import { rows, selectAll } from "@corex/product/queries";
+import type { Cell, MoneyCell, Period, ReportTable } from "@corex/product/report-table";
 import type { FinanceDb } from "./supabase";
-
-export type Period = { from: string; to: string };
-export type MoneyCell = { minor: number; currency: string };
-export type Cell = string | MoneyCell;
-export type ReportTable = {
-  /** File name stem for downloads. */
-  slug: string;
-  title: string;
-  subtitle: string;
-  columns: { label: string; numeric?: boolean }[];
-  rows: Cell[][];
-  total?: Cell[];
-};
 
 export const REPORTS = {
   summary: "Income and expense summary",
@@ -43,6 +31,7 @@ export async function entriesIn(db: FinanceDb, period: Period): Promise<EntryRow
         .lte("date", period.to)
         .order("date")
         .order("created_at")
+        .order("id")
         .range(a, b) as unknown as PromiseLike<{ data: EntryRow[]; error: null }>,
   );
 }
@@ -227,6 +216,7 @@ export async function statementReport(
         .select(ENTRY_COLUMNS)
         .or(`account_id.eq.${accountId},to_account_id.eq.${accountId}`)
         .lt("date", period.from)
+        .order("id")
         .range(a, b) as unknown as PromiseLike<{ data: EntryRow[]; error: null }>,
   );
   const opening =

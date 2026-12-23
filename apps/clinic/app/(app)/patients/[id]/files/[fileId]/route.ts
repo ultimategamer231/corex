@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { signedPatientFileUrl } from "@/lib/files";
-import { isUuid } from "@/lib/ids";
+import { isUuid } from "@corex/product/ids";
 import { CLINICAL } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 

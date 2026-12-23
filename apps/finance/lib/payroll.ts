@@ -1,4 +1,4 @@
-import { money } from "./format";
+import { money } from "@corex/product/format";
 
 export const RUN_STATUS = {
   draft: { label: "Draft", variant: "neutral" },

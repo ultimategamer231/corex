@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { loadCounterparties } from "@/lib/finance";
-import { todayIso } from "@/lib/format";
+import { todayIso } from "@corex/product/format";
 import { getSettings } from "@/lib/org";
 import { MANAGER } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";

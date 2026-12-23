@@ -5,7 +5,7 @@ import { z } from "zod";
 import { ActionError, must, runAction, uuid } from "@/lib/action";
 import { patientDetails as details, patientRow } from "@/lib/schemas";
 import { uploadPatientFile } from "@/lib/files";
-import type { FormState } from "@/lib/form-state";
+import type { FormState } from "@corex/product/form-state";
 import { CLINICAL, FRONT_DESK } from "@/lib/roles";
 
 /**
