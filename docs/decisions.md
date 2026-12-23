@@ -1,55 +1,153 @@
-# Decisions made for you
+# Decisions Claude made for you
 
-On 23 December 2026 you asked Claude to work on its own: decide, keep track, and leave your
-review and your own tasks for the last phase. This is the list to review then. Say the number
-and what you want instead; "How to change it" shows what that takes.
+**12 major** and **19 minor** decisions, all from the School demo work and the release that follows it.
 
-What you decided yourself is not repeated here (`docs/school-upgrade.md`, Decisions). Technical
-details of the same decisions are in `PROGRESS.md` under the numbers in brackets.
+**How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
-## What Claude still leaves to you
+**Look at these three first**, because they decide who can see or change what:
 
-Anything that costs money, needs your passwords or keys, sends messages to real people, deletes
-real client data, or changes prices and contracts. These wait in `docs/owner-todo.md` and do
-not stop the rest of the work.
+- [M-5](#m-5-only-the-admin-sees-the-activity-history): nobody but the Admin can check the Admin
+- [M-4](#m-4-the-registrar-sees-no-money-the-finance-admin-sees-no-grades): what the Registrar and the Finance Admin cannot see
+- [M-2](#m-2-the-school-rules-have-no-switch-in-the-app): why a school cannot change its own rules
 
-## Major: please look at these
+---
 
-| No.  | Decision                                                                                                                                                                   | Why                                                                                              | How to change it                      |
-| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------- |
-| M-1  | The School upgrade was merged on your "auto pilot" message, which answered the question about the merge                                                                    | Everything was tested, and the demos hold sample data only                                       | Claude can put the old version back   |
-| M-2  | The three School rules (Principal approves, only the Finance Admin changes money, payments wait) have no switch in the app; Corex sets them (D100)                         | An Admin could otherwise switch a rule off, take a payment, and switch it on again               | Add switches to Settings: small       |
-| M-3  | A payment reference can be used once in the whole school, even if typed with other spaces or capitals. A rejected or voided payment frees it (D100)                        | Stops the same mobile money message from being used twice                                        | Small, but it weakens the protection  |
-| M-4  | The Registrar sees no fees or balances, and the Finance Admin sees no grades or attendance (D103)                                                                          | It follows the table of roles you approved, where a drawing said otherwise                       | Small                                 |
-| M-5  | The Principal does not see the activity history; only the Admin does (D102, D115)                                                                                          | The approved table says so. The weak side: nobody but the Admin can check the Admin              | Small: open it to the Principal       |
-| M-6  | Corex sends no WhatsApp messages itself. The button opens WhatsApp with a text that staff can change and send (D104)                                                       | No cost per message and no messages by mistake                                                   | Automatic sending is a larger project |
-| M-7  | People type the timetable; Corex refuses clashes but does not make a timetable (D108)                                                                                      | Making timetables is outside the agreed first version                                            | A larger project                      |
-| M-8  | A marking period keeps its weight once a grade in it is published. The Principal reopens the grades first, with a reason (D118)                                            | Otherwise averages that families already saw could change without a trace                        | Small                                 |
-| M-9  | The admin's checks will run from the website's database (free) every 10 minutes and at 07:00. GitHub's schedule stays as a second line (D119)                              | GitHub ran the 10-minute check 3 to 10 hours apart, so an alert could be hours late              | One command switches it off           |
-| M-10 | Only `main` is deployed by Vercel. Work in progress has no preview address any more (D120)                                                                                 | The free plan allows about 100 deployments a day; the previews used them up on 23 December       | One setting per app                   |
-| M-11 | A known weakness of the phone app stays: an admin can make their own computer session last as long as a phone's (D121)                                                     | It needs that admin's password and code, gives no extra rights, and shows as a phone in Settings | Needs Google's device check: medium   |
-| M-12 | Moving students from Excel is a command Corex runs for the school, not a page in the app. It takes students, classes and one guardian each; no fees or old balances (D123) | The website sells it as a service. Old balances are money and need the school's own check first  | A page for schools: a new block       |
+## Major decisions
 
-## Minor: only if something looks odd
+### School: who can do what
 
-| No.  | Decision                                                                                                                                      | Why                                                       |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| m-1  | The welcome tour shows once per role on a device. On phones "Get this system" is inside the role menu (D99)                                   | No room for three buttons on a small phone                |
-| m-2  | The Principal can write announcements (D100)                                                                                                  | Principals usually do                                     |
-| m-3  | A second student with the same name and birth date needs a tick to confirm (D104)                                                             | Doubles are the most common mistake in a register         |
-| m-4  | Admission has a step for papers received, not for fees (D103)                                                                                 | The Registrar does not handle money                       |
-| m-5  | Excel files in the demo hold at most 200 rows (D105)                                                                                          | The demo is open to everyone                              |
-| m-6  | A grade that moves 15 points or more from the period before is pointed out to the Principal; nothing is blocked (D106)                        | Finds typing mistakes                                     |
-| m-7  | Every member can see the timetable with teachers' names (D107)                                                                                | It hangs on the classroom door                            |
-| m-8  | Families see a rejected payment with its reason for 30 days (D109)                                                                            | They need to act on it                                    |
-| m-9  | Parents and students open the report card from Grades; they have no Reports page (D110)                                                       | One place less to look                                    |
-| m-10 | The class teacher sees class averages; the Principal sees the class rank (D111)                                                               | Both write remarks about them                             |
-| m-11 | A saved report card remark can be changed but not emptied (D112)                                                                              | A card already handed out should not lose its words       |
-| m-12 | ID cards print five to a page, to cut and fold (D113)                                                                                         | Works on any printer                                      |
-| m-13 | Reports show one row per class, or per student once a class is chosen (D114)                                                                  | A list of 1,008 students is not a report                  |
-| m-14 | The demo comes with sample activity (D116)                                                                                                    | An empty history shows nothing                            |
-| m-15 | No device keeps a PDF, spreadsheet or download (D117)                                                                                         | Shared computers                                          |
-| m-16 | Six moderate warnings about building tools were left to the weekly updates (`docs/audits/school-upgrade.md`)                                  | They cannot be reached through the apps                   |
-| m-17 | Student photos: High School only for now, seen by the office (Admin, Principal, Registrar, Finance Admin), not by teachers or families (D122) | Children's pictures: the fewest eyes that still need them |
-| m-18 | The demo shows how a photo will look but keeps none (D122)                                                                                    | Strangers could post pictures that other visitors see     |
-| m-19 | Two sample students no longer have the same first and middle name ("Bendu Bendu")                                                             | It looked like a mistake                                  |
+#### M-2. The School rules have no switch in the app
+
+- **Decision:** Corex sets the three rules for each school: the Principal approves grades, only the Finance Admin changes money, and payments wait for a check.
+- **Why:** an Admin could otherwise switch a rule off, take a payment, and switch it back on.
+- **To change it:** small. Add switches to Settings.
+
+#### M-3. A payment reference works only once
+
+- **Decision:** the same reference is refused anywhere in the school, even with different spaces or capitals. Rejecting or voiding the payment frees it.
+- **Why:** it stops one mobile money message from being used twice.
+- **To change it:** small, but it weakens the protection.
+
+#### M-4. The Registrar sees no money, the Finance Admin sees no grades
+
+- **Decision:** the Registrar sees no fees or balances. The Finance Admin sees no grades or attendance.
+- **Why:** the table of roles you approved says so. One drawing showed it differently.
+- **To change it:** small.
+
+#### M-5. Only the Admin sees the activity history
+
+- **Decision:** the Principal cannot open it.
+- **Why:** the approved table of roles says so. The weak side is that nobody else can check what the Admin did.
+- **To change it:** small. Open it to the Principal.
+
+#### M-8. Published grades keep their weight
+
+- **Decision:** the weight of a marking period is locked once a grade in it is published. To change it, the Principal first reopens the grades and gives a reason.
+- **Why:** otherwise an average that families already saw could change without a trace.
+- **To change it:** small.
+
+### School: what is left out for now
+
+#### M-6. Corex sends no WhatsApp messages itself
+
+- **Decision:** the button opens WhatsApp with a prepared text. Staff can change it, then send it.
+- **Why:** no cost per message, and no messages by mistake.
+- **To change it:** large. Automatic sending is a project of its own.
+
+#### M-7. People make the timetable
+
+- **Decision:** staff type it in, and Corex refuses clashes. It does not make a timetable for you.
+- **Why:** automatic timetables are outside the agreed first version.
+- **To change it:** large.
+
+#### M-12. Corex moves students in from Excel, not the school
+
+- **Decision:** it is a command that Corex runs, not a page in the app. It takes students, their classes and one guardian each. Fees and old balances are not included.
+- **Why:** the website sells this as a service. Old balances are money, so the school must check them first.
+- **To change it:** medium. A page for schools is a new block of work.
+
+### Release and running
+
+#### M-1. The School upgrade was merged
+
+- **Decision:** Claude took your "auto pilot" message as the yes to its question about merging.
+- **Why:** everything was tested, and the demos hold sample data only.
+- **To change it:** Claude can put the old version back.
+
+#### M-9. The admin's checks move to your own database
+
+- **Decision:** the "system down" check will run every 10 minutes and the daily check at 07:00, for free. GitHub's schedule stays as a backup.
+- **Why:** GitHub ran the 10-minute check 3 to 10 hours apart, so an alert could arrive hours late.
+- **To change it:** small. One command switches it off.
+
+#### M-10. Only finished work is deployed
+
+- **Decision:** Vercel deploys the `main` branch only. Unfinished work no longer gets a preview address.
+- **Why:** the free plan allows about 100 deployments a day, and the previews used them up on 23 December.
+- **To change it:** small. One setting per app.
+
+#### M-11. One known weakness of the phone app stays
+
+- **Decision:** an admin with technical skill can make their own computer stay signed in as long as a phone does.
+- **Why:** they still need their own password and code, it gives no extra rights, and it shows as a phone in Settings.
+- **To change it:** medium. It needs Google's device check.
+
+---
+
+## Minor decisions
+
+Read these only if something in the demo looks odd.
+
+### Trying the demo
+
+1. **Welcome tour:** shows once per role on each device.
+2. **"Get this system" on phones:** sits inside the role menu, because three buttons do not fit.
+3. **Excel files in the demo:** hold at most 200 rows, because the demo is open to everyone.
+4. **Sample activity:** the demo comes with some, because an empty history shows nothing.
+5. **Photos in the demo:** visitors see how a photo will look, but none is kept. Strangers could post pictures.
+6. **Sample names:** no student has the same first and middle name any more ("Bendu Bendu").
+
+### Students and admissions
+
+7. **Possible doubles:** a second student with the same name and birth date needs a tick to confirm.
+8. **Papers, not fees:** admission has a step for papers received. The Registrar does not handle money.
+9. **Student photos:** High School only for now. The Admin, Principal, Registrar and Finance Admin see them; teachers and families do not.
+10. **ID cards:** print five to a page, to cut and fold, on any printer.
+
+### Grades and reports
+
+11. **Large changes:** a grade that moves 15 points or more is pointed out to the Principal. Nothing is blocked.
+12. **Averages and rank:** the class teacher sees class averages, and the Principal sees the class rank. Both write remarks.
+13. **Remarks:** a saved remark can be changed but not emptied.
+14. **Report card:** parents and students open it from Grades. They have no Reports page.
+15. **Reports:** show one row per class, or one per student once a class is chosen.
+
+### Everyday use
+
+16. **Announcements:** the Principal can write them too.
+17. **Timetable:** every member can see it, with the teachers' names.
+18. **Rejected payments:** families see them, with the reason, for 30 days.
+19. **Downloads:** the app keeps no PDF, spreadsheet or other download for offline use, because computers are shared.
+
+One more note from the security audit: six moderate warnings about building tools were left to the weekly updates. They cannot be reached through the apps ([audit](audits/school-upgrade.md)).
+
+---
+
+## What Claude always leaves to you
+
+- Spending money
+- Your passwords and keys
+- Messages to real people
+- Deleting real client data
+- Prices and contracts
+
+These wait in [your to-do list](owner-todo.md) and do not stop other work.
+
+---
+
+## For developers
+
+What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
+
+- **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117.

@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Read first
 
 - `docs/owner-todo.md`: what only the owner can do, in order. Update it at the end of every block (add, reorder, mark done what the owner confirmed or you checked) and point to it in the report.
-- `docs/decisions.md`: decisions made for the owner, for review in the last phase.
+- `docs/decisions.md`: decisions made for the owner, for review in the last phase. The owner reads this file and `owner-todo.md` in the app: short sections, one line per paragraph (no hard wraps), no wide tables. Major decisions keep their numbers (migrations refer to them); a new one gets Decision, Why and To change it.
 - `PROGRESS.md`: current phase and block, owner answers, decisions made on the owner's behalf (D1, D2, ...), open questions. Read it at the start of every session and add a one-line entry per block.
 - `docs/SPEC.md`: the build specification and source of truth. Build in the order of its Section 12; never build anything from Section 13 (Not in MVP). Every `[must]` rule (CORE-xx, SCH-xx, CLN-xx, FIN-xx, OFF-xx) needs a passing test.
 - `docs/SPEC-ADMIN.md` and `docs/mockup-admin/*.dc.html`: specification and visual reference for `apps/admin`.
