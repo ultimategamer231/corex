@@ -1,6 +1,7 @@
 // The College demo (SPEC.md 11.2, 11.3): banner, role logins, sample records
 // protected, settings read-only, and its screens accessible at every width.
 import { expect, type Page, test } from "@playwright/test";
+import { demoLogin, demoTests } from "../demo";
 import {
   expectNoHorizontalOverflow,
   expectNoSeriousA11yViolations,
@@ -11,11 +12,8 @@ import {
 } from "../helpers";
 import { open } from "../school/helpers";
 
-async function logInAs(page: Page, label: string) {
-  await open(page, "/login");
-  await page.getByRole("button", { name: `Log in as ${label}`, exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
-}
+const demo = { demo: "college", home: "Dashboard", quote: "school-college" } as const;
+const logInAs = demoLogin(demo);
 
 /** Dashboard amounts such as US$180,644.00 fit their card. */
 async function expectAmountsOnOneLine(page: Page) {
@@ -35,48 +33,10 @@ async function expectAmountsOnOneLine(page: Page) {
   }
 }
 
-test("the login page lists every role and shows the demo banner", async ({ page }, testInfo) => {
-  for (const width of widths) {
-    await setWidth(page, width);
-    await open(page, "/login");
-    const banner = page.getByRole("complementary", { name: "Demo notice" });
-    await expect(banner).toContainText("Demo with sample data. Resets every night.");
-    await expect(banner.getByRole("link", { name: "Get this system" })).toHaveAttribute(
-      "href",
-      /\/contact\?product=school-college/,
-    );
-    await expect(page.getByText("Corex International College", { exact: true })).toBeVisible();
-    for (const label of ["Admin", "Registrar", "Instructor", "Bursar", "Student"]) {
-      await expect(page.getByRole("button", { name: `Log in as ${label}` })).toBeVisible();
-    }
-    await expect(page.getByRole("link", { name: "Forgot your password?" })).toHaveCount(0);
-    await expectNoSeriousA11yViolations(page);
-    await expectNoHorizontalOverflow(page);
-    await expectTouchTargets(page);
-    if (width === 390 || width === 1440)
-      await saveScreenshot(page, testInfo, `demo-login-${width}`);
-  }
-});
-
-test("?role= preselects the credentials", async ({ page }) => {
-  await open(page, "/login?role=registrar");
-  await expect(page.getByLabel("Email")).toHaveValue("registrar@college.demo.corex.test");
-  await expect(page.getByLabel("Password")).toHaveValue("Demo@2026");
-});
+demoTests(demo);
 
 test("a visitor cannot edit a sample student but can add their own", async ({ page }) => {
   await logInAs(page, "Registrar");
-  // The dashboard checklist ticks a step once its page is opened. The Registrar's menu
-  // reaches five of the steps (fees belong to the Bursar).
-  const steps = page.getByRole("region", { name: "Things to try in this demo" });
-  await expect(steps).toContainText("0 of 5 done");
-  await steps.getByRole("link", { name: "Open a student's record" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Students" })).toBeVisible();
-  await page.getByRole("table").getByRole("link").first().click();
-  await expect(page).toHaveURL(/\/students\/[0-9a-f-]{36}/);
-  await open(page, "/");
-  await expect(steps).toContainText("1 of 5 done");
-  await expect(steps.getByRole("link", { name: /Open a student's record \(done\)/ })).toBeVisible();
   for (const width of widths) {
     await setWidth(page, width);
     await open(page, "/");
@@ -105,8 +65,6 @@ test("a visitor cannot edit a sample student but can add their own", async ({ pa
   await expect(page.getByText(/Student admitted with number CIC-\d{4}-\d{4}/)).toBeVisible();
 });
 
-// Sign-ins are limited to 10 per 15 minutes and this file uses them all, so the Admin
-// signs in once for both checks.
 test("the demo admin sees amounts on one line and read-only settings", async ({
   page,
 }, testInfo) => {
@@ -161,7 +119,7 @@ test.describe("loading feedback", () => {
     await setWidth(page, 390);
     await open(page, "/login");
     // Hold the sign-in so the wait can be seen. It never reaches the server, whose
-    // sign-in limit the other tests use up.
+    // sign-in limit the other tests share.
     await page.route("**/login**", (route) =>
       route.request().method() === "POST" ? new Promise<void>(() => {}) : route.continue(),
     );

@@ -1,9 +1,11 @@
 import { Breadcrumb } from "@/components/breadcrumb";
 import { CtaBand } from "@/components/cta-band";
+import { TryDemoDialog } from "@/components/try-demo";
 import { Container, Eyebrow, Section, SectionTitle } from "@/components/layout";
 import { Reveal } from "@/components/reveal";
 import { about } from "@/content/about";
 import { site } from "@/content/site";
+import { demoChoices } from "@/lib/demo";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -230,7 +232,7 @@ export default function AboutPage() {
       <CtaBand
         title={about.cta.title}
         lead={about.cta.lead}
-        primary={{ label: "Try a live demo", href: "/software" }}
+        primary={<TryDemoDialog choices={demoChoices()} size="lg" />}
         secondary={{ label: "Contact us", href: "/contact" }}
       />
     </>

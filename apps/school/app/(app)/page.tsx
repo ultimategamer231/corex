@@ -8,8 +8,6 @@ import {
   ShareList,
 } from "@corex/ui/components/dashboard";
 import { Stat } from "@corex/ui/components/stat";
-import { DemoChecklist } from "@corex/ui/shell";
-import { demoSteps } from "@corex/core/demo";
 import {
   CalendarCheck,
   ClipboardCheck,
@@ -25,8 +23,6 @@ import Link from "next/link";
 import type { CurrentMember } from "@corex/core/auth";
 import { AnnouncementList } from "@/components/announcement-list";
 import { formatScore } from "@/lib/averages";
-import { quoteUrl } from "@corex/product/demo";
-import { demoInstance } from "@/lib/demo";
 import { edition } from "@/lib/edition";
 import { familyStudents, loadTermReport } from "@/lib/highschool";
 import { loadAcademicRecord } from "@/lib/academic";
@@ -36,7 +32,6 @@ import { getSettings } from "@/lib/org";
 import { currentTerm, rows, selectAll, termLabel } from "@/lib/queries";
 import { BURSAR, OFFICE, REGISTRAR, TEACHING } from "@/lib/roles";
 import { getSession, memberHas } from "@/lib/session";
-import { navFor } from "@/lib/shell";
 import type { SchoolDb } from "@/lib/supabase";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -45,13 +40,6 @@ export default async function DashboardPage() {
   const { supabase, member } = await getSession();
   const college = edition() === "college";
   const term = await currentTerm(supabase);
-  const demo = demoInstance();
-  const steps = demo
-    ? demoSteps(
-        demo,
-        navFor(member.roles, edition()).map((n) => n.href),
-      )
-    : [];
   const registrar = memberHas(member, REGISTRAR);
   const bursar = memberHas(member, BURSAR);
   return (
@@ -81,29 +69,8 @@ export default async function DashboardPage() {
         }
       />
       <div className="flex flex-col gap-8">
-        {demo && steps.length > 0 && !memberHas(member, OFFICE) ? (
-          <DemoChecklist
-            storageKey={`corex-demo-${demo.name}`}
-            steps={steps}
-            quoteUrl={quoteUrl(demo)}
-          />
-        ) : null}
         {memberHas(member, OFFICE) ? (
-          <OfficeOverview
-            college={college}
-            db={supabase}
-            registrar={registrar}
-            bursar={bursar}
-            checklist={
-              demo && steps.length > 0 ? (
-                <DemoChecklist
-                  storageKey={`corex-demo-${demo.name}`}
-                  steps={steps}
-                  quoteUrl={quoteUrl(demo)}
-                />
-              ) : null
-            }
-          />
+          <OfficeOverview college={college} db={supabase} registrar={registrar} bursar={bursar} />
         ) : null}
         {memberHas(member, TEACHING) ? (
           college ? (
@@ -154,13 +121,11 @@ async function OfficeOverview({
   db,
   registrar,
   bursar,
-  checklist,
 }: {
   college: boolean;
   db: SchoolDb;
   registrar: boolean;
   bursar: boolean;
-  checklist: React.ReactNode;
 }) {
   const settings = await getSettings();
   const today = todayIso(settings.timezone);
@@ -347,19 +312,16 @@ async function OfficeOverview({
         )}
         <AttentionList id="attention-title" items={attention} />
       </div>
-      <div className={checklist ? "grid gap-4 lg:grid-cols-[1.6fr_1fr]" : "grid gap-4"}>
-        {bursar ? (
-          <ShareList
-            id="groups-title"
-            title={college ? "Students by program" : "Students by class"}
-            rows={[...tally]
-              .map(([label, value]) => ({ label, value }))
-              .sort((a, b) => b.value - a.value)}
-            empty="No students placed yet."
-          />
-        ) : null}
-        {checklist}
-      </div>
+      {bursar ? (
+        <ShareList
+          id="groups-title"
+          title={college ? "Students by program" : "Students by class"}
+          rows={[...tally]
+            .map(([label, value]) => ({ label, value }))
+            .sort((a, b) => b.value - a.value)}
+          empty="No students placed yet."
+        />
+      ) : null}
     </section>
   );
 }

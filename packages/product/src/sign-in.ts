@@ -1,13 +1,19 @@
 // Sign-in, sign-out and password reset (SPEC.md 5.3), the same in every product. Each
 // app's app/(auth)/actions.ts exposes these as server actions.
 import { safeRedirectPath } from "@corex/core/auth";
-import { type DemoInstance, demoRoleFor, reportDemoVisit } from "@corex/core/demo";
+import {
+  DEMO_PASSWORD,
+  demoAccount,
+  type DemoInstance,
+  demoRoleFor,
+  reportDemoVisit,
+} from "@corex/core/demo";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after, type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { DEMO_DISABLED, demoAllows } from "./demo";
+import { DEMO_DISABLED, DEMO_SIGN_INS, demoAllows } from "./demo";
 import { fieldErrorsOf } from "./errors";
 import { formObject } from "./fields";
 import type { FormState } from "./form-state";
@@ -21,6 +27,11 @@ type Options = {
   place: string;
   /** Port of the local development server, for reset links when APP_URL is not set. */
   devPort: number;
+};
+
+const TOO_MANY: FormState = {
+  status: "error",
+  message: "Too many sign-ins from this address. Wait 15 minutes and try again.",
 };
 
 const signInSchema = z.object({
@@ -51,8 +62,10 @@ export function createSignIn(options: Options) {
   const client = async () => (await options.getSupabase()) as SupabaseClient;
 
   /**
-   * Demo only: 10 sign-in attempts per IP address per 15 minutes (SPEC.md 11.3). The
-   * counter lives in the demo schema and is updated with the service-role key.
+   * Demo only: a limited number of sign-ins and role changes per IP address per 15
+   * minutes (SPEC.md 11.3), against overload: the password is public, and many phones can
+   * share one address. The counter lives in the demo schema and is updated with the
+   * service-role key.
    */
   async function demoLoginAllowed(): Promise<boolean> {
     const forwarded = (await headers()).get("x-forwarded-for");
@@ -60,7 +73,7 @@ export function createSignIn(options: Options) {
     const admin = options.getAdminSupabase() as SupabaseClient;
     return demoAllows(admin, "demo_rate_hit", {
       p_key: `login:${ip}`,
-      p_limit: 10,
+      p_limit: DEMO_SIGN_INS,
       p_window_seconds: 900,
     });
   }
@@ -75,35 +88,62 @@ export function createSignIn(options: Options) {
       };
     }
     const demo = demoInstance();
-    if (demo && !(await demoLoginAllowed())) {
-      return {
-        status: "error",
-        message: "Too many sign-in attempts. Wait 15 minutes and try again.",
-      };
-    }
+    if (demo && !(await demoLoginAllowed())) return TOO_MANY;
+    return enter(demo, parsed.data);
+  }
+
+  /** Signs in and opens the app; returns only when that did not work. */
+  async function enter(
+    demo: DemoInstance | null,
+    who: { email: string; password: string; next?: string },
+  ): Promise<FormState> {
     const supabase = await client();
     const { error } = await supabase.auth.signInWithPassword({
-      email: parsed.data.email,
-      password: parsed.data.password,
+      email: who.email,
+      password: who.password,
     });
     if (error) return { status: "error", message: "The email or password is not correct." };
 
     // A valid login without an active membership here is refused (SPEC.md 5.3).
     const { error: loginError } = await supabase.rpc("log_login");
     if (loginError) {
-      await supabase.auth.signOut();
+      await endSession(supabase);
       return { status: "error", message: `This account does not have access to this ${place}.` };
     }
     // Public demos count sign-ins per demo and role in Corex Admin (no visitor details).
-    const role = demo ? demoRoleFor(demo, parsed.data.email) : null;
+    const role = demo ? demoRoleFor(demo, who.email) : null;
     if (demo && role) after(() => reportDemoVisit(demo.name, role));
     // Only same-site paths are followed after sign-in.
-    redirect(safeRedirectPath(parsed.data.next));
+    redirect(safeRedirectPath(who.next));
+  }
+
+  /**
+   * Public demos only: one click signs a visitor in as a published account, from the
+   * sign-in page or the role switcher. It takes the account's slug, never an address or a
+   * password, and does nothing outside DEMO_MODE.
+   */
+  async function enterDemo(slug: unknown, next?: unknown): Promise<FormState> {
+    const demo = demoInstance();
+    const account = demo ? demoAccount(demo, slug) : null;
+    if (!demo || !account) return { status: "error", message: "This role is not available." };
+    if (!(await demoLoginAllowed())) return TOO_MANY;
+    return enter(demo, {
+      email: account.email,
+      password: DEMO_PASSWORD,
+      next: typeof next === "string" ? next : undefined,
+    });
+  }
+
+  /**
+   * Ends the session. Every visitor of a demo shares its accounts, so there only this
+   * browser's session ends; elsewhere the person is signed out on all their devices.
+   */
+  async function endSession(supabase: SupabaseClient): Promise<void> {
+    await supabase.auth.signOut({ scope: demoInstance() ? "local" : "global" });
   }
 
   async function signOut(): Promise<void> {
-    const supabase = await client();
-    await supabase.auth.signOut();
+    await endSession(await client());
     redirect("/login");
   }
 
@@ -155,5 +195,5 @@ export function createSignIn(options: Options) {
     return NextResponse.redirect(target);
   }
 
-  return { signIn, signOut, requestPasswordReset, updatePassword, authCallback };
+  return { signIn, enterDemo, signOut, requestPasswordReset, updatePassword, authCallback };
 }

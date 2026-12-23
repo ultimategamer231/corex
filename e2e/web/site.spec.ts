@@ -117,13 +117,48 @@ test("links to WhatsApp and phone with the primary number", async ({ page }) => 
   );
 });
 
-test("product pages link each demo role to the product's demo login", async ({ page }) => {
-  await page.goto("/software/clinic");
-  const demo = page.locator("#demo");
-  const links = demo.getByRole("link", { name: /^Log in as / });
-  expect(await links.count()).toBeGreaterThan(0);
-  for (const href of await links.evaluateAll((els) => els.map((el) => el.getAttribute("href")))) {
-    expect(href).toMatch(/^https:\/\/demo-clinic\.[^/]+\/login\?role=[a-z_-]+$/);
+test("demo buttons go straight to a demo's sign-in page", async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("link", { name: "Try the demo of School Management" }),
+  ).toHaveAttribute("href", /^https:\/\/demo-school\.[^/]+\/login$/);
+  await page.goto("/software/school");
+  await expect(page.getByRole("link", { name: "Try the demo", exact: true })).toHaveAttribute(
+    "href",
+    /^https:\/\/demo-school\.[^/]+\/login$/,
+  );
+  await expect(page.getByRole("link", { name: "Try the College demo" })).toHaveAttribute(
+    "href",
+    /^https:\/\/demo-college\.[^/]+\/login$/,
+  );
+  for (const path of ["/", "/software", "/software/clinic"]) {
+    await page.goto(path);
+    await expect(page.getByText(/resets? every night/i)).toHaveCount(0);
+  }
+});
+
+test("Try a live demo lets a visitor choose a system", async ({ page }, testInfo) => {
+  for (const width of [390, 1440]) {
+    await setWidth(page, width);
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    if (width === 390) await page.getByRole("button", { name: /menu/i }).click();
+    await page
+      .getByRole("banner")
+      .getByRole("button", { name: "Try a live demo" })
+      .filter({ visible: true })
+      .click();
+    const dialog = page.getByRole("dialog", { name: "Which system would you like to try?" });
+    const hrefs = await dialog
+      .getByRole("link")
+      .evaluateAll((all) => all.map((el) => el.getAttribute("href")));
+    expect(hrefs).toHaveLength(3);
+    for (const [i, name] of ["school", "clinic", "finance"].entries()) {
+      expect(hrefs[i]).toMatch(new RegExp(`^https://demo-${name}\\.[^/]+/login$`));
+    }
+    await expectNoSeriousA11yViolations(page);
+    await expectTouchTargets(page);
+    await saveScreenshot(page, testInfo, `try-demo-${width}`);
   }
 });
 

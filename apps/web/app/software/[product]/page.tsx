@@ -17,7 +17,7 @@ import { formatUsd, prices } from "@/content/pricing";
 import { productOrder, products, type ProductSlug } from "@/content/products";
 import { site } from "@/content/site";
 import { whatsappLink } from "@/lib/contact";
-import { demoHost, demoLoginUrl } from "@/lib/demo";
+import { demoUrl } from "@/lib/demo";
 import { pageMetadata, schemaIds, siteUrl } from "@/lib/seo";
 
 type Props = { params: Promise<{ product: string }> };
@@ -102,7 +102,7 @@ export default async function ProductPage({ params }: Props) {
               </p>
               <div className="flex flex-wrap gap-3">
                 <Button asChild variant="accent" size="lg">
-                  <a href="#demo">{p.demoCta}</a>
+                  <a href={demoUrl(p.demos[0])}>Try the demo</a>
                 </Button>
                 <Button asChild variant="outline" size="lg">
                   <a href={request}>Request this system</a>
@@ -235,7 +235,7 @@ export default async function ProductPage({ params }: Props) {
           <SectionHeader
             titleId="screens-title"
             title="Screens from the system"
-            lead="Real screens from the demo, with sample data. Log in to the demo to try them."
+            lead="Real screens from the demo, with sample data. Open the demo to try them."
           />
           <ul className="grid gap-6 md:grid-cols-3">
             {p.screens.map((screen) => (
@@ -249,7 +249,7 @@ export default async function ProductPage({ params }: Props) {
         </Container>
       </Section>
 
-      {/* Demo credentials (SPEC.md 6.3) */}
+      {/* The demos (SPEC.md 6.3): straight to the sign-in page, where a role is one click */}
       <section
         id="demo"
         aria-labelledby="demo-title"
@@ -258,40 +258,25 @@ export default async function ProductPage({ params }: Props) {
         <Container className="flex flex-col gap-8">
           <SectionHeader
             titleId="demo-title"
-            eyebrow="Live demo"
-            title="Log in as any role"
-            lead="Every demo account uses the same password. The sample data resets every night at 2:00 a.m. Monrovia time."
+            title="Try it yourself"
+            lead="Choose who you want to be and you are in. No sign-up, and you can change anything."
           />
-          <div className="grid gap-6 lg:grid-cols-2">
-            {p.demos.map((demo) => (
-              <div
+          <ul className={p.demos.length > 1 ? "grid gap-6 lg:grid-cols-2" : "grid gap-6"}>
+            {p.demos.map((demo, i) => (
+              <li
                 key={demo.subdomain}
-                className="flex flex-col gap-5 rounded-3xl border border-border bg-background p-[clamp(22px,3vw,32px)]"
+                className="flex flex-wrap items-center justify-between gap-x-10 gap-y-5 rounded-3xl bg-background p-[clamp(22px,3vw,32px)]"
               >
                 <div className="flex flex-col gap-1.5">
                   <h3 className="text-[22px] font-bold">{demo.title}</h3>
-                  <p className="font-mono text-sm text-muted">{demoHost(demo)}</p>
+                  <p className="text-[15px] text-ink-soft">{demo.roles.join(", ")}</p>
                 </div>
-                <p className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-border-strong bg-surface px-4 py-3">
-                  <span className="text-sm text-ink-soft">Password for every role</span>
-                  <span className="font-mono text-base font-bold text-primary-dark">Demo@2026</span>
-                </p>
-                <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                  {demo.roles.map((role) => (
-                    <li key={role.slug}>
-                      <a
-                        href={demoLoginUrl(demo, role)}
-                        className="flex min-h-14 flex-col justify-center gap-0.5 rounded-lg border-[1.5px] border-primary px-3.5 py-2 text-primary hover:bg-tint"
-                      >
-                        <span className="text-xs font-semibold text-ink-soft">Log in as</span>
-                        <span className="text-[15px] font-bold">{role.label}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                <Button asChild size="lg" variant={i === 0 ? "accent" : "outline"}>
+                  <a href={demoUrl(demo)}>{demo.button}</a>
+                </Button>
+              </li>
             ))}
-          </div>
+          </ul>
         </Container>
       </section>
 

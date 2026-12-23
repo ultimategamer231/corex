@@ -95,6 +95,11 @@
 }
 
 @layer base {
+  :root {
+    /* Everything around the menu entry a tour stop points at */
+    --tour-dim: rgb(5 47 45 / 0.55);
+  }
+
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;

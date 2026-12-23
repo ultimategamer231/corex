@@ -1,3 +1,5 @@
+import { DEMOS } from "@corex/core/demo";
+import { DEMO_TOURS } from "@corex/core/demo-tours";
 import { describe, expect, it } from "vitest";
 import { allNavHrefs, navFor } from "./shell";
 
@@ -53,5 +55,15 @@ describe("app navigation", () => {
 
   it("puts at most four items in the mobile bottom bar", () => {
     expect(navFor(["super_admin"], "college").filter((i) => i.primary)).toHaveLength(4);
+  });
+});
+
+describe.each(["college", "highschool"] as const)("the %s demo's tour", (name) => {
+  it.each(DEMOS[name].accounts)("shows the $label only pages in their menu", (account) => {
+    const stops = DEMO_TOURS[name][account.slug] ?? [];
+    const menu = navFor([account.role], name).map((i) => i.href);
+    expect(stops.length).toBeGreaterThanOrEqual(3);
+    expect(stops.length).toBeLessThanOrEqual(6);
+    for (const stop of stops) expect(menu).toContain(stop.href);
   });
 });

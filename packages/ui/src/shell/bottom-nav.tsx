@@ -54,6 +54,7 @@ export function BottomNav({ items, pathname }: BottomNavProps) {
           <li className="flex flex-1">
             <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
               <SheetTrigger
+                data-tour-more=""
                 className={cn(
                   itemClass,
                   overflowActive ? "text-primary" : "text-muted hover:text-ink",

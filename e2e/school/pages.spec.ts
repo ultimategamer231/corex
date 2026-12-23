@@ -8,7 +8,7 @@ import {
   setWidth,
   widths,
 } from "../helpers";
-import { type Role, signInAs } from "./helpers";
+import { open, type Role, signInAs } from "./helpers";
 
 const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "registrar", path: "/", heading: "Dashboard" },
@@ -60,6 +60,14 @@ test("signed-out visitors are sent to sign in", async ({ page }) => {
   const response = await page.goto("/students");
   expect(new URL(page.url()).pathname).toBe("/login");
   expect(response?.status()).toBe(200);
+});
+
+test("a real client has no demo banner, tour or role switcher", async ({ page }) => {
+  await open(page, "/login");
+  await expect(page.getByRole("button", { name: /^Log in as / })).toHaveCount(0);
+  await signInAs(page, "registrar");
+  await expect(page.getByRole("complementary", { name: "Demo notice" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Viewing as |^Take the tour/ })).toHaveCount(0);
 });
 
 test("a role cannot open another role's pages", async ({ page }) => {

@@ -1,6 +1,7 @@
 # School demo upgrade: the plan
 
-Written 23 December 2026. **Waiting for the owner's approval; nothing here is built yet.**
+Written and **approved by the owner on 23 December 2026**, the changes in Section 5 and the new
+menu items included. Built so far: S1.
 Goals and decisions are in `docs/school-upgrade.md`. The mock-ups (26 screens) are on the
 owner's private canvas.
 

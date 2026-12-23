@@ -234,7 +234,7 @@ All product, pricing, service and use case content lives in typed files under `a
 
 ### 6.3 Product page template
 
-Problem it solves → feature list grouped by module → roles → screenshots → **demo credentials box** with one-click "Log in as" buttons per role (links to the demo subdomain with the role preselected) → plan pricing → FAQ → **Request this system** (WhatsApp link with the product name prefilled).
+Problem it solves → feature list grouped by module → roles → screenshots → **the demos**, one button each that opens the demo's sign-in page (no second role picker; owner, 2026-12-23) → plan pricing → FAQ → **Request this system** (WhatsApp link with the product name prefilled).
 
 ### 6.4 On-request systems
 
@@ -545,13 +545,15 @@ Password for every demo account: `Demo@2026`. Emails:
 | Clinic | `admin@clinic.demo.corex.test`, `doctor@…`, `nurse@…`, `reception@…`, `cashier@…` |
 | Finance | `owner@finance.demo.corex.test`, `accountant@…`, `staff@…` |
 
-The demo login page lists every role with a **Log in as** button that fills the credentials. The website links can preselect a role via `?role=registrar`.
+The demo login page lists every role; one click signs in, and email and password stay available below. Website buttons open this page directly (owner, 2026-12-23).
 
 ### 11.3 Demo behaviour when `DEMO_MODE=true`
 
-- Fixed banner on every screen: "Demo with sample data. Resets every night." plus a **Get this system** button linking to the website quote page with the product prefilled.
+- Banner on every screen: "Demo with sample data", **Take the tour**, a role switcher (**Viewing as ...**) and **Get this system**, linking to the website quote page with the product prefilled. The nightly reset is mentioned only on the website's legal page (owner, 2026-12-23).
+- A short guided tour per role: offered on the first visit, skippable, and started again from the banner. Every stop points at a page in that role's menu.
+- Role switching and one-click sign-in accept only the published demo accounts and do nothing when `DEMO_MODE` is off. Signing out ends only that visitor's session; real clients are signed out everywhere.
 - Disabled (button hidden and server rejects): password change, creating or suspending users, changing roles, settings changes, real email sending, uploads over 1 MB, exports over 200 rows.
-- Rate limit: 10 logins per IP per 15 minutes; 60 writes per user per minute.
+- Rate limit: 40 sign-ins and role changes per IP per 15 minutes (owner, 2026-12-23; was 10); 60 writes per user per minute.
 - Seed records created by the seed script are marked `is_seed = true` (column added to main tables in demo schemas via a demo-only migration); visitors can view but not edit or void them. Visitors can create and edit their own new records, which are wiped at reset.
 
 ### 11.4 Seed data

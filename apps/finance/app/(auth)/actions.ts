@@ -7,6 +7,11 @@ export async function signIn(_previous: FormState, formData: FormData): Promise<
   return auth.signIn(formData);
 }
 
+/** One-click sign-in and role changes, in the public demos only. */
+export async function enterDemo(slug: string, next?: string): Promise<FormState> {
+  return auth.enterDemo(slug, next);
+}
+
 export async function signOut(): Promise<void> {
   return auth.signOut();
 }

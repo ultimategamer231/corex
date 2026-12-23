@@ -10,6 +10,7 @@ import { RevealObserver } from "@/components/reveal-observer";
 import { SmoothScroll } from "@/components/smooth-scroll";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { site } from "@/content/site";
+import { demoChoices } from "@/lib/demo";
 import { siteUrl } from "@/lib/seo";
 import { siteGraph } from "@/lib/structured-data";
 import { hasPublishedWork } from "@/lib/work";
@@ -57,7 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SkipLink />
         <SmoothScroll />
         <RevealObserver />
-        <SiteHeader showWork={showWork} />
+        <SiteHeader showWork={showWork} demos={demoChoices()} />
         <main
           id="main"
           tabIndex={-1}

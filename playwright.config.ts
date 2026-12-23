@@ -44,6 +44,14 @@ const apps: App[] = [
       DB_SCHEMA: "demo_college",
     },
   },
+  // The same build as the High School demo on the seeded demo_highschool schema.
+  {
+    name: "school-hs-demo",
+    port: 3009,
+    testDir: "e2e/school-hs-demo",
+    app: "school",
+    env: { DEMO_MODE: "true", DB_SCHEMA: "demo_highschool", EDITION: "highschool" },
+  },
   { name: "clinic", port: 3002, testDir: "e2e/clinic" },
   // The Clinic build as its public demo on the seeded demo_clinic schema.
   {
@@ -128,13 +136,19 @@ export default defineConfig({
       testMatch: /setup\.ts$/,
       dependencies: ["school-setup"],
     },
+    {
+      name: "school-hs-demo-setup",
+      testDir: "e2e/school-hs-demo",
+      testMatch: /setup\.ts$/,
+      dependencies: ["school-demo-setup"],
+    },
     // Setups run one after another: a demo reset locks its tables, which delays
     // deleting another fixture's users.
     {
       name: "finance-setup",
       testDir: "e2e/finance",
       testMatch: /setup\.ts$/,
-      dependencies: ["school-demo-setup"],
+      dependencies: ["school-hs-demo-setup"],
     },
     {
       name: "finance-demo-setup",
@@ -166,7 +180,7 @@ export default defineConfig({
       use: { baseURL: `http://localhost:${app.port}` },
       ...(app.name !== "web"
         ? {
-            dependencies: [`${app.name}-setup`.replace("school-hs", "school")],
+            dependencies: [app.name === "school-hs" ? "school-setup" : `${app.name}-setup`],
             testIgnore: /setup\.ts$/,
           }
         : {}),

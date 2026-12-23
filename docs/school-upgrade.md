@@ -5,16 +5,17 @@ every step. Last updated: 23 December 2026.
 
 ## Where we stand
 
-| Step                                      | State                         |
-| ----------------------------------------- | ----------------------------- |
-| 1. Compare the owner's document with ours | Done (23 December 2026)       |
-| 2. Owner's decisions                      | Done (23 December 2026)       |
-| 3. Mock-ups, computer and phone           | Done (23 December 2026)       |
-| 4. Detailed plan, block by block          | Written, waiting for approval |
-| 5. Build                                  | After the plan is approved    |
-| 6. Security audit and fixes               | After the build               |
+| Step                                      | State                       |
+| ----------------------------------------- | --------------------------- |
+| 1. Compare the owner's document with ours | Done (23 December 2026)     |
+| 2. Owner's decisions                      | Done (23 December 2026)     |
+| 3. Mock-ups, computer and phone           | Done (23 December 2026)     |
+| 4. Detailed plan, block by block          | Approved (23 December 2026) |
+| 5. Build                                  | S1 done, S2 next            |
+| 6. Security audit and fixes               | After the build             |
 
-Nothing below is built yet. The plan is in `docs/school-upgrade-plan.md`.
+The plan is in `docs/school-upgrade-plan.md`. A ticked item below is built and tested on the
+branch; the live demos change after the owner approves the merge.
 
 ## Goal
 
@@ -44,22 +45,22 @@ and sees a school from Kindergarten to Grade 12 that looks and works like one th
 
 ## Part A: trying a demo (all four demos)
 
-- [ ] **Try the demo** buttons on the website open the demo's login page directly. The
+- [x] **Try the demo** buttons on the website open the demo's login page directly. The
       product page keeps its screenshots under **Learn more**, without a second role picker.
-- [ ] The general **Try a live demo** button lets the visitor choose School, Clinic or
+- [x] The general **Try a live demo** button lets the visitor choose School, Clinic or
       Finance, then opens that login page. School opens the High School demo; the product
       page keeps a link to the College demo.
-- [ ] One click on a role signs in.
-- [ ] A role switcher in the header of every page, on computer and phone. Demos only: real
+- [x] One click on a role signs in.
+- [x] A role switcher in the header of every page, on computer and phone. Demos only: real
       clients never get it.
-- [ ] The banner no longer mentions the nightly reset, and neither do the product pages and
+- [x] The banner no longer mentions the nightly reset, and neither do the product pages and
       questions on the website. The legal page keeps one sentence, because visitors should
       know that what they type is deleted.
-- [ ] A guided tour on the first visit, for each role, that can be skipped and started again.
+- [x] A guided tour on the first visit, for each role, that can be skipped and started again.
       It replaces the "Things to try" list, which shows parents tasks meant for staff.
 
-The demos allow 10 sign-ins per internet address every 15 minutes, which a role switcher uses
-up quickly. The plan (Section 5) proposes a new limit.
+The demos now allow 40 sign-ins and role changes per internet address every 15 minutes (it was
+10), and signing out no longer signs out other visitors using the same demo account.
 
 ## Part B: the School itself (High School edition)
 

@@ -7,6 +7,8 @@ import { productOrder, products } from "@/content/products";
 import { serviceOrder, services } from "@/content/services";
 import { site } from "@/content/site";
 import { formatPhone, telLink, whatsappLink } from "@/lib/contact";
+import { demoChoices } from "@/lib/demo";
+import { TryDemoDialog } from "./try-demo";
 
 const linkClass =
   "group inline-flex min-h-11 items-center gap-3 text-[15px] text-on-dark transition-colors hover:text-white xl:whitespace-nowrap";
@@ -72,9 +74,7 @@ export function SiteFooter({ showWork }: { showWork: boolean }) {
               Management software for schools, clinics, businesses and NGOs in Liberia.
             </p>
             <div className="flex flex-wrap gap-2.5">
-              <Button asChild variant="accent" size="sm">
-                <Link href="/software">Try a live demo</Link>
-              </Button>
+              <TryDemoDialog choices={demoChoices()} size="sm" />
               <Button
                 asChild
                 variant="outline"

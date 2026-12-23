@@ -4,7 +4,7 @@ Running log for the Corex MVP build. Read this first at the start of every sessi
 
 ## Current status
 
-Updated 23 December 2026. Working on the School demo upgrade (`docs/school-upgrade.md`): mock-ups done, plan written and waiting for approval, nothing built yet. The Android app waits for the owner.
+Updated 23 December 2026. Working on the School demo upgrade (`docs/school-upgrade.md`): plan approved, block S1 built on the branch, S2 next. The Android app waits for the owner.
 
 | Part                                                   | State                                                                         | Where to read more                               |
 | ------------------------------------------------------ | ----------------------------------------------------------------------------- | ------------------------------------------------ |
@@ -12,7 +12,7 @@ Updated 23 December 2026. Working on the School demo upgrade (`docs/school-upgra
 | Corex Admin (`admin.corexlr.com`)                      | Live; blocks A1 to A6 and the audit round done                                | `docs/SPEC-ADMIN.md`, `docs/admin-guide.md`      |
 | Corex Admin for Android                                | Blocks M1 to M4 built and merged; **not yet run on a real phone**; M5 remains | `docs/admin-android-plan.md` (status at the top) |
 
-**What is next: the School demo upgrade.** The plan, `docs/school-upgrade-plan.md`, waits for the owner; then blocks S1 to S9, which end with a security audit. Goals, decisions and checklist: `docs/school-upgrade.md`.
+**What is next: the School demo upgrade.** Blocks S2 to S9 of `docs/school-upgrade-plan.md` (approved 23 December 2026), which end with a security audit; then one merge, with the owner's yes. Goals, decisions and checklist: `docs/school-upgrade.md`.
 
 **Paused: the Android app, in order**
 
@@ -113,6 +113,7 @@ Updated 23 December 2026. Working on the School demo upgrade (`docs/school-upgra
 - **School upgrade, decisions** (2026-12-23, owner) The owner's feature document was compared with the School demo, screen by screen and role by role. Goals, ten decisions, the checklist and the open questions are in `docs/school-upgrade.md`. Documents only; no code.
 - **School upgrade, mock-ups** (2026-12-23) 24 screens (16 computer, 8 phone) on a private design canvas, waiting for the owner's approval. The three open questions are answered (D97). Documents only; no code.
 - **School upgrade, plan and skills** (2026-12-23) `docs/school-upgrade-plan.md`: nine blocks and a final stage with the owner's tasks. Mock-ups updated (Grades, Announcements, 1,008 students, Timetable, Calendar; 26 screens). Six skill sources installed by `.claude/install-skills.sh`, pinned, without hooks (`docs/skills.md`). Found and confirmed locally: signing out of a demo ends the session of every visitor on the same role (fix in S1). Documents only; no app code.
+- **S1** (2026-12-23) Trying a demo, all four: website buttons open the demo's sign-in page (a general button asks which system), one click signs in, a role switcher and a guided tour per role on every page, reset text removed, sign-out ends only that visitor's session, 40 sign-ins per address. High School demo joins the browser tests.
 
 ## Owner answers (2026-10-23, 2026-10-24)
 
@@ -235,6 +236,7 @@ Updated 23 December 2026. Working on the School demo upgrade (`docs/school-upgra
 | D96 | Demos (owner, 2026-12-23): "Try the demo" opens the login page directly, a role switcher in every demo, a guided tour for first-time visitors, and no text about the nightly reset (replaces the SPEC 11.3 banner wording)                                                                                                                                                |
 | D97 | School upgrade (owner, 2026-12-23): mobile money and bank transfers wait for a check, the Principal approves scores, Kindergarten is ABC, K-I and K-II (15 levels to Grade 12)                                                                                                                                                                                            |
 | D98 | School upgrade (owner, 2026-12-23): grades reach families as soon as the Principal approves; the Finance Admin records and confirms payments, Admin and Principal only read; menu names Grades and Announcements; about 1,000 students in classes of different sizes                                                                                                      |
+| D99 | School upgrade plan approved with changes Y1 to Y6 and the new menu items (owner, 2026-12-23). The welcome message is remembered per demo and role on the visitor's device; on phones "Get this system" sits in the switcher's menu                                                                                                                                       | Section 5 of `docs/school-upgrade-plan.md`; the top line has no room for three items at 360 px                                                    |
 | D35 | Demo rate limits: write limit checked by the app before each action (not on direct API calls); login limit per IP from `x-forwarded-for`, counted with the service-role key                                                                                                                                                                                               | SPEC 11.3 limits; the database layer still blocks the risky writes (settings, users, sample records)                                              |
 
 ## Planned deviations from the mockup (Phase 4)

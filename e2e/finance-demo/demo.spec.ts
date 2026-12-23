@@ -1,6 +1,7 @@
 // The Finance demo (SPEC.md 11.2, 11.3): banner, role logins, sample entries
 // protected, settings read-only, export limit, and its screens at every width.
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { demoLogin, demoTests } from "../demo";
 import {
   expectNoHorizontalOverflow,
   expectNoSeriousA11yViolations,
@@ -11,37 +12,10 @@ import {
 } from "../helpers";
 import { confirm, open } from "../finance/helpers";
 
-async function logInAs(page: Page, label: string) {
-  await open(page, "/login");
-  await page.getByRole("button", { name: `Log in as ${label}`, exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
-}
+const demo = { demo: "finance", home: "Overview", quote: "finance" } as const;
+const logInAs = demoLogin(demo);
 
-test("the login page lists every role and shows the demo banner", async ({ page }, testInfo) => {
-  for (const width of widths) {
-    await setWidth(page, width);
-    await open(page, "/login");
-    const banner = page.getByRole("complementary", { name: "Demo notice" });
-    await expect(banner).toContainText("Demo with sample data. Resets every night.");
-    await expect(banner.getByRole("link", { name: "Get this system" })).toHaveAttribute(
-      "href",
-      /\/contact\?product=finance/,
-    );
-    for (const label of ["Owner", "Accountant", "Staff"]) {
-      await expect(page.getByRole("button", { name: `Log in as ${label}` })).toBeVisible();
-    }
-    await expectNoSeriousA11yViolations(page);
-    await expectNoHorizontalOverflow(page);
-    await expectTouchTargets(page);
-    if (width === 390) await saveScreenshot(page, testInfo, `finance-demo-login-${width}`);
-  }
-});
-
-test("?role= preselects the credentials", async ({ page }) => {
-  await open(page, "/login?role=accountant");
-  await expect(page.getByLabel("Email")).toHaveValue("accountant@finance.demo.corex.test");
-  await expect(page.getByLabel("Password")).toHaveValue("Demo@2026");
-});
+demoTests(demo);
 
 test("sample entries cannot be voided, the visitor's own can", async ({ page }) => {
   await logInAs(page, "Accountant");
