@@ -10,18 +10,18 @@ with the School demo built and audited.
 sees a full school from Kindergarten to Grade 12. The full list is in `docs/school-upgrade.md`.
 
 **Where we stand:** everything in the plan is built, tested and checked for security. The
-audit found two important problems and both are fixed (`docs/audits/school-upgrade.md`). It
-all waits on the branch: the live demos do not change until you approve the merge.
+audit found two important problems and both are fixed (`docs/audits/school-upgrade.md`). You asked Claude to carry on without waiting, so it goes live now.
 
 - [x] **You:** approve the plan, `docs/school-upgrade-plan.md`
 - [x] **Claude:** build blocks S1 to S9, the security audit included
 
 **Final stage (you), in this order:**
 
-- [ ] Look at the screenshots Claude sends and say what to change
-- [ ] Approve the merge into `main`; Claude then resets and checks the live demos
+- [x] Approve the merge into `main` (your "auto pilot" message, 23 December 2026)
+- [ ] Look at the screenshots Claude sent, or the live demo, and say what to change
+- [ ] Read `docs/decisions.md`: what Claude decided for you. Start with the seven major ones
 - [ ] Only if Claude asks: raise the sign-in limit of the demo project in Supabase
-- [ ] After the merge: try each role on a computer and a phone, with the checklist below
+- [ ] Try each role on a computer and a phone, with the checklist below
 - [ ] Show it to one or two schools and tell Claude what confused them
 - [ ] Say it is finished, or what to fix
 

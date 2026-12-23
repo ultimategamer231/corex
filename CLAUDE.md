@@ -5,6 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Read first
 
 - `docs/owner-todo.md`: what only the owner can do, in order. Update it at the end of every block (add, reorder, mark done what the owner confirmed or you checked) and point to it in the report.
+- `docs/decisions.md`: decisions made for the owner, for review in the last phase.
 - `PROGRESS.md`: current phase and block, owner answers, decisions made on the owner's behalf (D1, D2, ...), open questions. Read it at the start of every session and add a one-line entry per block.
 - `docs/SPEC.md`: the build specification and source of truth. Build in the order of its Section 12; never build anything from Section 13 (Not in MVP). Every `[must]` rule (CORE-xx, SCH-xx, CLN-xx, FIN-xx, OFF-xx) needs a passing test.
 - `docs/SPEC-ADMIN.md` and `docs/mockup-admin/*.dc.html`: specification and visual reference for `apps/admin`.
@@ -55,7 +56,8 @@ pnpm workspaces + Turborepo. Workspace packages ship TypeScript source (no build
 
 ## Conventions
 
-- Working rule from the owner: build each phase, test, push and merge without waiting for approval; run a full review/audit only after every 5 phases, written to `docs/audits/` (critical/important items only). Stop only for must-ask decisions or audit findings that need the owner. Keep chat updates short.
+- Working rule from the owner (autopilot, 2026-12-23; replaces the earlier rule): build, test, push and merge phase after phase without waiting. At the end of every phase, audit it like a senior engineer (bugs, security, similar faults elsewhere), fix what is found, then start the next. Think decisions through and make them, minor and major, and add each to `docs/decisions.md` in plain words. The owner's own tasks and the review of those decisions go in the last phase (`docs/owner-todo.md`). Leave to the owner, without stopping other work: spending money, passwords and keys, messages to real people, deleting real client data, prices and contracts. Keep chat updates short.
+- Run the full database tests (`pnpm --filter @corex/db test:db`) and check that CI on GitHub is green at the end of every block, not only the tests of the changed part.
 
 - Conventional Commits, one commit per block. Never force-push or rewrite pushed history.
 - Accessibility, security headers, contrast and touch-target checks are part of every "done"; extend the e2e suite for new pages.
