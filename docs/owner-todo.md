@@ -2,19 +2,20 @@
 
 What only you can do, in order. Claude updates this list at the end of every block. A box is
 ticked only when you confirm it or Claude has checked it. Last updated: 23 December 2026,
-after your decisions on the School demo.
+with the School demo mock-ups ready for you.
 
 ## Now: the School demo upgrade
 
 **Goal:** someone who clicks "Try the demo" is inside within two clicks, is shown around, and
 sees a full school from Kindergarten to Grade 12. The full list is in `docs/school-upgrade.md`.
 
-**Where we stand:** comparison and decisions are done. Nothing is built yet.
+**Where we stand:** comparison, decisions and mock-ups are done. Nothing is built yet.
 
 - [x] Decide on colors, grades, payments, roles, messages and the College demo
-- [ ] **Claude:** make the mock-ups, computer and phone
-- [ ] **You:** approve the mock-ups or ask for changes
-- [ ] **You:** answer the three small questions under "Still to confirm" in that file
+- [x] Answer the three small questions (payments to check, who approves scores, Kindergarten)
+- [x] **Claude:** make the mock-ups, computer and phone (23 screens)
+- [ ] **You:** approve the mock-ups or ask for changes. The four choices to confirm are under
+      "Mock-ups" in that file.
 - [ ] **Claude:** write the detailed plan
 - [ ] **You:** approve the plan
 - [ ] **Claude:** build it, then do the security audit and fixes

@@ -9,7 +9,7 @@ every step. Last updated: 23 December 2026.
 | ----------------------------------------- | ------------------------------- |
 | 1. Compare the owner's document with ours | Done (23 December 2026)         |
 | 2. Owner's decisions                      | Done (23 December 2026)         |
-| 3. Mock-ups, computer and phone           | **Next**                        |
+| 3. Mock-ups, computer and phone           | Made, waiting for approval      |
 | 4. Detailed plan, block by block          | After the mock-ups are approved |
 | 5. Build                                  | After the plan is approved      |
 | 6. Security audit and fixes               | After the build                 |
@@ -24,9 +24,10 @@ and sees a school from Kindergarten to Grade 12 that looks and works like one th
 ## Decisions (owner, 23 December 2026)
 
 1. Keep the Corex brand: teal and orange, not the document's navy and teal.
-2. The school runs from **Kindergarten to Grade 12** (today: Grades 7 to 12).
-3. **Payments wait for a check** before the balance drops and a receipt is issued. Cash stays
-   immediate.
+2. The school runs from **Kindergarten to Grade 12** (today: Grades 7 to 12). Kindergarten has
+   three levels, as in most Liberian schools: **ABC, K-I and K-II**. That makes 15 levels.
+3. **Mobile money and bank transfers wait for a check** before the balance drops and a receipt
+   is issued. Cash stays immediate.
 4. Add a **Principal** role. Rename **Bursar** to **Finance Admin**.
 5. Messages to parents: a button that opens WhatsApp with the message already written, for
    staff to send. The demo only shows a preview.
@@ -36,6 +37,7 @@ and sees a school from Kindergarten to Grade 12 that looks and works like one th
 8. Every demo has a **role switcher**.
 9. Remove the text about the demo resetting every night. The reset itself stays.
 10. First-time visitors get a **guided tour** of the features.
+11. The **Principal approves scores**.
 
 ## Part A: trying a demo (all four demos)
 
@@ -86,15 +88,19 @@ abuse.
 Photo and document uploads stay off in the public demo, where anyone could upload anything.
 The demo shows samples instead.
 
-## Still to confirm
+## Mock-ups
 
-These do not hold up the mock-ups. The mock-ups use the suggestion until the owner answers.
+23 screens, 15 for a computer (the report card and ID card included) and 8 for a phone, are on
+a private design canvas that the owner has the link to. They show sample data and are pictures
+of the plan, not working software.
 
-| Question                                       | Suggestion                                                |
-| ---------------------------------------------- | --------------------------------------------------------- |
-| Which payments wait for a check?               | Mobile money and bank transfer                            |
-| Who approves scores once there is a Principal? | The Principal approves, then the Registrar publishes them |
-| Is Kindergarten one class level or two?        | Two: K1 and K2                                            |
+Choices made while drawing, to confirm with the mock-ups:
+
+- After the Principal approves scores, the **Registrar still publishes** them to families.
+- The menu says **Scores** and **Notices** instead of Grades and Announcements.
+- One class for each level (15 classes, 360 students).
+- The Finance Admin who recorded a payment can also confirm it. A stricter school may want a
+  second person to do it.
 
 ## Later, or not at all
 
