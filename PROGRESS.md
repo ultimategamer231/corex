@@ -11,7 +11,7 @@ Updated 23 December 2026. The School demo upgrade (S1 to S9) is merged (#61) and
 | Website, School, Clinic, Finance and four public demos | Live since November 2026                                                                | `docs/go-live.md`, `docs/demos.md`               |
 | Corex Admin (`admin.corexlr.com`)                      | Live; blocks A1 to A6 and the audit round done                                          | `docs/SPEC-ADMIN.md`, `docs/admin-guide.md`      |
 | Corex Loyalty (new product)                            | Built and audited (L1 to L8); the demo waits for its Vercel project (owner-todo part 4) | `docs/loyalty-plan.md`, `apps/loyalty/README.md` |
-| Corex Church (new product)                             | Mock-ups and prices approved, plan written; C1 to C5 built, C6 next                            | `docs/church-plan.md`                            |
+| Corex Church (new product)                             | Mock-ups and prices approved, plan written; C1 to C5 built, C6 next                     | `docs/church-plan.md`                            |
 | Corex Admin for Android                                | Blocks M1 to M4 built and merged; **not yet run on a real phone**; M5 remains           | `docs/admin-android-plan.md` (status at the top) |
 
 **What is next: the final stage of the School demo upgrade** (`docs/school-upgrade-plan.md`, Section 8). The owner looks at the screenshots, then one merge with the owner's yes, then Claude resets and checks the live demos and the owner tries each role. Goals, decisions and checklist: `docs/school-upgrade.md`.
