@@ -6,12 +6,12 @@ Only the things that need you. Claude updates this list after every block of wor
 
 ## At a glance
 
-| Part                     | When                   | Status             |
-| ------------------------ | ---------------------- | ------------------ |
-| 1. Check the School demo | After it goes live     | Waiting for Claude |
-| 2. Android app           | When you have time     | Ready for you      |
-| 3. Small things          | No hurry               | Ready for you      |
-| 4. Corex Loyalty         | When the demo is built | Claude is building |
+| Part                     | When               | Status             |
+| ------------------------ | ------------------ | ------------------ |
+| 1. Check the School demo | After it goes live | Waiting for Claude |
+| 2. Android app           | When you have time | Ready for you      |
+| 3. Small things          | No hurry           | Ready for you      |
+| 4. Corex Loyalty         | After part 1       | Ready soon         |
 
 The new School demo is finished but not live yet: Vercel's free daily limit was used up. Claude plans to bring it live on 24 December and will tell you.
 
@@ -142,9 +142,47 @@ Nothing breaks while this waits. Do the steps in order. The full guide is [admin
 
 The new product for restaurants. Details: [loyalty.md](loyalty.md).
 
-- [x] Approve the mock-ups, the price and the demo's name (23 December)
+Everything is built, tested and checked for security ([audit report](audits/loyalty.md)). What is left is putting the demo online, about 20 minutes. **Start when Claude says the update is live.**
 
-The demo is built and tested. Claude adds it to the website next, and then gives you the steps to put it online.
+### Put the demo online
+
+- [ ] **Step 1. Let the app reach its data**
+  - In Supabase, open the **demo** project, then **Project Settings**, then **Data API**.
+  - Under **Exposed schemas** add `demo_loyalty` and save.
+  - It is in the list only after Claude has run the demo reset.
+- [ ] **Step 2. Create the project in Vercel**
+  - **Add New**, then **Project**, then import `corex` again.
+  - Name: `corex-demo-loyalty`. Root Directory: `apps/loyalty`.
+- [ ] **Step 3. Add its settings**, before you press **Deploy**
+  - Copy these four from `corex-demo-finance`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `NEXT_PUBLIC_ROOT_DOMAIN`.
+  - Also copy `DEMO_VISITS_URL` and `DEMO_VISITS_SECRET` if they are there.
+  - Vercel hides secret values. The Supabase ones are also in Supabase, under **API Keys**.
+  - Add `DEMO_MODE` with the value `true`.
+  - Add `NEXT_PUBLIC_DB_SCHEMA` with the value `demo_loyalty`.
+  - Add `NEXT_PUBLIC_STORAGE_BUCKET` with the value `demo_loyalty`.
+  - Add `APP_URL` with the value `https://demo-loyalty.corexlr.com`. The QR codes use it.
+- [ ] **Step 4. Give it its address**
+  - In Vercel: the project, **Settings**, **Domains**, add `demo-loyalty.corexlr.com`.
+  - In Cloudflare: add a **CNAME** named `demo-loyalty` to the address Vercel shows, with a grey cloud.
+- [ ] **Step 5. Allow its address for sign-in**
+  - In Supabase, the demo project: **Authentication**, **URL Configuration**, **Redirect URLs**.
+  - Add `https://demo-loyalty.corexlr.com/**`.
+- [ ] **Step 6. Tell Claude it is online**
+  - Claude checks it and changes the website's buttons to **Try the demo**.
+
+### Try it with two phones
+
+- [ ] Open presenter mode on a computer and scan the QR code with your phone
+- [ ] Sign in as **Waiter** on a second phone and scan the guest's code
+- [ ] The stamp appears on the first phone by itself
+- [ ] Press **Next visit**, add another stamp and use the 50% reward
+- [ ] Ask the menu assistant a question
+- [ ] Open the **Owner** screens: guests, messages, stamp card
+
+### For the first real client
+
+- [ ] **Live AI for the menu:** create a key for that client in the Anthropic console, with a spending limit. This costs money, so only when a client asks.
+- [ ] **SMS:** the client opens their own account with a provider. WhatsApp works without it.
 
 ---
 
@@ -152,6 +190,7 @@ The demo is built and tested. Claude adds it to the website next, and then gives
 
 **23 December 2026**
 
+- [x] Corex Loyalty: mock-ups, price and the demo's name approved
 - [x] School demo: comparison, decisions, mock-ups and plan approved
 - [x] School upgrade: merge into `main` approved
 - [x] New Corex demo names approved

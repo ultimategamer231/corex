@@ -112,13 +112,11 @@
 - **Why:** otherwise a new number would be worth a free stamp each time.
 - **To change it:** small.
 
-### M-16. Loyalty clients who pay by the month are invoiced by hand for now
+#### M-16. Loyalty clients who pay by the month are invoiced by hand for now
 
-**Decision:** Corex Admin keeps its yearly renewals. For a Loyalty client on $45 a month, you make each invoice yourself in Corex Admin.
-
-**Why:** automatic monthly invoices change how Corex bills every client. That deserves its own careful piece of work, and there is no monthly client yet.
-
-**To change it:** tell Claude when the first monthly client is close, and it will add monthly renewals.
+- **Decision:** Corex Admin keeps its yearly renewals. For a Loyalty client on $45 a month, you make each invoice yourself in Corex Admin.
+- **Why:** automatic monthly invoices change how Corex bills every client. That deserves its own careful piece of work, and there is no monthly client yet.
+- **To change it:** tell Claude when the first monthly client is close, and it will add monthly renewals.
 
 ---
 
@@ -188,8 +186,8 @@ Read these only if something in the demo looks odd.
 46. **The product is called "Customer Loyalty" on the website,** in line with School Management and Clinic Management. The app itself says Corex Loyalty.
 47. **Until the Loyalty demo is online,** its buttons say "Ask for a demonstration" and open WhatsApp. Claude changes them to "Try the demo" once the address works.
 48. **The home page shows the four systems two by two,** instead of three in a row.
-
-One more note from the security audit: six moderate warnings about building tools were left to the weekly updates. They cannot be reached through the apps ([audit](audits/school-upgrade.md)).
+49. **A cancelled stamp that is added again** still thanks the guest who invited that friend. Before the audit the reward was lost.
+50. **Warnings about building tools are fixed now** instead of waiting for the weekly updates, because fixed versions came out.
 
 ---
 

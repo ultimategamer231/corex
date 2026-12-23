@@ -11,8 +11,8 @@ A stamp card for restaurants, and later for other businesses. Guests scan a QR c
 - [x] Mock-ups: 15 screens on a private design canvas
 - [x] The owner approved the mock-ups and the price (23 December 2026)
 - [x] Detailed plan, block by block: [loyalty-plan.md](loyalty-plan.md)
-- [ ] Build, security audit and fixes
-- [ ] The owner tries the demo
+- [x] Build, security audit and fixes ([report](audits/loyalty.md))
+- [ ] The owner puts the demo online and tries it on a real phone: [owner-todo.md](owner-todo.md), part 4
 
 ## What the owner decided (23 December 2026)
 

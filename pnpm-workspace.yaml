@@ -29,6 +29,12 @@ onlyBuiltDependencies:
 # Patched versions of transitive dependencies flagged by `pnpm audit`.
 overrides:
   zod: 4.6.7
+  # The service worker's build and ESLint match our own file names with these (December 2026).
+  "glob@13": 14.0.7
+  "minimatch@10": 11.0.10
+  "minimatch@11": 11.0.10
+  "semver@6": 6.3.2
+  "semver@7": 7.8.6
 
 # Advisories with no fixed release yet, reached only by tooling that never runs in the
 # apps (accepted by the owner on 18 November 2026; docs/audits/security-scan-2026-11.md,

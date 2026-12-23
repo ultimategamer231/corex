@@ -398,6 +398,35 @@ describe("mistakes", () => {
     await cancel(users.owner, await latest(guest.id));
     expect(await state(guest.secret)).toMatchObject({ stamps: 1, card_size: 2 });
   });
+
+  it("reopens a full card when the first stamp of the next card was a mistake too", async () => {
+    await saveCard(JSON.stringify([{ visit_no: 2, kind: "amount", amount_minor: 300 }]), {
+      size: 2,
+      perDay: 3,
+    });
+    const guest = await join();
+    for (let i = 0; i < 3; i++) await stamp(guest.id);
+    expect(await state(guest.secret)).toMatchObject({ stamps: 1 });
+    await cancel(users.owner, await latest(guest.id));
+    await cancel(users.owner, await latest(guest.id));
+    expect(await state(guest.secret)).toMatchObject({ stamps: 1, rewards: [{ visit_no: 2 }] });
+    // The card goes on as usual, and the next one starts after it.
+    await stamp(guest.id);
+    await stamp(guest.id);
+    expect(await state(guest.secret)).toMatchObject({ stamps: 1 });
+  });
+
+  it("keeps the thank-you for an invitation when the friend's stamp is added again", async () => {
+    await saveCard(CARD);
+    const guest = await join();
+    const friend = await join({ friend: guest.invite });
+    await stamp(friend.id);
+    expect((await state(guest.secret))?.rewards).toHaveLength(1);
+    await cancel(users.owner, await latest(friend.id), "Wrong bill");
+    expect((await state(guest.secret))?.rewards).toEqual([]);
+    await stamp(friend.id);
+    expect((await state(guest.secret))?.rewards).toMatchObject([{ source: "referral" }]);
+  });
 });
 
 describe("guests", () => {
