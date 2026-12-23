@@ -1,4 +1,4 @@
-export const PRODUCTS = ["school", "clinic", "finance"] as const;
+export const PRODUCTS = ["school", "clinic", "finance", "loyalty"] as const;
 export type Product = (typeof PRODUCTS)[number];
 
 /**
@@ -16,6 +16,7 @@ export const FIRST_ADMIN_ROLE: Record<Product, string> = {
   school: "super_admin",
   clinic: "admin",
   finance: "owner",
+  loyalty: "owner",
 };
 
 /** Roles treated as administrators by the core policies (settings, users, audit log). */

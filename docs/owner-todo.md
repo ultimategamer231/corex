@@ -6,12 +6,12 @@ Only the things that need you. Claude updates this list after every block of wor
 
 ## At a glance
 
-| Part                     | When               | Status             |
-| ------------------------ | ------------------ | ------------------ |
-| 1. Check the School demo | After it goes live | Waiting for Claude |
-| 2. Android app           | When you have time | Ready for you      |
-| 3. Small things          | No hurry           | Ready for you      |
-| 4. Corex Loyalty         | Now                | Ready for you      |
+| Part                     | When                   | Status             |
+| ------------------------ | ---------------------- | ------------------ |
+| 1. Check the School demo | After it goes live     | Waiting for Claude |
+| 2. Android app           | When you have time     | Ready for you      |
+| 3. Small things          | No hurry               | Ready for you      |
+| 4. Corex Loyalty         | When the demo is built | Claude is building |
 
 The new School demo is finished but not live yet: Vercel's free daily limit was used up. Claude plans to bring it live on 24 December and will tell you.
 
