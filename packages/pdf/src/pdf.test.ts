@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { extractText, getDocumentProxy } from "unpdf";
 import {
+  renderCertificatePdf,
   renderGradeReportPdf,
   renderInvoicePdf,
   renderPayslipPdf,
@@ -9,6 +10,7 @@ import {
   renderReportPdf,
   renderReportCardPdf,
   renderMemberCardsPdf,
+  renderStatementsPdf,
   renderTableCodesPdf,
   renderTranscriptPdf,
 } from "./index";
@@ -346,7 +348,7 @@ describe("finance PDFs", () => {
         subtitle: "2026-10-01 to 2026-10-31, in USD",
         columns: [{ label: "Month" }, { label: "Income", numeric: true }],
         rows: [["2026-10", "$1,200.00"]],
-        total: ["Total", "$1,200.00"],
+        totals: [["Total", "$1,200.00"]],
         generatedAt,
       }),
     );
@@ -501,5 +503,57 @@ describe("member cards", () => {
     const content = await text(pdf);
     expect(content).toContain("Grace Toe 11");
     expect(content).toContain("CCC-0010");
+  });
+});
+
+describe("church papers", () => {
+  const qr = { size: 2, path: "M0 0h1v1h-1z" };
+  const certificate = {
+    church: "Corex Community Church",
+    title: "Certificate of Marriage",
+    name: "Moses Dennis and Comfort Johnson",
+    sentence: "were joined together in holy matrimony on 6 December 2026, by Pastor Emmanuel Sumo.",
+    number: "MAR-2026-0004",
+    qr,
+    signatures: [
+      { name: "Emmanuel Sumo", detail: "Pastor" },
+      { name: "Comfort Johnson", detail: "Church office" },
+    ],
+  };
+
+  it("puts a certificate on one page, also with the longest names", async () => {
+    const content = await text(await renderCertificatePdf(certificate));
+    for (const part of ["Certificate of Marriage", "MAR-2026-0004", "Church office"])
+      expect(content).toContain(part);
+    const long = await renderCertificatePdf({
+      ...certificate,
+      name: `${"Emmanuel Nyenswah-Kollie Garmondeh ".repeat(3)} and ${"Princess Kebbeh Sirleaf Doe ".repeat(4)}`,
+      sentence: `child of ${"Nyenswah Garmondeh ".repeat(8)}, was dedicated to the Lord on 6 December 2026 at ${"Paynesville Town Hall ".repeat(5)}, by ${"Pastor Emmanuel Sumo ".repeat(5)}`,
+      signatures: certificate.signatures.slice(0, 1),
+    });
+    expect((await getDocumentProxy(new Uint8Array(long))).numPages).toBe(1);
+  });
+
+  it("gives every member a statement of their own", async () => {
+    const member = (n: number) => ({
+      name: `Grace Toe ${n}`,
+      number: `CCC-${n}`,
+      rows: [{ type: "Tithes", amounts: ["none", "US$240.00"] }],
+      total: ["none", "US$240.00"],
+      notes: ["Payments still being checked are not included."],
+    });
+    const pdf = await renderStatementsPdf({
+      org,
+      timezone: "Africa/Monrovia",
+      period: "1 January to 23 December 2026",
+      columns: ["Liberian dollars", "US dollars"],
+      members: [member(1), member(2), member(3)],
+      signer: { name: "Moses Dennis", detail: "Treasurer" },
+      generatedAt,
+    });
+    expect((await getDocumentProxy(new Uint8Array(pdf))).numPages).toBe(3);
+    const content = await text(pdf);
+    for (const part of ["Giving statement", "Grace Toe 3", "Total given", "Moses Dennis"])
+      expect(content).toContain(part);
   });
 });

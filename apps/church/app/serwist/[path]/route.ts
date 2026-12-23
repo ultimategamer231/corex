@@ -5,6 +5,8 @@ export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } =
   {
     swSrc: "app/sw.ts",
     useNativeEsbuild: true,
+    // The Bible is kept only when somebody asks for it (lib/bible-text.ts).
+    globIgnores: ["**/node_modules/**/*", "public/kjv/**/*"],
     // A new build replaces the cached offline page.
     additionalPrecacheEntries: [
       { url: "/~offline", revision: process.env.VERCEL_GIT_COMMIT_SHA ?? crypto.randomUUID() },

@@ -10,11 +10,26 @@ import { useFormResult } from "@/components/action-form";
  * Finds a member by typing a name or number and sends the chosen one as `name`. The
  * results are ordinary buttons, so the keyboard and screen readers work as usual.
  */
-export function MemberPicker({ name, label }: { name: string; label: string }) {
+export function MemberPicker({
+  name,
+  label,
+  initial = null,
+  onChoose,
+}: {
+  name: string;
+  label: string;
+  /** Already chosen, for example on the member's own page. */
+  initial?: FoundMember | null;
+  onChoose?: (member: FoundMember | null) => void;
+}) {
   const id = useId();
   const [text, setText] = useState("");
   const [found, setFound] = useState<{ text: string; members: FoundMember[] } | null>(null);
-  const [chosen, setChosen] = useState<FoundMember | null>(null);
+  const [chosen, setChosen] = useState<FoundMember | null>(initial);
+  const choose = (member: FoundMember | null) => {
+    setChosen(member);
+    onChoose?.(member);
+  };
   const error = useFormResult().fieldErrors?.[name];
   const term = text.trim();
 
@@ -49,7 +64,7 @@ export function MemberPicker({ name, label }: { name: string; label: string }) {
           </span>
           <button
             type="button"
-            onClick={() => setChosen(null)}
+            onClick={() => choose(null)}
             className="min-h-11 shrink-0 px-1 font-semibold text-primary underline underline-offset-4"
           >
             Change
@@ -90,7 +105,7 @@ export function MemberPicker({ name, label }: { name: string; label: string }) {
             <li key={m.id}>
               <button
                 type="button"
-                onClick={() => setChosen(m)}
+                onClick={() => choose(m)}
                 className="flex min-h-12 w-full items-center justify-between gap-3 px-4 text-left hover:bg-surface focus-visible:-outline-offset-2"
               >
                 <span className="font-semibold">{m.name}</span>

@@ -35,6 +35,7 @@ import {
   reasonFor,
 } from "@/lib/messages";
 import {
+  departmentsToWrite,
   dueQuery,
   messageAccess,
   messageLists,
@@ -196,21 +197,7 @@ export default async function MessagesPage({
 }
 
 async function WriteDialog({ supabase, branches }: { supabase: ChurchDb; branches: Branches }) {
-  const query = supabase
-    .from("departments")
-    .select("id, name, branch_id")
-    .eq("active", true)
-    .order("name")
-    .order("id");
-  const found = rows(await (branches.current ? query.eq("branch_id", branches.current.id) : query));
-  // With every branch in view, two of them can have a choir.
-  const departments = found.map((d) => ({
-    id: d.id,
-    name:
-      branches.several && !branches.current
-        ? `${d.name}, ${branches.all.find((b) => b.id === d.branch_id)?.name ?? ""}`
-        : d.name,
-  }));
+  const departments = await departmentsToWrite(supabase, branches);
   return (
     <FormDialog
       trigger={

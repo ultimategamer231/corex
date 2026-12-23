@@ -102,7 +102,8 @@ export type ReportPdfData = {
   columns: { label: string; numeric?: boolean }[];
   /** Cells already formatted for display, so the PDF shows what the screen shows (FIN-08). */
   rows: string[][];
-  total?: string[];
+  /** One bold line, or one for each currency. */
+  totals?: string[][];
   generatedAt: Date;
 };
 
@@ -139,11 +140,14 @@ export function ReportDocument({ data }: { data: ReportPdfData }) {
             {cells(row)}
           </View>
         ))}
-        {data.total ? (
-          <View style={[docStyles.tableRow, { borderTopWidth: 1, borderColor: pdfColors.ink }]}>
-            {cells(data.total, true)}
+        {(data.totals ?? []).map((total, i) => (
+          <View
+            key={i}
+            style={[docStyles.tableRow, { borderTopWidth: 1, borderColor: pdfColors.ink }]}
+          >
+            {cells(total, true)}
           </View>
-        ) : null}
+        ))}
         <DocumentFooter
           documentLabel={data.title}
           generatedAt={data.generatedAt}

@@ -22,6 +22,9 @@ Sign in as `admin@dev-church.corex.test`, `secretary@…`, `treasurer@…`, `ush
 - Pledges and expenses: `lib/spending.ts` has the words and months, `lib/receipts.ts` the photos (private bucket, opened only through `/expenses/receipts/...`), `lib/waiting.ts` the numbers in the menu and on the dashboards.
 - Soul-winning: `lib/souls.ts` (stages and words), `lib/souls-data.ts` (reading). Events: `lib/events.ts`; the services of every week are worked out, not stored.
 - Messages: `lib/messages.ts` has the standard words and the [words in brackets], `lib/messages-data.ts` the lists and the text messages. The database decides who is on a list. SMS is optional (`SMS_*` in `.env.example`); without it only WhatsApp is offered.
+- Bible: `public/kjv` (one file for each book, checked by a checksum in `lib/bible.test.ts`), `lib/bible.ts` (names, passages, search), `lib/bible-text.ts` (fetching and keeping it on the device, in a cache that signing out leaves alone).
+- Certificates: `lib/certificates.ts` has the words; the PDF is in `packages/pdf`. `/certificate/[code]` is public: whoever holds the paper can check it.
+- Reports: `lib/reports.ts` builds one table for the screen, the PDF and Excel. `lib/statements.ts` and `/reports/statements/pdf` make giving statements.
 
 ## More branches
 

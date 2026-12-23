@@ -1,7 +1,10 @@
 import type { ShellNavItem } from "@corex/ui/shell";
 import {
+  Award,
+  BookOpen,
   CalendarCheck,
   CalendarDays,
+  ChartColumn,
   Clock,
   HandCoins,
   LayoutDashboard,
@@ -100,6 +103,15 @@ const ITEMS: Item[] = [
   },
   { href: "/events", label: "Events", group: LIFE, icon: <CalendarDays />, roles: OFFICE },
   { href: "/messages", label: "Messages", group: LIFE, icon: <MessageCircle />, roles: OFFICE },
+  { href: "/bible", label: "Bible", group: LIFE, icon: <BookOpen />, bottom: ["dept_head"] },
+  { href: "/certificates", label: "Certificates", group: LIFE, icon: <Award />, roles: OFFICE },
+  {
+    href: "/reports",
+    label: "Reports",
+    group: OFFICE_WORK,
+    icon: <ChartColumn />,
+    roles: COUNTERS,
+  },
   { href: "/settings", label: "Settings", group: OFFICE_WORK, icon: <Settings />, roles: HEAD },
 ];
 

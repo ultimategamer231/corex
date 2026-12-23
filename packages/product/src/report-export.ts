@@ -3,7 +3,7 @@ import { renderReportPdf } from "@corex/pdf";
 import { DEMO_EXPORT_ROWS } from "./demo";
 import { pdfResponse } from "./pdf";
 import { formatCell, toSheet } from "./report-format";
-import type { ReportTable } from "./report-table";
+import { type ReportTable, totalRows } from "./report-table";
 
 type Options = {
   table: ReportTable;
@@ -44,7 +44,7 @@ export async function reportResponse(options: Options): Promise<Response> {
     subtitle: table.subtitle,
     columns: table.columns,
     rows: table.rows.map((r) => r.map(formatCell)),
-    total: table.total?.map(formatCell),
+    totals: totalRows(table).map((r) => r.map(formatCell)),
     generatedAt: new Date(),
   });
   return pdfResponse(pdf, `${name}.pdf`);

@@ -4,6 +4,7 @@ import { AttentionList, type AttentionItem, BarSeries } from "@corex/ui/componen
 import { PageHeader } from "@corex/ui/components/page-header";
 import { Stat } from "@corex/ui/components/stat";
 import {
+  Award,
   CalendarCheck,
   HandCoins,
   MessageCircle,
@@ -23,7 +24,7 @@ import { memberQuery } from "@/lib/members";
 import { getSettings } from "@/lib/org";
 import { isUsherOnly, OFFICE, TREASURER } from "@/lib/roles";
 import { getSession, memberHas } from "@/lib/session";
-import { lateContacts, preparedMessages } from "@/lib/waiting";
+import { lateContacts, preparedMessages, toSign } from "@/lib/waiting";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -125,18 +126,29 @@ async function OfficeDashboard({ today }: { today: string }) {
   const branches = await getBranches();
   const count = async (show: "all" | "new" | "away") =>
     (await memberQuery(supabase, { search: "", show, today, branches }, { head: true })).count ?? 0;
-  const [members, joined, away, days, given, waiting, late, messages] = await Promise.all([
-    count("all"),
-    count("new"),
-    count("away"),
-    lastServiceDays(supabase, branches.current?.id ?? null),
-    givenThisMonth(today),
-    givingNeeds(),
-    lateNeeds(),
-    preparedMessages(),
-  ]);
+  const [members, joined, away, days, given, waiting, late, messages, unsigned] = await Promise.all(
+    [
+      count("all"),
+      count("new"),
+      count("away"),
+      lastServiceDays(supabase, branches.current?.id ?? null),
+      givenThisMonth(today),
+      givingNeeds(),
+      lateNeeds(),
+      preparedMessages(),
+      toSign(),
+    ],
+  );
   const last = days.at(-1);
   const needs: AttentionItem[] = [...waiting, ...late];
+  if (unsigned > 0)
+    needs.push({
+      icon: <Award />,
+      title: `${unsigned} ${unsigned === 1 ? "certificate waits" : "certificates wait"} for your signature`,
+      detail: "Baptism, dedication, marriage or membership",
+      href: "/certificates?show=waiting",
+      action: "Sign",
+    });
   if (messages > 0)
     needs.push({
       icon: <MessageCircle />,

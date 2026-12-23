@@ -12,12 +12,14 @@ import {
   ReportDocument,
   type ReportPdfData,
 } from "./finance";
+import { CertificateDocument, type CertificatePdfData } from "./certificate";
 import { BillingDocument, type BillingDocData } from "./corex-billing";
 import { IdCardDocument, type IdCardPdfData } from "./id-card";
 import { InvoiceDocument, type InvoicePdfData } from "./invoice";
 import { MemberCardsDocument, type MemberCardsPdfData } from "./member-cards";
 import { ReportCardDocument, type ReportCardPdfData } from "./report-card";
 import { ReceiptDocument, type ReceiptPdfData } from "./receipt";
+import { StatementsDocument, type StatementsPdfData } from "./statement";
 import { TableCodesDocument, type TableCodesPdfData } from "./table-codes";
 
 export {
@@ -29,6 +31,7 @@ export {
   type TranscriptPdfData,
 } from "./academic";
 export { BillingDocument, type BillingDocData } from "./corex-billing";
+export { CertificateDocument, type CertificatePdfData } from "./certificate";
 export { DocumentFooter } from "./document-footer";
 export {
   PayslipDocument,
@@ -43,6 +46,7 @@ export { Letterhead, type LetterheadData } from "./letterhead";
 export { MemberCardsDocument, type MemberCardsPdfData } from "./member-cards";
 export { ReceiptDocument, type ReceiptPdfData } from "./receipt";
 export { ReportCardDocument, type ReportCardPdfData } from "./report-card";
+export { StatementsDocument, type StatementsPdfData } from "./statement";
 export { TableCodesDocument, type TableCodesPdfData } from "./table-codes";
 
 /** Renders an invoice PDF on the server (SPEC.md 2: generated server-side). */
@@ -78,6 +82,16 @@ export function renderIdCardsPdf(data: IdCardPdfData): Promise<Buffer> {
 /** Renders church member cards, ten to a page. */
 export function renderMemberCardsPdf(data: MemberCardsPdfData): Promise<Buffer> {
   return renderToBuffer(MemberCardsDocument({ data }) as ReactElement<DocumentProps>);
+}
+
+/** Renders a church certificate on one landscape page. */
+export function renderCertificatePdf(data: CertificatePdfData): Promise<Buffer> {
+  return renderToBuffer(CertificateDocument({ data }) as ReactElement<DocumentProps>);
+}
+
+/** Renders giving statements, one page for each member. */
+export function renderStatementsPdf(data: StatementsPdfData): Promise<Buffer> {
+  return renderToBuffer(StatementsDocument({ data }) as ReactElement<DocumentProps>);
 }
 
 /** Renders QR code stands for tables, four to a page. */

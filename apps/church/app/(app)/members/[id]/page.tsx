@@ -4,6 +4,7 @@ import { ConfirmAction } from "@corex/product/components/confirm-action";
 import { QrCode } from "@corex/product/components/qr-code";
 import { date, todayIso } from "@corex/product/format";
 import { rows } from "@corex/product/queries";
+import { Badge } from "@corex/ui/components/badge";
 import { buttonVariants } from "@corex/ui/components/button";
 import { Card } from "@corex/ui/components/card";
 import { Initials } from "@corex/ui/components/initials";
@@ -25,6 +26,7 @@ import { PrivateNote } from "@/components/private-note";
 import { StateBadge } from "@/components/state-badge";
 import { getBranches } from "@/lib/branches";
 import { cardLink } from "@/lib/cards";
+import { kindOf, KINDS } from "@/lib/certificates";
 import { longDay, shortDay } from "@/lib/door";
 import {
   age,
@@ -61,7 +63,7 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
   const { supabase, member: me } = await requireRoles(OFFICE);
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const [settings, branches, row, listed, excuses, places, departments, address, access] =
+  const [settings, branches, row, listed, excuses, places, departments, address, access, papers] =
     await Promise.all([
       getSettings(),
       getBranches(),
@@ -94,6 +96,12 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
         .then(rows),
       appAddress(),
       givingAccess(),
+      supabase
+        .rpc("certificate_list", { p_member: id })
+        .neq("status", "cancelled")
+        .order("held_on", { ascending: false })
+        .order("id")
+        .then(rows),
     ]);
   if (!row || !listed) notFound();
   const member = listed as MemberRow;
@@ -396,6 +404,38 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
                       {e.until_date ? `to ${date(e.until_date)}` : "until they are back"}
                       {e.note ? `. ${e.note}` : ""}
                     </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+          <Panel
+            title="Certificates"
+            actions={
+              <Link
+                href={`/certificates/new?member=${id}`}
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
+              >
+                New certificate
+              </Link>
+            }
+          >
+            {papers.length === 0 ? (
+              <p className="text-[15px] text-muted">None made yet.</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-border-subtle">
+                {papers.map((c) => (
+                  <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <Link
+                      href={`/certificates/${c.id}`}
+                      className="inline-flex min-h-11 flex-col justify-center text-primary underline-offset-4 hover:underline"
+                    >
+                      <span className="font-semibold">{KINDS[kindOf(c.kind)].label}</span>
+                      <span className="text-sm text-ink-soft">
+                        {c.number}, {date(c.held_on)}
+                      </span>
+                    </Link>
+                    {c.status === "waiting" ? <Badge variant="warning">To sign</Badge> : null}
                   </li>
                 ))}
               </ul>

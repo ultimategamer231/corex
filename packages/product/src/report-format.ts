@@ -1,15 +1,16 @@
 import type { XlsxCell, XlsxSheet } from "@corex/core/xlsx";
 import { money } from "./format";
-import type { Cell, ReportTable } from "./report-table";
+import { type Cell, type ReportTable, totalRows } from "./report-table";
 
 /** A cell as shown on screen and in the PDF. */
 export function formatCell(cell: Cell): string {
+  if (typeof cell === "number") return cell.toLocaleString("en-US");
   return typeof cell === "string" ? cell : money(cell.minor, cell.currency);
 }
 
 /** A cell for Excel: money stays a number (major units) with its currency format. */
 export function excelCell(cell: Cell): XlsxCell {
-  if (typeof cell === "string") return cell;
+  if (typeof cell !== "object") return cell;
   return { value: cell.minor / 100, currency: cell.currency };
 }
 
@@ -20,6 +21,6 @@ export function toSheet(table: ReportTable, orgName: string): XlsxSheet {
     heading: [orgName, table.title, table.subtitle],
     columns: table.columns.map((c) => c.label),
     rows: table.rows.map((r) => r.map(excelCell)),
-    total: table.total?.map(excelCell),
+    totals: totalRows(table).map((r) => r.map(excelCell)),
   };
 }

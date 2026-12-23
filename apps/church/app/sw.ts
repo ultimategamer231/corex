@@ -3,7 +3,13 @@
 // pages last opened online for use offline, and shows /~offline for any other page.
 import { withoutDocuments } from "@corex/core/offline/worker";
 import { defaultCache } from "@serwist/turbopack/worker";
-import { NetworkOnly, type PrecacheEntry, Serwist, type SerwistGlobalConfig } from "serwist";
+import {
+  NetworkFirst,
+  NetworkOnly,
+  type PrecacheEntry,
+  Serwist,
+  type SerwistGlobalConfig,
+} from "serwist";
 import { isMemberPath } from "../lib/member-paths";
 
 declare global {
@@ -21,7 +27,24 @@ const NEVER_STORED: ((options: { url: URL; sameOrigin: boolean }) => boolean)[] 
   ({ sameOrigin }) => !sameOrigin,
   // A member's page is always the current one, and belongs to the member.
   ({ url: { pathname } }) => isMemberPath(pathname),
+  // The Bible page keeps the books itself (lib/bible-text.ts).
+  ({ url: { pathname } }) => pathname.startsWith("/kjv/"),
 ];
+
+/** One copy of the Bible page for every passage: the address only says what to open. */
+const biblePage = new NetworkFirst({
+  cacheName: "bible-page",
+  networkTimeoutSeconds: 10,
+  matchOptions: { ignoreVary: true },
+  plugins: [
+    {
+      cacheKeyWillBeUsed: ({ request }) => Promise.resolve(new URL("/bible", request.url).href),
+      // Somebody who was signed out is sent to another page: that is not the Bible.
+      cacheWillUpdate: ({ response }) =>
+        Promise.resolve(response.status === 200 && !response.redirected ? response : null),
+    },
+  ],
+});
 
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
@@ -30,6 +53,10 @@ const serwist = new Serwist({
   navigationPreload: true,
   runtimeCaching: [
     ...NEVER_STORED.map((matcher) => ({ matcher, handler: new NetworkOnly() })),
+    {
+      matcher: ({ request, url }) => request.mode === "navigate" && url.pathname === "/bible",
+      handler: biblePage,
+    },
     // Documents at any other address are answered but not kept.
     ...withoutDocuments(defaultCache),
   ],

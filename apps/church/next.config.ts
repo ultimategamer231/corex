@@ -24,7 +24,7 @@ export default withSerwist(
             headers: securityHeaders({ ...options, camera: false }),
           },
           {
-            source: "/:section(link|stop)/:path*",
+            source: "/:section(link|stop|certificate)/:path*",
             headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
           },
         ]),

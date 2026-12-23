@@ -2,7 +2,7 @@ import { buttonVariants } from "@corex/ui/components/button";
 import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import { DEMO_EXPORT_ROWS } from "../demo";
 import { formatCell } from "../report-format";
-import type { Cell, ReportTable } from "../report-table";
+import { type Cell, type ReportTable, totalRows } from "../report-table";
 
 type Props = {
   table: ReportTable;
@@ -14,6 +14,9 @@ type Props = {
   /** How to make a demo export short enough. */
   shorter?: string;
 };
+
+/** A phone number stays on one line. */
+const isPhone = (cell: Cell) => typeof cell === "string" && /^\+[\d ]+$/.test(cell);
 
 /** A report on screen with its PDF and Excel downloads, all from the same table. */
 export function ReportView({
@@ -30,7 +33,7 @@ export function ReportView({
         className={
           table.columns[i]?.numeric
             ? "text-right whitespace-nowrap"
-            : i === 0
+            : i === 0 || isPhone(cell)
               ? "whitespace-nowrap"
               : undefined
         }
@@ -84,7 +87,11 @@ export function ReportView({
               {table.rows.map((row, r) => (
                 <tr key={r}>{cells(row)}</tr>
               ))}
-              {table.total ? <tr className="font-bold">{cells(table.total)}</tr> : null}
+              {totalRows(table).map((row, r) => (
+                <tr key={r} className="font-bold">
+                  {cells(row)}
+                </tr>
+              ))}
             </tbody>
           </Table>
         </TableScroll>

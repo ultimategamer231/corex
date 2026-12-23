@@ -135,10 +135,15 @@ export function OfflineProvider({
   return <OfflineContext value={value}>{children}</OfflineContext>;
 }
 
+/** A cache with this name in front holds nothing about anybody and stays on the device. */
+export const KEPT_CACHE = "corex-keep-";
+
 /** Removes pages the service worker cached, so the next user of the device cannot see them. */
 async function clearCachedPages(): Promise<void> {
   if (typeof caches === "undefined") return;
-  for (const key of await caches.keys()) await caches.delete(key);
+  for (const key of await caches.keys()) {
+    if (!key.startsWith(KEPT_CACHE)) await caches.delete(key);
+  }
 }
 
 /**

@@ -3,7 +3,7 @@ import { rows } from "@corex/product/queries";
 import type { SmsSender } from "@corex/product/sms";
 import { cache } from "react";
 import { ActionError, dbMessage, must, orNull } from "./action";
-import { getBranches } from "./branches";
+import { type Branches, getBranches } from "./branches";
 import type { EventRow } from "./events";
 import {
   type DueRow,
@@ -142,4 +142,23 @@ export async function sendTexts(
     if (count.sent === 0 && count.failed >= AT_ONCE) break;
   }
   return count;
+}
+
+/** The departments somebody can write to. */
+export async function departmentsToWrite(supabase: ChurchDb, branches: Branches) {
+  const query = supabase
+    .from("departments")
+    .select("id, name, branch_id")
+    .eq("active", true)
+    .order("name")
+    .order("id");
+  const found = rows(await (branches.current ? query.eq("branch_id", branches.current.id) : query));
+  // With every branch in view, two of them can have a choir.
+  return found.map((d) => ({
+    id: d.id,
+    name:
+      branches.several && !branches.current
+        ? `${d.name}, ${branches.all.find((b) => b.id === d.branch_id)?.name ?? ""}`
+        : d.name,
+  }));
 }

@@ -12,8 +12,8 @@ export type XlsxSheet = {
   heading?: string[];
   columns: string[];
   rows: XlsxCell[][];
-  /** Bold last row. */
-  total?: XlsxCell[];
+  /** Bold last rows: one, or one for each currency. */
+  totals?: XlsxCell[][];
 };
 
 const escape = (s: string) =>
@@ -55,7 +55,7 @@ function sheetXml(sheet: XlsxSheet): string {
     ...(sheet.heading?.length ? [{ cells: [], bold: false }] : []),
     { cells: sheet.columns, bold: true },
     ...sheet.rows.map((cells) => ({ cells, bold: false })),
-    ...(sheet.total ? [{ cells: sheet.total, bold: true }] : []),
+    ...(sheet.totals ?? []).map((cells) => ({ cells, bold: true })),
   ];
   const rows = lines
     .map(({ cells, bold }, r) => {

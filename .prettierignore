@@ -9,3 +9,5 @@ test-results/
 supabase/.temp/
 docs/SPEC.md
 docs/SPEC-ADMIN.md
+# The Bible, one file for each book; its text is checked by a checksum.
+apps/church/public/kjv/

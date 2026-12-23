@@ -24,6 +24,7 @@ import { EventFields } from "@/components/event-fields";
 import { FormDialog } from "@/components/form-dialog";
 import { MemberPicker } from "@/components/member-picker";
 import { Panel } from "@/components/panel";
+import { readPassage } from "@/lib/bible";
 import { hour, longDay } from "@/lib/door";
 import { type EventRow, noAnswer } from "@/lib/events";
 import type { ChurchDb } from "@/lib/supabase";
@@ -132,7 +133,18 @@ export async function EventPanel({
             {e.reading ? (
               <div className="flex items-center justify-between gap-3 py-2.5">
                 <dt>Reading</dt>
-                <dd className="text-right font-bold">{e.reading}</dd>
+                <dd className="text-right font-bold">
+                  {readPassage(e.reading) ? (
+                    <Link
+                      href={`/bible?at=${encodeURIComponent(e.reading)}`}
+                      className="inline-flex min-h-11 items-center text-primary underline underline-offset-4"
+                    >
+                      {e.reading}
+                    </Link>
+                  ) : (
+                    e.reading
+                  )}
+                </dd>
               </div>
             ) : null}
           </dl>

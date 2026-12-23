@@ -53,6 +53,18 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "secretary", path: "/messages?list=away", heading: "Messages" },
   { role: "secretary", path: "/messages?list=sent", heading: "Messages" },
   { role: "treasurer", path: "/messages", heading: "Messages" },
+  { role: "secretary", path: "/bible?at=Psalm 100:3", heading: "Bible" },
+  { role: "usher", path: "/bible?at=John 3:16", heading: "Bible" },
+  { role: "secretary", path: "/certificates", heading: "Certificates" },
+  { role: "secretary", path: "/certificates/new", heading: "New certificate" },
+  { role: "secretary", path: "/certificates/new?kind=marriage", heading: "New certificate" },
+  { role: "secretary", path: "/reports", heading: "Reports" },
+  { role: "secretary", path: "/reports?report=attendance&part=departments", heading: "Reports" },
+  { role: "secretary", path: "/reports?report=membership", heading: "Reports" },
+  { role: "secretary", path: "/reports?report=souls", heading: "Reports" },
+  { role: "treasurer", path: "/reports", heading: "Reports" },
+  { role: "treasurer", path: "/reports?report=giving", heading: "Reports" },
+  { role: "treasurer", path: "/reports?report=money", heading: "Reports" },
 ];
 
 for (const screen of screens) {
@@ -252,6 +264,43 @@ test("a person in follow-up, an event and their forms are accessible and fit", a
   await forms(["Write down an answer", "Edit"]);
   await open(page, "/messages?list=birthday");
   await forms(["Write a message", "Edit"]);
+});
+
+test("certificates, statements and the big screen are accessible and fit", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const look = async (name: string) => {
+    for (const width of widths) {
+      await setWidth(page, width);
+      await check(page);
+      await saveScreenshot(page, testInfo, `church-${name}-${width}`);
+    }
+  };
+  await signInAs(page, "pastor");
+  await open(page, "/certificates");
+  await page.getByRole("link", { name: /James/ }).first().click();
+  await expect(page.getByRole("button", { name: "Sign it" })).toBeVisible();
+  await look("pastor-certificate-waiting");
+  await open(page, "/certificates?show=baptism");
+  await page.getByRole("link", { name: /Grace/ }).first().click();
+  await expect(page.getByRole("link", { name: "Print or save PDF" })).toBeVisible();
+  await look("pastor-certificate-signed");
+  await open(page, "/bible?at=Psalm 100");
+  // A window over the whole screen cannot change its width, so the text covers the page only.
+  await page.evaluate(() => {
+    document.documentElement.requestFullscreen = () => Promise.reject(new Error("no"));
+  });
+  await page.getByRole("button", { name: "Show on a big screen" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await look("pastor-big-screen");
+  await page.keyboard.press("Escape");
+  await page.context().clearCookies();
+  await signInAs(page, "treasurer");
+  await open(page, "/reports?report=statements");
+  await page.getByRole("link", { name: /Grace/ }).first().click();
+  await expect(page.getByRole("heading", { name: "Giving statement", exact: true })).toBeVisible();
+  await look("treasurer-statement");
 });
 
 test("the page that stops messages is accessible and fits (CHU-17)", async ({ page }) => {

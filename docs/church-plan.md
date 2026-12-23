@@ -94,7 +94,7 @@ Each block ends with tests, a check for faults and a push. The database rules co
 - [x] **C4. Giving:** envelopes, the two counts, mobile money to check, closing the day, corrections
 - [x] **C5. Pledges and expenses:** pledge campaigns, what is left, asking for and approving expenses, receipts as photos
 - [x] **C6. Church life:** soul-winning, events with answers, messages by WhatsApp and optional SMS
-- [ ] **C7. Bible, certificates and reports:** reading and search, big screen, certificates as PDF, giving statements, all reports as PDF and Excel
+- [x] **C7. Bible, certificates and reports:** reading and search, big screen, certificates as PDF, giving statements, all reports as PDF and Excel
 - [ ] **C8. The member's page:** card, events, Bible, giving and pledges, "I sent mobile money"
 - [ ] **C9. Branches:** the branch switcher, all branches together, moving a member, a church with three branches in the tests
 - [ ] **C10. The demo:** Corex Community Church with 486 sample members, one-click roles, guided tours, nightly reset
@@ -104,7 +104,7 @@ Each block ends with tests, a check for faults and a push. The database rules co
 
 ## What was checked before writing this plan
 
-- **The Bible text:** two separate copies of the King James Version were compared verse by verse. Both have 66 books and 31,102 verses. Apart from the Psalm headings, about a dozen verses differ, all in old spellings of names and words. These are settled one by one in C7. The whole text is about 1.2 MB, so it fits on a phone.
+- **The Bible text:** two separate copies of the King James Version were compared verse by verse. Both have 66 books and 31,102 verses. Apart from the Psalm headings, about a dozen verses differ, all in old spellings of names and words. These were settled in C7 (52 verses), and a test checks the finished text by its checksum. It is in `apps/church/public/kjv`, one file for each book, about 1.2 MB to download. Sources: the npm packages `kjv` 1.0.0 and `bible-kjv` 1.1.3, both MIT; the King James text itself is in the public domain outside the United Kingdom.
 - **Loyalty's parts:** phones opened with a one-time link, the camera scanner, printed QR codes, WhatsApp lists and SMS already exist and are tested.
 - **School's parts:** a payment that waits for a check already exists and is the model for mobile money.
 

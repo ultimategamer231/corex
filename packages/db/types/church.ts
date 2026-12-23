@@ -281,6 +281,146 @@ export type Database = {
           },
         ];
       };
+      certificate_numbers: {
+        Row: {
+          kind: string;
+          last: number;
+          year: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          kind: string;
+          last: number;
+          year: number;
+        };
+        Update: {
+          kind?: string;
+          last?: number;
+          year?: number;
+        };
+        Relationships: [];
+      };
+      certificates: {
+        Row: {
+          branch_id: string;
+          cancelled_at: string | null;
+          cancelled_by: string | null;
+          church: string | null;
+          code: string;
+          created_at: string;
+          created_by: string;
+          done_by: string;
+          held_on: string;
+          id: string;
+          kind: string;
+          member_id: string | null;
+          name: string;
+          number: string;
+          parents: string | null;
+          partner: string | null;
+          partner_id: string | null;
+          place: string | null;
+          preparer: string | null;
+          reason: string | null;
+          signed_at: string | null;
+          signed_by: string | null;
+          signer: string | null;
+          status: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          branch_id: string;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          church?: string | null;
+          code?: string;
+          created_at?: string;
+          created_by?: string;
+          done_by: string;
+          held_on: string;
+          id: string;
+          kind: string;
+          member_id?: string | null;
+          name: string;
+          number: string;
+          parents?: string | null;
+          partner?: string | null;
+          partner_id?: string | null;
+          place?: string | null;
+          preparer?: string | null;
+          reason?: string | null;
+          signed_at?: string | null;
+          signed_by?: string | null;
+          signer?: string | null;
+          status?: string;
+          version?: number;
+        };
+        Update: {
+          branch_id?: string;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          church?: string | null;
+          code?: string;
+          created_at?: string;
+          created_by?: string;
+          done_by?: string;
+          held_on?: string;
+          id?: string;
+          kind?: string;
+          member_id?: string | null;
+          name?: string;
+          number?: string;
+          parents?: string | null;
+          partner?: string | null;
+          partner_id?: string | null;
+          place?: string | null;
+          preparer?: string | null;
+          reason?: string | null;
+          signed_at?: string | null;
+          signed_by?: string | null;
+          signer?: string | null;
+          status?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "certificates_branch_id_fkey";
+            columns: ["branch_id"];
+            isOneToOne: false;
+            referencedRelation: "branches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "certificates_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "member_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "certificates_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "certificates_partner_id_fkey";
+            columns: ["partner_id"];
+            isOneToOne: false;
+            referencedRelation: "member_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "certificates_partner_id_fkey";
+            columns: ["partner_id"];
+            isOneToOne: false;
+            referencedRelation: "members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       children: {
         Row: {
           birth_date: string | null;
@@ -2294,11 +2434,58 @@ export type Database = {
         }[];
       };
       can_bill: { Args: Record<PropertyKey, never>; Returns: boolean };
+      cancel_certificate: { Args: { p_certificate: string; p_reason: string }; Returns: undefined };
       cancel_event: { Args: { p_cancel: boolean; p_event: string }; Returns: undefined };
       cancel_expense: { Args: { p_expense: string; p_reason: string }; Returns: undefined };
       cancel_gift: { Args: { p_gift: string; p_reason: string }; Returns: undefined };
       cancel_pledge: { Args: { p_pledge: string; p_reason: string }; Returns: undefined };
       cancel_service: { Args: { p_service: string }; Returns: undefined };
+      certificate_by_code: {
+        Args: { p_code: string };
+        Returns: {
+          church: string;
+          code: string;
+          done_by: string;
+          held_on: string;
+          kind: string;
+          name: string;
+          number: string;
+          parents: string;
+          partner: string;
+          place: string;
+          preparer: string;
+          signer: string;
+          status: string;
+        }[];
+      };
+      certificate_list: {
+        Args: { p_id?: string; p_member?: string };
+        Returns: {
+          branch_id: string;
+          cancelled_at: string;
+          cancelled_by: string;
+          church: string;
+          code: string;
+          created_at: string;
+          done_by: string;
+          held_on: string;
+          id: string;
+          kind: string;
+          member_id: string;
+          name: string;
+          number: string;
+          parents: string;
+          partner: string;
+          partner_id: string;
+          place: string;
+          preparer: string;
+          reason: string;
+          signed_at: string;
+          signer: string;
+          status: string;
+          version: number;
+        }[];
+      };
       check_gift: {
         Args: { p_found: boolean; p_gift: string; p_reason: string; p_reference: string };
         Returns: undefined;
@@ -2352,6 +2539,15 @@ export type Database = {
           team: string;
           visits: number;
           wants: string[];
+        }[];
+      };
+      contact_months: {
+        Args: { p_branch: string; p_from: string; p_until: string };
+        Returns: {
+          joined: number;
+          met: number;
+          month: string;
+          visited: number;
         }[];
       };
       contact_totals: {
@@ -2418,6 +2614,19 @@ export type Database = {
           number: string;
           part: string;
           phone: string;
+        }[];
+      };
+      department_totals: {
+        Args: { p_branch: string; p_from: string; p_until: string };
+        Returns: {
+          branch_id: string;
+          came: number;
+          department_id: string;
+          meetings: number;
+          met: number;
+          name: string;
+          people: number;
+          services: number;
         }[];
       };
       door_guests: {
@@ -2614,6 +2823,16 @@ export type Database = {
         }[];
       };
       gift_now: { Args: { p_gift: string }; Returns: number };
+      giving_months: {
+        Args: { p_branch: string; p_from: string; p_until: string };
+        Returns: {
+          amount_minor: number;
+          currency: string;
+          month: string;
+          type: string;
+          type_id: string;
+        }[];
+      };
       giving_names_open: { Args: Record<PropertyKey, never>; Returns: boolean };
       giving_names_state: {
         Args: Record<PropertyKey, never>;
@@ -2621,6 +2840,20 @@ export type Database = {
           changed_at: string;
           changed_by: string;
           opened: boolean;
+        }[];
+      };
+      giving_statements: {
+        Args: { p_branch: string; p_from: string; p_member?: string; p_until: string };
+        Returns: {
+          amount_minor: number;
+          currency: string;
+          member_id: string;
+          name: string;
+          number: string;
+          place: number;
+          sorted: string;
+          type: string;
+          type_id: string;
         }[];
       };
       giving_totals: {
@@ -2757,6 +2990,7 @@ export type Database = {
       my_branches: { Args: Record<PropertyKey, never>; Returns: string[] };
       my_departments: { Args: Record<PropertyKey, never>; Returns: string[] };
       new_card: { Args: { p_member: string }; Returns: string };
+      new_certificate_number: { Args: { p_kind: string }; Returns: string };
       new_member_code: { Args: Record<PropertyKey, never>; Returns: string };
       new_member_number: { Args: Record<PropertyKey, never>; Returns: string };
       next_document_number: { Args: { p_kind: string }; Returns: number };
@@ -2861,6 +3095,42 @@ export type Database = {
         SetofOptions: {
           from: "*";
           to: "campaigns";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      require_certificate: {
+        Args: { p_certificate: string };
+        Returns: {
+          branch_id: string;
+          cancelled_at: string | null;
+          cancelled_by: string | null;
+          church: string | null;
+          code: string;
+          created_at: string;
+          created_by: string;
+          done_by: string;
+          held_on: string;
+          id: string;
+          kind: string;
+          member_id: string | null;
+          name: string;
+          number: string;
+          parents: string | null;
+          partner: string | null;
+          partner_id: string | null;
+          place: string | null;
+          preparer: string | null;
+          reason: string | null;
+          signed_at: string | null;
+          signed_by: string | null;
+          signer: string | null;
+          status: string;
+          version: number;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "certificates";
           isOneToOne: true;
           isSetofReturn: false;
         };
@@ -3131,6 +3401,22 @@ export type Database = {
         };
         Returns: string;
       };
+      save_certificate: {
+        Args: {
+          p_branch: string;
+          p_by: string;
+          p_id: string;
+          p_kind: string;
+          p_member: string;
+          p_name: string;
+          p_on: string;
+          p_parents: string;
+          p_partner: string;
+          p_partner_name: string;
+          p_place: string;
+        };
+        Returns: undefined;
+      };
       save_child: {
         Args: {
           p_birth_date: string;
@@ -3286,6 +3572,7 @@ export type Database = {
         Args: { p_event: string; p_member: string; p_on: boolean };
         Returns: undefined;
       };
+      set_event_reading: { Args: { p_event: string; p_reading: string }; Returns: undefined };
       set_giving_names: { Args: { p_open: boolean }; Returns: undefined };
       set_member_status: { Args: { p_member: string; p_status: string }; Returns: undefined };
       set_staff_branches: {
@@ -3293,6 +3580,7 @@ export type Database = {
         Returns: undefined;
       };
       shares_branch: { Args: { p_user: string }; Returns: boolean };
+      sign_certificate: { Args: { p_certificate: string; p_version: number }; Returns: undefined };
       staff_name: { Args: { p_user: string }; Returns: string };
       stop_by_link: { Args: { p_token: string }; Returns: boolean };
       stop_contact: { Args: { p_contact: string; p_reason: string }; Returns: undefined };

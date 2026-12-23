@@ -24,7 +24,7 @@ describe("xlsx writer", () => {
     heading: ["Income & expense summary", "Oct 2026"],
     columns: ["Month", "Income"],
     rows: [["2026-10", { value: 1250.5, currency: "USD" }]],
-    total: ["Total", { value: 1250.5, currency: "USD" }],
+    totals: [["Total", { value: 1250.5, currency: "USD" }]],
   });
 
   it("is a zip with the workbook parts", () => {

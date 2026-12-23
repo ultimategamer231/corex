@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**21 major** and **78 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty and Corex Church.
+**21 major** and **86 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty and Corex Church.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -251,6 +251,14 @@ Read these only if something in the demo looks odd.
 76. **Only a text message carries a link that stops messages.** On WhatsApp people simply answer, and the office presses "Asked to stop". Either way they are left out of every list.
 77. **Pledge reminders belong to the treasurer** (and to pastors, when the church opened the names). One member gets one at most every four weeks, and the activity log does not show who.
 78. **A WhatsApp message can be put back for one day,** for when somebody opened it and did not send it.
+79. **The Bible's old spellings follow the most used printing.** Two free copies of the King James Version were compared word by word; 52 verses had two spellings of a name or word, and Corex uses one everywhere. The titles of 116 Psalms are shown above verse 1.
+80. **Everybody who signs in may read the Bible,** ushers too. It is kept on a phone only when somebody presses "Save for offline" or searches, because it is about 1.2 MB. Putting a passage into an event or a message is for the office.
+81. **A certificate can be printed only after a pastor signed it.** Signing in Corex means "this is right"; the paper still gets a signature by hand.
+82. **A pastor signs exactly what they read.** When the office changes a word in the meantime, Corex asks the pastor to read it again.
+83. **The QR code on a certificate opens a page that says if it is real,** with the name and the date. A cancelled one shows only its number and "not valid".
+84. **The words on certificates are standard:** "was baptized in the name of the Father, and of the Son, and of the Holy Ghost". A church that says it another way tells us, and we change it.
+85. **A pledge is on a giving statement only when the statement runs up to today,** because what is left is as of today. Payments still being checked are never on it.
+86. **The secretary has the reports about people, the treasurer the reports about money,** pastors both. Giving statements name who gave, so pastors see them only when the church opened the names.
 
 ---
 
@@ -271,4 +279,4 @@ These wait in [your to-do list](owner-todo.md) and do not stop other work.
 What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
 
 - **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124. M-16: D127.
-- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135.

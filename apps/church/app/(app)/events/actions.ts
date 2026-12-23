@@ -63,6 +63,25 @@ export async function saveEvent(_previous: FormState, formData: FormData): Promi
   return result;
 }
 
+/** From the Bible page: the passage that will be read. */
+export async function setReading(_previous: FormState, formData: FormData) {
+  return runAction(
+    formData,
+    {
+      roles: OFFICE,
+      schema: z.object({
+        event: z.uuid({ error: "Choose the event" }),
+        reading: requiredText("the passage", 60),
+      }),
+      revalidate,
+    },
+    async (d, { supabase }) => {
+      must(await supabase.rpc("set_event_reading", { p_event: d.event, p_reading: d.reading }));
+      return `${d.reading} is the reading now.`;
+    },
+  );
+}
+
 export async function cancelEvent(_previous: FormState, formData: FormData) {
   return runAction(
     formData,

@@ -382,5 +382,21 @@ async function seedChurchLife(sql: Sql, s: string, users: ChurchFixture["users"]
       `select ${s}.save_broadcast(gen_random_uuid(), ${branch}, null, 'Clean-up day',
          'Good day [name]. We clean the church on Saturday at 8:00 am. Please bring a broom. [church]')`,
     );
+    // Two certificates: one signed, one that waits for a pastor.
+    const papers: Record<string, string> = {};
+    for (const [kind, who, ago] of [
+      ["baptism", "Grace", 30],
+      ["membership", "James", 6],
+    ] as const) {
+      const [row] = await run(
+        `with c as (select gen_random_uuid() as id)
+         select id::text, ${s}.save_certificate(id, null, $1, ${member}, null, null, null, null,
+           ${s}.today() - $3::int, 'ELWA beach, Paynesville', 'Pastor Emmanuel Sumo') from c`,
+        [kind, who, ago],
+      );
+      papers[kind] = String(row?.id);
+    }
+    await as("pastor");
+    await run(`select ${s}.sign_certificate($1, 1)`, [papers.baptism ?? null]);
   });
 }
