@@ -44,7 +44,7 @@ export type AuthClient = {
 };
 
 /** Session length per product (SPEC.md 5.3). */
-export const SESSION_HOURS = { school: 8, finance: 8, clinic: 4, loyalty: 12 } as const;
+export const SESSION_HOURS = { school: 8, finance: 8, clinic: 4, loyalty: 12, church: 12 } as const;
 
 /** True when a session started more than `maxHours` ago. */
 export function isSessionExpired(

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { QrCode } from "@/components/qr-code";
+import { QrCode } from "@corex/product/components/qr-code";
 import { ShareLink } from "@/components/share-link";
 import { appAddress } from "@/lib/address";
 import { getGuest, getWelcome } from "@/lib/guest";

@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**19 major** and **50 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty and Corex Church.
+**19 major** and **52 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty and Corex Church.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -208,6 +208,11 @@ Read these only if something in the demo looks odd.
 48. **The home page shows the four systems two by two,** instead of three in a row.
 49. **A cancelled stamp that is added again** still thanks the guest who invited that friend. Before the audit the reward was lost.
 50. **Warnings about building tools are fixed now** instead of waiting for the weekly updates, because fixed versions came out.
+
+### Corex Church
+
+51. **A church cannot open extra branches by itself,** because each one costs $20 a month. Its settings say "Ask Corex to add one", and Corex raises the limit.
+52. **Nobody can change their own role.** Otherwise a pastor could make themselves treasurer and read who gave what. Another head pastor or Corex does it.
 
 ---
 

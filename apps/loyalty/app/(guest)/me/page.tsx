@@ -4,7 +4,7 @@ import Link from "next/link";
 import { DemoSkip } from "@/components/demo-guest";
 import { JoinPage } from "@/components/join-page";
 import { LiveCard } from "@/components/live-card";
-import { QrCode } from "@/components/qr-code";
+import { QrCode } from "@corex/product/components/qr-code";
 import { StampCard } from "@/components/stamp-card";
 import { appAddress } from "@/lib/address";
 import {

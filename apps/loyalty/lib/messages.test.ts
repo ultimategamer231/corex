@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { type DueMessage, messageReason, messageText, unknownPlaceholder } from "./messages";
 import { DEFAULT_WORDING, MESSAGE_KINDS, readOptions } from "./options";
-import { smsSender } from "./sms";
+import { smsSender } from "@corex/product/sms";
 
 const row: DueMessage = {
   guest_id: "g",

@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@corex/ui
 import { Smartphone } from "lucide-react";
 import { useState, useTransition } from "react";
 import { makeGuestLink } from "@/app/(app)/counter-actions";
-import { QrCode } from "@/components/qr-code";
+import { QrCode } from "@corex/product/components/qr-code";
 
 /**
  * For a guest with a new or lost phone: a QR code that opens their card on the phone that

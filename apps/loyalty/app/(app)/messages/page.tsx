@@ -21,7 +21,7 @@ import { readOptions } from "@/lib/options";
 import { getSettings } from "@/lib/org";
 import { MANAGER, OWNER } from "@/lib/roles";
 import { memberHas, requireRoles, type Session } from "@/lib/session";
-import { smsSender } from "@/lib/sms";
+import { smsSender } from "@corex/product/sms";
 import { putBack } from "./actions";
 
 export const metadata: Metadata = { title: "Messages" };

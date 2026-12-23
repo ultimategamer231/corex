@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { guestCode, lookupText, readScan } from "./codes";
-import { qrPath } from "./qr";
+import { qrPath } from "@corex/product/qr";
 import jsQR from "jsqr";
 import { isGuestPath } from "./guest-paths";
 import { DEFAULT_WORDING, readOptions } from "./options";

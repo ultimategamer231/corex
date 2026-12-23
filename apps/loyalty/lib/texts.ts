@@ -1,7 +1,7 @@
 import type { DbError } from "@corex/product/errors";
 import { type DueMessage, messageText } from "./messages";
 import type { Options } from "./options";
-import type { SmsSender } from "./sms";
+import type { SmsSender } from "@corex/product/sms";
 import type { LoyaltyDb } from "./supabase";
 
 /** Protects the client's SMS balance if something goes wrong. */

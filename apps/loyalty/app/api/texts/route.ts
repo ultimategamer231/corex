@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { todayIso } from "@corex/product/format";
 import { connection } from "next/server";
 import { getWelcome } from "@/lib/guest";
-import { smsSender } from "@/lib/sms";
+import { smsSender } from "@corex/product/sms";
 import { getAdminSupabase } from "@/lib/supabase";
 import { businessOf, sendAllTexts } from "@/lib/texts";
 

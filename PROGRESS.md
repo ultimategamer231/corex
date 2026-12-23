@@ -137,6 +137,7 @@ Updated 23 December 2026. The School demo upgrade (S1 to S9) is merged (#61) and
 - **L8** (2026-12-23) Security audit of Corex Loyalty (`docs/audits/loyalty.md`): no critical defects. Loyalty 0005 fixes two faults around cancelled stamps (reopening a full card when the next card's stamps are cancelled too; the inviting guest's reward after the friend's stamp is added again) and a small race in `use_reward`. `glob`, `minimatch` and `semver` pinned to fixed versions; `pnpm audit` is clean.
 - **Church, design** (2026-12-23) The owner's earlier church demo analysed, decisions recorded, prices suggested, 20 mock-ups on a private canvas (`docs/church.md`). No code until the owner approves the mock-ups and the price; next: `docs/church-plan.md`.
 - **Church, plan** (2026-12-23) Owner approved the mock-ups and the prices. `docs/church-plan.md`: rules CHU-01 to CHU-22, blocks C1 to C12, access by role; two King James texts compared (31,102 verses each).
+- **Church C1** (2026-12-23) `packages/db/church` 0001 (branches, members, families, departments, excuses, access, private activity log), `apps/church` with sign-in and settings, QR/scanner/SMS/phone secrets moved from Loyalty to `packages/product`. 15 database, 8 browser tests; Loyalty's 58 browser tests still pass. D129: M-17 to M-19, minor 51 and 52.
 
 ## Owner answers (2026-10-23, 2026-10-24)
 

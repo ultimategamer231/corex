@@ -1,5 +1,5 @@
 import { cn } from "@corex/ui/lib/utils";
-import { qrPath } from "@/lib/qr";
+import { qrPath } from "../qr";
 
 /** A QR code, always dark on white so every camera reads it. */
 export function QrCode({

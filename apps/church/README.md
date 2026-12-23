@@ -1,0 +1,36 @@
+# Corex Church (`apps/church`)
+
+Next.js app for the Corex Church system: members, attendance, giving, pledges, expenses, events, messages and certificates, for one church or a church with branches. Roles: Pastor, Branch pastor, Secretary, Treasurer, Usher, Department head. Members open their own page on their phone without an account. Plan and rules: `docs/church-plan.md`.
+
+## Run
+
+```bash
+pnpm db:local:start
+pnpm db:fixture --schema dev_church --product church     # sample church, one sign-in per role
+node scripts/school-env.mjs --app church --schema dev_church
+pnpm --filter @corex/church dev                          # http://localhost:3012
+```
+
+Sign in as `admin@dev-church.corex.test`, `secretary@…`, `treasurer@…`, `usher@…`, `dept-head@…` or `pastor@…` with `Test@2026pass`.
+
+## How it fits together
+
+- The rules are database functions in `packages/db/church/migrations`; the app never writes to a table directly, except the settings row and users.
+- `lib/branches.ts`: the branches a person works in. With one branch the app never mentions branches.
+- `lib/roles.ts`: who may open what. The database checks the same again.
+
+## More branches
+
+A church can open as many branches as it ordered. After an order, Corex raises the limit on the client's schema:
+
+```sql
+update client_example.plan set max_branches = 3;
+```
+
+## Deploy (Vercel)
+
+Each client and each demo is its own Vercel project created from this monorepo:
+
+- Root Directory: `apps/church`
+- Framework preset: Next.js (install and build commands are detected; pnpm runs from the repo root)
+- Environment variables: see `.env.example`. `SUPABASE_SERVICE_ROLE_KEY` is required.

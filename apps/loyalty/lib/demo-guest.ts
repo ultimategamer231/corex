@@ -1,15 +1,9 @@
 // The public demo only: a guest for this visitor, and moving that guest on to the next
 // visit. The functions exist only in the demo's schema (packages/db/loyalty-demo).
+import { newSecret, secretHash } from "@corex/product/device-secret";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { demoInstance } from "./demo";
-import {
-  deviceHash,
-  getGuest,
-  guestDatabase,
-  newSecret,
-  rememberDevice,
-  secretHash,
-} from "./guest";
+import { deviceHash, getGuest, guestDatabase, rememberDevice } from "./guest";
 
 async function call(name: string, args: Record<string, string>): Promise<unknown> {
   if (!demoInstance()) throw new Error("Only in the demo.");

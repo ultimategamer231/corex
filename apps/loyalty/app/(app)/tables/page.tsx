@@ -9,7 +9,7 @@ import { PageHeader } from "@corex/ui/components/page-header";
 import { Printer, QrCode as QrIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
-import { QrCode } from "@/components/qr-code";
+import { QrCode } from "@corex/product/components/qr-code";
 import { appAddress } from "@/lib/address";
 import { readOptions } from "@/lib/options";
 import { getSettings } from "@/lib/org";

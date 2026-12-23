@@ -8,7 +8,7 @@ import type { DueMessage } from "@/lib/messages";
 import { MESSAGE_KINDS, readOptions } from "@/lib/options";
 import { getSettings } from "@/lib/org";
 import { MANAGER } from "@/lib/roles";
-import { smsSender } from "@/lib/sms";
+import { smsSender } from "@corex/product/sms";
 import { getAdminSupabase } from "@/lib/supabase";
 import { businessOf, sendText } from "@/lib/texts";
 

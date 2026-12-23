@@ -9,7 +9,7 @@ import { connection } from "next/server";
 import { makeDemoGuest, newGuest, nextVisit } from "@/app/demo-actions";
 import { DemoButton } from "@/components/demo-button";
 import { codeNow } from "@/components/demo-guest";
-import { QrCode } from "@/components/qr-code";
+import { QrCode } from "@corex/product/components/qr-code";
 import { TryOnPhone } from "@/components/try-on-phone";
 import { appAddress } from "@/lib/address";
 import { firstName, type Snapshot } from "@/lib/card";

@@ -1,0 +1,122 @@
+// A small, fully fictional church for local development and end-to-end tests: one branch,
+// a few departments, members with families and excuses. One sign-in per role. Local stack
+// only; never run against a real project.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Sql } from "postgres";
+import { migrateSchema } from "../migrations.ts";
+import { exposeSchemaLocally } from "../provision.ts";
+import { assertSchemaName } from "../schema-name.ts";
+import { FIXTURE_PASSWORD } from "./school.ts";
+
+export const CHURCH_ROLES = [
+  "admin",
+  "pastor",
+  "secretary",
+  "treasurer",
+  "usher",
+  "dept_head",
+] as const;
+export type ChurchRole = (typeof CHURCH_ROLES)[number];
+
+/** Sign-in email for a role, for example usher@e2e-church.corex.test. */
+export function churchEmail(schema: string, role: ChurchRole): string {
+  return `${role.replace("_", "-")}@${schema.replace(/_/g, "-")}.corex.test`;
+}
+
+const NAMES: Record<ChurchRole, string> = {
+  admin: "Emmanuel Sumo",
+  pastor: "Ruth Dahn",
+  secretary: "Comfort Johnson",
+  treasurer: "Moses Dennis",
+  usher: "Hawa Flomo",
+  dept_head: "Decontee Paye",
+};
+
+/** First name, last name, gender, phone, department and part. */
+const MEMBERS = [
+  ["Grace", "Toe", "female", "+231770002214", "Choir", "Alto"],
+  ["Daniel", "Toe", "male", "+231770002215", null, null],
+  ["James", "Pewee", "male", "+231880001031", "Deacons", null],
+  ["Fatu", "Kamara", "female", "+231770004477", null, null],
+  ["Mercy", "Tokpa", "female", "+231880003318", "Choir", "Soprano"],
+  ["Joseph", "Flomo", "male", "+231550002259", "Ushers", null],
+] as const;
+
+export type ChurchFixture = {
+  schema: string;
+  users: Record<ChurchRole, { id: string; email: string; name: string }>;
+};
+
+/** Drops and rebuilds `schema` with the fixture data. */
+export async function seedChurchFixture(
+  sql: Sql,
+  admin: SupabaseClient,
+  schemaName: string,
+): Promise<ChurchFixture> {
+  const s = assertSchemaName(schemaName);
+  const emails = CHURCH_ROLES.map((r) => churchEmail(s, r));
+  const old = await sql<{ id: string }[]>`select id from auth.users where email = any(${emails})`;
+  await sql.unsafe(`drop schema if exists ${s} cascade`);
+  for (const { id } of old) {
+    const { error } = await admin.auth.admin.deleteUser(id);
+    if (error) throw new Error(`Could not delete fixture user ${id}: ${error.message}`);
+  }
+
+  await migrateSchema(sql, s, "church");
+  await sql.unsafe(
+    `insert into ${s}.settings (org_name, address, phone, base_currency)
+     values ('Sample Community Church', 'Paynesville, Monrovia', '+231 770 000 500', 'USD')`,
+  );
+  const users = {} as ChurchFixture["users"];
+  for (const role of CHURCH_ROLES) {
+    const email = churchEmail(s, role);
+    const { data, error } = await admin.auth.admin.createUser({
+      email,
+      password: FIXTURE_PASSWORD,
+      email_confirm: true,
+    });
+    if (error) throw new Error(`Could not create ${email}: ${error.message}`);
+    users[role] = { id: data.user.id, email, name: NAMES[role] };
+    await sql.unsafe(
+      `insert into ${s}.memberships (user_id, role, display_name) values ($1, $2, $3)`,
+      [data.user.id, role, NAMES[role]],
+    );
+  }
+
+  await sql.unsafe(
+    `insert into ${s}.departments (branch_id, name, meets)
+     select b.id, d.name, d.meets from ${s}.branches b,
+       (values ('Choir', 'Thursdays, 5:00 pm'), ('Ushers', 'Sundays, 8:00 am'), ('Deacons', null))
+         as d (name, meets)`,
+  );
+  await sql.unsafe(
+    `insert into ${s}.department_heads (department_id, user_id)
+     select id, $1 from ${s}.departments where name = 'Choir'`,
+    [users.dept_head.id],
+  );
+  for (const [first, last, gender, phone, department, part] of MEMBERS) {
+    await sql.unsafe(
+      `with m as (
+         insert into ${s}.members (branch_id, number, code, first_name, last_name, gender, phone, joined_on)
+         select id, ${s}.new_member_number(), ${s}.new_member_code(), $1, $2, $3, $4, '2019-04-07'
+         from ${s}.branches returning id)
+       insert into ${s}.department_members (department_id, member_id, part)
+       select d.id, m.id, $6 from m, ${s}.departments d where d.name = $5`,
+      [first, last, gender, phone, department, part],
+    );
+  }
+  await sql.unsafe(
+    `with f as (insert into ${s}.families default values returning id),
+       m as (update ${s}.members set family_id = f.id,
+           family_role = case first_name when 'Grace' then 'wife' else 'husband' end
+         from f where last_name = 'Toe')
+     insert into ${s}.children (family_id, name, gender, birth_date)
+     select id, 'Blessing Toe', 'female', '2024-05-02' from f`,
+  );
+  await sql.unsafe(
+    `insert into ${s}.excuses (member_id, reason, note, from_date)
+     select id, 'abroad', 'Visiting family', current_date - 60 from ${s}.members where first_name = 'Joseph'`,
+  );
+  await exposeSchemaLocally(sql, s);
+  return { schema: s, users };
+}

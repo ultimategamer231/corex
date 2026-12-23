@@ -7,7 +7,7 @@ import { readOptions } from "@/lib/options";
 import { getSettings } from "@/lib/org";
 import { byLabel, inviteLine } from "@/lib/places";
 import { currentProgram } from "@/lib/program";
-import { qrPath } from "@/lib/qr";
+import { qrPath } from "@corex/product/qr";
 import { MANAGER } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 

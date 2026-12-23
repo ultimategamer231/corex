@@ -1,5 +1,6 @@
 "use server";
 
+import { newSecret, secretHash } from "@corex/product/device-secret";
 import { fieldErrorsOf } from "@corex/product/errors";
 import { formObject } from "@corex/product/fields";
 import type { FormState } from "@corex/product/form-state";
@@ -12,9 +13,7 @@ import {
   getGuest,
   getWelcome,
   guestDatabase,
-  newSecret,
   rememberDevice,
-  secretHash,
   withinLimit,
 } from "@/lib/guest";
 import { personSchema } from "@/lib/schemas";

@@ -88,7 +88,7 @@ Each rule gets a test with its number.
 
 Each block ends with tests, a check for faults and a push. The database rules come first in each block, then the screens.
 
-- [ ] **C1. Foundation:** the new app, sign-in and roles, branches, members, families, departments and settings in the database. The QR code, camera scanner, WhatsApp list and SMS parts of Loyalty move to a shared place, so both products use the same code.
+- [x] **C1. Foundation:** the new app, sign-in and roles, branches, members, families, departments and settings in the database. The QR code, camera scanner, WhatsApp list and SMS parts of Loyalty move to a shared place, so both products use the same code.
 - [ ] **C2. People:** member list and profile, adding and editing, Excel import with duplicates found, cards to print, excuses, departments and the department head's page
 - [ ] **C3. At the door:** services, the usher's scanner with or without internet, guests, attendance and who is away
 - [ ] **C4. Giving:** envelopes, the two counts, mobile money to check, closing the day, corrections

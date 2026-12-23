@@ -1,0 +1,41 @@
+// Church roles (docs/church-plan.md, Who can do what). Members have no role: they never
+// sign in.
+export const ROLES = ["admin", "pastor", "secretary", "treasurer", "usher", "dept_head"] as const;
+export type Role = (typeof ROLES)[number];
+
+/** Settings, users and branches. */
+export const HEAD: readonly Role[] = ["admin"];
+/** Members, departments, attendance, messages. */
+export const OFFICE: readonly Role[] = ["admin", "pastor", "secretary"];
+export const STAFF: readonly Role[] = ROLES;
+
+export const ROLE_LABEL: Record<Role, string> = {
+  admin: "Pastor",
+  pastor: "Branch pastor",
+  secretary: "Secretary",
+  treasurer: "Treasurer",
+  usher: "Usher",
+  dept_head: "Department head",
+};
+
+/** One line per role, where roles are given out. */
+export const ROLE_DETAIL: Record<Role, string> = {
+  admin: "Sees every branch, approves spending and changes the settings.",
+  pastor: "Sees one branch, approves its spending and signs certificates.",
+  secretary: "Keeps members, departments, events and messages. Sees no giving.",
+  treasurer: "Records giving, pledges and expenses.",
+  usher: "Checks people in and writes down guests. Sees names only.",
+  dept_head: "Sees the members of their own department.",
+};
+
+export function hasAnyRole(roles: readonly string[], allowed: readonly Role[]): boolean {
+  return allowed.some((r) => roles.includes(r));
+}
+
+export function roleLabel(roles: readonly string[]): string {
+  return (
+    ROLES.filter((r) => roles.includes(r))
+      .map((r) => ROLE_LABEL[r])
+      .join(", ") || "Member"
+  );
+}

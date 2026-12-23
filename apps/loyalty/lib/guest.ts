@@ -2,8 +2,9 @@
 // scripts cannot read, and the database stores only its hash (LOY-08). These functions run
 // with the service role, so this file calls the database's guest_* functions and nothing
 // else; every one of them takes the hash and answers for that one guest.
-import { createHash, createHmac, randomBytes } from "node:crypto";
+import { createHmac } from "node:crypto";
 import type { Currency } from "@corex/core/money";
+import { secretHash } from "@corex/product/device-secret";
 import { cookies, headers } from "next/headers";
 import { connection } from "next/server";
 import { cache } from "react";
@@ -30,14 +31,6 @@ export type Welcome = {
   birthdayItem: string | null;
   referralItem: string | null;
 };
-
-export function newSecret(): string {
-  return randomBytes(32).toString("base64url");
-}
-
-export function secretHash(secret: string): string {
-  return createHash("sha256").update(secret).digest("hex");
-}
 
 /** Reads per request, so the instance's environment is never fixed at build time. */
 function database() {

@@ -17,7 +17,7 @@ import type { MessageKind } from "@/lib/options";
 import { getSettings } from "@/lib/org";
 import { OWNER, ROLES } from "@/lib/roles";
 import { checkbox } from "@/lib/schemas";
-import { smsSender } from "@/lib/sms";
+import { smsSender } from "@corex/product/sms";
 
 const businessSchema = z.object({
   business: z.enum(BUSINESS_KINDS, { error: "Choose the kind of business" }),

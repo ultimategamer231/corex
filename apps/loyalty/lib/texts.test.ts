@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DueMessage } from "./messages";
 import { readOptions } from "./options";
-import type { SmsSender } from "./sms";
+import type { SmsSender } from "@corex/product/sms";
 import type { LoyaltyDb } from "./supabase";
 import { sendAllTexts } from "./texts";
 

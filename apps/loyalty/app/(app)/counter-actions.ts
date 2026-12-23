@@ -1,5 +1,6 @@
 "use server";
 
+import { secretHash } from "@corex/product/device-secret";
 import { randomBytes } from "node:crypto";
 import type { FormState } from "@corex/product/form-state";
 import { z } from "zod";
@@ -8,7 +9,6 @@ import { appAddress } from "@/lib/address";
 import { lookupText } from "@/lib/codes";
 import { findGuest, type Found, type SavedVisit, savedMessage } from "@/lib/counter";
 import type { Snapshot } from "@/lib/card";
-import { secretHash } from "@/lib/guest";
 import { readOptions } from "@/lib/options";
 import { getSettings } from "@/lib/org";
 import { STAFF } from "@/lib/roles";

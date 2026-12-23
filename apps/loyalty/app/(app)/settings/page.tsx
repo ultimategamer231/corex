@@ -19,7 +19,7 @@ import { MESSAGE_KINDS, type Options, readOptions } from "@/lib/options";
 import { getSettings } from "@/lib/org";
 import { OWNER, roleLabel } from "@/lib/roles";
 import { requireRoles, type Session } from "@/lib/session";
-import { smsSender } from "@/lib/sms";
+import { smsSender } from "@corex/product/sms";
 import { addStaff, saveBusiness, saveMessages, setStaffStatus } from "./actions";
 
 export const metadata: Metadata = { title: "Settings" };
