@@ -1,4 +1,7 @@
-import type { DemoInstance } from "@corex/core/demo";
+import { demoNamed } from "@corex/product/demo";
 
-/** The Church demo comes with block C10; until then there is none. */
-export const demoInstance = (): DemoInstance | null => null;
+/** The Church demo, or null outside DEMO_MODE. */
+export const demoInstance = () => demoNamed("church");
+
+/** Every visitor opens the page of the same sample member: the office sees the last few. */
+export const fewPhones = <T>(phones: T[]): T[] => (demoInstance() ? phones.slice(-3) : phones);

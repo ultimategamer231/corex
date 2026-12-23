@@ -5,13 +5,16 @@ import { Alert } from "@corex/ui/components/alert";
 import { ChevronRight, Target } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ActionForm, SubmitButton } from "@/components/action-form";
 import { DropCard, KeepCard } from "@/components/keep-card";
 import { Meter } from "@/components/meter";
 import { MyCard } from "@/components/my-card";
 import { MyEventCard } from "@/components/my-events";
 import { cardLink } from "@/lib/cards";
+import { demoInstance } from "@/lib/demo";
 import { getChurch, getMe } from "@/lib/my";
 import { greeting } from "@/lib/my-page";
+import { openSamplePage } from "../actions";
 
 export const metadata: Metadata = { title: "My card" };
 
@@ -38,7 +41,11 @@ export default async function MyPage({
           the Bible. Ask the church office to send you the link. It opens on one phone and works for
           a day.
         </p>
-        {church.phone ? (
+        {demoInstance() ? (
+          <ActionForm action={openSamplePage}>
+            <SubmitButton size="lg">Open the sample member&apos;s page</SubmitButton>
+          </ActionForm>
+        ) : church.phone ? (
           <a
             href={`tel:${church.phone}`}
             className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline underline-offset-4"

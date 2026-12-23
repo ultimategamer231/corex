@@ -50,7 +50,10 @@ function readFolder(root: string, folder: string): Migration[] {
 }
 
 /** Products whose public demo needs more than the shared demo layer. */
-const DEMO_EXTRA: Partial<Record<MigrationTarget, string[]>> = { loyalty: ["loyalty-demo"] };
+const DEMO_EXTRA: Partial<Record<MigrationTarget, string[]>> = {
+  loyalty: ["loyalty-demo"],
+  church: ["church-demo"],
+};
 
 /** Migration folders of a target, in the order they apply. */
 export function migrationFolders(product: MigrationTarget, options: { demo?: boolean } = {}) {

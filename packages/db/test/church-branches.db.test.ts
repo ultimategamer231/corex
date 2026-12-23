@@ -456,6 +456,39 @@ describe("branches beside each other (CHU-19)", () => {
   });
 });
 
+describe("birthdays on the dashboard", () => {
+  const between = async (who: Person, from: string, until: string) =>
+    (
+      await as<{ name: string; on: string }>(
+        who,
+        `select name, on_date::text as on from ${s}.birthdays($1, $2) order by on_date, name`,
+        [from, until],
+      )
+    ).map((b) => `${b.name} ${b.on}`);
+
+  it("lists the active members of one's own branches, also over New Year and 29 February", async () => {
+    const born = async (first: string, day: string, where = branch.main) => {
+      const id = await member(first, where);
+      await raw(`update ${s}.members set birth_date = $2 where id = $1`, [id, day]);
+      return id;
+    };
+    await born("Leap", "2000-02-29");
+    await born("Eve", "1990-12-31");
+    await born("Sinkor", "1991-01-01", branch.sinkor);
+    const left = await born("Gone", "1980-12-31");
+    await one("head", "set_member_status($1, 'left')", [left]);
+    expect(await between("head", "2026-12-28", "2027-01-03")).toEqual([
+      "Eve Toe 2026-12-31",
+      "Sinkor Toe 2027-01-01",
+    ]);
+    expect(await between("secretary", "2026-12-28", "2027-01-03")).toEqual(["Eve Toe 2026-12-31"]);
+    expect(await between("head", "2027-02-26", "2027-03-02")).toEqual(["Leap Toe 2027-02-28"]);
+    expect(await between("head", "2028-02-26", "2028-03-02")).toEqual(["Leap Toe 2028-02-29"]);
+    expect(await between("usher", "2026-12-28", "2027-01-03")).toEqual([]);
+    expect(await between("headTreasurer", "2026-12-28", "2027-01-03")).toEqual([]);
+  });
+});
+
 describe("closing a branch", () => {
   const close = (who: Person, id: string, open = false) =>
     one(who, "set_branch_active($1, $2)", [id, open]);

@@ -87,6 +87,14 @@ const apps: App[] = [
     app: "church",
     env: { DB_SCHEMA: "e2e_church_branches", APP_URL: "http://localhost:3013" },
   },
+  // The Church build as its public demo on the seeded demo_church schema.
+  {
+    name: "church-demo",
+    port: 3014,
+    testDir: "e2e/church-demo",
+    app: "church",
+    env: { DEMO_MODE: "true", DB_SCHEMA: "demo_church", APP_URL: "http://localhost:3014" },
+  },
   // Corex Admin (SPEC-ADMIN.md) on the e2e_admin fixture schema; the test-only cron
   // secret lets e2e/admin/operations.spec.ts call the daily check.
   {
@@ -222,6 +230,12 @@ export default defineConfig({
       testDir: "e2e/church-branches",
       testMatch: /setup\.ts$/,
       dependencies: ["church-setup"],
+    },
+    {
+      name: "church-demo-setup",
+      testDir: "e2e/church-demo",
+      testMatch: /setup\.ts$/,
+      dependencies: ["church-branches-setup"],
     },
     ...apps.map((app) => ({
       name: app.name,

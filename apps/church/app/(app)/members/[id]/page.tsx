@@ -1,4 +1,3 @@
-import { formatPhone } from "@corex/core/phone";
 import { appAddress } from "@corex/product/address";
 import { ConfirmAction } from "@corex/product/components/confirm-action";
 import { QrCode } from "@corex/product/components/qr-code";
@@ -18,6 +17,7 @@ import { notFound } from "next/navigation";
 import { randomUUID } from "node:crypto";
 import type * as React from "react";
 import { z } from "zod";
+import { PhoneNumber } from "@/components/phone-number";
 import { FormField } from "@/components/action-form";
 import { FormDialog } from "@/components/form-dialog";
 import { MemberPagePanel, type PhoneRow } from "@/components/member-page-parts";
@@ -27,6 +27,7 @@ import { Panel } from "@/components/panel";
 import { PrivateNote } from "@/components/private-note";
 import { SendPage } from "@/components/send-page";
 import { StateBadge } from "@/components/state-badge";
+import { fewPhones } from "@/lib/demo";
 import { churchBranches, getBranches } from "@/lib/branches";
 import { cardLink } from "@/lib/cards";
 import { kindOf, KINDS } from "@/lib/certificates";
@@ -123,7 +124,7 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
     supabase
       .rpc("member_phone_list", { p_member: id })
       .then(rows)
-      .then((r) => r as PhoneRow[]),
+      .then((r) => fewPhones(r as PhoneRow[])),
     churchBranches(),
     supabase.rpc("move_list").eq("member_id", id).eq("status", "waiting").maybeSingle().then(rows),
   ]);
@@ -550,16 +551,7 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
           <Panel title="Contact">
             <dl className="flex flex-col divide-y divide-border-subtle text-[15px]">
               <Line label="Phone">
-                {member.phone ? (
-                  <a
-                    href={`tel:${member.phone}`}
-                    className="inline-flex min-h-11 items-center text-primary underline underline-offset-4"
-                  >
-                    {formatPhone(member.phone)}
-                  </a>
-                ) : (
-                  "None"
-                )}
+                {member.phone ? <PhoneNumber phone={member.phone} /> : "None"}
               </Line>
               <Line label="Address">{row.address ?? "None"}</Line>
               <Line label="Birthday">

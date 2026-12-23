@@ -23,7 +23,9 @@ test("the head pastor sees all branches together or one by one (CHU-19)", async 
   await expect(page.getByRole("link", { name: "Esther Kollie" }).first()).toBeVisible();
   // It is remembered on every page.
   await open(page, "/");
-  await expect(page.getByRole("heading", { level: 1, name: /^Welcome/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening),/ }),
+  ).toBeVisible();
   await expect(page.getByText(/, Sinkor$/)).toBeVisible();
   await choose(page, "All branches");
   await expect(page.getByRole("heading", { level: 1, name: "All branches" })).toBeVisible();

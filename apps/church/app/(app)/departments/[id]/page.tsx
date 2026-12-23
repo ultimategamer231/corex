@@ -17,6 +17,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type * as React from "react";
 import { z } from "zod";
+import { PhoneNumber } from "@/components/phone-number";
 import { FormField } from "@/components/action-form";
 import { FormDialog } from "@/components/form-dialog";
 import { MemberPicker } from "@/components/member-picker";
@@ -482,7 +483,7 @@ function MemberName({
   return (
     <Link
       href={`/members/${id}`}
-      className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
+      className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
     >
       {children}
     </Link>
@@ -492,12 +493,10 @@ function MemberName({
 function Call({ phone, name }: { phone: string | null; name: string }) {
   if (!phone) return <span className="text-muted">None</span>;
   return (
-    <a
-      href={`tel:${phone}`}
-      aria-label={`Call ${name}, ${formatPhone(phone)}`}
-      className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4"
-    >
-      {formatPhone(phone)}
-    </a>
+    <PhoneNumber
+      phone={phone}
+      label={`Call ${name}, ${formatPhone(phone)}`}
+      className="font-semibold"
+    />
   );
 }

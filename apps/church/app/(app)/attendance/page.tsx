@@ -15,7 +15,7 @@ import { randomUUID } from "node:crypto";
 import { FormDialog } from "@/components/form-dialog";
 import { Panel } from "@/components/panel";
 import { ServiceFields } from "@/components/service-fields";
-import { count, lastServiceDays, serviceBars } from "@/lib/attendance";
+import { count, lastServiceDays, PEOPLE, serviceBars } from "@/lib/attendance";
 import { getBranches } from "@/lib/branches";
 import { hour, longDay, shortDay, WEEKDAYS } from "@/lib/door";
 import { getSettings } from "@/lib/org";
@@ -118,8 +118,9 @@ export default async function AttendancePage({
             <BarSeries
               id="last-services"
               title="People at the main service"
-              caption={`Members and guests, last ${days.length} times`}
+              caption={`Last ${days.length} times`}
               bars={serviceBars(days)}
+              parts={PEOPLE}
               unit="People"
             />
           ) : null}

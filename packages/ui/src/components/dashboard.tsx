@@ -51,17 +51,24 @@ function niceMax(value: number): number {
   return 10 * power;
 }
 
-export type Bar = { label: string; value: number; text: string };
+export type Bar = {
+  label: string;
+  value: number;
+  text: string;
+  /** Part of the value, drawn on top in the second color. Needs `parts`. */
+  top?: number;
+};
 
 /**
  * One series as columns with a scale. The value shows on hover; a hidden table holds
- * every value for screen readers.
+ * every value for screen readers. With `parts` each column shows two of them.
  */
 export function BarSeries({
   id,
   title,
   caption,
   bars,
+  parts,
   unit,
   className,
 }: {
@@ -69,6 +76,8 @@ export function BarSeries({
   title: string;
   caption?: string;
   bars: Bar[];
+  /** Names of the lower and the upper part, for example ["Members", "Guests"]. */
+  parts?: readonly [string, string];
   /** Column heading in the screen-reader table, for example "Collected". */
   unit: string;
   className?: string;
@@ -79,6 +88,19 @@ export function BarSeries({
     n >= 1_000_000 ? `${n / 1_000_000}M` : n >= 1_000 ? `${n / 1_000}K` : String(n);
   return (
     <Panel id={id} title={title} caption={caption} className={cn("overflow-hidden", className)}>
+      {parts ? (
+        <ul className="-mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-soft">
+          {parts.map((name, i) => (
+            <li key={name} className="flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className={cn("size-3 rounded-[3px]", i === 0 ? "bg-primary" : "bg-data-2")}
+              />
+              {name}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <div aria-hidden="true" className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
         <div className="flex h-40 flex-col justify-between text-right text-xs text-muted tabular-nums">
           {ticks.map((t) => (
@@ -98,11 +120,32 @@ export function BarSeries({
           ))}
           <div className="absolute inset-0 flex items-end gap-1.5 sm:gap-2">
             {bars.map((b) => (
-              <div key={b.label} className="group relative flex h-full min-w-0 flex-1 items-end">
+              <div
+                key={b.label}
+                className="group relative flex h-full min-w-0 flex-1 flex-col justify-end"
+              >
+                {parts ? (
+                  <span className="mb-1 text-center text-[13px] font-semibold text-ink">
+                    {b.value.toLocaleString("en-US")}
+                  </span>
+                ) : null}
                 <div
-                  className="w-full rounded-t-[4px] bg-primary transition-colors group-hover:bg-primary-dark"
+                  className="flex w-full flex-col gap-0.5"
                   style={{ height: `${Math.max((b.value / top) * 100, b.value > 0 ? 2 : 0)}%` }}
-                />
+                >
+                  {parts && b.top ? (
+                    <div
+                      className="min-h-1 shrink-0 rounded-t-[4px] bg-data-2"
+                      style={{ height: `${(b.top / b.value) * 100}%` }}
+                    />
+                  ) : null}
+                  <div
+                    className={cn(
+                      "w-full flex-1 bg-primary transition-colors group-hover:bg-primary-dark",
+                      !(parts && b.top) && "rounded-t-[4px]",
+                    )}
+                  />
+                </div>
                 <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 hidden -translate-x-1/2 rounded-md bg-ink px-2 py-1 text-xs whitespace-nowrap text-white shadow-md group-hover:block">
                   {b.label}: {b.text}
                 </span>

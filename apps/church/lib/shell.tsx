@@ -138,7 +138,8 @@ export type Waiting = Record<string, ShellNavItem["waiting"]>;
 export function navFor(roles: readonly string[], waiting: Waiting = {}): ShellNavItem[] {
   if (isUsherOnly(roles)) return USHER;
   const mine = roles.includes("dept_head") && !hasAnyRole(roles, OFFICE);
-  return (mine ? [...ITEMS, MINE] : ITEMS)
+  // In the place of the list, so the group's heading is not shown twice.
+  return ITEMS.map((i) => (mine && i.href === MINE.href ? MINE : i))
     .filter((i) => !i.roles || hasAnyRole(roles, i.roles))
     .map(({ roles: _roles, bottom, ...item }) => ({
       ...item,

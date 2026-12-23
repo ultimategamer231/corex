@@ -1,6 +1,7 @@
 import { money, todayIso } from "@corex/product/format";
 import { rows } from "@corex/product/queries";
 import { AttentionList, type AttentionItem, BarSeries } from "@corex/ui/components/dashboard";
+import { buttonVariants } from "@corex/ui/components/button";
 import { PageHeader } from "@corex/ui/components/page-header";
 import { Stat } from "@corex/ui/components/stat";
 import {
@@ -16,18 +17,21 @@ import {
   Users,
 } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AllBranches } from "@/components/all-branches";
-import { lastServiceDays, serviceBars, whoCame } from "@/lib/attendance";
+import { BirthdaysPanel, EventsPanel } from "@/components/week-ahead";
+import { lastServiceDays, PEOPLE, serviceBars, whoCame } from "@/lib/attendance";
 import { getBranches } from "@/lib/branches";
 import { longDay } from "@/lib/door";
 import { givenThisMonth, givingNeeds } from "@/lib/giving-needs";
 import { memberQuery } from "@/lib/members";
 import { movesToAnswer } from "@/lib/moves";
+import { greeting } from "@/lib/my-page";
 import { getSettings } from "@/lib/org";
 import { allBranches, isUsherOnly, OFFICE, TREASURER } from "@/lib/roles";
 import { getSession, memberHas } from "@/lib/session";
-import { lateContacts, preparedMessages, toSign } from "@/lib/waiting";
+import { followedUp, lateContacts, preparedMessages, toSign } from "@/lib/waiting";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -48,11 +52,25 @@ export default async function DashboardPage() {
   return (
     <>
       <PageHeader
-        title={`Welcome, ${member.displayName}`}
+        title={`${greeting(new Date(), settings.timezone)}, ${member.displayName}`}
         description={
           branches.several && branches.current
             ? `${longDay(today)}, ${branches.current.name}`
             : longDay(today)
+        }
+        actions={
+          office ? (
+            <>
+              <Link href="/messages" className={buttonVariants({ variant: "secondary" })}>
+                <MessageCircle aria-hidden="true" />
+                Send a message
+              </Link>
+              <Link href="/members/new" className={buttonVariants({ variant: "accent" })}>
+                <UserPlus aria-hidden="true" />
+                Add a member
+              </Link>
+            </>
+          ) : undefined
         }
       />
       {office ? (
@@ -121,8 +139,12 @@ function GivenStat({
   return (
     <Stat
       label={`Giving in ${monthName(today)}`}
-      value={money(given.USD, "USD")}
-      detail={money(given.LRD, "LRD")}
+      value={
+        <>
+          <span className="block">{money(given.USD, "USD")}</span>
+          <span className="block">{money(given.LRD, "LRD")}</span>
+        </>
+      }
       icon={<HandCoins />}
       href="/giving"
       className={className}
@@ -209,17 +231,18 @@ async function officeNeeds(today: string): Promise<AttentionItem[]> {
 async function OfficeDashboard({ today }: { today: string }) {
   const { supabase } = await getSession();
   const { current } = await getBranches();
-  const [members, joined, days, given, needs] = await Promise.all([
+  const [members, joined, days, souls, given, needs] = await Promise.all([
     countMembers(today, "all"),
     countMembers(today, "new"),
     lastServiceDays(supabase, current?.id ?? null),
+    followedUp(),
     givenThisMonth(today),
     officeNeeds(today),
   ]);
   const last = days.at(-1);
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat
           label="Members"
           value={members.toLocaleString("en-US")}
@@ -234,19 +257,33 @@ async function OfficeDashboard({ today }: { today: string }) {
           icon={<CalendarCheck />}
           href="/attendance"
         />
-        {given ? <GivenStat given={given} today={today} className="max-lg:col-span-2" /> : null}
+        <Stat
+          label="In follow-up"
+          value={souls.open.toLocaleString("en-US")}
+          detail={souls.ready > 0 ? `${souls.ready} ready to join` : "New people the church visits"}
+          icon={<Sprout />}
+          href="/soul-winning"
+        />
+        {given ? <GivenStat given={given} today={today} /> : null}
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        {days.length > 1 ? (
-          <BarSeries
-            id="last-services"
-            title="People at the main service"
-            caption={`Members and guests, last ${days.length} times`}
-            bars={serviceBars(days)}
-            unit="People"
-          />
-        ) : null}
-        <AttentionList id="needs" title="Needs you" items={needs} />
+        <div className="flex min-w-0 flex-col gap-5 max-lg:order-last">
+          {days.length > 1 ? (
+            <BarSeries
+              id="last-services"
+              title="People at the main service"
+              caption={`Last ${days.length} times`}
+              bars={serviceBars(days)}
+              parts={PEOPLE}
+              unit="People"
+            />
+          ) : null}
+          <BirthdaysPanel today={today} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-5">
+          <AttentionList id="needs" title="Needs you" items={needs} />
+          <EventsPanel today={today} />
+        </div>
       </div>
     </div>
   );

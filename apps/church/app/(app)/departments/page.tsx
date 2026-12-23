@@ -100,7 +100,7 @@ export default async function DepartmentsPage() {
                     <h2 className="text-lg font-bold">
                       <Link
                         href={`/departments/${d.id}`}
-                        className="inline-flex min-h-11 items-center after:absolute after:inset-0 after:rounded-2xl"
+                        className="inline-flex min-h-11 min-w-11 items-center after:absolute after:inset-0 after:rounded-2xl"
                       >
                         {d.name}
                       </Link>

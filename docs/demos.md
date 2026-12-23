@@ -1,6 +1,6 @@
 # Public demos
 
-The College, High School, Clinic, Finance and Loyalty demos (SPEC.md 11) are the School, Clinic, Finance and Loyalty apps with `DEMO_MODE=true`, each on its own schema in one Supabase project reserved for demos.
+The College, High School, Clinic, Finance, Loyalty and Church demos (SPEC.md 11) are the School, Clinic, Finance, Loyalty and Church apps with `DEMO_MODE=true`, each on its own schema in one Supabase project reserved for demos.
 
 | Demo        | Subdomain                    | Schema            | App env                                                                         |
 | ----------- | ---------------------------- | ----------------- | ------------------------------------------------------------------------------- |
@@ -9,6 +9,7 @@ The College, High School, Clinic, Finance and Loyalty demos (SPEC.md 11) are the
 | Clinic      | `demo-clinic.<root domain>`  | `demo_clinic`     | `apps/clinic`, `DEMO_MODE=true`, `NEXT_PUBLIC_DB_SCHEMA=demo_clinic`            |
 | Finance     | `demo-finance.<root domain>` | `demo_finance`    | `apps/finance`, `DEMO_MODE=true`, `NEXT_PUBLIC_DB_SCHEMA=demo_finance`          |
 | Loyalty     | `demo-loyalty.<root domain>` | `demo_loyalty`    | `apps/loyalty`, `DEMO_MODE=true`, `NEXT_PUBLIC_DB_SCHEMA=demo_loyalty`          |
+| Church      | `demo-church.<root domain>`  | `demo_church`     | `apps/church`, `DEMO_MODE=true`, `NEXT_PUBLIC_DB_SCHEMA=demo_church`            |
 
 Sign-ins (password `Demo@2026`) are listed in `packages/core/src/demo.ts`; the demo login page and the role switcher use this list.
 
@@ -16,7 +17,7 @@ Sign-ins (password `Demo@2026`) are listed in `packages/core/src/demo.ts`; the d
 
 ```bash
 pnpm db:local:start
-pnpm demo:seed --demo college            # or highschool, clinic, finance or loyalty; seconds (clinic about 20)
+pnpm demo:seed --demo college            # or highschool, clinic, finance, loyalty or church; seconds (clinic about 20)
 node scripts/school-env.mjs --schema demo_college
 DEMO_MODE=true pnpm --filter @corex/school dev
 ```
@@ -47,11 +48,20 @@ Corex Restaurant and Bar: 240 sample guests, 11 tables, 20 dishes. Its own layer
 - **Presenter mode** (`/presenter`, from the sign-in page) shows the guest's phone and the staff screen side by side in five steps, with a QR code for people in the room. It uses the owner's demo sign-in.
 - Messages open nothing, no SMS is sent, and the assistant is always the built-in one.
 
+## The Church demo
+
+Corex Community Church: one church, 486 members, nine departments, a year of services with counted offerings, a pledge campaign, expenses, follow-up, events, messages and certificates. `packages/db/src/demo/church.ts` writes it relative to the day of the reset. Its own layer, `packages/db/church-demo/migrations`, comes after the shared one.
+
+- **Member** has no sign-in. One click opens the page of a sample member, Grace Toe (`CCC-0214`), in this browser, with giving open (`demo_member`). All visitors see the same member. A visitor's phone is forgotten after four hours, and a payment they wrote down after two hours when the treasurer did not check it. `apps/church/lib/demo-member.ts` is the only code that calls this function.
+- **Work on sample records goes on:** approve an expense, check a payment, sign a certificate, follow somebody up. Their names, amounts and dates cannot be changed, and they cannot be cancelled, corrected or erased.
+- **Phone numbers typed by visitors are never stored,** as in the Loyalty demo. Sample numbers cannot be called, and WhatsApp does not open for them.
+- Nobody is checked in to a service of today or later, so the usher can start. Days without a service get a "Prayer hour".
+
 ## Going live (waiting on the owner)
 
-1. **Supabase project for demos.** Create it (it never holds client data). In Authentication settings: turn off public sign-ups and leave email sending off (no SMTP). Expose `demo_college`, `demo_highschool`, `demo_clinic`, `demo_finance` and `demo_loyalty` under API settings after the first seed. Storage needs private buckets named `demo_finance` (receipt photos) and `demo_clinic` (patient files).
+1. **Supabase project for demos.** Create it (it never holds client data). In Authentication settings: turn off public sign-ups and leave email sending off (no SMTP). Expose `demo_college`, `demo_highschool`, `demo_clinic`, `demo_finance`, `demo_loyalty` and `demo_church` under API settings after the first seed. Storage needs private buckets named `demo_finance` and `demo_church` (receipt photos) and `demo_clinic` (patient files).
 2. **Secrets.** In the GitHub repository secrets add `DATABASE_URL_DEMO` (the Session pooler connection string: GitHub runners cannot reach the IPv6-only direct connection), `SUPABASE_URL_DEMO` and `SUPABASE_SERVICE_ROLE_KEY_DEMO`. Run the **Demo reset** workflow once by hand to seed both demos.
-3. **Vercel.** Two projects from `apps/school` (College, High School), one from `apps/clinic`, one from `apps/finance` and one from `apps/loyalty`, with the env above plus `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only; used for the sign-in rate limit), `NEXT_PUBLIC_STORAGE_BUCKET` (the schema name), `NEXT_PUBLIC_ROOT_DOMAIN` and `APP_URL`. Add the subdomains.
+3. **Vercel.** Two projects from `apps/school` (College, High School), one from `apps/clinic`, one from `apps/finance`, one from `apps/loyalty` and one from `apps/church`, with the env above plus `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only; used for the sign-in rate limit), `NEXT_PUBLIC_STORAGE_BUCKET` (the schema name), `NEXT_PUBLIC_ROOT_DOMAIN` and `APP_URL`. Add the subdomains.
 4. **Website.** Set `NEXT_PUBLIC_ROOT_DOMAIN` on the website deployment; its demo buttons then point at the subdomains.
 
 **The domain is `corexlr.com`** (bought 2026-11-11): the demos are at `demo-college.corexlr.com`, `demo-school.corexlr.com`, `demo-clinic.corexlr.com` and `demo-finance.corexlr.com`, with `NEXT_PUBLIC_ROOT_DOMAIN=corexlr.com` on the website and the demos, and no `NEXT_PUBLIC_DEMO_HOST_PATTERN`. Step by step: `docs/go-live.md`. (Without a domain, the pattern `corex-{subdomain}.vercel.app` on the website points the demo links at the Vercel addresses instead.)

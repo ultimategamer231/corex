@@ -16,6 +16,7 @@ import { exposeSchemaLocally } from "../provision.ts";
 import { assertSchemaName } from "../schema-name.ts";
 import type { AdminClient } from "../supabase-admin.ts";
 import { seededRandom } from "./random.ts";
+import { seedChurch } from "./church.ts";
 import { seedClinic } from "./clinic.ts";
 import { seedFinance } from "./finance.ts";
 import { seedHighSchool, seedHighSchoolActivity } from "./highschool.ts";
@@ -40,6 +41,7 @@ const SEEDERS: Record<DemoName, (ctx: SeedContext) => Promise<void>> = {
   clinic: seedClinic,
   finance: seedFinance,
   loyalty: seedLoyalty,
+  church: seedChurch,
 };
 
 /** What the staff did in the last days, for demos that show the activity log. */
@@ -54,6 +56,7 @@ const MAIN_TABLE: Record<DemoName, string> = {
   clinic: "patients",
   finance: "transactions",
   loyalty: "guests",
+  church: "members",
 };
 
 export type ResetResult = {

@@ -15,6 +15,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { CertificateForm } from "@/components/certificate-form";
 import { CertificatePaper } from "@/components/certificate-paper";
+import { demoInstance } from "@/lib/demo";
 import { type Certificate, checkLink, kindOf, KINDS, paper, stateOf } from "@/lib/certificates";
 import { getSettings } from "@/lib/org";
 import { OFFICE } from "@/lib/roles";
@@ -76,7 +77,7 @@ export default async function CertificatePage({ params }: { params: Promise<{ id
         actions={
           c.status === "signed" ? (
             <>
-              {phone ? (
+              {phone && !demoInstance() ? (
                 <a
                   href={`https://wa.me/${whatsappNumber(phone)}?text=${encodeURIComponent(
                     `${KINDS[kind].title} from ${c.church ?? settings.orgName}: ${link}`,

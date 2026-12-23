@@ -7,6 +7,7 @@ import { limitKey, phoneCookie } from "@corex/product/phone-cookie";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
+import { demoInstance } from "./demo";
 import { MEMBER_COOKIE } from "./member-paths";
 import type { MyGiving, MyHome } from "./my-page";
 import { readOptions } from "./options";
@@ -59,7 +60,11 @@ export const getChurch = cache(async () => {
 export const getMe = cache(async (): Promise<MyHome | null> => {
   const hash = await phoneHash();
   if (!hash) return null;
-  return answer<MyHome | null>(await memberDatabase().rpc("member_home", { p_hash: hash }));
+  const me = answer<MyHome | null>(await memberDatabase().rpc("member_home", { p_hash: hash }));
+  // In the demo the other phones belong to other visitors.
+  return me && demoInstance()
+    ? { ...me, phones: me.phones.filter((p) => p.id === me.phone_id) }
+    : me;
 });
 
 /** For every page after the first: a phone that opens nothing goes to /my, which explains. */

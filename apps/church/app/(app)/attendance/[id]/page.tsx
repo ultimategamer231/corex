@@ -1,4 +1,3 @@
-import { formatPhone } from "@corex/core/phone";
 import { ConfirmAction } from "@corex/product/components/confirm-action";
 import { todayIso } from "@corex/product/format";
 import { rows, selectAll, selectIn } from "@corex/product/queries";
@@ -12,6 +11,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { PhoneNumber } from "@/components/phone-number";
 import { FormDialog } from "@/components/form-dialog";
 import { Panel } from "@/components/panel";
 import { ServiceFields } from "@/components/service-fields";
@@ -194,16 +194,7 @@ export default async function ServicePage({
                     <div className="flex min-w-0 flex-col gap-1">
                       <p className="font-semibold break-words">{g.name}</p>
                       <p className="flex flex-wrap items-center gap-x-3 text-sm text-ink-soft">
-                        {g.phone ? (
-                          <a
-                            href={`tel:${g.phone}`}
-                            className="inline-flex min-h-11 items-center text-primary underline underline-offset-4"
-                          >
-                            {formatPhone(g.phone)}
-                          </a>
-                        ) : (
-                          <span>No phone number</span>
-                        )}
+                        {g.phone ? <PhoneNumber phone={g.phone} /> : <span>No phone number</span>}
                         {inviter ? <span>Invited by {inviter}</span> : null}
                       </p>
                       <p className="flex flex-wrap gap-1.5">

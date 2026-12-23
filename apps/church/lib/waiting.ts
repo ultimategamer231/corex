@@ -50,6 +50,24 @@ export const moneyWaiting = cache(async (): Promise<typeof NOTHING> => {
 
 type Counted = { count: number | null; error: { message: string } | null };
 
+/** People in follow-up, and how many of them are ready to join. For the office. */
+export async function followedUp(): Promise<{ open: number; ready: number }> {
+  const [{ supabase }, { current }] = await Promise.all([getSession(), getBranches()]);
+  const count = async (stages: string[]) => {
+    const query = supabase
+      .rpc("contact_list", {}, { count: "exact", head: true })
+      .in("stage", stages);
+    const { count: found, error } = await (current ? query.eq("branch_id", current.id) : query);
+    if (error) throw new Error(error.message);
+    return found ?? 0;
+  };
+  const [open, ready] = await Promise.all([
+    count(["new", "contacted", "visiting", "ready"]),
+    count(["ready"]),
+  ]);
+  return { open, ready };
+}
+
 /** Calls and visits that are late: everybody's for the office, their own for a department head. */
 export const lateContacts = cache(async (): Promise<number> => {
   const [{ supabase, member }, branches] = await Promise.all([getSession(), getBranches()]);

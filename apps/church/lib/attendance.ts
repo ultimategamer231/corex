@@ -44,10 +44,14 @@ export const count = (n: number, one: string, many: string) =>
 export const whoCame = (day: Pick<ServiceDay, "members" | "guests">): string =>
   `${count(day.members, "member", "members")} and ${count(day.guests, "guest", "guests")}`;
 
-/** For the chart: members and guests together. */
+/** The two parts of each column. */
+export const PEOPLE = ["Members", "Guests"] as const;
+
+/** For the chart: guests on top of the members. */
 export const serviceBars = (days: ServiceDay[]) =>
   days.map((d) => ({
     label: shortDay(d.date),
     value: d.members + d.guests,
+    top: d.guests,
     text: `${(d.members + d.guests).toLocaleString("en-US")}, ${whoCame(d)}`,
   }));

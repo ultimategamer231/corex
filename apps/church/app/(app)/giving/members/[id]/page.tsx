@@ -9,6 +9,7 @@ import { z } from "zod";
 import { CorrectGift, GiftBadge, GiftRow } from "@/components/giving-parts";
 import { MemberGivingPhones, type PhoneRow } from "@/components/member-page-parts";
 import { Panel } from "@/components/panel";
+import { fewPhones } from "@/lib/demo";
 import { shortDay } from "@/lib/door";
 import { amounts, type Gift } from "@/lib/giving";
 import { givingAccess } from "@/lib/giving-access";
@@ -43,7 +44,7 @@ export default async function MemberGivingPage({ params }: { params: Promise<{ i
       ? supabase
           .rpc("member_phone_list", { p_member: id })
           .then(rows)
-          .then((r) => r as PhoneRow[])
+          .then((r) => fewPhones(r as PhoneRow[]))
       : null,
   ]);
   if (!member) notFound();

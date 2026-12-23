@@ -5,7 +5,7 @@
 /** Published password of every demo account. */
 export const DEMO_PASSWORD = "Demo@2026";
 
-export type DemoName = "college" | "highschool" | "clinic" | "finance" | "loyalty";
+export type DemoName = "college" | "highschool" | "clinic" | "finance" | "loyalty" | "church";
 
 export type DemoAccount = {
   /** Names the account when signing in or switching, and is the email's local part. */
@@ -19,7 +19,7 @@ export type DemoAccount = {
   name: string;
   /** One line on what this role can do, shown on the demo sign-in page. */
   summary?: string;
-  /** A customer, who has no sign-in: the app opens a page of their own (Loyalty). */
+  /** Somebody without a sign-in, a customer or a member: the app opens their own page. */
   guest?: true;
 };
 
@@ -28,7 +28,7 @@ export type DemoInstance = {
   schema: string;
   /** The fictional organization, on every page, PDF and the demo sign-in page. */
   orgName: string;
-  product: "school" | "clinic" | "finance" | "loyalty";
+  product: "school" | "clinic" | "finance" | "loyalty" | "church";
   /** Quote form product on the website (`/contact?product=`). */
   quoteProduct: string;
   /** Sign-ins published on the login page and the website. */
@@ -64,6 +64,12 @@ const SUMMARIES: Record<string, string> = {
   "loyalty:guest": "Opens the stamp card on a phone, asks about the menu, uses rewards.",
   "loyalty:waiter": "Scans the guest's code, adds the stamp and gives the reward.",
   "loyalty:owner": "Sees who comes back, sends messages and decides the rewards.",
+  "church:pastor": "Sees how the church is doing, approves spending, signs certificates.",
+  "church:secretary": "Keeps members, families, events, messages and certificates.",
+  "church:treasurer": "Records giving and pledges, checks mobile money, pays expenses.",
+  "church:usher": "Checks people in at the door, even without internet.",
+  "church:head": "Leads the choir: its members, its attendance, its visits.",
+  "church:member": "Their own card, giving, events and Bible, on their phone.",
 };
 
 const account = (
@@ -241,9 +247,37 @@ export const DEMOS: Record<DemoName, DemoInstance> = {
       lead: "Guests scan the table, collect stamps and come back for their reward. Try it as the guest, the waiter or the owner.",
     },
   },
+  church: {
+    name: "church",
+    schema: "demo_church",
+    orgName: "Corex Community Church",
+    product: "church",
+    quoteProduct: "church",
+    accounts: [
+      account("church.demo.corex.test", "pastor", "Pastor", "admin", "Emmanuel Sumo"),
+      account("church.demo.corex.test", "secretary", "Secretary", "secretary", "Comfort Johnson"),
+      account("church.demo.corex.test", "treasurer", "Treasurer", "treasurer", "Moses Dennis"),
+      account("church.demo.corex.test", "usher", "Usher", "usher", "Hawa Flomo"),
+      account("church.demo.corex.test", "head", "Department head", "dept_head", "Decontee Paye"),
+      {
+        ...account("church.demo.corex.test", "member", "Member", "member", "Grace Toe"),
+        guest: true,
+      },
+    ],
+    staff: [
+      account("church.demo.corex.test", "usher2", "Usher", "usher", "Boima Gray"),
+      account("church.demo.corex.test", "usher3", "Usher", "usher", "Satta Quaye"),
+      account("church.demo.corex.test", "head2", "Department head", "dept_head", "Varney Dolo"),
+      account("church.demo.corex.test", "head3", "Department head", "dept_head", "Oretha Cole"),
+    ],
+    pitch: {
+      headline: "Know every member by name.",
+      lead: "486 sample members with attendance, giving, visits and events. Change anything you like. You can switch roles at any time.",
+    },
+  },
 };
 
-/** Accounts with a sign-in: everyone but the guests of a Loyalty demo. */
+/** Accounts with a sign-in: everyone but the guests of Loyalty and the members of Church. */
 export function signInAccounts(demo: DemoInstance): DemoAccount[] {
   return [...demo.accounts, ...demo.staff].filter((a) => !a.guest);
 }

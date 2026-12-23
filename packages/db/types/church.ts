@@ -2609,6 +2609,15 @@ export type Database = {
       ask_move: { Args: { p_family: boolean; p_member: string; p_to: string }; Returns: number };
       audit_row_visible: { Args: { p_table_name: string }; Returns: boolean };
       billing_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
+      birthdays: {
+        Args: { p_from: string; p_until: string };
+        Returns: {
+          branch_id: string;
+          id: string;
+          name: string;
+          on_date: string;
+        }[];
+      };
       branch_months: {
         Args: { p_from: string; p_until: string };
         Returns: {

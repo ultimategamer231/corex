@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**21 major** and **98 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty and Corex Church.
+**21 major** and **104 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty and Corex Church.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -271,6 +271,12 @@ Read these only if something in the demo looks odd.
 96. **The chosen branch is remembered in the browser** for every page and report. It only narrows what is shown; the database still decides what somebody may see.
 97. **A branch can be closed only when nobody and no money is left waiting in it.** Its records stay, it can open again, and it no longer counts in the plan. The main branch cannot be closed.
 98. **A giving statement says when the member also gave in another branch** that is not on it. It does not say where or how much.
+99. **Every visitor of the Church demo opens the same member's page,** Grace Toe, with her giving open. A visitor's phone is forgotten after four hours.
+100.  **In the Church demo people work on sample records but do not rewrite them.** They approve, check, sign and follow up; names and amounts stay, and nothing is cancelled.
+101.  **Phone numbers typed in the Church demo are replaced by made-up ones,** as in the Loyalty demo. Sample numbers cannot be called, because one of them may belong to somebody.
+102.  **The sample campaign is called "New church roof".** It uses the Building fund. The numbers are about those of the mock-ups, not exactly the same.
+103.  **The dashboard greets by time of day** ("Good morning") and shows birthdays of the next seven days and the next three events, as in the mock-up.
+104.  **A birthday on 29 February** is shown on 28 February in other years.
 
 ---
 
@@ -291,4 +297,4 @@ These wait in [your to-do list](owner-todo.md) and do not stop other work.
 What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
 
 - **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124. M-16: D127.
-- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138.

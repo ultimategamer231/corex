@@ -1,4 +1,4 @@
-import { formatPhone, whatsappLink, whatsappNumber } from "@corex/core/phone";
+import { whatsappLink, whatsappNumber } from "@corex/core/phone";
 import { ConfirmAction } from "@corex/product/components/confirm-action";
 import { date, todayIso } from "@corex/product/format";
 import { rows, selectAll } from "@corex/product/queries";
@@ -15,6 +15,7 @@ import { notFound } from "next/navigation";
 import { randomUUID } from "node:crypto";
 import type * as React from "react";
 import { z } from "zod";
+import { PhoneNumber } from "@/components/phone-number";
 import { FormField } from "@/components/action-form";
 import { ContactFields } from "@/components/contact-fields";
 import { FormDialog } from "@/components/form-dialog";
@@ -76,18 +77,7 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
   const { first, last } = splitName(c.name);
   const number = demoInstance() ? null : whatsappNumber(c.phone);
   const facts: [string, React.ReactNode][] = [
-    [
-      "Phone",
-      c.phone ? (
-        <a
-          key="phone"
-          href={`tel:${c.phone}`}
-          className="inline-flex min-h-11 items-center text-primary underline underline-offset-4"
-        >
-          {formatPhone(c.phone)}
-        </a>
-      ) : null,
-    ],
+    ["Phone", c.phone ? <PhoneNumber key="phone" phone={c.phone} /> : null],
     ["Lives in", c.address],
     ["Met", c.from_service && c.met_where ? `${howMet(c)}. ${c.met_where}` : howMet(c)],
     ["Asked for", askedFor(c)],

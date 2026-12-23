@@ -1,10 +1,14 @@
 import {
   BookOpen,
+  Church,
   CalendarCheck,
   ClipboardList,
   ConciergeBell,
   GraduationCap,
+  IdCard,
   HeartPulse,
+  Network,
+  ScanLine,
   ShieldCheck,
   Smartphone,
   Stethoscope,
@@ -30,6 +34,12 @@ const ICONS: Record<string, React.ReactElement> = {
   doctor: <Stethoscope />,
   nurse: <HeartPulse />,
   reception: <CalendarCheck />,
+  pastor: <Church />,
+  secretary: <ClipboardList />,
+  treasurer: <Wallet />,
+  usher: <ScanLine />,
+  head: <Network />,
+  member: <IdCard />,
 };
 
 /** The icon of a demo role, by its slug. */

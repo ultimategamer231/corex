@@ -17,7 +17,7 @@ async function check(page: Page) {
 }
 
 const screens: { role: Role; path: string; heading: string | RegExp }[] = [
-  { role: "admin", path: "/", heading: /^Welcome/ },
+  { role: "admin", path: "/", heading: /^Good (morning|afternoon|evening),/ },
   { role: "usher", path: "/door", heading: /Prayer day|Sunday service/ },
   { role: "usher", path: "/door/guests", heading: "Welcome a guest" },
   { role: "usher", path: "/door/today", heading: /Prayer day|Sunday service/ },
@@ -35,7 +35,7 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "admin", path: "/settings?tab=users", heading: "Settings" },
   { role: "admin", path: "/settings?tab=branches", heading: "Settings" },
   { role: "admin", path: "/settings?tab=giving", heading: "Settings" },
-  { role: "treasurer", path: "/", heading: /^Welcome/ },
+  { role: "treasurer", path: "/", heading: /^Good (morning|afternoon|evening),/ },
   { role: "treasurer", path: "/members?q=toe", heading: "Members" },
   { role: "treasurer", path: "/giving", heading: "Giving" },
   { role: "treasurer", path: "/giving/payments", heading: "Mobile money and bank" },
@@ -45,10 +45,10 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "admin", path: "/pledges", heading: "Building fund 2026" },
   { role: "treasurer", path: "/expenses", heading: "Expenses" },
   { role: "admin", path: "/expenses", heading: "Expenses" },
-  { role: "secretary", path: "/", heading: /^Welcome/ },
+  { role: "secretary", path: "/", heading: /^Good (morning|afternoon|evening),/ },
   { role: "secretary", path: "/soul-winning", heading: "Soul-winning" },
   { role: "dept-head", path: "/soul-winning", heading: "Soul-winning" },
-  { role: "dept-head", path: "/", heading: /^Welcome/ },
+  { role: "dept-head", path: "/", heading: /^Good (morning|afternoon|evening),/ },
   { role: "secretary", path: "/events", heading: "Events" },
   { role: "secretary", path: "/events?show=month", heading: "Events" },
   { role: "secretary", path: "/messages?list=away", heading: "Messages" },

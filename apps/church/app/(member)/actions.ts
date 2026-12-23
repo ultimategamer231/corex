@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { enterDemo } from "@/app/(auth)/actions";
 import { isoDate, uuid } from "@/lib/action";
 import { METHOD } from "@/lib/giving";
 import { MAX_MINOR } from "@/lib/giving-form";
@@ -54,6 +55,11 @@ export async function openLink(_previous: FormState, formData: FormData): Promis
     };
   await rememberPhone(secret);
   redirect("/my?new=1");
+}
+
+/** The demo's sample member, for a visitor whose page was closed. */
+export async function openSamplePage(): Promise<FormState> {
+  return enterDemo("member");
 }
 
 /** "I will come", or not. */
