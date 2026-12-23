@@ -12,7 +12,7 @@ Only the things that need you. Claude updates this list after every block of wor
 | 2. Android app           | When you have time | Ready for you      |
 | 3. Small things          | No hurry           | Ready for you      |
 | 4. Corex Loyalty         | After part 1       | Ready soon         |
-| 5. Corex Church          | After the build    | Claude is building |
+| 5. Corex Church          | With part 4        | Ready soon         |
 
 The new School demo is finished but not live yet: Vercel's free daily limit was used up. Claude plans to bring it live on 24 December and will tell you.
 
@@ -191,9 +191,51 @@ Everything is built, tested and checked for security ([audit report](audits/loya
 
 The new product for churches. Details: [church.md](church.md).
 
-Nothing for you yet. Claude is building it from the [plan](church-plan.md), and adds your steps here when it is ready to go online.
+Everything is built, tested and checked for security ([audit report](audits/church.md)). What is left is putting the demo online, about 20 minutes. It is the same work as for Loyalty, so do both on one day. **Start when Claude says the update is live.**
 
-If you want to change something early, read these three first: [M-17, M-18 and M-19](decisions.md#corex-church).
+### Put the demo online
+
+- [ ] **Step 1. Let the app reach its data**
+  - In Supabase, the demo project: **Project Settings**, **Data API**, **Exposed schemas**.
+  - Add `demo_church` and save.
+- [ ] **Step 2. Create the project in Vercel**
+  - **Add New**, **Project**, and choose the `corex` repository.
+  - Name: `corex-demo-church`
+  - Root Directory: `apps/church`
+- [ ] **Step 3. Add its settings**, before you press **Deploy**
+  - Copy these four from `corex-demo-finance`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `NEXT_PUBLIC_ROOT_DOMAIN`.
+  - Also copy `DEMO_VISITS_URL` and `DEMO_VISITS_SECRET` if they are there.
+  - Add `DEMO_MODE` with the value `true`.
+  - Add `NEXT_PUBLIC_DB_SCHEMA` with the value `demo_church`.
+  - Add `NEXT_PUBLIC_STORAGE_BUCKET` with the value `demo_church`.
+  - Add `APP_URL` with the value `https://demo-church.corexlr.com`. The QR codes and links use it.
+- [ ] **Step 4. Give it its address**
+  - In Vercel: the project, **Settings**, **Domains**, add `demo-church.corexlr.com`.
+  - In Cloudflare: add a **CNAME** named `demo-church` to the address Vercel shows, with a grey cloud.
+- [ ] **Step 5. Allow its address for sign-in**
+  - In Supabase, the demo project: **Authentication**, **URL Configuration**, **Redirect URLs**.
+  - Add `https://demo-church.corexlr.com/**`.
+- [ ] **Step 6. Tell Claude it is online**
+  - Claude checks it and changes the website's buttons to **Try the demo**.
+
+### Try it with two phones
+
+- [ ] Open **Member** on your phone: the card with the QR code, giving, pledges, events
+- [ ] Sign in as **Usher** on a second phone and scan that code at the door
+- [ ] Turn the usher's internet off, check somebody in, turn it on again: the check-in is saved
+- [ ] On the member's page, write down a mobile money payment
+- [ ] Sign in as **Treasurer** and check that payment: only then does it count
+- [ ] Look around as **Head pastor**, **Secretary** and **Department head**
+- [ ] Open the Bible page and search a word
+
+### Read these three decisions
+
+- [ ] [M-17, M-18 and M-19](decisions.md#corex-church): who sees giving, how the two counts work, and how a member's giving is opened
+
+### For the first real client
+
+- [ ] **Receipt photos** need a private storage place for that client. Claude's setup command makes it.
+- [ ] **SMS:** the church opens its own account with a provider. WhatsApp works without it.
 
 ---
 

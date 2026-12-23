@@ -6,13 +6,13 @@ Running log for the Corex MVP build. Read this first at the start of every sessi
 
 Updated 23 December 2026. The School demo upgrade (S1 to S9) is merged (#61) and the demo databases are rebuilt, **but Vercel refused the deployments** (daily limit of the free plan), so the live sites still show the old pages on the new sample school; checked, they work. The next merge to `main`, from 24 December about 07:00 UTC, brings everything live. Autopilot is on (`CLAUDE.md`, `docs/decisions.md`).
 
-| Part                                                   | State                                                                                   | Where to read more                               |
-| ------------------------------------------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Website, School, Clinic, Finance and four public demos | Live since November 2026                                                                | `docs/go-live.md`, `docs/demos.md`               |
-| Corex Admin (`admin.corexlr.com`)                      | Live; blocks A1 to A6 and the audit round done                                          | `docs/SPEC-ADMIN.md`, `docs/admin-guide.md`      |
-| Corex Loyalty (new product)                            | Built and audited (L1 to L8); the demo waits for its Vercel project (owner-todo part 4) | `docs/loyalty-plan.md`, `apps/loyalty/README.md` |
-| Corex Church (new product)                             | Mock-ups and prices approved, plan written; C1 to C11 built, C12 next                   | `docs/church-plan.md`                            |
-| Corex Admin for Android                                | Blocks M1 to M4 built and merged; **not yet run on a real phone**; M5 remains           | `docs/admin-android-plan.md` (status at the top) |
+| Part                                                   | State                                                                                    | Where to read more                               |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Website, School, Clinic, Finance and four public demos | Live since November 2026                                                                 | `docs/go-live.md`, `docs/demos.md`               |
+| Corex Admin (`admin.corexlr.com`)                      | Live; blocks A1 to A6 and the audit round done                                           | `docs/SPEC-ADMIN.md`, `docs/admin-guide.md`      |
+| Corex Loyalty (new product)                            | Built and audited (L1 to L8); the demo waits for its Vercel project (owner-todo part 4)  | `docs/loyalty-plan.md`, `apps/loyalty/README.md` |
+| Corex Church (new product)                             | Built and audited (C1 to C12); the demo waits for its Vercel project (owner-todo part 5) | `docs/church-plan.md`, `apps/church/README.md`   |
+| Corex Admin for Android                                | Blocks M1 to M4 built and merged; **not yet run on a real phone**; M5 remains            | `docs/admin-android-plan.md` (status at the top) |
 
 **What is next: the final stage of the School demo upgrade** (`docs/school-upgrade-plan.md`, Section 8). The owner looks at the screenshots, then one merge with the owner's yes, then Claude resets and checks the live demos and the owner tries each role. Goals, decisions and checklist: `docs/school-upgrade.md`.
 
@@ -148,6 +148,7 @@ Updated 23 December 2026. The School demo upgrade (S1 to S9) is merged (#61) and
 - **Church C9** (2026-12-23) Migration 0011. Branches: the choice of branch in the top bar, "All branches" with each beside the other, moving a member (the receiving branch accepts, the history goes along, giving stays), closing a branch, the report "Branches", and statements that say when another branch is left out. Tests with a church of three branches (`church-branches` in Playwright, `--product church-branches` for the fixture). Decisions 93 to 98 (D137).
 - **Church C10** (2026-12-23) The demo, Corex Community Church: seeder `packages/db/src/demo/church.ts`, demo layer `church-demo/0001`, tours for six roles, the sample member's page without a sign-in, nightly reset step, Playwright project `church-demo`. The dashboard was finished to match the mock-up (migration 0012 `birthdays`; `BarSeries` can show two parts). Found and fixed on the way: "People" twice in a department head's menu, a department name too narrow to tap, and phone links that would have called sample numbers. Not online yet: it needs its Vercel project. Decisions 99 to 104 (D138).
 - **Church C11** (2026-12-23) Church Management on the website (product page with real screens, the approved prices, quote form, menus; off the "on request" list) and in Corex Admin (contracts, leads, reports, demo visits; admin migration 0016). `Demo.soon` now holds the text shown while a demo is not online. Decisions 105 to 107 (D139).
+- **Church C12** (2026-12-23) Security audit, report in `docs/audits/church.md`. Fixed in church migration 0013: receipts only through their function and the unused shared tables closed; a forgotten person's phone number and second records go too; one waiting correction for each gift; at most 30 counts per person and offering; nothing new in a closed branch. The role matrix (every table and function as eight kinds of visitor) held. Owner's steps are in `docs/owner-todo.md`, part 5. Decisions 108 to 110 (D140).
 
 ## Owner answers (2026-10-23, 2026-10-24)
 

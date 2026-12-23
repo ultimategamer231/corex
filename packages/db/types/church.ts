@@ -3037,6 +3037,7 @@ export type Database = {
           user_id: string;
         }[];
       };
+      forget_phone: { Args: { p_name: string; p_phone: string }; Returns: undefined };
       gave_elsewhere: {
         Args: { p_branch: string; p_from: string; p_until: string };
         Returns: {

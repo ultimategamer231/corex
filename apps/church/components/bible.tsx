@@ -27,7 +27,7 @@ import {
   searchBible,
 } from "@/lib/bible";
 import { getAll, getBook, isKept } from "@/lib/bible-text";
-import { keepPage, MY_PAGES } from "@/lib/keep-page";
+import { hasPage, keepPage, MY_PAGES } from "@/lib/keep-page";
 import { BigScreen } from "./big-screen";
 
 const START: Passage = { book: 19, chapter: 100 };
@@ -65,6 +65,15 @@ type Loaded = { book: number; text: BookText | null };
 /** What is chosen, for the buttons beside the text. */
 export type Chosen = { at: Passage; name: string; words: string };
 
+/** The words on the device, and the page that shows them: true when both open offline. */
+async function keepAll(): Promise<boolean> {
+  if (!(await isKept())) return false;
+  const [name, path, files] = window.location.pathname.startsWith("/my/")
+    ? ([MY_PAGES, "/my/bible", true] as const)
+    : (["bible-page", "/bible", false] as const);
+  return (await keepPage(name, path, files)) || (await hasPage(name, path));
+}
+
 /**
  * The Bible: books, one chapter, and a search of every verse. Words are fetched one book at a
  * time and stay on the device. `tools` adds buttons for the chosen passage.
@@ -90,14 +99,8 @@ export function Bible({
   const book = at?.book;
 
   useEffect(() => {
-    void isKept().then(setKept);
+    void keepAll().then(setKept);
   }, []);
-  // The words are on the device; the page that shows them must be too.
-  useEffect(() => {
-    if (!kept) return;
-    if (window.location.pathname.startsWith("/my/")) void keepPage(MY_PAGES, "/my/bible", true);
-    else void keepPage("bible-page", "/bible");
-  }, [kept]);
   useEffect(() => {
     if (!book) return;
     let current = true;
@@ -138,7 +141,7 @@ export function Bible({
     setBusy(0);
     try {
       const books = await getAll(setBusy);
-      setKept(await isKept());
+      setKept(await keepAll());
       return books;
     } catch {
       setProblem("Not every book could be fetched. Check the internet and try again.");

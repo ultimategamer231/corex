@@ -361,6 +361,65 @@ describe("soul-winning", () => {
     expect(left).toEqual([{ name: "Removed guest", phone: null }]);
   });
 
+  it("forgets the phone number everywhere, unless it asked for no messages", async () => {
+    const phones = async (phone: string) =>
+      (await sql.unsafe(`select 1 from ${s}.message_phones where phone = $1`, [phone])).length;
+    const known = async (phone: string) =>
+      (
+        await sql.unsafe(
+          `select 1 from ${s}.guests where phone = $1
+           union all select 1 from ${s}.contacts where phone = $1
+           union all select 1 from ${s}.members where phone = $1`,
+          [phone],
+        )
+      ).length;
+    // Came as a guest who asked for nothing, was met in the market, and joined at the office.
+    const phone = "+231770099001";
+    const sunday = await service(day(-7));
+    await sql.unsafe(
+      `insert into ${s}.guests (id, service_id, name, phone, came_at)
+       values (gen_random_uuid(), $1, 'Twice Known', $2, now())`,
+      [sunday, phone],
+    );
+    await sql.unsafe(
+      `insert into ${s}.contacts (id, branch_id, name, phone, met_on, stage_on)
+       values (gen_random_uuid(), $1, 'twice known', $2, $3, $3)`,
+      [main, phone, day(-7)],
+    );
+    const [row] = await as<{ id: string }>(
+      "secretary",
+      `select ${s}.save_member(null, $1, 'Twice', 'Known', null, null, $2, null, null, false) as id`,
+      [main, phone],
+    );
+    await sql.unsafe(`insert into ${s}.message_phones (phone) values ($1)`, [phone]);
+    await as("head", `select ${s}.erase_member($1)`, [row?.id]);
+    expect(await known(phone)).toBe(0);
+    expect(await phones(phone)).toBe(0);
+    // Somebody else with the same phone keeps it; a number that said no stays on that list.
+    const shared = "+231770099002";
+    const add = async (name: string) => {
+      const id = randomUUID();
+      await sql.unsafe(
+        `insert into ${s}.contacts (id, branch_id, name, phone, met_on, stage_on)
+         values ($1, $2, $3, $4, $5, $5)`,
+        [id, main, name, shared, day(-7)],
+      );
+      return id;
+    };
+    const first = await add("One Phone");
+    const second = await add("Two People");
+    await sql.unsafe(`insert into ${s}.message_phones (phone) values ($1)`, [shared]);
+    await as("secretary", `select ${s}.erase_contact($1)`, [first]);
+    expect(await known(shared)).toBe(1);
+    expect(await phones(shared)).toBe(1);
+    await sql.unsafe(`update ${s}.message_phones set stopped_at = now() where phone = $1`, [
+      shared,
+    ]);
+    await as("secretary", `select ${s}.erase_contact($1)`, [second]);
+    expect(await known(shared)).toBe(0);
+    expect(await phones(shared)).toBe(1);
+  });
+
   it("CHU-19 counts only the own branch", async () => {
     await add("sinkorPastor", "Sinkor Person", { branch: sinkor });
     const totals = async (who: Person, branch: string | null) =>

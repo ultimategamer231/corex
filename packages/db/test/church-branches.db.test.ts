@@ -514,6 +514,11 @@ describe("closing a branch", () => {
     await expect(one("secretary", "ask_move($1, $2, false)", [coming, id])).rejects.toThrow(
       /another branch/,
     );
+    // Nothing new starts in a closed branch, also not past the app.
+    await expect(member("Late", id)).rejects.toThrow(/branch is closed/);
+    await expect(
+      as("headTreasurer", `select ${s}.open_day($1, ${s}.today())`, [id]),
+    ).rejects.toThrow(/branch is closed/);
     const next = await one<string>("head", "save_branch(null, 'Buchanan', null)");
     await expect(close("head", id, true)).rejects.toThrow(/Ask Corex/);
     await close("head", next);

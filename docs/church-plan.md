@@ -99,8 +99,8 @@ Each block ends with tests, a check for faults and a push. The database rules co
 - [x] **C9. Branches:** the branch switcher, all branches together, moving a member, a church with three branches in the tests
 - [x] **C10. The demo:** Corex Community Church with 486 sample members, one-click roles, guided tours, nightly reset
 - [x] **C11. Website and Corex Admin:** product page, prices, quote form, client records. Church moves from "on request" to a real product.
-- [ ] **C12. Security audit** of everything above, with fixes
-- [ ] **Last. The owner's part:** the demo's address and settings, a try on real phones. Claude adds the steps to [owner-todo.md](owner-todo.md) in C12.
+- [x] **C12. Security audit** of everything above, with fixes: [report](audits/church.md)
+- [ ] **Last. The owner's part:** the demo's address and settings, a try on real phones. The steps are in [owner-todo.md](owner-todo.md), part 5.
 
 ## What was checked before writing this plan
 

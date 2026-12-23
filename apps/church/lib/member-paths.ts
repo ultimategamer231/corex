@@ -3,7 +3,7 @@
  * the paper of a certificate, a link for a new phone and the "stop messages" link. Used by
  * proxy.ts, by the headers in next.config.ts and by the service worker of the staff pages.
  */
-export const MEMBER_PATHS = ["/my", "/m", "/c", "/link", "/stop", "/certificate"] as const;
+export const MEMBER_PATHS = ["/my", "/c", "/link", "/stop", "/certificate"] as const;
 
 export function isMemberPath(pathname: string): boolean {
   return MEMBER_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));

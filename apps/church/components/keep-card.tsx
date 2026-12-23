@@ -14,8 +14,7 @@ export function KeepCard({ mark }: { mark: string }) {
       const cache = typeof caches === "undefined" ? null : await caches.open(MY_PAGES);
       const there = await cache?.match("/my/card");
       if (there && window.localStorage.getItem(KEPT) === mark) return;
-      await keepPage(MY_PAGES, "/my/card", true);
-      window.localStorage.setItem(KEPT, mark);
+      if (await keepPage(MY_PAGES, "/my/card", true)) window.localStorage.setItem(KEPT, mark);
     })().catch(() => undefined);
   }, [mark]);
   return null;

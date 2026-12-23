@@ -251,6 +251,17 @@ describe("counting the offering", () => {
     ).toEqual([]);
   });
 
+  it("CHU-08 lets nobody count until they have guessed the other count", async () => {
+    const day = await newDay();
+    await sql.unsafe(
+      `insert into ${s}.offering_counts (day_id, counted_by, lines)
+       select $1, $2, jsonb_build_object('x:USD', n) from generate_series(1, 30) n`,
+      [day.id, users.secretary],
+    );
+    await expect(count("secretary", day.id, ["Tithes", "USD", 100])).rejects.toThrow(/30 times/);
+    await count("pastor", day.id, ["Tithes", "USD", 100]);
+  });
+
   it("lets the secretary see the total of an offering they counted, and no other", async () => {
     const day = await newDay();
     await count("treasurer", day.id, ["Tithes", "USD", 500]);
@@ -425,12 +436,10 @@ describe("corrections (CHU-09)", () => {
       /closed/,
     );
     const now = async () => (await gifts("treasurer")).find((g) => g.id === id)?.now_minor;
-    // Two requests for the same envelope: the second no longer fits once one is approved.
-    const first = await ask("treasurer", { gift: id, amount: -3000, total: false });
-    const second = await ask("treasurer", { gift: id, amount: -3000, total: false });
-    await decide("head", first, true);
-    await expect(decide("head", second, true)).rejects.toThrow(/more than the gift/);
-    await decide("treasurer", second, false);
+    await expect(ask("treasurer", { gift: id, amount: -3001, total: false })).rejects.toThrow(
+      /more than the gift/,
+    );
+    await decide("head", await ask("treasurer", { gift: id, amount: -3000, total: false }), true);
     expect(await now()).toBe("0");
     // It was Daniel's: an envelope that was left out fits in the counted total again.
     const added = await ask("treasurer", {
@@ -450,7 +459,24 @@ describe("corrections (CHU-09)", () => {
     const list = await as<Row>("treasurer", `select * from ${s}.correction_list(null, $1)`, [
       day.id,
     ]);
-    expect(list.map((c) => c.status).sort()).toEqual(["approved", "approved", "withdrawn"]);
+    expect(list.map((c) => c.status).sort()).toEqual(["approved", "approved"]);
+  });
+
+  it("are asked once for the same gift", async () => {
+    const { on } = await newDay();
+    const gift = await give("treasurer", {
+      on,
+      method: "orange_money",
+      reference: "ONCE 4471",
+      amount: 10000,
+      checked: true,
+    });
+    const first = await ask("treasurer", { gift, amount: -4000 });
+    await expect(ask("treasurer2", { gift, amount: -4000 })).rejects.toThrow(/waiting already/);
+    await decide("treasurer", first, false);
+    await decide("pastor", await ask("treasurer", { gift, amount: -4000 }), true);
+    // Decided: a new one can be asked.
+    await ask("treasurer", { gift, amount: 1000 });
   });
 
   it("are the only way to change a checked payment", async () => {
@@ -470,14 +496,13 @@ describe("corrections (CHU-09)", () => {
       (r) => r.id === c,
     );
     expect(listed).toMatchObject({ kind: "payment", changes_total: true, name: null });
-    const back = await ask("treasurer", { gift: id, amount: 5 });
     await decide("head", c, true);
     expect((await gifts("treasurer")).find((g) => g.id === id)?.now_minor).toBe("0");
     // It was somebody else's: the same payment is written down again, once.
     const again = { on, method: "bank", reference: "bank 9001", checked: true, amount: 700 };
     await give("treasurer", { ...again, member: null, giver: "Daniel Toe" });
     await expect(give("treasurer", again)).rejects.toThrow(/already written down/);
-    await expect(decide("head", back, true)).rejects.toThrow(/Write it down again/);
+    await expect(ask("treasurer", { gift: id, amount: 5 })).rejects.toThrow(/Write it down again/);
   });
 });
 

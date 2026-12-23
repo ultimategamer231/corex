@@ -11,8 +11,8 @@ Church management for one church, or for a church with branches. Members, check-
 - [x] Mock-ups: 20 screens on a private design canvas
 - [x] The owner approved the mock-ups and the price (23 December 2026)
 - [x] Detailed plan, block by block: [church-plan.md](church-plan.md)
-- [ ] Build, block by block, each one tested
-- [ ] Security audit and fixes
+- [x] Build, block by block, each one tested
+- [x] Security audit and fixes: [report](audits/church.md)
 - [ ] The owner puts the demo online
 
 ## What the owner decided (23 December 2026)

@@ -20,7 +20,7 @@ export default withSerwist(
         Promise.resolve([
           {
             // Members' pages never use the camera.
-            source: "/:section(my|m)/:path*",
+            source: "/my/:path*",
             headers: securityHeaders({ ...options, camera: false }),
           },
           {

@@ -348,7 +348,17 @@ describe("expenses (CHU-13)", () => {
     expect(await list("pastor")).toMatchObject([{ added_by: "head" }, { added_by: "treasurer" }]);
     expect(await list("sinkorPastor")).toEqual([]);
     await expect(list("usher")).rejects.toThrow(/role cannot/);
-    expect(await as("treasurer", `select 1 from ${s}.files`)).toEqual([]);
+    // Only the functions touch the list: the head pastor cannot add one in somebody's name.
+    await expect(
+      as(
+        "head",
+        `insert into ${s}.files (bucket_path, owner_table, owner_id, mime_type, size_bytes, uploaded_by)
+         values ('other.jpg', 'expenses', $1, 'image/jpeg', 1, $2)`,
+        [id, users.treasurer],
+      ),
+    ).rejects.toThrow(/permission denied/);
+    for (const who of ["head", "treasurer"] as const)
+      await expect(as(who, `select 1 from ${s}.files`)).rejects.toThrow(/permission denied/);
   });
 
   it("are listed by day, or the open ones", async () => {
