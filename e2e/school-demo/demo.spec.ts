@@ -17,6 +17,24 @@ async function logInAs(page: Page, label: string) {
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
 }
 
+/** Dashboard amounts such as US$180,644.00 fit their card. */
+async function expectAmountsOnOneLine(page: Page) {
+  for (const width of [360, 768, 1024, 1280, 1440]) {
+    await setWidth(page, width);
+    const amounts = page.getByText(/^(US|L)\$[\d,]+\.\d{2}$/);
+    await expect(amounts.first()).toBeVisible();
+    const lines = await amounts.evaluateAll((all) =>
+      all.map((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+      }),
+    );
+    expect(lines.length).toBeGreaterThanOrEqual(2);
+    expect(Math.max(...lines), `lines per amount at ${width}px`).toBe(1);
+  }
+}
+
 test("the login page lists every role and shows the demo banner", async ({ page }, testInfo) => {
   for (const width of widths) {
     await setWidth(page, width);
@@ -86,8 +104,13 @@ test("a visitor cannot edit a sample student but can add their own", async ({ pa
   await expect(page.getByText(/Student admitted with number CDC-\d{4}-\d{4}/)).toBeVisible();
 });
 
-test("settings and users are read-only for the demo admin", async ({ page }, testInfo) => {
+// Sign-ins are limited to 10 per 15 minutes and this file uses them all, so the Admin
+// signs in once for both checks.
+test("the demo admin sees amounts on one line and read-only settings", async ({
+  page,
+}, testInfo) => {
   await logInAs(page, "Admin");
+  await expectAmountsOnOneLine(page);
   await open(page, "/settings");
   await expect(
     page.getByText("Settings, users and roles cannot be changed in the demo."),
@@ -96,24 +119,6 @@ test("settings and users are read-only for the demo admin", async ({ page }, tes
   await expect(page.getByRole("form", { name: "Add a staff member" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Suspend / })).toHaveCount(0);
   await saveScreenshot(page, testInfo, "demo-admin-settings-1440");
-});
-
-test("long amounts on the dashboard stay on one line", async ({ page }) => {
-  await logInAs(page, "Admin");
-  for (const width of [360, 768, 1024, 1280, 1440]) {
-    await setWidth(page, width);
-    const amounts = page.getByText(/^(US|L)\$[\d,]+\.\d{2}$/);
-    await expect(amounts.first()).toBeVisible();
-    const lines = await amounts.evaluateAll((all) =>
-      all.map((el) => {
-        const range = document.createRange();
-        range.selectNodeContents(el);
-        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
-      }),
-    );
-    expect(lines.length).toBeGreaterThanOrEqual(2);
-    expect(Math.max(...lines), `lines per amount at ${width}px`).toBe(1);
-  }
 });
 
 const screens: { role: string; path: string; heading: string | RegExp }[] = [
