@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { type NextRequest } from "next/server";
 import { formatScore } from "@/lib/averages";
 import { requireEdition } from "@/lib/edition";
-import { familyStudents, loadTermReport } from "@/lib/highschool";
+import { familyStudents, loadRemarks, loadTermReport, resultText } from "@/lib/highschool";
 import { personName } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
 import { getSettings, letterhead } from "@/lib/org";
@@ -44,6 +44,11 @@ export async function GET(
     if (r) rank = `${r.rank} of ${r.out_of}`;
   }
   const period = periodId ? report.periods[0] : undefined;
+  // Remarks are about the semester; a card for one period leaves room to write by hand.
+  const [remarks, teacher] = await Promise.all([
+    period ? null : loadRemarks(supabase, studentId, termId),
+    report.sectionId ? supabase.rpc("class_teacher", { p_section: report.sectionId }) : null,
+  ]);
   const documentNumber = `RC-${report.student.student_number}-${report.term.startsOn.replaceAll("-", "")}${period ? `-P${period.number}` : ""}`;
   const pdf = await renderReportCardPdf({
     org: await letterhead(),
@@ -55,6 +60,7 @@ export async function GET(
       gradeSection: report.gradeSection ?? "-",
       year: report.year,
     },
+    classTeacher: teacher?.data ?? null,
     period: period ? `${report.term.name}, ${period.name}` : report.term.name,
     columns: report.periods.map((p) => p.name),
     rows: report.subjects.map((s) => ({
@@ -67,8 +73,14 @@ export async function GET(
     })),
     overallAverage: formatScore(report.overall),
     passMark: report.passMark,
+    result: resultText(report.subjects),
     rank,
     attendance: report.attendance,
+    remarks: [
+      { title: "Class teacher's remarks", text: remarks?.teacher },
+      ...(period ? [] : [{ title: "Principal's remarks", text: remarks?.principal }]),
+    ],
+    signatures: ["Class teacher", "Principal", "Parent or guardian"],
     generatedAt: new Date(),
   });
   return pdfResponse(pdf, `${documentNumber}.pdf`);

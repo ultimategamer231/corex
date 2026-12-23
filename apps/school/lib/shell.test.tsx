@@ -1,7 +1,7 @@
 import { DEMOS } from "@corex/core/demo";
 import { DEMO_TOURS } from "@corex/core/demo-tours";
 import { describe, expect, it } from "vitest";
-import { allNavHrefs, navFor } from "./shell";
+import { allNavHrefs, familyLayout, navFor } from "./shell";
 
 describe("app navigation", () => {
   it("has unique, absolute links with labels", () => {
@@ -43,15 +43,29 @@ describe("app navigation", () => {
     expect(navFor(["registrar"], "college").map((i) => i.label)).not.toContain("Promotions");
   });
 
-  it("gives parents their children's grades, fees and reports", () => {
-    expect(navFor(["parent"], "highschool").map((i) => i.label)).toEqual([
+  it("gives parents their children's attendance, grades and fees", () => {
+    const menu = navFor(["parent"], "highschool");
+    expect(menu.map((i) => i.label)).toEqual([
       "Dashboard",
+      "Calendar",
+      "Attendance",
       "Grades",
       "Timetable",
       "Fees",
       "Announcements",
-      "Reports",
     ]);
+    expect(menu.filter((i) => i.primary).map((i) => i.label)).toEqual([
+      "Dashboard",
+      "Attendance",
+      "Grades",
+      "Fees",
+    ]);
+  });
+
+  it("uses the simple layout only for people who are nothing but family", () => {
+    expect(familyLayout(["parent"], "highschool")).toBe(true);
+    expect(familyLayout(["parent", "teacher"], "highschool")).toBe(false);
+    expect(familyLayout(["student"], "college")).toBe(false);
   });
 
   it("shows the timetable to everyone but the Finance Admin, in High Schools only", () => {

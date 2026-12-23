@@ -5,6 +5,7 @@ import {
   BookOpen,
   CalendarCheck,
   CalendarClock,
+  CalendarDays,
   ClipboardCheck,
   Contact,
   FileBarChart,
@@ -28,6 +29,8 @@ type NavEntry = ShellNavItem & {
   more?: boolean;
   /** The High School's own word for it. */
   highSchoolLabel?: string;
+  /** Who has it in a High School, when that is not `roles`. */
+  highSchoolRoles?: readonly Role[];
 };
 
 const ENTRIES: NavEntry[] = [
@@ -38,6 +41,14 @@ const ENTRIES: NavEntry[] = [
     icon: <LayoutDashboard />,
     exact: true,
     roles: "all",
+  },
+  {
+    href: "/calendar",
+    label: "Calendar",
+    icon: <CalendarDays />,
+    more: true,
+    roles: "all",
+    editions: ["highschool"],
   },
   { href: "/students", group: "People", label: "Students", icon: <Users />, roles: OFFICE },
   {
@@ -103,8 +114,9 @@ const ENTRIES: NavEntry[] = [
     group: "Teaching",
     label: "Attendance",
     icon: <CalendarCheck />,
-    // The Principal, who exists in High Schools only, looks.
-    roles: [...REGISTRAR, "principal", ...TEACHING],
+    roles: [...REGISTRAR, ...TEACHING],
+    // The Principal looks; families see the days missed.
+    highSchoolRoles: [...GRADES_OFFICE, ...TEACHING, "student", "parent"],
   },
   {
     href: "/grades",
@@ -150,6 +162,8 @@ const ENTRIES: NavEntry[] = [
     label: "Reports",
     icon: <FileBarChart />,
     roles: [...OFFICE, "student", "parent"],
+    // Families open the report card from their grades.
+    highSchoolRoles: OFFICE,
   },
   {
     href: "/settings",
@@ -169,17 +183,26 @@ export function navFor(
   edition: Edition,
   waiting: Waiting = {},
 ): ShellNavItem[] {
-  const mine = ENTRIES.filter(
-    (e) =>
-      (e.roles === "all" || hasAnyRole(roles, e.roles)) &&
-      (!e.editions || e.editions.includes(edition)),
-  );
+  const mine = ENTRIES.filter((e) => {
+    const allowed = (edition === "highschool" && e.highSchoolRoles) || e.roles;
+    return (
+      (allowed === "all" || hasAnyRole(roles, allowed)) &&
+      (!e.editions || e.editions.includes(edition))
+    );
+  });
   const bar = mine
     .filter((e) => !e.more)
     .slice(0, 4)
     .map((e) => e.href);
   return mine.map(
-    ({ roles: _roles, editions: _editions, more: _more, highSchoolLabel, ...item }) => ({
+    ({
+      roles: _roles,
+      highSchoolRoles: _highSchoolRoles,
+      editions: _editions,
+      more: _more,
+      highSchoolLabel,
+      ...item
+    }) => ({
       ...item,
       label: (edition === "highschool" && highSchoolLabel) || item.label,
       // Short menus (students, parents, teachers) stay a plain list.
@@ -187,6 +210,15 @@ export function navFor(
       primary: bar.includes(item.href),
       waiting: waiting[item.href],
     }),
+  );
+}
+
+/** Students and parents of a High School get a simpler page: tabs instead of the sidebar. */
+export function familyLayout(roles: readonly string[], edition: Edition): boolean {
+  return (
+    edition === "highschool" &&
+    hasAnyRole(roles, ["student", "parent"]) &&
+    !hasAnyRole(roles, [...OFFICE, ...TEACHING])
   );
 }
 

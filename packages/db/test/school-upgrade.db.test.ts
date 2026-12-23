@@ -858,6 +858,50 @@ describe("report card remarks", () => {
     expect(await count("teacher", `${s}.report_remarks`)).toBe(2);
     expect(await count("registrar", `${s}.report_remarks`)).toBe(3);
   });
+
+  it("the class report shows averages and remarks to the class teacher and the office", async () => {
+    const report = (user: User, sectionId = ids.section) =>
+      as<{
+        student_id: string;
+        average: string | null;
+        subjects: number;
+        class_teacher_remark: string | null;
+        principal_remark: string | null;
+      }>(user, `select * from ${s}.class_report($1, $2)`, [sectionId, ids.term]);
+    const own = await report("teacher");
+    const kebeh = own.find((r) => r.student_id === ids.kebeh);
+    expect(kebeh).toMatchObject({
+      class_teacher_remark: "Works hard",
+      principal_remark: "Works hard",
+    });
+    // The same average as from the published grades, one subject at a time.
+    const [expected] = await sql.unsafe<{ average: string; subjects: number }[]>(
+      `select round(avg(a), 2) as average, count(*)::int as subjects from (
+         select round(avg(score), 2) as a from ${s}.period_scores
+         where student_id = $1 and status = 'locked' group by section_subject_id) x`,
+      [ids.kebeh],
+    );
+    expect(kebeh).toMatchObject({ average: expected?.average, subjects: expected?.subjects });
+    for (const user of ["principal", "registrar", "admin"] as const)
+      expect(await report(user), user).toEqual(own);
+    // Not another teacher's class, though this teacher teaches Mathematics there.
+    expect(await report("teacher", ids.sectionB)).toHaveLength(0);
+    for (const user of ["otherTeacher", "finance", "parent", "student"] as const)
+      expect(await report(user), user).toHaveLength(0);
+  });
+
+  it("names the class teacher for every member, and the rank for the Principal", async () => {
+    for (const user of ["parent", "student", "registrar"] as const)
+      expect(await as(user, `select ${s}.class_teacher($1) as name`, [ids.section]), user).toEqual([
+        { name: "teacher" },
+      ]);
+    const rank = (user: User) =>
+      as(user, `select * from ${s}.student_rank($1, $2)`, [ids.kebeh, ids.term]);
+    expect(await rank("principal")).toHaveLength(1);
+    expect(await rank("parent")).toHaveLength(1);
+    for (const user of ["teacher", "finance", "otherParent"] as const)
+      expect(await rank(user), user).toHaveLength(0);
+  });
 });
 
 describe("with the rules switched off (every school today)", () => {

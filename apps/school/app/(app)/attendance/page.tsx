@@ -10,6 +10,7 @@ import { Textarea } from "@corex/ui/components/textarea";
 import { CalendarCheck } from "lucide-react";
 import type { Metadata } from "next";
 import { StatusBadge } from "@/components/status-badge";
+import { FamilyAttendance } from "@/components/family-attendance";
 import { HighSchoolAttendance } from "@/components/highschool-attendance";
 import { PendingSheets } from "@/components/pending";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
@@ -26,12 +27,18 @@ export const metadata: Metadata = { title: "Attendance" };
 
 const STATUSES = ["present", "absent", "late", "excused"] as const;
 
-type Props = { searchParams: Promise<{ class?: string; offering?: string; date?: string }> };
+type Props = {
+  searchParams: Promise<{ class?: string; offering?: string; date?: string; student?: string }>;
+};
 
 export default async function AttendancePage({ searchParams }: Props) {
   const params = await searchParams;
   if (edition() === "highschool") {
-    const session = await requireRoles([...TEACHING, ...GRADES_OFFICE]);
+    const session = await requireRoles([...TEACHING, ...GRADES_OFFICE, "student", "parent"]);
+    if (!memberHas(session.member, [...TEACHING, ...GRADES_OFFICE]))
+      return (
+        <FamilyAttendance db={session.supabase} member={session.member} chosen={params.student} />
+      );
     return <HighSchoolAttendance {...session} params={params} />;
   }
   const { supabase, member } = await requireRoles([...TEACHING, ...REGISTRAR]);

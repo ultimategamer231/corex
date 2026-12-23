@@ -2,19 +2,20 @@
 
 What only you can do, in order. Claude updates this list at the end of every block. A box is
 ticked only when you confirm it or Claude has checked it. Last updated: 23 December 2026,
-with blocks S1 to S7 of the School demo built.
+with blocks S1 to S8 of the School demo built.
 
 ## Now: the School demo upgrade
 
 **Goal:** someone who clicks "Try the demo" is inside within two clicks, is shown around, and
 sees a full school from Kindergarten to Grade 12. The full list is in `docs/school-upgrade.md`.
 
-**Where we stand:** you approved the plan on 23 December 2026. Blocks S1 to S7 are
+**Where we stand:** you approved the plan on 23 December 2026. Blocks S1 to S8 are
 built and tested: opening a demo, the role switcher and the tour; the Principal, the Finance
 Admin and the rules for grades and payments; the sample school with 1,008 students; the new
 look and dashboards; students, admissions, guardians, staff and WhatsApp messages;
 attendance, grade approval, the timetable and
-payments. They wait on the branch. The live demos do not change until you approve the merge at the end.
+payments; the home page for parents and students, report card remarks, ID cards and the
+calendar. They wait on the branch. The live demos do not change until you approve the merge at the end.
 
 - [x] **You:** approve the plan, `docs/school-upgrade-plan.md`
 - [ ] **Claude, now:** build blocks S1 to S9, the security audit included. You are not needed until

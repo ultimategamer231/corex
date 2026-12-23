@@ -122,3 +122,7 @@ function span(names: string[]): string {
   }
   return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${last}` : first;
 }
+
+/** `2026-12` as "December 2026" */
+export const monthTitle = (month: string) =>
+  part(`${month}-01`, { month: "long", year: "numeric" });

@@ -61,6 +61,12 @@ const familyGrades = stop(
   "Grades as soon as they are ready",
   "See the grades for each period and open the report card. No trip to the school office.",
 );
+const familyAttendance = stop(
+  "/attendance",
+  "Days in school",
+  "Every day away or late",
+  "See each day the class teacher marked absent or late, and how many days that is this semester.",
+);
 const familyFees = stop(
   "/fees",
   "Fees and receipts",
@@ -195,6 +201,12 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "You see every invoice and payment. Only the Finance Admin can change them.",
       ),
       stop(
+        "/calendar",
+        "The school calendar",
+        "One calendar for everyone",
+        "Add exams, meetings and holidays. Parents, students and staff see them at once.",
+      ),
+      stop(
         "/announcements",
         "Talking to families",
         "One message, the right people",
@@ -267,6 +279,7 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "Your term on one page",
         "Your grades, attendance and balance.",
       ),
+      familyAttendance,
       familyGrades,
       familyFees,
     ],
@@ -277,6 +290,7 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "All your children, one sign-in",
         "Comfort Doe has two children here. She sees both, and no one else's.",
       ),
+      familyAttendance,
       familyGrades,
       familyFees,
     ],

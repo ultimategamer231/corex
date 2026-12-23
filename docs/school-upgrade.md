@@ -11,7 +11,7 @@ every step. Last updated: 23 December 2026.
 | 2. Owner's decisions                      | Done (23 December 2026)     |
 | 3. Mock-ups, computer and phone           | Done (23 December 2026)     |
 | 4. Detailed plan, block by block          | Approved (23 December 2026) |
-| 5. Build                                  | S1 to S7 done, S8 next      |
+| 5. Build                                  | S1 to S8 done, S9 next      |
 | 6. Security audit and fixes               | After the build             |
 
 The plan is in `docs/school-upgrade-plan.md`. A ticked item below is built and tested on the
@@ -74,17 +74,17 @@ The demos now allow 40 sign-ins and role changes per internet address every 15 m
       and upcoming dates.
 - [x] **Attendance:** live counts, "Mark all present" and clearer buttons on phones.
 - [x] **Grades:** when grades are sent back, the teacher sees why.
-- [ ] **Report card:** typed remarks, the promotion result and signature lines.
+- [x] **Report card:** typed remarks, the promotion result and signature lines.
 - [x] **Payments:** a "waiting for check" step, then confirm or reject with a reason.
 - [x] **Principal** role and the **Finance Admin** name.
-- [ ] **Parent and student home:** simpler than the staff layout, with a child switcher,
+- [x] **Parent and student home:** simpler than the staff layout, with a child switcher,
       grades, balance and announcements.
 - [x] **WhatsApp message** button, with a preview only in the demo.
 - [ ] **Reports:** more of them, with export to Excel (CSV).
-- [ ] **Student ID card** to print.
+- [x] **Student ID card** to print.
 - [ ] **Activity history** screen for the Admin.
 - [x] **Timetable, Guardians and Staff** pages.
-- [ ] **Calendar** page.
+- [x] **Calendar** page.
 - [ ] **Design:** clearer page headers, compact tables, consistent status colors, side panels,
       and cards instead of wide tables on phones (the grade boxes are cut off there today).
 - [x] **Sample data:** Kindergarten to Grade 12, about 1,000 students, some grades waiting for

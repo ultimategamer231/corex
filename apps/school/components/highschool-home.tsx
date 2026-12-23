@@ -48,9 +48,13 @@ import { GRADES_OFFICE, MONEY, OFFICE, REGISTRAR, ROLE_LABEL, type Role } from "
 import { getRules } from "@/lib/rules";
 import { memberHas } from "@/lib/session";
 import type { SchoolDb } from "@/lib/supabase";
-import { FamilyOverview } from "./family-overview";
+import { ClassTeacher, FamilyOverview } from "./family-overview";
 
 type Props = { db: SchoolDb; member: CurrentMember };
+type HomeProps = Props & {
+  /** The child a parent looks at. */
+  child?: string;
+};
 
 const number = (n: number) => n.toLocaleString("en-US");
 /** An amount on a card, without cents. */
@@ -58,7 +62,7 @@ const whole = (minor: number, currency: string) =>
   money(Math.round(minor / 100) * 100, currency).replace(/\.\d\d$/, "");
 
 /** The High School dashboard: what each role needs first (docs/school-upgrade-plan.md, S4). */
-export async function HighSchoolHome({ db, member }: Props) {
+export async function HighSchoolHome({ db, member, child }: HomeProps) {
   const [settings, term, rules] = await Promise.all([getSettings(), currentTerm(db), getRules()]);
   const today = todayIso(settings.timezone);
   const has = (roles: readonly Role[]) => memberHas(member, roles);
@@ -118,11 +122,14 @@ export async function HighSchoolHome({ db, member }: Props) {
       <div className="flex flex-col gap-4 md:gap-5">
         {office ? <OfficeHome db={db} member={member} term={term} today={today} /> : null}
         {teacher ? <TeacherHome db={db} member={member} term={term} today={today} /> : null}
-        {family ? <FamilyOverview db={db} member={member} /> : null}
+        {family ? <FamilyOverview db={db} member={member} term={term} chosen={child} /> : null}
         {teacher || family ? (
-          <div className="grid gap-4 md:gap-5 lg:grid-cols-2">
-            <Events db={db} today={today} />
+          <div className="grid items-start gap-4 md:gap-5 lg:grid-cols-2">
             <News db={db} />
+            <div className="flex flex-col gap-4 md:gap-5">
+              {family ? <ClassTeacher db={db} member={member} term={term} chosen={child} /> : null}
+              <Events db={db} today={today} />
+            </div>
           </div>
         ) : null}
       </div>
@@ -423,6 +430,7 @@ async function Events({ db, today }: { db: SchoolDb; today: string }) {
   return (
     <ComingUp
       id="coming-up"
+      link={{ href: "/calendar", label: "Calendar" }}
       events={events.map((e) => ({
         id: e.id,
         title: e.title,

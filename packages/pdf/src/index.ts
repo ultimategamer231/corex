@@ -13,6 +13,7 @@ import {
   type ReportPdfData,
 } from "./finance";
 import { BillingDocument, type BillingDocData } from "./corex-billing";
+import { IdCardDocument, type IdCardPdfData } from "./id-card";
 import { InvoiceDocument, type InvoicePdfData } from "./invoice";
 import { ReportCardDocument, type ReportCardPdfData } from "./report-card";
 import { ReceiptDocument, type ReceiptPdfData } from "./receipt";
@@ -34,6 +35,7 @@ export {
   type ReportPdfData,
 } from "./finance";
 export { documentNumber } from "./format";
+export { IdCardDocument, type IdCardPdfData } from "./id-card";
 export { InvoiceDocument, type InvoicePdfData } from "./invoice";
 export { Letterhead, type LetterheadData } from "./letterhead";
 export { ReceiptDocument, type ReceiptPdfData } from "./receipt";
@@ -62,6 +64,11 @@ export function renderTranscriptPdf(data: TranscriptPdfData): Promise<Buffer> {
 /** Renders a High School report card PDF. */
 export function renderReportCardPdf(data: ReportCardPdfData): Promise<Buffer> {
   return renderToBuffer(ReportCardDocument({ data }) as ReactElement<DocumentProps>);
+}
+
+/** Renders student ID cards, five to a page. */
+export function renderIdCardsPdf(data: IdCardPdfData): Promise<Buffer> {
+  return renderToBuffer(IdCardDocument({ data }) as ReactElement<DocumentProps>);
 }
 
 /** Renders a payslip PDF from its approved lines. */

@@ -2257,6 +2257,22 @@ export type Database = {
       billing_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
       can_bill: { Args: Record<PropertyKey, never>; Returns: boolean };
       can_see_money: { Args: Record<PropertyKey, never>; Returns: boolean };
+      class_report: {
+        Args: { p_section: string; p_term: string };
+        Returns: {
+          average: number;
+          below: number;
+          class_teacher_remark: string;
+          first_name: string;
+          last_name: string;
+          middle_name: string;
+          principal_remark: string;
+          student_id: string;
+          student_number: string;
+          subjects: number;
+        }[];
+      };
+      class_teacher: { Args: { p_section: string }; Returns: string };
       classes_without_attendance: {
         Args: { p_day: string };
         Returns: {

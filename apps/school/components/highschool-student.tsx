@@ -14,6 +14,7 @@ import {
   CalendarCheck,
   FileText,
   GraduationCap,
+  IdCard,
   Presentation,
   Wallet,
 } from "lucide-react";
@@ -190,6 +191,15 @@ export async function HighSchoolStudent({ supabase, member, id, params }: Props)
             >
               <FileText aria-hidden="true" />
               Report card
+            </a>
+          ) : null}
+          {seesGrades && placement ? (
+            <a
+              className={buttonVariants({ variant: "secondary" })}
+              href={`/reports/id-cards?student=${id}`}
+            >
+              <IdCard aria-hidden="true" />
+              ID card
             </a>
           ) : null}
           {main ? message(main) : null}

@@ -35,9 +35,16 @@ import type { SchoolDb } from "@/lib/supabase";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ student?: string }>;
+}) {
   const { supabase, member } = await getSession();
-  if (edition() === "highschool") return <HighSchoolHome db={supabase} member={member} />;
+  if (edition() === "highschool") {
+    const { student } = await searchParams;
+    return <HighSchoolHome db={supabase} member={member} child={student} />;
+  }
   const term = await currentTerm(supabase);
   const registrar = memberHas(member, REGISTRAR);
   const rules = await getRules();

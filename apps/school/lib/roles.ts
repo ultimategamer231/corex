@@ -49,6 +49,9 @@ export const BURSAR: readonly Role[] = ["super_admin", "bursar"];
 /** Write announcements. */
 export const ANNOUNCERS: readonly Role[] = ["super_admin", "principal", "registrar"];
 
+/** Add dates to the school calendar, which everyone sees. */
+export const CALENDAR_EDITORS: readonly Role[] = ["super_admin", "principal", "registrar"];
+
 export function hasAnyRole(roles: readonly string[], allowed: readonly Role[]): boolean {
   return allowed.some((r) => roles.includes(r));
 }

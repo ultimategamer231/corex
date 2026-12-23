@@ -23,6 +23,8 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "parent", path: "/", heading: HOME },
   { role: "parent", path: "/grades", heading: /Grades: Kebeh Doe/ },
   { role: "parent", path: "/fees", heading: "Fees" },
+  { role: "parent", path: "/attendance", heading: "Attendance" },
+  { role: "registrar", path: "/calendar", heading: /20\d\d$/ },
 ];
 
 for (const screen of screens) {

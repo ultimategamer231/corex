@@ -12,7 +12,7 @@ import { schoolEnv } from "@/lib/env";
 import { getSettings } from "@/lib/org";
 import { roleLabel } from "@/lib/roles";
 import { getSession } from "@/lib/session";
-import { navFor } from "@/lib/shell";
+import { familyLayout, navFor } from "@/lib/shell";
 import { getWaiting } from "@/lib/waiting";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -42,6 +42,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       }
       org={{ name: settings.orgName, logoUrl: null, corexBrand: Boolean(demo) }}
       nav={nav}
+      layout={familyLayout(member.roles, schoolEnv().edition) ? "tabs" : "sidebar"}
       topBarActions={
         <GlobalSearch
           search={searchAll}

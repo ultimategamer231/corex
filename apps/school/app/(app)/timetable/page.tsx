@@ -4,15 +4,15 @@ import { EmptyState } from "@corex/ui/components/empty-state";
 import { Label } from "@corex/ui/components/label";
 import { PageHeader } from "@corex/ui/components/page-header";
 import { Select } from "@corex/ui/components/select";
-import { TabLinks } from "@corex/ui/components/tab-links";
 import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import { cn } from "@corex/ui/lib/utils";
 import { CalendarClock, CircleCheck, Pencil } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { type ClassOption, classOptions } from "@/lib/classes";
+import { classOptions } from "@/lib/classes";
 import { requireEdition } from "@/lib/edition";
-import { familyStudents } from "@/lib/highschool";
+import { ChildSwitcher } from "@/components/child-switcher";
+import { type Child, familyChildren } from "@/lib/highschool";
 import { clock, isoWeekday } from "@/lib/home";
 import { getSettings } from "@/lib/org";
 import { currentTerm, rows } from "@/lib/queries";
@@ -57,10 +57,9 @@ export default async function TimetablePage({ searchParams }: Props) {
     return (
       <FamilyWeek
         db={supabase}
-        family={await familyStudents(supabase, member)}
+        family={await familyChildren(supabase, member, year)}
         chosen={params.student}
         year={year}
-        classes={classes}
         times={times}
       />
     );
@@ -198,51 +197,30 @@ async function FamilyWeek({
   family,
   chosen,
   year,
-  classes,
   times,
 }: {
   db: SchoolDb;
-  family: Awaited<ReturnType<typeof familyStudents>>;
+  family: Child[];
   chosen?: string;
   year: string;
-  classes: ClassOption[];
   times: LessonTime[];
 }) {
   const child = family.find((c) => c.id === chosen) ?? family[0];
-  const placement = child
-    ? await db
-        .from("student_placements")
-        .select("section_id, sections!inner(academic_year_id)")
-        .eq("student_id", child.id)
-        .eq("sections.academic_year_id", year)
-        .limit(1)
-        .maybeSingle()
-        .then(rows)
-    : null;
-  const lessons = await week(db, year, { section: placement?.section_id });
-  const label = classes.find((c) => c.id === placement?.section_id)?.label;
+  const lessons = await week(db, year, { section: child?.sectionId ?? undefined });
   return (
     <>
       <PageHeader
         title="Timetable"
-        description={[child ? personName(child) : null, label].filter(Boolean).join(", ")}
+        description={
+          child ? [personName(child), child.class].filter(Boolean).join(", ") : undefined
+        }
         actions={
           <span className="print:hidden">
             <PrintButton />
           </span>
         }
       />
-      {family.length > 1 ? (
-        <TabLinks
-          label="Children"
-          className="mb-5 print:hidden"
-          tabs={family.map((c) => ({
-            href: `/timetable?student=${c.id}`,
-            label: c.first_name,
-            active: c.id === child?.id,
-          }))}
-        />
-      ) : null}
+      {child ? <ChildSwitcher items={family} current={child.id} path="/timetable" /> : null}
       <Week lessons={lessons} times={times} by="class" />
     </>
   );

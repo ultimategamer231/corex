@@ -2,6 +2,7 @@
 export const pdfColors = {
   primary: "#0B6A67",
   primaryDark: "#064644",
+  accent: "#FF5A12",
   ink: "#0F1F1E",
   muted: "#5B6B6A",
   border: "#D9E3E2",

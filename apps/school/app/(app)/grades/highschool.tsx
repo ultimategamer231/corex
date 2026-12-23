@@ -11,7 +11,8 @@ import { Section } from "@corex/product/components/section";
 import { StatusBadge } from "@/components/status-badge";
 import { formatScore } from "@/lib/averages";
 import { classProgress, SHEET_LABEL, type SheetStatus, sheetStatus } from "@/lib/grade-check";
-import { familyStudents, loadTermReport } from "@/lib/highschool";
+import { ChildSwitcher } from "@/components/child-switcher";
+import { familyChildren, loadRemarks, loadTermReport } from "@/lib/highschool";
 import { personName } from "@corex/product/format";
 import { currentTerm, listTerms, rows, selectAll, termLabel } from "@/lib/queries";
 import { GRADES_OFFICE } from "@/lib/roles";
@@ -32,6 +33,14 @@ export type StaffGradesParams = {
   of?: string;
   in?: string;
 };
+
+function RemarksLink() {
+  return (
+    <Link href="/grades/remarks" className={buttonVariants({ variant: "secondary" })}>
+      Report card remarks
+    </Link>
+  );
+}
 
 /** Teachers: their subjects. The office: every class; who approves starts with what waits. */
 export async function HighSchoolStaffGrades({
@@ -55,7 +64,7 @@ export async function HighSchoolStaffGrades({
     )
     .eq("sections.academic_year_id", term.academic_year_id);
   if (!office) q = q.eq("teacher_id", member.userId);
-  const [subjects, periods, sheets, staff] = await Promise.all([
+  const [subjects, periods, sheets, staff, homeroom] = await Promise.all([
     q.then(rows),
     db
       .from("marking_periods")
@@ -74,6 +83,14 @@ export async function HighSchoolStaffGrades({
         .range(from, to);
     }),
     office ? db.rpc("staff_directory").then(rows) : [],
+    office
+      ? []
+      : db
+          .from("sections")
+          .select("id")
+          .eq("academic_year_id", term.academic_year_id)
+          .eq("homeroom_teacher_id", member.userId)
+          .then(rows),
   ]);
   const teacherName = new Map(staff.map((s) => [s.user_id, s.display_name]));
   const sheetOf = new Map(
@@ -121,7 +138,11 @@ export async function HighSchoolStaffGrades({
   if (!office)
     return (
       <>
-        <PageHeader title="Grades" description={termLabel(term)} />
+        <PageHeader
+          title="Grades"
+          description={termLabel(term)}
+          actions={homeroom.length > 0 ? <RemarksLink /> : null}
+        />
         <SheetTable list={list} label="My grade sheets" />
       </>
     );
@@ -158,9 +179,12 @@ export async function HighSchoolStaffGrades({
           title="Grades to approve"
           description={`${termLabel(term)}, ${waiting.length} ${waiting.length === 1 ? "sheet" : "sheets"}`}
           actions={
-            <Link href="/grades?view=all" className={buttonVariants({ variant: "secondary" })}>
-              All grade sheets
-            </Link>
+            <>
+              <Link href="/grades?view=all" className={buttonVariants({ variant: "secondary" })}>
+                All grade sheets
+              </Link>
+              {memberHas(member, ["principal"]) ? <RemarksLink /> : null}
+            </>
           }
         />
         {notice}
@@ -189,11 +213,16 @@ export async function HighSchoolStaffGrades({
             <Link href="/grades?view=all" className={buttonVariants({ variant: "secondary" })}>
               All classes
             </Link>
-          ) : waiting.length > 0 ? (
-            <Link href="/grades" className={buttonVariants({ variant: "primary" })}>
-              {waiting.length} to approve
-            </Link>
-          ) : null
+          ) : (
+            <>
+              {memberHas(member, ["principal"]) ? <RemarksLink /> : null}
+              {waiting.length > 0 ? (
+                <Link href="/grades" className={buttonVariants({ variant: "primary" })}>
+                  {waiting.length} to approve
+                </Link>
+              ) : null}
+            </>
+          )
         }
       />
       {notice}
@@ -394,19 +423,24 @@ export async function HighSchoolFamilyGrades({
   member: CurrentMember;
   studentId?: string;
 }) {
-  const children = await familyStudents(db, member);
+  const term = await currentTerm(db);
+  const children = await familyChildren(db, member, term?.academic_year_id);
   const child = children.find((c) => c.id === studentId) ?? children[0];
   if (!child)
     return (
       <PageHeader title="Grades" description="No student record is linked to this account yet." />
     );
-  const term = await currentTerm(db);
   const terms = term
     ? (await listTerms(db)).filter((t) => t.academic_year_id === term.academic_year_id).reverse()
     : [];
-  const reports = (await Promise.all(terms.map((t) => loadTermReport(db, child.id, t.id)))).filter(
-    (r) => r !== null,
-  );
+  const reports = (
+    await Promise.all(
+      terms.map(async (t) => {
+        const report = await loadTermReport(db, child.id, t.id);
+        return report ? { ...report, remarks: await loadRemarks(db, child.id, t.id) } : null;
+      }),
+    )
+  ).filter((r) => r !== null);
   return (
     <>
       <PageHeader
@@ -417,23 +451,7 @@ export async function HighSchoolFamilyGrades({
         }
         description={child.student_number}
       />
-      {children.length > 1 ? (
-        <nav aria-label="Children" className="mb-6 flex flex-wrap gap-2">
-          {children.map((c) => (
-            <Link
-              key={c.id}
-              href={`/grades?student=${c.id}`}
-              aria-current={c.id === child.id ? "page" : undefined}
-              className={buttonVariants({
-                variant: c.id === child.id ? "primary" : "secondary",
-                size: "sm",
-              })}
-            >
-              {personName(c)}
-            </Link>
-          ))}
-        </nav>
-      ) : null}
+      <ChildSwitcher items={children} current={child.id} path="/grades" />
       {reports.length === 0 ? (
         <EmptyState
           icon={<GraduationCap />}
@@ -488,6 +506,26 @@ export async function HighSchoolFamilyGrades({
                   </tbody>
                 </Table>
               </TableScroll>
+              {r.remarks.teacher || r.remarks.principal ? (
+                <dl className="grid gap-3 md:grid-cols-2">
+                  {(
+                    [
+                      ["Class teacher's remarks", r.remarks.teacher],
+                      ["Principal's remarks", r.remarks.principal],
+                    ] as const
+                  ).map(([title, text]) =>
+                    text ? (
+                      <div
+                        key={title}
+                        className="rounded-xl border border-border bg-background px-4 py-3"
+                      >
+                        <dt className="text-sm font-bold text-primary-dark">{title}</dt>
+                        <dd className="mt-1">{text}</dd>
+                      </div>
+                    ) : null,
+                  )}
+                </dl>
+              ) : null}
             </Section>
           ))}
         </div>

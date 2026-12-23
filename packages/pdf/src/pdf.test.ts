@@ -4,6 +4,7 @@ import {
   renderGradeReportPdf,
   renderInvoicePdf,
   renderPayslipPdf,
+  renderIdCardsPdf,
   renderReceiptPdf,
   renderReportPdf,
   renderReportCardPdf,
@@ -211,6 +212,28 @@ describe("grade report and transcript PDFs (SCH-08)", () => {
   });
 });
 
+describe("student ID cards", () => {
+  const card = (n: number) => ({
+    name: `Student ${n}`,
+    className: "Grade 11 A",
+    studentNumber: `BHS-${n}`,
+    emergency: n === 1 ? { name: "Comfort Doe, mother", phone: "+231 770 111 222" } : null,
+  });
+
+  it("prints five to a page, with the emergency phone on the back", async () => {
+    const pdf = await renderIdCardsPdf({
+      org,
+      validUntil: "July 2027",
+      cards: Array.from({ length: 6 }, (_, i) => card(i + 1)),
+    });
+    expect((await getDocumentProxy(new Uint8Array(pdf))).numPages).toBe(2);
+    const content = await text(pdf);
+    for (const expected of ["Student 1", "BHS-6", "July 2027", "+231 770 111 222", "Comfort Doe"])
+      expect(content).toContain(expected);
+    expect(content.match(/In an emergency/g)).toHaveLength(1);
+  });
+});
+
 describe("report card PDF (SCH-08)", () => {
   it("renders subjects, period scores, averages, attendance and letterhead", async () => {
     const pdf = await renderReportCardPdf({
@@ -241,6 +264,13 @@ describe("report card PDF (SCH-08)", () => {
       ],
       overallAverage: "70.54",
       passMark: 70,
+      classTeacher: "Musa Kromah",
+      result: "Passed 1 of 2 subjects",
+      remarks: [
+        { title: "Class teacher's remarks", text: "Chemistry needs more attention." },
+        { title: "Principal's remarks" },
+      ],
+      signatures: ["Class teacher", "Principal", "Parent or guardian"],
       rank: "3 of 42",
       attendance: { present: 58, absent: 2, late: 3, excused: 1 },
       generatedAt,
@@ -257,13 +287,19 @@ describe("report card PDF (SCH-08)", () => {
       "62.33 *",
       "70.54",
       "3 of 42",
-      "Present 58",
+      "present 58",
+      "61 of 64",
+      "Musa Kromah",
+      "Passed 1 of 2 subjects",
+      "Chemistry needs more attention.",
+      "Principal's remarks",
+      "PARENT OR GUARDIAN",
       "Generated 24 Oct 2026, 01:30",
     ]) {
       expect(content).toContain(expected);
     }
     // Labels print in capitals.
-    expect(content).toMatch(/TEACHER.S REMARKS/);
+    expect(content).toMatch(/teacher.s remarks/);
   });
 });
 
