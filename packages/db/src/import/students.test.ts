@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCsv } from "./csv.ts";
+import { parseCsv } from "@corex/core/csv";
 import { parseDate, readStudents } from "./students.ts";
 
 const read = (csv: string, dates: "day-first" | "month-first" | null = null) =>

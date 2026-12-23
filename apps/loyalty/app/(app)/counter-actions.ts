@@ -5,7 +5,7 @@ import { randomBytes } from "node:crypto";
 import type { FormState } from "@corex/product/form-state";
 import { z } from "zod";
 import { ActionError, must, runAction, uuid } from "@/lib/action";
-import { appAddress } from "@/lib/address";
+import { appAddress } from "@corex/product/address";
 import { lookupText } from "@/lib/codes";
 import { findGuest, type Found, type SavedVisit, savedMessage } from "@/lib/counter";
 import type { Snapshot } from "@/lib/card";

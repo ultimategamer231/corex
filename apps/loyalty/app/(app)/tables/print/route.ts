@@ -2,7 +2,7 @@ import { renderTableCodesPdf } from "@corex/pdf";
 import { pdfResponse } from "@corex/product/pdf";
 import { rows } from "@corex/product/queries";
 import { notFound } from "next/navigation";
-import { appAddress } from "@/lib/address";
+import { appAddress } from "@corex/product/address";
 import { readOptions } from "@/lib/options";
 import { getSettings } from "@/lib/org";
 import { byLabel, inviteLine } from "@/lib/places";

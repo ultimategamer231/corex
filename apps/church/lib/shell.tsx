@@ -1,6 +1,6 @@
 import type { ShellNavItem } from "@corex/ui/shell";
-import { LayoutDashboard, Settings } from "lucide-react";
-import { hasAnyRole, HEAD, type Role } from "./roles";
+import { LayoutDashboard, Network, Settings, Users } from "lucide-react";
+import { hasAnyRole, HEAD, OFFICE, type Role } from "./roles";
 
 type Item = Omit<ShellNavItem, "primary"> & {
   roles?: readonly Role[];
@@ -8,19 +8,39 @@ type Item = Omit<ShellNavItem, "primary"> & {
   bottom?: readonly Role[];
 };
 
+const PEOPLE = "People";
 const OFFICE_WORK = "Office";
 
 const ITEMS: Item[] = [
-  { href: "/", label: "Dashboard", icon: <LayoutDashboard />, exact: true, bottom: ["admin"] },
+  { href: "/", label: "Dashboard", icon: <LayoutDashboard />, exact: true, bottom: OFFICE },
+  {
+    href: "/members",
+    label: "Members",
+    group: PEOPLE,
+    icon: <Users />,
+    roles: OFFICE,
+    bottom: OFFICE,
+  },
+  { href: "/departments", label: "Departments", group: PEOPLE, icon: <Network />, roles: OFFICE },
   { href: "/settings", label: "Settings", group: OFFICE_WORK, icon: <Settings />, roles: HEAD },
 ];
 
+/** A department head who is not in the office has one department, not a list of them. */
+const MINE: Item = {
+  href: "/departments",
+  label: "My department",
+  group: PEOPLE,
+  icon: <Network />,
+  bottom: ["dept_head"],
+};
+
 /** The navigation for the member's roles. */
 export function navFor(roles: readonly string[]): ShellNavItem[] {
-  return ITEMS.filter((i) => !i.roles || hasAnyRole(roles, i.roles)).map(
-    ({ roles: _roles, bottom, ...item }) => ({
+  const mine = roles.includes("dept_head") && !hasAnyRole(roles, OFFICE);
+  return (mine ? [...ITEMS, MINE] : ITEMS)
+    .filter((i) => !i.roles || hasAnyRole(roles, i.roles))
+    .map(({ roles: _roles, bottom, ...item }) => ({
       ...item,
       primary: bottom !== undefined && hasAnyRole(roles, bottom),
-    }),
-  );
+    }));
 }

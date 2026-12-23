@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { cardCost } from "./cost";
 import { bestDay, greeting } from "./dashboard";
-import { cleanSearch, nextReward } from "./guests";
+import { cleanSearch } from "@corex/product/search";
+import { nextReward } from "./guests";
 import { newLabels } from "./places";
 import { programSchema, type RewardDraft } from "./program-form";
 import { readReportRequest, sumBy } from "./reports";

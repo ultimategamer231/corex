@@ -396,3 +396,103 @@ describe("departments", () => {
     expect(await addDepartment("secretary2", "Media", sinkor)).toBeTruthy();
   });
 });
+
+describe("the member list and Excel", () => {
+  type Line = { line: number; result: string; other: string | null };
+  const row = (line: number, first: string, last: string, more: Row = {}) => ({
+    line,
+    first_name: first,
+    last_name: last,
+    ...more,
+  });
+  const bringIn = (who: Person, people: Row[], options: { fill?: boolean; save?: boolean } = {}) =>
+    as<Line>(who, `select * from ${s}.import_members($1, $2::text::jsonb, $3, $4)`, [
+      main,
+      JSON.stringify(people),
+      options.fill ?? true,
+      options.save ?? true,
+    ]);
+  const count = async () =>
+    Number((await sql.unsafe(`select count(*) as n from ${s}.members`))[0]?.n ?? 0);
+
+  it("says what would happen without changing anything", async () => {
+    const before = await count();
+    expect(await bringIn("secretary", [row(2, "Saah", "Boima")], { save: false })).toEqual([
+      { line: 2, result: "added", other: null },
+    ]);
+    expect(await count()).toBe(before);
+  });
+
+  it("adds nobody twice, fills in what is empty and never overwrites", async () => {
+    const people = [
+      row(2, "Tenneh", "Massaquoi", { phone: "+231770009001", departments: ["Media", " media "] }),
+      row(3, "Varney", "Massaquoi", { phone: "+231770009001" }),
+    ];
+    expect((await bringIn("secretary", people)).map((r) => r.result)).toEqual(["added", "added"]);
+    expect((await bringIn("secretary", people)).map((r) => r.result)).toEqual(["known", "known"]);
+
+    const [filled] = await bringIn("secretary", [
+      row(2, "TENNEH", "massaquoi", { address: "Duala", gender: "female" }),
+    ]);
+    expect(filled?.result).toBe("filled");
+    await bringIn("secretary", [row(2, "Tenneh", "Massaquoi", { address: "Elsewhere" })]);
+    const [tenneh] = await as(
+      "secretary",
+      `select * from ${s}.member_list where phone = $1 and first_name = 'Tenneh'`,
+      ["+231770009001"],
+    );
+    expect(tenneh).toMatchObject({ gender: "female", joined_on: null, departments: "Media" });
+    const [stored] = await as(
+      "secretary",
+      `select address, source from ${s}.members where id = $1`,
+      [tenneh?.id],
+    );
+    expect(stored).toEqual({ address: "Duala", source: "import" });
+  });
+
+  it("points out somebody with the same name and another phone number", async () => {
+    await bringIn("secretary", [row(2, "Musu", "Sherman", { phone: "+231770009010" })]);
+    const [again] = await bringIn("secretary", [
+      row(2, "Musu", "Sherman", { phone: "+231770009011" }),
+    ]);
+    expect(again?.result).toBe("same_name");
+    expect(again?.other).toMatch(/^CCC-/);
+  });
+
+  it("saves everything or nothing", async () => {
+    const before = await count();
+    await expect(
+      bringIn("secretary", [row(2, "Good", "Person"), row(3, "Bad", "Phone", { phone: "0770" })]),
+    ).rejects.toThrow(/check constraint/);
+    await expect(
+      bringIn("secretary", [
+        row(2, "Good", "Person"),
+        row(3, "From", "Tomorrow", { joined_on: "2199-01-01" }),
+      ]),
+    ).rejects.toThrow(/Row 3/);
+    expect(await count()).toBe(before);
+  });
+
+  it("is for the office, in their own branch (CHU-04, CHU-19)", async () => {
+    for (const who of ["usher", "treasurer", "choir"] as const) {
+      await expect(bringIn(who, [row(2, "A", "B")])).rejects.toThrow(/role/);
+      expect(await as(who, `select id from ${s}.member_list`)).toEqual([]);
+    }
+    await expect(bringIn("secretary2", [row(2, "A", "B")])).rejects.toThrow(/not in your branch/);
+    const seen = await as("secretary2", `select distinct branch_id from ${s}.member_list`);
+    expect(seen.every((r) => r.branch_id === sinkor)).toBe(true);
+  });
+
+  it("ends an excuse at once, also on the day it began", async () => {
+    const id = await addMember("secretary", { first: "Kebbeh", last: "Zaza" });
+    const excuse = async () =>
+      (await as("secretary", `select excuse from ${s}.member_list where id = $1`, [id]))[0]?.excuse;
+    const save = (reason: string) =>
+      as("secretary", `select ${s}.save_excuse($1, $2, null, null, null)`, [id, reason]);
+    await save("sick");
+    await save("abroad");
+    expect(await excuse()).toBe("abroad");
+    await as("secretary", `select ${s}.end_excuse($1)`, [id]);
+    expect(await excuse()).toBeNull();
+  });
+});

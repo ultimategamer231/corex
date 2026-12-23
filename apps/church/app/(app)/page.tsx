@@ -23,7 +23,9 @@ export default async function DashboardPage() {
     <>
       <PageHeader title={`Welcome, ${member.displayName}`} description={settings.orgName} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {members ? <Stat label="Members" value={members.count ?? 0} icon={<Users />} /> : null}
+        {members ? (
+          <Stat label="Members" value={members.count ?? 0} icon={<Users />} href="/members" />
+        ) : null}
         <Stat label="Departments" value={departments.length} icon={<Network />} />
       </div>
     </>

@@ -24,3 +24,20 @@ export const uuidList = z
   .union([z.uuid(), z.array(z.uuid())])
   .optional()
   .transform((v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]));
+
+/** A date, or null when the field is empty. */
+export const optionalDate = (label: string) =>
+  z
+    .string()
+    .optional()
+    .transform((v) => v || null)
+    .pipe(
+      z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/, `Enter ${label}`)
+        .nullable(),
+    );
+
+/** The keys of a list of labels, for a choice. */
+export const keyOf = <K extends string>(labels: Record<K, unknown>) =>
+  Object.keys(labels) as [K, ...K[]];

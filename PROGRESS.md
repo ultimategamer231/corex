@@ -138,6 +138,7 @@ Updated 23 December 2026. The School demo upgrade (S1 to S9) is merged (#61) and
 - **Church, design** (2026-12-23) The owner's earlier church demo analysed, decisions recorded, prices suggested, 20 mock-ups on a private canvas (`docs/church.md`). No code until the owner approves the mock-ups and the price; next: `docs/church-plan.md`.
 - **Church, plan** (2026-12-23) Owner approved the mock-ups and the prices. `docs/church-plan.md`: rules CHU-01 to CHU-22, blocks C1 to C12, access by role; two King James texts compared (31,102 verses each).
 - **Church C1** (2026-12-23) `packages/db/church` 0001 (branches, members, families, departments, excuses, access, private activity log), `apps/church` with sign-in and settings, QR/scanner/SMS/phone secrets moved from Loyalty to `packages/product`. 15 database, 8 browser tests; Loyalty's 58 browser tests still pass. D129: M-17 to M-19, minor 51 and 52.
+- **Church C2** (2026-12-23) Migration 0002 (`member_list`, `import_members`), member list, record, families, excuses, departments, cards as PDF, import from Excel or CSV. New shared parts: `@corex/core/xlsx-read` (limits against oversized files), `@corex/core/csv`, `@corex/product/address` and `search`. Browser tests found an excuse that stayed open when ended on its first day; fixed. 21 database, 20 browser tests. D130: minor 53.
 
 ## Owner answers (2026-10-23, 2026-10-24)
 

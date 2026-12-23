@@ -14,7 +14,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type * as React from "react";
 import { MessageList } from "@/components/message-list";
-import { appAddress } from "@/lib/address";
+import { appAddress } from "@corex/product/address";
 import { demoInstance } from "@/lib/demo";
 import { type DueMessage, messageReason, messageText } from "@/lib/messages";
 import { readOptions } from "@/lib/options";

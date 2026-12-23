@@ -1,5 +1,6 @@
 // The guest list of the owner and managers (the `guest_list` view).
 import type { Currency } from "@corex/core/money";
+import { cleanSearch, phonePart } from "@corex/product/search";
 import { type Gift, giftName } from "./card";
 import type { Words } from "./business";
 import type { Database, LoyaltyDb } from "./supabase";
@@ -20,20 +21,6 @@ export type Show = keyof typeof SHOW;
 
 export const isShow = (value: unknown): value is Show =>
   typeof value === "string" && Object.hasOwn(SHOW, value);
-
-/** Characters with a meaning in a PostgREST filter are dropped from the search text. */
-export function cleanSearch(text: string): string {
-  return text
-    .replace(/[,()%*\\:."'_]/g, " ")
-    .trim()
-    .slice(0, 60);
-}
-
-/** Digits as they are stored: "0770 001" finds "+231770001...". */
-function phonePart(term: string): string | null {
-  const digits = term.replace(/[\s+-]/g, "");
-  return /^\d{3,}$/.test(digits) ? digits.replace(/^0/, "") : null;
-}
 
 function daysBefore(today: string, days: number): string {
   return new Date(Date.parse(today) - days * 86_400_000).toISOString().slice(0, 10);

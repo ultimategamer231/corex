@@ -11,7 +11,7 @@ import { DemoButton } from "@/components/demo-button";
 import { codeNow } from "@/components/demo-guest";
 import { QrCode } from "@corex/product/components/qr-code";
 import { TryOnPhone } from "@/components/try-on-phone";
-import { appAddress } from "@/lib/address";
+import { appAddress } from "@corex/product/address";
 import { firstName, type Snapshot } from "@/lib/card";
 import { demoInstance } from "@/lib/demo";
 import { getGuest } from "@/lib/guest";

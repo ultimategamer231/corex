@@ -215,6 +215,13 @@ export type Database = {
             foreignKeyName: "department_members_member_id_fkey";
             columns: ["member_id"];
             isOneToOne: false;
+            referencedRelation: "member_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "department_members_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
             referencedRelation: "members";
             referencedColumns: ["id"];
           },
@@ -305,6 +312,13 @@ export type Database = {
           until_date?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "excuses_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "member_list";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "excuses_member_id_fkey";
             columns: ["member_id"];
@@ -467,7 +481,7 @@ export type Database = {
           first_name: string;
           gender: string | null;
           id: string;
-          joined_on: string;
+          joined_on: string | null;
           last_name: string;
           no_messages: boolean;
           number: string;
@@ -489,7 +503,7 @@ export type Database = {
           first_name: string;
           gender?: string | null;
           id?: string;
-          joined_on: string;
+          joined_on?: string | null;
           last_name: string;
           no_messages?: boolean;
           number: string;
@@ -510,7 +524,7 @@ export type Database = {
           first_name?: string;
           gender?: string | null;
           id?: string;
-          joined_on?: string;
+          joined_on?: string | null;
           last_name?: string;
           no_messages?: boolean;
           number?: string;
@@ -752,6 +766,37 @@ export type Database = {
         };
         Relationships: [];
       };
+      member_list: {
+        Row: {
+          birth_date: string | null;
+          branch_id: string;
+          created_at: string;
+          departments: string | null;
+          excuse: string | null;
+          excuse_until: string | null;
+          first_name: string;
+          gender: string | null;
+          id: string;
+          joined_on: string | null;
+          last_name: string;
+          name: string | null;
+          no_messages: boolean;
+          number: string;
+          phone: string | null;
+          source: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "members_branch_id_fkey";
+            columns: ["branch_id"];
+            isOneToOne: false;
+            referencedRelation: "branches";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Functions: {
       audit_row_visible: { Args: { p_table_name: string }; Returns: boolean };
@@ -775,6 +820,14 @@ export type Database = {
       end_excuse: { Args: { p_member: string }; Returns: undefined };
       erase_member: { Args: { p_member: string }; Returns: undefined };
       has_role: { Args: { roles: string[] }; Returns: boolean };
+      import_members: {
+        Args: { p_branch: string; p_rows: Json; p_save: boolean; p_update: boolean };
+        Returns: {
+          line: number;
+          other: string;
+          result: string;
+        }[];
+      };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_member: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_office: { Args: Record<PropertyKey, never>; Returns: boolean };
@@ -855,7 +908,7 @@ export type Database = {
           first_name: string;
           gender: string | null;
           id: string;
-          joined_on: string;
+          joined_on: string | null;
           last_name: string;
           no_messages: boolean;
           number: string;

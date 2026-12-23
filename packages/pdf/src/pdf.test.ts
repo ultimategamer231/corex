@@ -8,6 +8,7 @@ import {
   renderReceiptPdf,
   renderReportPdf,
   renderReportCardPdf,
+  renderMemberCardsPdf,
   renderTableCodesPdf,
   renderTranscriptPdf,
 } from "./index";
@@ -483,5 +484,22 @@ describe("QR code stands", () => {
     const content = await text(pdf);
     expect(content).toContain("Table 5");
     expect(content.replace(/\s+/g, " ")).toContain("the 5th visit is half price");
+  });
+});
+
+describe("member cards", () => {
+  it("puts ten on a page, each with its name and number", async () => {
+    const pdf = await renderMemberCardsPdf({
+      org: { orgName: "Corex Community Church", phone: "+231 77 000 0500" },
+      cards: Array.from({ length: 11 }, (_, i) => ({
+        name: `Grace Toe ${i + 1}`,
+        number: `CCC-${String(i + 1).padStart(4, "0")}`,
+        qr: { size: 2, path: "M0 0h1v1h-1z" },
+      })),
+    });
+    expect((await getDocumentProxy(new Uint8Array(pdf))).numPages).toBe(2);
+    const content = await text(pdf);
+    expect(content).toContain("Grace Toe 11");
+    expect(content).toContain("CCC-0010");
   });
 });

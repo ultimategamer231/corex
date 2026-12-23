@@ -9,6 +9,7 @@ import {
   dbMessage,
   must,
   optionalText,
+  orNull,
   requiredText,
   runAction,
 } from "@/lib/action";
@@ -68,10 +69,9 @@ export async function saveBranch(_previous: FormState, formData: FormData): Prom
     { roles: HEAD, schema: branchSchema, revalidate: ["/"], demoBlocked: true },
     async (d, { supabase }) => {
       const { error } = await supabase.rpc("save_branch", {
-        // The database takes null; the generated types do not know that.
-        p_id: (d.id ?? null) as string,
+        p_id: orNull(d.id),
         p_name: d.name,
-        p_address: d.address as string,
+        p_address: orNull(d.address),
       });
       if (error) throw new ActionError(dbMessage(error));
       return d.id ? "Saved." : `${d.name} is open. Give its people access under Users.`;

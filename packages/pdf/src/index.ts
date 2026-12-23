@@ -15,6 +15,7 @@ import {
 import { BillingDocument, type BillingDocData } from "./corex-billing";
 import { IdCardDocument, type IdCardPdfData } from "./id-card";
 import { InvoiceDocument, type InvoicePdfData } from "./invoice";
+import { MemberCardsDocument, type MemberCardsPdfData } from "./member-cards";
 import { ReportCardDocument, type ReportCardPdfData } from "./report-card";
 import { ReceiptDocument, type ReceiptPdfData } from "./receipt";
 import { TableCodesDocument, type TableCodesPdfData } from "./table-codes";
@@ -39,6 +40,7 @@ export { documentNumber } from "./format";
 export { IdCardDocument, type IdCardPdfData } from "./id-card";
 export { InvoiceDocument, type InvoicePdfData } from "./invoice";
 export { Letterhead, type LetterheadData } from "./letterhead";
+export { MemberCardsDocument, type MemberCardsPdfData } from "./member-cards";
 export { ReceiptDocument, type ReceiptPdfData } from "./receipt";
 export { ReportCardDocument, type ReportCardPdfData } from "./report-card";
 export { TableCodesDocument, type TableCodesPdfData } from "./table-codes";
@@ -71,6 +73,11 @@ export function renderReportCardPdf(data: ReportCardPdfData): Promise<Buffer> {
 /** Renders student ID cards, five to a page. */
 export function renderIdCardsPdf(data: IdCardPdfData): Promise<Buffer> {
   return renderToBuffer(IdCardDocument({ data }) as ReactElement<DocumentProps>);
+}
+
+/** Renders church member cards, ten to a page. */
+export function renderMemberCardsPdf(data: MemberCardsPdfData): Promise<Buffer> {
+  return renderToBuffer(MemberCardsDocument({ data }) as ReactElement<DocumentProps>);
 }
 
 /** Renders QR code stands for tables, four to a page. */

@@ -113,7 +113,7 @@ function parts(sheet: XlsxSheet): [string, string][] {
 }
 
 /** A zip archive of the given files (deflate), as Excel expects. */
-function zip(files: [string, string][]): Buffer {
+export function zip(files: [string, string][]): Buffer {
   const locals: Buffer[] = [];
   const central: Buffer[] = [];
   let offset = 0;

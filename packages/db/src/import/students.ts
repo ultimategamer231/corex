@@ -1,6 +1,6 @@
 import type { TransactionSql } from "postgres";
 import { assertSchemaName } from "../schema-name.ts";
-import { parseCsv } from "./csv.ts";
+import { parseCsv } from "@corex/core/csv";
 
 /** The columns of the students file (docs/import-students.md). */
 export const STUDENT_COLUMNS = [
