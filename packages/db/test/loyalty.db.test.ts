@@ -565,7 +565,7 @@ describe("messages", () => {
     await stamps(guest.id, 4);
     const [first] = await due(guest.id);
     const [logged] = await log(first);
-    const id = (logged as { log_message: string }).log_message;
+    const id = String((logged as { log_message?: unknown } | undefined)?.log_message);
     const back = (user: string) =>
       asUser(sql, user, (tx) => tx.unsafe(`select ${s}.put_message_back($1)`, [id]));
     await expect(back(users.waiter)).rejects.toThrow(/role/);
