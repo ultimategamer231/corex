@@ -1,4 +1,4 @@
-import { todayIso } from "@corex/product/format";
+import { money, todayIso } from "@corex/product/format";
 import { rows, selectAll } from "@corex/product/queries";
 import { EmptyState } from "@corex/ui/components/empty-state";
 import { Initials } from "@corex/ui/components/initials";
@@ -22,7 +22,7 @@ export default async function MemberGivingPage({ params }: { params: Promise<{ i
   const { supabase } = access;
   const id = z.uuid().safeParse((await params).id).data;
   if (!id) notFound();
-  const [settings, member, list] = await Promise.all([
+  const [settings, member, list, promised] = await Promise.all([
     getSettings(),
     supabase.rpc("member_name", { p_member: id }).then((r) => rows(r).at(0)),
     selectAll((from, to) =>
@@ -32,6 +32,12 @@ export default async function MemberGivingPage({ params }: { params: Promise<{ i
         .order("id")
         .range(from, to),
     ),
+    supabase
+      .rpc("pledge_list", { p_member: id })
+      .order("finished")
+      .order("campaign")
+      .order("id")
+      .then(rows),
   ]);
   if (!member) notFound();
   const gifts = list as Gift[];
@@ -49,6 +55,28 @@ export default async function MemberGivingPage({ params }: { params: Promise<{ i
           <p className="mt-1 text-[15px] text-ink-soft">{member.number}</p>
         </div>
       </header>
+      {promised.length > 0 ? (
+        <div className="mb-5 max-w-4xl">
+          <Panel title="Pledges">
+            <ul className="flex flex-col divide-y divide-border-subtle">
+              {promised.map((p) => (
+                <li key={p.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-3">
+                  <span className="font-semibold break-words">
+                    {p.campaign}
+                    {p.finished ? <span className="font-normal text-muted">, finished</span> : null}
+                  </span>
+                  <span className="text-ink-soft tabular-nums">
+                    {money(p.paid, p.currency)} of {money(p.promised, p.currency)},{" "}
+                    <span className="font-semibold text-ink">
+                      {money(p.left_minor, p.currency)} left
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </div>
+      ) : null}
       {gifts.length === 0 ? (
         <EmptyState
           icon={<HandCoins />}

@@ -40,6 +40,10 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "treasurer", path: "/giving/payments", heading: "Mobile money and bank" },
   { role: "admin", path: "/giving/corrections", heading: "Corrections" },
   { role: "secretary", path: "/giving", heading: "Giving" },
+  { role: "treasurer", path: "/pledges", heading: "Building fund 2026" },
+  { role: "admin", path: "/pledges", heading: "Building fund 2026" },
+  { role: "treasurer", path: "/expenses", heading: "Expenses" },
+  { role: "admin", path: "/expenses", heading: "Expenses" },
 ];
 
 for (const screen of screens) {
@@ -164,5 +168,39 @@ test("an open and a closed day, their forms and a member's giving are accessible
     await check(page);
     if (width === 390 || width === 1440)
       await saveScreenshot(page, testInfo, `church-treasurer-member-${width}`);
+  }
+});
+
+test("an expense and the forms of pledges and expenses are accessible and fit", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  await signInAs(page, "treasurer");
+  await setWidth(page, 390);
+  const forms = async (path: string, buttons: string[]) => {
+    await open(page, path);
+    for (const button of buttons) {
+      await page.getByRole("button", { name: button }).first().click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await check(page);
+      const name = button.replace(/\W+/g, "-");
+      await saveScreenshot(page, testInfo, `church-treasurer-${name}`);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toBeHidden();
+    }
+  };
+  await forms("/pledges", ["Add a pledge", "New campaign", "Change the pledge of Grace Toe"]);
+  await forms("/expenses", ["Ask for an expense"]);
+  await page
+    .getByRole("list", { name: "Expenses" })
+    .getByRole("link", { name: "Generator fuel" })
+    .click();
+  await expect(page.getByRole("heading", { name: "Generator fuel" })).toBeVisible();
+  await forms(new URL(page.url()).pathname, ["Write down the payment", "Add a photo"]);
+  for (const width of widths) {
+    await setWidth(page, width);
+    await check(page);
+    if (width === 390 || width === 1440)
+      await saveScreenshot(page, testInfo, `church-treasurer-expense-${width}`);
   }
 });

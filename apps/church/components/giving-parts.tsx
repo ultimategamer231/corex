@@ -74,17 +74,22 @@ export function TypeAndAmount({
   types,
   currencies,
   old = false,
+  label = "For",
+  chosen,
 }: {
   types: GivingType[];
   currencies: Currency[];
   /** About a closed day: also the types that are no longer used. */
   old?: boolean;
+  label?: string;
+  /** The type to begin with; the first one when left out. */
+  chosen?: string;
 }) {
   const active = types.filter((t) => old || t.active);
   return (
     <>
-      <FormField name="type" label="For" required>
-        <Select defaultValue={active[0]?.id}>
+      <FormField name="type" label={label} required>
+        <Select defaultValue={chosen ?? active[0]?.id}>
           {active.map((t) => (
             <option key={t.id} value={t.id}>
               {t.name}

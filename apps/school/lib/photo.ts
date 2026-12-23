@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { productEnv } from "@corex/product/env";
 import { ActionError, must } from "./action";
-import { cleanJpeg, MAX_PHOTO_BYTES } from "./jpeg";
+import { cleanJpeg, MAX_PHOTO_BYTES } from "@corex/product/jpeg";
 import { rows } from "./queries";
 import { getAdminSupabase, type SchoolDb } from "./supabase";
 

@@ -5,8 +5,10 @@ import {
   HandCoins,
   LayoutDashboard,
   Network,
+  Receipt,
   ScanLine,
   Settings,
+  Target,
   UserPlus,
   Users,
 } from "lucide-react";
@@ -16,6 +18,7 @@ import {
   hasAnyRole,
   HEAD,
   isUsherOnly,
+  MONEY,
   OFFICE,
   type Role,
   TREASURER,
@@ -67,6 +70,21 @@ const ITEMS: Item[] = [
     roles: COUNTERS,
     bottom: TREASURER,
   },
+  {
+    href: "/pledges",
+    label: "Pledges",
+    group: MONEY_GROUP,
+    icon: <Target />,
+    roles: MONEY,
+  },
+  {
+    href: "/expenses",
+    label: "Expenses",
+    group: MONEY_GROUP,
+    icon: <Receipt />,
+    roles: MONEY,
+    bottom: TREASURER,
+  },
   { href: "/settings", label: "Settings", group: OFFICE_WORK, icon: <Settings />, roles: HEAD },
 ];
 
@@ -86,14 +104,18 @@ const USHER: ShellNavItem[] = [
   { href: "/door/today", label: "Today", icon: <Clock />, primary: true },
 ];
 
+/** What waits for this person, by the page where it does. */
+export type Waiting = Record<string, ShellNavItem["waiting"]>;
+
 /** The navigation for the member's roles. */
-export function navFor(roles: readonly string[]): ShellNavItem[] {
+export function navFor(roles: readonly string[], waiting: Waiting = {}): ShellNavItem[] {
   if (isUsherOnly(roles)) return USHER;
   const mine = roles.includes("dept_head") && !hasAnyRole(roles, OFFICE);
   return (mine ? [...ITEMS, MINE] : ITEMS)
     .filter((i) => !i.roles || hasAnyRole(roles, i.roles))
     .map(({ roles: _roles, bottom, ...item }) => ({
       ...item,
+      waiting: waiting[item.href],
       primary: bottom !== undefined && hasAnyRole(roles, bottom),
     }));
 }

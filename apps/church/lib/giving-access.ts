@@ -1,4 +1,5 @@
 import { rows } from "@corex/product/queries";
+import { redirect } from "next/navigation";
 import { cache } from "react";
 import { COUNTERS, MONEY, TREASURER } from "./roles";
 import { memberHas, requireRoles } from "./session";
@@ -24,3 +25,10 @@ export const givingAccess = cache(async () => {
     approver: memberHas(session.member, ["admin", "pastor"]),
   };
 });
+
+/** The same, for pages about totals: the secretary has none of them. */
+export async function moneyAccess() {
+  const access = await givingAccess();
+  if (!access.totals) redirect("/");
+  return access;
+}

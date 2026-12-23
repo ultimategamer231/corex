@@ -150,6 +150,11 @@ export async function seedChurchFixture(
      select id, 'Prayer day', current_date, '00:00', false from ${s}.branches`,
   );
   await seedGiving(sql, s, users);
+  await seedSpending(sql, s, users);
+  // Photos of receipts go to a private bucket named after the schema, as in provisioning.
+  const bucket = await admin.storage.createBucket(s, { public: false });
+  if (bucket.error && !/already exists/i.test(bucket.error.message))
+    throw new Error(`Could not create bucket ${s}: ${bucket.error.message}`);
   await exposeSchemaLocally(sql, s);
   return { schema: s, users };
 }
@@ -226,5 +231,71 @@ async function seedGiving(sql: Sql, s: string, users: ChurchFixture["users"]) {
     ]);
     await give(place?.last, "Grace", "Tithes", "USD", 2_500, "orange_money");
     await give(place?.last, "James", "Building fund", "LRD", 300_000, "mtn_momo");
+  });
+}
+
+/**
+ * Pledges for the building fund, and expenses in each state: two wait for a pastor, one
+ * is approved, one is paid and one was refused.
+ */
+async function seedSpending(sql: Sql, s: string, users: ChurchFixture["users"]) {
+  await sql.begin(async (tx) => {
+    const as = (role: ChurchRole) =>
+      tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: users[role].id, role: "authenticated" })}, true)`;
+    const run = (query: string, args: unknown[] = []) => tx.unsafe(query, args as never[]);
+    const branch = `(select id from ${s}.branches)`;
+    const type = (n: number) => `(select id from ${s}.giving_types where name = $${n})`;
+    await as("treasurer");
+    await run(
+      `select ${s}.save_campaign(gen_random_uuid(), ${branch}, 'Building fund 2026', ${type(1)},
+         ${s}.today() - 200, ${s}.today() + 39)`,
+      ["Building fund"],
+    );
+    for (const [who, currency, amount] of [
+      ["Grace", "USD", 30_000],
+      ["Daniel", "USD", 100_000],
+      ["James", "LRD", 5_000_000],
+      ["Fatu", "USD", 20_000],
+    ] as const)
+      await run(
+        `select ${s}.save_pledge(gen_random_uuid(), (select id from ${s}.campaigns),
+           (select id from ${s}.members where first_name = $1), $2, $3)`,
+        [who, currency, amount],
+      );
+    for (const [who, currency, amount, reference] of [
+      ["Grace", "USD", 22_500, "BF-1001"],
+      ["Daniel", "USD", 100_000, "BF-1002"],
+      ["James", "LRD", 1_250_000, "BF-1003"],
+    ] as const)
+      await run(
+        `select ${s}.add_gift(gen_random_uuid(), ${branch}, ${s}.today() - 40,
+           (select id from ${s}.members where first_name = $1), null, ${type(5)}, $2, $3, 'bank', $4, true)`,
+        [who, currency, amount, reference, "Building fund"],
+      );
+    const asked: Record<string, string> = {};
+    for (const [what, currency, amount, department, detail] of [
+      ["Gifts for the children's party", "USD", 22_000, null, "60 children, 24 December"],
+      ["Sound system repair", "USD", 14_000, "Choir", null],
+      ["Generator fuel", "LRD", 1_850_000, null, null],
+      ["Drinking water", "LRD", 240_000, "Ushers", null],
+      ["New microphones", "USD", 41_000, "Choir", null],
+    ] as const) {
+      const [row] = await run(
+        `select ${s}.ask_expense(gen_random_uuid(), ${branch}, $1, $2,
+           (select id from ${s}.departments where name = $3), ${type(4)}, $5, $6, null) as id`,
+        [what, detail, department, "Offering", currency, amount],
+      );
+      asked[what] = String(row?.id);
+    }
+    await as("admin");
+    for (const what of ["Generator fuel", "Drinking water"])
+      await run(`select ${s}.decide_expense($1, true, null)`, [asked[what]]);
+    await run(`select ${s}.decide_expense($1, false, 'Let us wait until January')`, [
+      asked["New microphones"],
+    ]);
+    await as("treasurer");
+    await run(`select ${s}.pay_expense($1, 235000, ${s}.today(), 'cash', null)`, [
+      asked["Drinking water"],
+    ]);
   });
 }

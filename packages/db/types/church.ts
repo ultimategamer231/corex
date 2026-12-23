@@ -180,6 +180,58 @@ export type Database = {
         };
         Relationships: [];
       };
+      campaigns: {
+        Row: {
+          branch_id: string;
+          created_at: string;
+          created_by: string | null;
+          ends_on: string | null;
+          finished_on: string | null;
+          id: string;
+          name: string;
+          starts_on: string;
+          type_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          branch_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          ends_on?: string | null;
+          finished_on?: string | null;
+          id: string;
+          name: string;
+          starts_on: string;
+          type_id: string;
+        };
+        Update: {
+          branch_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          ends_on?: string | null;
+          finished_on?: string | null;
+          id?: string;
+          name?: string;
+          starts_on?: string;
+          type_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "campaigns_branch_id_fkey";
+            columns: ["branch_id"];
+            isOneToOne: false;
+            referencedRelation: "branches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "campaigns_type_id_fkey";
+            columns: ["type_id"];
+            isOneToOne: false;
+            referencedRelation: "giving_types";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       children: {
         Row: {
           birth_date: string | null;
@@ -594,6 +646,104 @@ export type Database = {
             columns: ["member_id"];
             isOneToOne: false;
             referencedRelation: "members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      expenses: {
+        Row: {
+          amount_minor: number;
+          asked_at: string;
+          asked_by: string;
+          branch_id: string;
+          cancelled_by: string | null;
+          cancelled_on: string | null;
+          currency: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          department_id: string | null;
+          detail: string | null;
+          id: string;
+          method: string | null;
+          needed_on: string | null;
+          paid_by: string | null;
+          paid_minor: number | null;
+          paid_on: string | null;
+          reason: string | null;
+          reference: string | null;
+          status: string;
+          type_id: string;
+          what: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          asked_at?: string;
+          asked_by?: string;
+          branch_id: string;
+          cancelled_by?: string | null;
+          cancelled_on?: string | null;
+          currency: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          department_id?: string | null;
+          detail?: string | null;
+          id: string;
+          method?: string | null;
+          needed_on?: string | null;
+          paid_by?: string | null;
+          paid_minor?: number | null;
+          paid_on?: string | null;
+          reason?: string | null;
+          reference?: string | null;
+          status?: string;
+          type_id: string;
+          what: string;
+        };
+        Update: {
+          amount_minor?: number;
+          asked_at?: string;
+          asked_by?: string;
+          branch_id?: string;
+          cancelled_by?: string | null;
+          cancelled_on?: string | null;
+          currency?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          department_id?: string | null;
+          detail?: string | null;
+          id?: string;
+          method?: string | null;
+          needed_on?: string | null;
+          paid_by?: string | null;
+          paid_minor?: number | null;
+          paid_on?: string | null;
+          reason?: string | null;
+          reference?: string | null;
+          status?: string;
+          type_id?: string;
+          what?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "expenses_branch_id_fkey";
+            columns: ["branch_id"];
+            isOneToOne: false;
+            referencedRelation: "branches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "expenses_department_id_fkey";
+            columns: ["department_id"];
+            isOneToOne: false;
+            referencedRelation: "departments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "expenses_type_id_fkey";
+            columns: ["type_id"];
+            isOneToOne: false;
+            referencedRelation: "giving_types";
             referencedColumns: ["id"];
           },
         ];
@@ -1221,6 +1371,68 @@ export type Database = {
         };
         Relationships: [];
       };
+      pledges: {
+        Row: {
+          amount_minor: number;
+          campaign_id: string;
+          cancelled_at: string | null;
+          cancelled_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          id: string;
+          member_id: string;
+          reason: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          campaign_id: string;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          currency: string;
+          id: string;
+          member_id: string;
+          reason?: string | null;
+        };
+        Update: {
+          amount_minor?: number;
+          campaign_id?: string;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          id?: string;
+          member_id?: string;
+          reason?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pledges_campaign_id_fkey";
+            columns: ["campaign_id"];
+            isOneToOne: false;
+            referencedRelation: "campaigns";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pledges_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "member_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pledges_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       receipts: {
         Row: {
           id: string;
@@ -1533,6 +1745,10 @@ export type Database = {
         };
         Returns: string;
       };
+      add_receipt: {
+        Args: { p_expense: string; p_path: string; p_size: number };
+        Returns: undefined;
+      };
       agreed_count: {
         Args: { p_day: string };
         Returns: {
@@ -1556,10 +1772,44 @@ export type Database = {
         };
         Returns: string;
       };
+      ask_expense: {
+        Args: {
+          p_amount: number;
+          p_branch: string;
+          p_currency: string;
+          p_department: string;
+          p_detail: string;
+          p_id: string;
+          p_needed_on: string;
+          p_type: string;
+          p_what: string;
+        };
+        Returns: string;
+      };
       audit_row_visible: { Args: { p_table_name: string }; Returns: boolean };
       billing_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
+      campaign_list: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          branch_id: string;
+          currency: string;
+          ends_on: string;
+          finished_on: string;
+          id: string;
+          left_minor: number;
+          name: string;
+          paid: number;
+          people: number;
+          promised: number;
+          starts_on: string;
+          type: string;
+          type_id: string;
+        }[];
+      };
       can_bill: { Args: Record<PropertyKey, never>; Returns: boolean };
+      cancel_expense: { Args: { p_expense: string; p_reason: string }; Returns: undefined };
       cancel_gift: { Args: { p_gift: string; p_reason: string }; Returns: undefined };
+      cancel_pledge: { Args: { p_pledge: string; p_reason: string }; Returns: undefined };
       cancel_service: { Args: { p_service: string }; Returns: undefined };
       check_gift: {
         Args: { p_found: boolean; p_gift: string; p_reason: string; p_reference: string };
@@ -1606,6 +1856,10 @@ export type Database = {
       current_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
       day_now: { Args: { p_currency: string; p_day: string; p_type: string }; Returns: number };
       decide_correction: { Args: { p_approve: boolean; p_correction: string }; Returns: undefined };
+      decide_expense: {
+        Args: { p_approve: boolean; p_expense: string; p_reason: string };
+        Returns: undefined;
+      };
       department_last_service: {
         Args: { p_department: string };
         Returns: {
@@ -1678,6 +1932,47 @@ export type Database = {
         Returns: number;
       };
       erase_member: { Args: { p_member: string }; Returns: undefined };
+      expense_list: {
+        Args: { p_from?: string; p_id?: string; p_open?: boolean; p_until?: string };
+        Returns: {
+          amount_minor: number;
+          asked_at: string;
+          asked_by: string;
+          asked_on: string;
+          branch_id: string;
+          cancelled_by: string;
+          cancelled_on: string;
+          currency: string;
+          decided_at: string;
+          decided_by: string;
+          department: string;
+          detail: string;
+          id: string;
+          method: string;
+          mine: boolean;
+          needed_on: string;
+          paid_by: string;
+          paid_by_me: boolean;
+          paid_minor: number;
+          paid_on: string;
+          reason: string;
+          receipts: number;
+          reference: string;
+          status: string;
+          type: string;
+          what: string;
+        }[];
+      };
+      expense_totals: {
+        Args: { p_branch: string; p_from: string; p_until: string };
+        Returns: {
+          amount_minor: number;
+          currency: string;
+          type: string;
+          type_id: string;
+        }[];
+      };
+      finish_campaign: { Args: { p_campaign: string; p_finish: boolean }; Returns: undefined };
       gift_list: {
         Args: {
           p_branch?: string;
@@ -1729,6 +2024,7 @@ export type Database = {
           type_id: string;
         }[];
       };
+      has_other_approver: { Args: { p_branch: string }; Returns: boolean };
       has_role: { Args: { roles: string[] }; Returns: boolean };
       import_members: {
         Args: { p_branch: string; p_rows: Json; p_save: boolean; p_update: boolean };
@@ -1773,6 +2069,16 @@ export type Database = {
       new_member_number: { Args: Record<PropertyKey, never>; Returns: string };
       next_document_number: { Args: { p_kind: string }; Returns: number };
       open_day: { Args: { p_branch: string; p_on: string }; Returns: string };
+      pay_expense: {
+        Args: {
+          p_amount: number;
+          p_expense: string;
+          p_method: string;
+          p_paid_on: string;
+          p_reference: string;
+        };
+        Returns: undefined;
+      };
       people_on: {
         Args: { p_branch: string; p_on: string };
         Returns: {
@@ -1781,6 +2087,44 @@ export type Database = {
         }[];
       };
       plain_reference: { Args: { p_reference: string }; Returns: string };
+      pledge_list: {
+        Args: { p_campaign?: string; p_member?: string };
+        Returns: {
+          campaign: string;
+          campaign_id: string;
+          currency: string;
+          finished: boolean;
+          id: string;
+          last_payment: string;
+          left_minor: number;
+          member_id: string;
+          name: string;
+          number: string;
+          paid: number;
+          promised: number;
+        }[];
+      };
+      pledge_progress: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          campaign_id: string;
+          currency: string;
+          id: string;
+          last_payment: string;
+          member_id: string;
+          paid: number;
+          promised: number;
+        }[];
+      };
+      receipt_list: {
+        Args: { p_expense: string };
+        Returns: {
+          added_at: string;
+          added_by: string;
+          id: string;
+          path: string;
+        }[];
+      };
       record_payment: {
         Args: {
           p_amount_minor: number;
@@ -1805,6 +2149,26 @@ export type Database = {
       remove_guest: { Args: { p_guest: string }; Returns: undefined };
       require_billing_role: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_branch: { Args: { p_branch: string }; Returns: undefined };
+      require_campaign: {
+        Args: { p_campaign: string; p_running: boolean };
+        Returns: {
+          branch_id: string;
+          created_at: string;
+          created_by: string | null;
+          ends_on: string | null;
+          finished_on: string | null;
+          id: string;
+          name: string;
+          starts_on: string;
+          type_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "campaigns";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       require_counter: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_day: {
         Args: { p_day: string; p_open: boolean };
@@ -1845,6 +2209,39 @@ export type Database = {
         };
       };
       require_door: { Args: Record<PropertyKey, never>; Returns: undefined };
+      require_expense: {
+        Args: { p_expense: string };
+        Returns: {
+          amount_minor: number;
+          asked_at: string;
+          asked_by: string;
+          branch_id: string;
+          cancelled_by: string | null;
+          cancelled_on: string | null;
+          currency: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          department_id: string | null;
+          detail: string | null;
+          id: string;
+          method: string | null;
+          needed_on: string | null;
+          paid_by: string | null;
+          paid_minor: number | null;
+          paid_on: string | null;
+          reason: string | null;
+          reference: string | null;
+          status: string;
+          type_id: string;
+          what: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "expenses";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       require_gift: {
         Args: { p_gift: string };
         Returns: {
@@ -1909,6 +2306,7 @@ export type Database = {
         Args: { p_currency: string; p_old: boolean; p_type: string };
         Returns: undefined;
       };
+      require_no_overlap: { Args: { p_campaign: string }; Returns: undefined };
       require_possible: {
         Args: {
           c: Omit<
@@ -1941,6 +2339,17 @@ export type Database = {
         };
       };
       save_branch: { Args: { p_address: string; p_id: string; p_name: string }; Returns: string };
+      save_campaign: {
+        Args: {
+          p_branch: string;
+          p_ends_on: string;
+          p_id: string;
+          p_name: string;
+          p_starts_on: string;
+          p_type: string;
+        };
+        Returns: string;
+      };
       save_child: {
         Args: {
           p_birth_date: string;
@@ -2003,6 +2412,16 @@ export type Database = {
         };
         Returns: string;
       };
+      save_pledge: {
+        Args: {
+          p_amount: number;
+          p_campaign: string;
+          p_currency: string;
+          p_id: string;
+          p_member: string;
+        };
+        Returns: undefined;
+      };
       save_service: {
         Args: {
           p_branch: string;
@@ -2049,6 +2468,7 @@ export type Database = {
       undo_check_in: { Args: { p_member: string; p_service: string }; Returns: undefined };
       void_invoice: { Args: { p_invoice_id: string; p_reason: string }; Returns: undefined };
       void_payment: { Args: { p_payment_id: string; p_reason: string }; Returns: string };
+      withdraw_expense: { Args: { p_expense: string }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;

@@ -19,6 +19,7 @@ Sign in as `admin@dev-church.corex.test`, `secretary@…`, `treasurer@…`, `ush
 - `lib/branches.ts`: the branches a person works in. With one branch the app never mentions branches.
 - `lib/roles.ts`: who may open what. The database checks the same again.
 - Giving: `lib/giving-access.ts` decides what a person sees (totals, names, or only their own count); pages read `gift_list` and `correction_list`, never the tables, which nobody may read.
+- Pledges and expenses: `lib/spending.ts` has the words and months, `lib/receipts.ts` the photos (private bucket, opened only through `/expenses/receipts/...`), `lib/waiting.ts` the numbers in the menu and on the dashboards.
 
 ## More branches
 

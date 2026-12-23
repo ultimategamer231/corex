@@ -10,13 +10,14 @@ import { getSettings } from "@/lib/org";
 import { COUNTERS, OFFICE, roleLabel } from "@/lib/roles";
 import { getSession, memberHas } from "@/lib/session";
 import { navFor } from "@/lib/shell";
+import { menuWaiting } from "@/lib/waiting";
 import { enterDemo, signOut } from "../(auth)/actions";
 import { searchAll } from "./search-actions";
 import { syncOutbox } from "./sync-actions";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { member } = await getSession();
-  const settings = await getSettings();
+  const [settings, waiting] = await Promise.all([getSettings(), menuWaiting()]);
   const demo = demoInstance();
   const account = demo?.accounts.find((a) => member.roles.includes(a.role));
   return (
@@ -58,7 +59,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             />
           ) : undefined
         }
-        nav={navFor(member.roles)}
+        nav={navFor(member.roles, waiting)}
         user={{ displayName: member.displayName, roleLabel: roleLabel(member.roles) }}
       >
         {children}

@@ -6,7 +6,7 @@ import { rows } from "@corex/product/queries";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ActionError, isoDate, must, orNull, requiredText, runAction, uuid } from "@/lib/action";
-import { getBranches } from "@/lib/branches";
+import { branchFor } from "@/lib/branch-for";
 import { type Gift, METHOD } from "@/lib/giving";
 import { countedLines, MAX_MINOR } from "@/lib/giving-form";
 import { COUNTERS, MONEY, TREASURER } from "@/lib/roles";
@@ -20,13 +20,6 @@ const reference = z.string().trim().max(60, "Use at most 60 characters").optiona
 const branch = z.uuid({ error: "Choose a branch" }).optional();
 const optionalMember = z.uuid().optional();
 const giver = z.string().trim().max(120, "Use at most 120 characters").optional();
-
-async function branchFor(chosen: string | undefined): Promise<string> {
-  const { all, current } = await getBranches();
-  const id = chosen ?? current?.id ?? (all.length === 1 ? all[0]?.id : undefined);
-  if (!id) throw new ActionError("Choose a branch.");
-  return id;
-}
 
 /** Opens the page of a day, made now if it is the first time. */
 export async function openDay(_previous: FormState, formData: FormData): Promise<FormState> {

@@ -3,19 +3,12 @@
 import type { FormState } from "@corex/product/form-state";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { ActionError, isoDate, must, requiredText, runAction, uuid } from "@/lib/action";
-import { getBranches } from "@/lib/branches";
+import { isoDate, must, requiredText, runAction, uuid } from "@/lib/action";
+import { branchFor } from "@/lib/branch-for";
 import { OFFICE } from "@/lib/roles";
 import { checkbox, timeOfDay } from "@/lib/schemas";
 
 const where = { branch: z.uuid({ error: "Choose a branch" }).optional() };
-
-async function branchFor(chosen: string | undefined): Promise<string> {
-  const { all, current } = await getBranches();
-  const branch = chosen ?? current?.id ?? (all.length === 1 ? all[0]?.id : undefined);
-  if (!branch) throw new ActionError("Choose a branch.");
-  return branch;
-}
 
 const revalidate = ["/attendance", "/door", "/members"];
 

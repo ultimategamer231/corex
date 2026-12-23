@@ -1,12 +1,13 @@
 // What giving puts on somebody's dashboard: the total of the month, and what waits for them.
 import { rows, selectAll } from "@corex/product/queries";
 import type { AttentionItem } from "@corex/ui/components/dashboard";
-import { Calculator, FilePenLine, Lock, Smartphone } from "lucide-react";
+import { Calculator, FilePenLine, Lock, Receipt, Smartphone } from "lucide-react";
 import { getBranches } from "./branches";
 import { longDay } from "./door";
 import type { CountState } from "./giving";
 import { givingAccess } from "./giving-access";
 import { memberHas } from "./session";
+import { moneyWaiting } from "./waiting";
 
 /** Open days older than the last few are found on the giving page. */
 const OPEN_DAYS = 3;
@@ -38,37 +39,40 @@ export async function givingNeeds(): Promise<AttentionItem[]> {
   const branch = branches.current?.id ?? null;
   const needs: AttentionItem[] = [];
 
-  if (access.treasurer) {
-    let query = supabase.rpc("gift_list", { p_status: "waiting" }, { count: "exact", head: true });
-    if (branch) query = query.eq("branch_id", branch);
-    const { count, error } = await query;
-    if (error) throw new Error(error.message);
-    if (count)
-      needs.push({
-        icon: <Smartphone />,
-        title: `${count} ${count === 1 ? "payment" : "payments"} to check`,
-        detail: "They count once you have seen them in the account",
-        href: "/giving/payments?show=waiting",
-        action: "Check",
-      });
-  }
-  if (access.approver) {
-    let query = supabase
-      .rpc("correction_list", {}, { count: "exact", head: true })
-      .eq("status", "waiting")
-      .eq("mine", false);
-    if (branch) query = query.eq("branch_id", branch);
-    const { count, error } = await query;
-    if (error) throw new Error(error.message);
-    if (count)
-      needs.push({
-        icon: <FilePenLine />,
-        title: `${count} ${count === 1 ? "correction" : "corrections"} of giving to approve`,
-        detail: "Asked by the treasurer",
-        href: "/giving/corrections",
-        action: "Review",
-      });
-  }
+  const waiting = await moneyWaiting();
+  const several = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  if (waiting.toApprove)
+    needs.push({
+      icon: <Receipt />,
+      title: `${several(waiting.toApprove, "expense", "expenses")} to approve`,
+      detail: "Nothing is paid before you do",
+      href: "/expenses",
+      action: "Review",
+    });
+  if (waiting.corrections)
+    needs.push({
+      icon: <FilePenLine />,
+      title: `${several(waiting.corrections, "correction", "corrections")} of giving to approve`,
+      detail: "Asked by the treasurer",
+      href: "/giving/corrections",
+      action: "Review",
+    });
+  if (waiting.payments)
+    needs.push({
+      icon: <Smartphone />,
+      title: `${several(waiting.payments, "payment", "payments")} to check`,
+      detail: "They count once you have seen them in the account",
+      href: "/giving/payments?show=waiting",
+      action: "Check",
+    });
+  if (waiting.toPay)
+    needs.push({
+      icon: <Receipt />,
+      title: `${several(waiting.toPay, "approved expense", "approved expenses")} to pay`,
+      detail: "Write it down when the money is given",
+      href: "/expenses",
+      action: "Open",
+    });
   // Counting is the work of these two; pastors may, and are not asked to.
   if (access.treasurer || memberHas(member, ["secretary"])) {
     let query = supabase

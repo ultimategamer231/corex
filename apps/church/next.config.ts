@@ -14,7 +14,7 @@ export default withSerwist(
       transpilePackages: ["@corex/core", "@corex/pdf", "@corex/product"],
       // PDFs render on the server with react-pdf's own Node build.
       serverExternalPackages: ["@react-pdf/renderer"],
-      // An Excel list of members, up to 3 MB (lib/import.ts).
+      // An Excel list of members, up to 3 MB (lib/import.ts), or the photo of a receipt.
       experimental: { serverActions: { bodySizeLimit: "4mb" } },
       headers: () =>
         Promise.resolve([

@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**21 major** and **64 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty and Corex Church.
+**21 major** and **70 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty and Corex Church.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -237,6 +237,12 @@ Read these only if something in the demo looks odd.
 62. **A pastor who approves a correction does not see whose envelope it is,** unless the church opened the names. The reason the treasurer writes is always shown, so the treasurer should not put a name in it.
 63. **What somebody gave is left out of the activity log the head pastor reads,** and so are the counts. They are still recorded.
 64. **The treasurer finds members by name or number only,** and sees what they gave. Phone numbers, families and notes stay with the office.
+65. **A pledge is paid by ordinary giving.** A campaign has a type of giving, such as Building fund. What a member gives for that type while the campaign runs is taken off their pledge. So one type has one campaign at a time, and nobody writes the same gift twice.
+66. **Pastors and the treasurer can start or finish a campaign;** only the treasurer writes down who promised what. A promise can be changed or cancelled with a reason, and the old amount is kept.
+67. **An expense can cost less than what was approved, never more.** The rest is asked as a new expense. The day it was paid cannot be before the day it was approved.
+68. **A pastor can ask for money too, but only when somebody else can approve it.** With one pastor in the church, the treasurer asks.
+69. **A paid expense that was wrong is cancelled by a pastor** who did not ask for it or pay it. It is taken off on that day, so an earlier month stays as it was printed.
+70. **Photos of receipts are made small on the phone** before they are sent, and cannot be taken away afterwards. At most six for one expense.
 
 ---
 
