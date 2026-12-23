@@ -170,6 +170,35 @@ test("Church Management is a system of its own, with its prices and a demonstrat
   await expect(page.locator("#f-product")).toHaveValue("church");
 });
 
+test("the home page shows three systems, and the rest without leaving it", async ({
+  page,
+}, testInfo) => {
+  for (const width of [390, 768, 1440]) {
+    await setWidth(page, width);
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    const church = page.getByRole("heading", { level: 3, name: "Church Management" });
+    await expect(
+      page.getByRole("heading", { level: 3, name: "Financial Management" }),
+    ).toBeVisible();
+    await expect(church).toBeHidden();
+    const more = page.getByRole("button", {
+      name: "Show 2 more: Customer Loyalty and Church Management",
+    });
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+    await more.click();
+    await expect(church).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+    const fewer = page.getByRole("button", { name: "Show fewer systems" });
+    await expect(fewer).toBeFocused();
+    await expectNoSeriousA11yViolations(page);
+    await expectTouchTargets(page);
+    await saveScreenshot(page, testInfo, `systems-${width}`);
+    await fewer.click();
+    await expect(church).toBeHidden();
+  }
+});
+
 test("Try a live demo lets a visitor choose a system", async ({ page }, testInfo) => {
   for (const width of [390, 1440]) {
     await setWidth(page, width);
