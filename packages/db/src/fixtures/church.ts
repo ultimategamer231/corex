@@ -1,5 +1,6 @@
 // A small, fully fictional church for local development and end-to-end tests: one branch,
-// a few departments, members with families and excuses. One sign-in per role. Local stack
+// a few departments, members with families and excuses, eight past Sundays (Fatu Kamara came
+// only to the first) and a service that began today. One sign-in per role. Local stack
 // only; never run against a real project.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Sql } from "postgres";
@@ -97,8 +98,8 @@ export async function seedChurchFixture(
   for (const [first, last, gender, phone, department, part] of MEMBERS) {
     await sql.unsafe(
       `with m as (
-         insert into ${s}.members (branch_id, number, code, first_name, last_name, gender, phone, joined_on)
-         select id, ${s}.new_member_number(), ${s}.new_member_code(), $1, $2, $3, $4, '2019-04-07'
+         insert into ${s}.members (branch_id, number, code, first_name, last_name, gender, phone, joined_on, created_at)
+         select id, ${s}.new_member_number(), ${s}.new_member_code(), $1, $2, $3, $4, '2019-04-07', now() - interval '1 year'
          from ${s}.branches returning id)
        insert into ${s}.department_members (department_id, member_id, part)
        select d.id, m.id, $6 from m, ${s}.departments d where d.name = $5`,
@@ -116,6 +117,37 @@ export async function seedChurchFixture(
   await sql.unsafe(
     `insert into ${s}.excuses (member_id, reason, note, from_date)
      select id, 'abroad', 'Visiting family', current_date - 60 from ${s}.members where first_name = 'Joseph'`,
+  );
+  await sql.unsafe(
+    `insert into ${s}.services (branch_id, service_time_id, name, service_date, starts_at)
+     select t.branch_id, t.id, t.name, sunday - 7 * n, t.starts_at
+     from ${s}.service_times t, generate_series(0, 7) n,
+       lateral (select current_date - (extract(dow from current_date - 1)::int + 1) as sunday) d`,
+  );
+  await sql.unsafe(
+    `insert into ${s}.attendance (service_id, member_id, checked_in_at, method)
+     select v.id, m.id, v.service_date + time '08:50', 'scan'
+     from ${s}.services v, ${s}.members m
+     where (m.first_name in ('Grace', 'Daniel', 'Mercy'))
+       or (m.first_name = 'James' and v.service_date <> (select max(service_date) - 7 from ${s}.services))
+       or (m.first_name = 'Fatu' and v.service_date = (select min(service_date) from ${s}.services))`,
+  );
+  await sql.unsafe(
+    `insert into ${s}.guests (service_id, name, phone, invited_by, wants_visit, came_at)
+     select id, 'Patience Cole', '+231770001122', 'Grace Toe', true, service_date + time '09:05'
+     from ${s}.services order by service_date desc limit 1`,
+  );
+  await sql.unsafe(
+    `with held as (
+         insert into ${s}.department_meetings (department_id, held_on)
+         select d.id, current_date - 7 * n from ${s}.departments d, generate_series(1, 3) n
+         where d.name = 'Choir' returning id)
+     insert into ${s}.department_attendance (meeting_id, member_id)
+     select h.id, m.id from held h, ${s}.members m where m.first_name = 'Grace'`,
+  );
+  await sql.unsafe(
+    `insert into ${s}.services (branch_id, name, service_date, starts_at, is_main)
+     select id, 'Prayer day', current_date, '00:00', false from ${s}.branches`,
   );
   await exposeSchemaLocally(sql, s);
   return { schema: s, users };

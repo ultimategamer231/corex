@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**19 major** and **53 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty and Corex Church.
+**20 major** and **58 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty and Corex Church.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -138,6 +138,12 @@
 - **Why:** the secretary may not see giving. Without this step they could open a member's link on their own phone and read it.
 - **To change it:** small. Without this step it is one step less for the member, but giving is less private.
 
+#### M-20. Check-ins that were not sent stay on the usher's phone after the session ends
+
+- **Decision:** a session in Corex Church ends after 12 hours, and the phone is then cleared, as in the other products. Check-ins and guests that were never sent stay, and go out when the same usher signs in again. Nobody else who signs in on that phone sees them. Signing out by hand still deletes them, after a warning.
+- **Why:** an usher who works all Sunday without internet and connects late at night would otherwise lose the whole morning. What stays is small: who came, and the names, phone numbers and wishes of guests.
+- **To change it:** small. One line makes Church behave like School, Clinic and Finance again.
+
 ---
 
 ## Minor decisions
@@ -214,6 +220,11 @@ Read these only if something in the demo looks odd.
 51. **A church cannot open extra branches by itself,** because each one costs $20 a month. Its settings say "Ask Corex to add one", and Corex raises the limit.
 52. **Nobody can change their own role.** Otherwise a pastor could make themselves treasurer and read who gave what. Another head pastor or Corex does it.
 53. **A list from Excel fills in what is empty and never overwrites.** People who are already members are found by name, phone and birthday. Before anything is saved, the secretary sees how many are new, completed, already there or left out.
+54. **"Not seen in six weeks" counts six different weeks of main services.** Only services where somebody was checked in count, never the weeks of an excuse, and counting starts when the member was added. So a new church with a fresh list does not see everybody as away.
+55. **Every branch starts with a Sunday service at 9:00 am.** The office changes the time, adds weekly services and marks which ones everybody is expected at. Services of today and tomorrow are ready by themselves, so a phone opened on Saturday evening works on Sunday without internet.
+56. **An usher can start a service nobody planned, for today only.** Other days are for the office.
+57. **An usher undoes only their own check-ins.** The office can take anybody off a service, and can add people later from a paper list.
+58. **The usher's phone has names and departments, never phone numbers.** A guest's phone number is typed in at the door and then seen by the office only.
 
 ---
 

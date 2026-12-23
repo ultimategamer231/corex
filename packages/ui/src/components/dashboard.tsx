@@ -113,7 +113,10 @@ export function BarSeries({
         <div />
         <div className="mt-2 flex gap-1.5 text-xs text-muted sm:gap-2">
           {bars.map((b) => (
-            <span key={b.label} className="min-w-0 flex-1 truncate text-center">
+            <span
+              key={b.label}
+              className="min-w-0 flex-1 overflow-hidden text-center leading-tight"
+            >
               {b.label}
             </span>
           ))}

@@ -496,3 +496,340 @@ describe("the member list and Excel", () => {
     expect(await excuse()).toBeNull();
   });
 });
+
+describe("at the door", () => {
+  type Service = { id: string; service_date: string; members: number; guests: number };
+  const day = async (offset: number) =>
+    (await sql.unsafe<{ d: string }[]>(`select (${s}.today() + $1::int)::text as d`, [offset]))[0]
+      ?.d ?? "";
+  /** A main service some days ago, made by the office. */
+  const service = async (offset = 0, who: Person = "secretary", branch = main, isMain = true) =>
+    (
+      await as<{ id: string }>(
+        who,
+        `select ${s}.save_service(null, $1, 'Test service', $2, '09:00', $3) as id`,
+        [branch, await day(offset), isMain],
+      )
+    )[0]?.id ?? "";
+  const checkIn = async (who: Person, serviceId: string, member: string, at?: string) =>
+    (
+      await as<{ r: string }>(who, `select ${s}.check_in($1, $2, $3, 'scan') as r`, [
+        serviceId,
+        member,
+        at ?? null,
+      ])
+    )[0]?.r;
+  const guest = async (who: Person, serviceId: string, id = randomUUID(), more: unknown[] = []) =>
+    (
+      await as<{ r: string }>(
+        who,
+        `select ${s}.save_guest($1, $2, 'Patience Zeon', '+231880004471', $3, $4, true, true, false, null) as r`,
+        [id, serviceId, more[0] ?? null, more[1] ?? null],
+      )
+    )[0]?.r;
+
+  it("CHU-01 checks a member in once, also when two ushers scan at the same moment", async () => {
+    const id = await service();
+    const member = await addMember("secretary", { first: "Once", last: "Only" });
+    const answers = await Promise.all(
+      ["usher", "head", "secretary", "usher"].map((who) => checkIn(who as Person, id, member)),
+    );
+    expect(answers.filter((a) => a === "created")).toHaveLength(1);
+    expect(answers.filter((a) => a === "exists")).toHaveLength(3);
+    const again = randomUUID();
+    expect([await guest("usher", id, again), await guest("usher", id, again)]).toEqual([
+      "created",
+      "exists",
+    ]);
+    const [total] = await as(
+      "secretary",
+      `select members, guests from ${s}.service_totals where id = $1`,
+      [id],
+    );
+    expect(total).toEqual({ members: 1, guests: 1 });
+  });
+
+  it("CHU-02 keeps the time it happened, unless the phone's clock is wrong", async () => {
+    const id = await service(-7);
+    const at = async (value: string | null) => {
+      const member = await addMember("secretary", { first: "Time", last: "Keeper" });
+      expect(await checkIn("usher", id, member, value ?? undefined)).toBe("created");
+      const [row] = await sql.unsafe<{ t: string }[]>(
+        `select to_char(checked_in_at at time zone 'Africa/Monrovia', 'YYYY-MM-DD HH24:MI') as t
+         from ${s}.attendance where member_id = $1`,
+        [member],
+      );
+      return row?.t;
+    };
+    const date = await day(-7);
+    expect(await at(`${date}T09:42:00Z`)).toBe(`${date} 09:42`);
+    // A phone set to another year, and one that says nothing.
+    expect(await at("2031-01-01T09:42:00Z")).toBe(`${date} 09:00`);
+    expect(await at(null)).toBe(`${date} 09:00`);
+  });
+
+  it("CHU-02 does not stop on somebody who was removed while the phone was offline", async () => {
+    const id = await service();
+    const member = await addMember("secretary", { first: "Gone", last: "Meanwhile" });
+    await as("head", `select ${s}.erase_member($1)`, [member]);
+    expect(await checkIn("usher", id, member)).toBe("exists");
+    await expect(checkIn("usher", await service(1), member)).rejects.toThrow(/not started/);
+  });
+
+  it("CHU-04 gives an usher names, and no phone numbers, wishes or lists", async () => {
+    await addMember("secretary", { first: "Hidden", last: "Phone", phone: "+231770007777" });
+    const list = await as("usher", `select * from ${s}.door_list($1)`, [main]);
+    expect(list.length).toBeGreaterThan(0);
+    expect(Object.keys(list[0] ?? {}).sort()).toEqual(["code", "departments", "id", "name"]);
+    const id = await service();
+    await guest("usher", id);
+    const guests = await as("usher", `select * from ${s}.door_guests($1)`, [id]);
+    expect(Object.keys(guests[0] ?? {}).sort()).toEqual(["came_at", "id", "name"]);
+    for (const table of [
+      "members",
+      "member_list",
+      "guests",
+      "attendance",
+      "services",
+      "service_totals",
+    ])
+      expect(await as("usher", `select * from ${s}.${table}`)).toEqual([]);
+    for (const who of ["treasurer", "choir"] as const) {
+      await expect(as(who, `select * from ${s}.door_list($1)`, [main])).rejects.toThrow(/role/);
+      await expect(checkIn(who, id, randomUUID())).rejects.toThrow(/role/);
+      await expect(guest(who, id)).rejects.toThrow(/role/);
+    }
+    await expect(
+      as(
+        "usher",
+        `insert into ${s}.attendance (service_id, member_id, checked_in_at, method) values ($1, $1, now(), 'scan')`,
+        [id],
+      ),
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it("CHU-19 keeps the doors of two branches apart", async () => {
+    const id = await service();
+    const there = await service(0, "secretary2", sinkor);
+    await expect(as("usher", `select * from ${s}.door_list($1)`, [sinkor])).rejects.toThrow(
+      /not in your branch/,
+    );
+    await expect(as("usher", `select * from ${s}.door_services($1)`, [sinkor])).rejects.toThrow(
+      /not in your branch/,
+    );
+    for (const fn of ["door_present", "door_guests"])
+      await expect(as("usher", `select * from ${s}.${fn}($1)`, [there])).rejects.toThrow(
+        /not in your branch/,
+      );
+    await expect(checkIn("usher", there, randomUUID())).rejects.toThrow(/not in your branch/);
+    await expect(guest("secretary2", id)).rejects.toThrow(/not in your branch/);
+    const seen = await as("secretary2", `select distinct branch_id from ${s}.service_totals`);
+    expect(seen).toEqual([{ branch_id: sinkor }]);
+  });
+
+  it("makes the weekly services by themselves, once, and moves them with a new hour", async () => {
+    const weekday = new Date(`${await day(1)}T00:00:00Z`).getUTCDay();
+    const time = randomUUID();
+    const save = (hour: string, active = true, on = weekday) =>
+      as("secretary", `select ${s}.save_service_time($1, $2, 'Prayer', $3, $4, false, $5)`, [
+        time,
+        main,
+        on,
+        hour,
+        active,
+      ]);
+    const upcoming = async () =>
+      (
+        await as<Service & { name: string; starts_at: string }>(
+          "usher",
+          `select * from ${s}.door_services($1)`,
+          [main],
+        )
+      ).filter((r) => r.name === "Prayer");
+    await save("18:00");
+    await Promise.all([upcoming(), upcoming()]);
+    expect((await upcoming()).map((r) => r.starts_at)).toEqual(["18:00:00"]);
+    await save("19:00");
+    const moved = await upcoming();
+    expect(moved.map((r) => r.starts_at)).toEqual(["19:00:00"]);
+    // Another day of the week: gone from the door, and back on its own day as a new one.
+    await save("19:00", true, (weekday + 3) % 7);
+    expect(await upcoming()).toEqual([]);
+    await save("19:00");
+    const [again] = await upcoming();
+    expect(again?.id).not.toBe(moved[0]?.id);
+    // A phone that still has the first one can send its check-ins later: it was not deleted.
+    const [kept] =
+      await sql`select cancelled from ${sql(s)}.services where id = ${moved[0]?.id ?? ""}`;
+    expect(kept?.cancelled).toBe(true);
+    // Cancelled for one day: it does not come back by itself.
+    await as("secretary", `select ${s}.cancel_service($1)`, [(await upcoming())[0]?.id]);
+    expect(await upcoming()).toEqual([]);
+    await save("19:00", false);
+    await expect(
+      as("usher", `select ${s}.save_service_time(null, $1, 'Mine', 0, '09:00', true, true)`, [
+        main,
+      ]),
+    ).rejects.toThrow(/role/);
+  });
+
+  it("lets an usher start a service today only, and take back only their own check-ins", async () => {
+    const id = await service(0, "usher");
+    await expect(service(-1, "usher")).rejects.toThrow(/office/);
+    await expect(as("usher", `select ${s}.cancel_service($1)`, [id])).rejects.toThrow(/role/);
+    const mine = await addMember("secretary", { first: "Un", last: "Do" });
+    const theirs = await addMember("secretary", { first: "Not", last: "Mine" });
+    await checkIn("usher", id, mine);
+    await checkIn("secretary", id, theirs);
+    await as("usher", `select ${s}.undo_check_in($1, $2)`, [id, mine]);
+    await expect(as("usher", `select ${s}.undo_check_in($1, $2)`, [id, theirs])).rejects.toThrow(
+      /Another usher/,
+    );
+    const present = await as("usher", `select member_id, mine from ${s}.door_present($1)`, [id]);
+    expect(present).toEqual([{ member_id: theirs, mine: false }]);
+    await expect(as("secretary", `select ${s}.cancel_service($1)`, [id])).rejects.toThrow(
+      /so it stays/,
+    );
+    await as("secretary", `select ${s}.undo_check_in($1, $2)`, [id, theirs]);
+    await as("secretary", `select ${s}.cancel_service($1)`, [id]);
+  });
+
+  it("keeps who invited a guest, and forgets them when the member is removed", async () => {
+    const id = await service();
+    const member = await addMember("secretary", { first: "In", last: "Viter" });
+    const [byMember, byName] = [randomUUID(), randomUUID()];
+    await guest("usher", id, byMember, ["In Viter", member]);
+    await guest("usher", id, byName, ["A friend"]);
+    const read = (g: string) =>
+      as("secretary", `select invited_by, invited_by_member from ${s}.guests where id = $1`, [g]);
+    expect(await read(byMember)).toEqual([{ invited_by: null, invited_by_member: member }]);
+    expect(await read(byName)).toEqual([{ invited_by: "A friend", invited_by_member: null }]);
+    await as("head", `select ${s}.erase_member($1)`, [member]);
+    expect(await read(byMember)).toEqual([{ invited_by: null, invited_by_member: null }]);
+    const log = await sql.unsafe(
+      `select 1 from ${s}.audit_events where after::text ~ 'Patience|880004471|friend|wants_'`,
+    );
+    expect(log).toHaveLength(0);
+  });
+});
+
+describe("who is away (CHU-03)", () => {
+  // A branch of its own, so no other test adds services to its weeks.
+  let branch = "";
+  let regular = "";
+  const list = async (id: string) =>
+    (
+      await as<{ last_seen: string | null; missed: number; away: boolean }>(
+        "head",
+        `select last_seen::text, missed, away from ${s}.member_list where id = $1`,
+        [id],
+      )
+    )[0];
+  const member = async (first: string, addedDaysAgo = 300) => {
+    const id = await addMember("head", { branch, first, last: "Weeks" });
+    await sql.unsafe(
+      `update ${s}.members set created_at = now() - make_interval(days => $2),
+         joined_on = ${s}.today() - $2::int where id = $1`,
+      [id, addedDaysAgo],
+    );
+    return id;
+  };
+  /** A service `weeks` ago where the regular member, and the ones given, came. */
+  const held = async (weeks: number, isMain = true, ...others: string[]) => {
+    const [row] = await as<{ id: string }>(
+      "head",
+      `select ${s}.save_service(null, $1, 'Service', ${s}.today() - $2::int, '09:00', $3) as id`,
+      [branch, weeks * 7, isMain],
+    );
+    for (const id of [regular, ...others])
+      await as("head", `select ${s}.check_in($1, $2, null, 'office')`, [row?.id, id]);
+    return row?.id;
+  };
+
+  beforeAll(async () => {
+    branch =
+      (
+        await as<{ id: string }>(
+          "head",
+          `select ${s}.save_branch(null, 'Gardnersville', null) as id`,
+        )
+      )[0]?.id ?? "";
+    regular = await member("Regular");
+  });
+
+  it("counts recorded main services only, and nobody is away without them", async () => {
+    const absent = await member("Absent");
+    // Planned but nobody was checked in: the church did not record it.
+    for (const weeks of [9, 10, 11, 12, 13, 14, 15])
+      await as(
+        "head",
+        `select ${s}.save_service(null, $1, 'Not recorded', ${s}.today() - $2::int, '09:00', true)`,
+        [branch, weeks * 7],
+      );
+    expect(await list(absent)).toEqual({ last_seen: null, missed: 0, away: false });
+
+    for (const weeks of [6, 5, 4, 3, 2]) await held(weeks);
+    await held(1, false);
+    // Two services in one week are one week.
+    await held(2);
+    expect(await list(absent)).toMatchObject({ missed: 5, away: false });
+    const late = await member("Late", 10);
+    const back = await member("Back");
+    await held(1, true, back);
+    expect(await list(absent)).toMatchObject({ missed: 6, away: true });
+    expect(await list(late)).toMatchObject({ missed: 1, away: false });
+    expect(await list(back)).toMatchObject({ missed: 0, away: false });
+    expect(await list(regular)).toMatchObject({ missed: 0, away: false });
+
+    // An excuse stops the count, and for the weeks it covered it stays stopped.
+    await as("head", `select ${s}.save_excuse($1, 'sick', null, ${s}.today() - 20, null)`, [
+      absent,
+    ]);
+    expect(await list(absent)).toMatchObject({ missed: 4, away: false });
+    await as("head", `select ${s}.end_excuse($1)`, [absent]);
+    expect(await list(absent)).toMatchObject({ missed: 4, away: false });
+  });
+});
+
+describe("attendance of a department (CHU-05)", () => {
+  it("is taken by its head for their own members, and can be corrected", async () => {
+    const singer = await addMember("secretary", { first: "Al", last: "To" });
+    const outsider = await addMember("secretary", { first: "Not", last: "Singing" });
+    const [mine, theirs] = [
+      await addDepartment("secretary", "Night choir"),
+      await addDepartment("secretary", "Media team"),
+    ];
+    await as("secretary", `select ${s}.set_department_member($1, $2, true, null)`, [mine, singer]);
+    await as("secretary", `select ${s}.set_department_head($1, $2, true)`, [mine, users.choir]);
+    const take = (who: Person, department: string, present: string[], on = "today() - 1") =>
+      as<{ id: string }>(who, `select ${s}.save_department_attendance($1, ${s}.${on}, $2) as id`, [
+        department,
+        present,
+      ]);
+    const [first] = await take("choir", mine, [singer, outsider]);
+    const [again] = await take("choir", mine, [singer]);
+    expect(again?.id).toBe(first?.id);
+    expect(await as("choir", `select member_id from ${s}.department_attendance`)).toEqual([
+      { member_id: singer },
+    ]);
+    await expect(take("choir", mine, [outsider])).rejects.toThrow(/at least one/);
+    await expect(take("choir", mine, [singer], "today() + 1")).rejects.toThrow(/future/);
+    await expect(take("choir", theirs, [singer])).rejects.toThrow(/role/);
+    await expect(take("secretary2", mine, [singer])).rejects.toThrow(/not in your branch/);
+    expect(await as("usher", `select id from ${s}.department_meetings`)).toEqual([]);
+
+    const [service] = await as<{ id: string }>(
+      "secretary",
+      `select ${s}.save_service(null, $1, 'Late service', ${s}.today(), '20:00', true) as id`,
+      [main],
+    );
+    await as("usher", `select ${s}.check_in($1, $2, null, 'scan')`, [service?.id, singer]);
+    const last = await as("choir", `select present from ${s}.department_last_service($1)`, [mine]);
+    expect(last).toEqual([{ present: [singer] }]);
+    await expect(
+      as("choir", `select * from ${s}.department_last_service($1)`, [theirs]),
+    ).rejects.toThrow(/not your department/);
+    await as("choir", `select ${s}.remove_department_meeting($1)`, [first?.id]);
+    expect(await as("choir", `select id from ${s}.department_meetings`)).toEqual([]);
+  });
+});

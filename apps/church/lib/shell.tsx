@@ -1,6 +1,15 @@
 import type { ShellNavItem } from "@corex/ui/shell";
-import { LayoutDashboard, Network, Settings, Users } from "lucide-react";
-import { hasAnyRole, HEAD, OFFICE, type Role } from "./roles";
+import {
+  CalendarCheck,
+  Clock,
+  LayoutDashboard,
+  Network,
+  ScanLine,
+  Settings,
+  UserPlus,
+  Users,
+} from "lucide-react";
+import { DOOR, hasAnyRole, HEAD, isUsherOnly, OFFICE, type Role } from "./roles";
 
 type Item = Omit<ShellNavItem, "primary"> & {
   roles?: readonly Role[];
@@ -21,6 +30,23 @@ const ITEMS: Item[] = [
     roles: OFFICE,
     bottom: OFFICE,
   },
+  {
+    href: "/attendance",
+    label: "Attendance",
+    group: PEOPLE,
+    icon: <CalendarCheck />,
+    roles: OFFICE,
+    bottom: OFFICE,
+  },
+  {
+    href: "/door",
+    label: "At the door",
+    shortLabel: "Door",
+    group: PEOPLE,
+    icon: <ScanLine />,
+    roles: DOOR,
+    bottom: DOOR,
+  },
   { href: "/departments", label: "Departments", group: PEOPLE, icon: <Network />, roles: OFFICE },
   { href: "/settings", label: "Settings", group: OFFICE_WORK, icon: <Settings />, roles: HEAD },
 ];
@@ -34,8 +60,16 @@ const MINE: Item = {
   bottom: ["dept_head"],
 };
 
+/** An usher's phone has the door and nothing else, one press each. */
+const USHER: ShellNavItem[] = [
+  { href: "/door", label: "Check in", icon: <ScanLine />, exact: true, primary: true },
+  { href: "/door/guests", label: "Guests", icon: <UserPlus />, primary: true },
+  { href: "/door/today", label: "Today", icon: <Clock />, primary: true },
+];
+
 /** The navigation for the member's roles. */
 export function navFor(roles: readonly string[]): ShellNavItem[] {
+  if (isUsherOnly(roles)) return USHER;
   const mine = roles.includes("dept_head") && !hasAnyRole(roles, OFFICE);
   return (mine ? [...ITEMS, MINE] : ITEMS)
     .filter((i) => !i.roles || hasAnyRole(roles, i.roles))

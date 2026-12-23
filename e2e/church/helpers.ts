@@ -27,6 +27,15 @@ export async function signInAs(page: Page, role: Role) {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 }
 
+/** Opens today's fixture service, also on a Sunday when there are two. */
+export async function openDoor(page: Page, path = "/door") {
+  await open(page, path);
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toBeVisible();
+  const choice = page.getByLabel("Service");
+  if (await choice.isVisible()) await choice.selectOption({ label: "Prayer day, 12:00 am" });
+}
+
 let numbers = 0;
 /** Different in every test and every run. */
 export function unique(): string {

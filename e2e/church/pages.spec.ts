@@ -18,7 +18,12 @@ async function check(page: Page) {
 
 const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "admin", path: "/", heading: /^Welcome/ },
-  { role: "usher", path: "/", heading: /^Welcome/ },
+  { role: "usher", path: "/door", heading: /Prayer day|Sunday service/ },
+  { role: "usher", path: "/door/guests", heading: "Welcome a guest" },
+  { role: "usher", path: "/door/today", heading: /Prayer day|Sunday service/ },
+  { role: "secretary", path: "/door", heading: /Prayer day|Sunday service/ },
+  { role: "secretary", path: "/attendance", heading: "Attendance" },
+  { role: "secretary", path: "/members?show=away", heading: "Members" },
   { role: "secretary", path: "/members", heading: "Members" },
   { role: "secretary", path: "/members?show=excused", heading: "Members" },
   { role: "secretary", path: "/members/new", heading: "Add a member" },
@@ -45,6 +50,41 @@ for (const screen of screens) {
     }
   });
 }
+
+test("a service and its forms are accessible and fit", async ({ page }, testInfo) => {
+  await signInAs(page, "secretary");
+  await open(page, "/attendance");
+  await setWidth(page, 390);
+  for (const button of ["Add a service", "Edit Sunday service"]) {
+    await page.getByRole("button", { name: button }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await check(page);
+    await page.keyboard.press("Escape");
+  }
+  await page
+    .getByRole("list", { name: "Services" })
+    .getByRole("link", { name: "Sunday service" })
+    .first()
+    .click();
+  await expect(page.getByRole("button", { name: "Remove Patience Cole" })).toBeVisible();
+  for (const width of widths) {
+    await setWidth(page, width);
+    await check(page);
+    if (width === 390 || width === 1440)
+      await saveScreenshot(page, testInfo, `church-secretary-service-${width}`);
+  }
+});
+
+test("the page behind a card says nothing about its owner (CHU-15)", async ({ page }) => {
+  await open(page, "/c/ABCDEFGHJKLM");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This is a member card");
+  for (const width of widths) {
+    await setWidth(page, width);
+    await check(page);
+  }
+  await page.getByRole("link", { name: "I am an usher" }).click();
+  await expect(page).toHaveURL(/\/login\?next=/);
+});
 
 test("a member's record, its forms and a department are accessible and fit", async ({
   page,

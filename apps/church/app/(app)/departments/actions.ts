@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import {
   ActionError,
+  isoDate,
   must,
   optionalText,
   orNull,
@@ -13,8 +14,11 @@ import {
   uuid,
 } from "@/lib/action";
 import { getBranches } from "@/lib/branches";
-import { OFFICE } from "@/lib/roles";
-import { checkbox } from "@/lib/schemas";
+import { OFFICE, type Role } from "@/lib/roles";
+import { checkbox, uuidList } from "@/lib/schemas";
+
+/** The database checks which department a head leads. */
+const LEADERS: readonly Role[] = [...OFFICE, "dept_head"];
 
 const departmentSchema = z.object({
   id: z.uuid(),
@@ -103,6 +107,41 @@ export async function leaveDepartment(_previous: FormState, formData: FormData) 
           p_part: "",
         }),
       );
+      return "Removed.";
+    },
+  );
+}
+
+const attendanceSchema = z.object({
+  ...departmentField,
+  on: isoDate("the day"),
+  present: uuidList,
+});
+
+/** Who was at a rehearsal or meeting; the same day again replaces it (CHU-05). */
+export async function saveDepartmentAttendance(_previous: FormState, formData: FormData) {
+  return runAction(
+    formData,
+    { roles: LEADERS, schema: attendanceSchema, revalidate: ["/departments"] },
+    async (d, { supabase }) => {
+      must(
+        await supabase.rpc("save_department_attendance", {
+          p_department: d.department,
+          p_on: d.on,
+          p_present: d.present,
+        }),
+      );
+      return "Attendance saved.";
+    },
+  );
+}
+
+export async function removeMeeting(_previous: FormState, formData: FormData) {
+  return runAction(
+    formData,
+    { roles: LEADERS, schema: z.object({ meeting: uuid() }), revalidate: ["/departments"] },
+    async (d, { supabase }) => {
+      must(await supabase.rpc("remove_department_meeting", { p_meeting: d.meeting }));
       return "Removed.";
     },
   );

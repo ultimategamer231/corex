@@ -49,15 +49,26 @@ function cameraProblem(error: unknown): string {
   return "The camera could not start. Type the code instead.";
 }
 
-/** Shows the camera and reports the first code that `read` accepts. */
+/** The same code in front of the camera counts once in this time. */
+const SAME_CODE = 4_000;
+
+/**
+ * Shows the camera and reports the first code that `read` accepts. With `keepGoing` it
+ * goes on to the next one, for a line of people.
+ */
 export function Camera({
   start: startHint,
   read: readText,
   onCode,
+  keepGoing = false,
+  className,
 }: {
   start: string;
   read: (text: string) => Scanned;
   onCode: (code: string) => void;
+  keepGoing?: boolean;
+  /** The shape of the picture; square when left out. */
+  className?: string;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const [hint, setHint] = useState(startHint);
@@ -69,6 +80,7 @@ export function Camera({
     let stream: MediaStream | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
+    let last = { code: "", seen: 0 };
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d", { willReadFrequently: true });
 
@@ -85,11 +97,18 @@ export function Camera({
         if (text) {
           const scan = understand(text);
           if ("code" in scan) {
-            navigator.vibrate?.(60);
-            found(scan.code);
-            return;
+            const now = Date.now();
+            const again = keepGoing && scan.code === last.code && now - last.seen < SAME_CODE;
+            last = { code: scan.code, seen: now };
+            if (!again) {
+              navigator.vibrate?.(60);
+              if (keepGoing) setHint(startHint);
+              found(scan.code);
+            }
+            if (!keepGoing) return;
+          } else {
+            setHint(scan.hint);
           }
-          setHint(scan.hint);
         }
       }
       timer = setTimeout(() => look(read), PAUSE);
@@ -127,12 +146,17 @@ export function Camera({
       clearTimeout(timer);
       stream?.getTracks().forEach((t) => t.stop());
     };
-  }, []);
+  }, [keepGoing, startHint]);
 
   return (
     <div className="flex flex-col gap-3">
       {problem ? null : (
-        <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-ink">
+        <div
+          className={cn(
+            "relative aspect-square w-full overflow-hidden rounded-xl bg-ink",
+            className,
+          )}
+        >
           <video
             ref={video}
             muted
@@ -142,7 +166,7 @@ export function Camera({
           />
           <div
             aria-hidden="true"
-            className="absolute inset-[14%] rounded-2xl border-4 border-white/90"
+            className="absolute top-1/2 left-1/2 aspect-square h-[72%] -translate-1/2 rounded-2xl border-4 border-white/90"
           />
         </div>
       )}

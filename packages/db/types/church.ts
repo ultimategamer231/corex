@@ -58,6 +58,63 @@ export type Database = {
         };
         Relationships: [];
       };
+      attendance: {
+        Row: {
+          checked_in_at: string;
+          checked_in_by: string | null;
+          created_at: string;
+          member_id: string;
+          method: string;
+          service_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          checked_in_at: string;
+          checked_in_by?: string | null;
+          created_at?: string;
+          member_id: string;
+          method: string;
+          service_id: string;
+        };
+        Update: {
+          checked_in_at?: string;
+          checked_in_by?: string | null;
+          created_at?: string;
+          member_id?: string;
+          method?: string;
+          service_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "attendance_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "member_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "attendance_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "attendance_service_id_fkey";
+            columns: ["service_id"];
+            isOneToOne: false;
+            referencedRelation: "service_totals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "attendance_service_id_fkey";
+            columns: ["service_id"];
+            isOneToOne: false;
+            referencedRelation: "services";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       audit_events: {
         Row: {
           action: string;
@@ -159,6 +216,44 @@ export type Database = {
           },
         ];
       };
+      department_attendance: {
+        Row: {
+          meeting_id: string;
+          member_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          meeting_id: string;
+          member_id: string;
+        };
+        Update: {
+          meeting_id?: string;
+          member_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "department_attendance_meeting_id_fkey";
+            columns: ["meeting_id"];
+            isOneToOne: false;
+            referencedRelation: "department_meetings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "department_attendance_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "member_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "department_attendance_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       department_heads: {
         Row: {
           department_id: string;
@@ -176,6 +271,39 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "department_heads_department_id_fkey";
+            columns: ["department_id"];
+            isOneToOne: false;
+            referencedRelation: "departments";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      department_meetings: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          department_id: string;
+          held_on: string;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          department_id: string;
+          held_on: string;
+          id?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          department_id?: string;
+          held_on?: string;
+          id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "department_meetings_department_id_fkey";
             columns: ["department_id"];
             isOneToOne: false;
             referencedRelation: "departments";
@@ -377,6 +505,81 @@ export type Database = {
           uploaded_by?: string | null;
         };
         Relationships: [];
+      };
+      guests: {
+        Row: {
+          came_at: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          invited_by: string | null;
+          invited_by_member: string | null;
+          name: string;
+          phone: string | null;
+          service_id: string;
+          wants_membership: boolean;
+          wants_prayer: boolean;
+          wants_visit: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          came_at: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          invited_by?: string | null;
+          invited_by_member?: string | null;
+          name: string;
+          phone?: string | null;
+          service_id: string;
+          wants_membership?: boolean;
+          wants_prayer?: boolean;
+          wants_visit?: boolean;
+        };
+        Update: {
+          came_at?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          invited_by?: string | null;
+          invited_by_member?: string | null;
+          name?: string;
+          phone?: string | null;
+          service_id?: string;
+          wants_membership?: boolean;
+          wants_prayer?: boolean;
+          wants_visit?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "guests_invited_by_member_fkey";
+            columns: ["invited_by_member"];
+            isOneToOne: false;
+            referencedRelation: "member_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "guests_invited_by_member_fkey";
+            columns: ["invited_by_member"];
+            isOneToOne: false;
+            referencedRelation: "members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "guests_service_id_fkey";
+            columns: ["service_id"];
+            isOneToOne: false;
+            referencedRelation: "service_totals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "guests_service_id_fkey";
+            columns: ["service_id"];
+            isOneToOne: false;
+            referencedRelation: "services";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       invoice_lines: {
         Row: {
@@ -675,6 +878,103 @@ export type Database = {
           },
         ];
       };
+      service_times: {
+        Row: {
+          active: boolean;
+          branch_id: string;
+          created_at: string;
+          id: string;
+          is_main: boolean;
+          name: string;
+          starts_at: string;
+          weekday: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          branch_id: string;
+          created_at?: string;
+          id?: string;
+          is_main?: boolean;
+          name: string;
+          starts_at: string;
+          weekday: number;
+        };
+        Update: {
+          active?: boolean;
+          branch_id?: string;
+          created_at?: string;
+          id?: string;
+          is_main?: boolean;
+          name?: string;
+          starts_at?: string;
+          weekday?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "service_times_branch_id_fkey";
+            columns: ["branch_id"];
+            isOneToOne: false;
+            referencedRelation: "branches";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      services: {
+        Row: {
+          branch_id: string;
+          cancelled: boolean;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          is_main: boolean;
+          name: string;
+          service_date: string;
+          service_time_id: string | null;
+          starts_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          branch_id: string;
+          cancelled?: boolean;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_main?: boolean;
+          name: string;
+          service_date: string;
+          service_time_id?: string | null;
+          starts_at: string;
+        };
+        Update: {
+          branch_id?: string;
+          cancelled?: boolean;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_main?: boolean;
+          name?: string;
+          service_date?: string;
+          service_time_id?: string | null;
+          starts_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "services_branch_id_fkey";
+            columns: ["branch_id"];
+            isOneToOne: false;
+            referencedRelation: "branches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "services_service_time_id_fkey";
+            columns: ["service_time_id"];
+            isOneToOne: false;
+            referencedRelation: "service_times";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       settings: {
         Row: {
           address: string | null;
@@ -768,6 +1068,7 @@ export type Database = {
       };
       member_list: {
         Row: {
+          away: boolean | null;
           birth_date: string | null;
           branch_id: string;
           created_at: string;
@@ -779,6 +1080,8 @@ export type Database = {
           id: string;
           joined_on: string | null;
           last_name: string;
+          last_seen: string | null;
+          missed: number | null;
           name: string | null;
           no_messages: boolean;
           number: string;
@@ -797,13 +1100,67 @@ export type Database = {
           },
         ];
       };
+      service_totals: {
+        Row: {
+          branch_id: string;
+          guests: number | null;
+          id: string;
+          is_main: boolean;
+          members: number | null;
+          name: string;
+          service_date: string;
+          starts_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          branch_id?: string | null;
+          guests?: never;
+          id?: string | null;
+          is_main?: boolean | null;
+          members?: never;
+          name?: string | null;
+          service_date?: string | null;
+          starts_at?: string | null;
+        };
+        Update: {
+          branch_id?: string | null;
+          guests?: never;
+          id?: string | null;
+          is_main?: boolean | null;
+          members?: never;
+          name?: string | null;
+          service_date?: string | null;
+          starts_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "services_branch_id_fkey";
+            columns: ["branch_id"];
+            isOneToOne: false;
+            referencedRelation: "branches";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Functions: {
       audit_row_visible: { Args: { p_table_name: string }; Returns: boolean };
       billing_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
       can_bill: { Args: Record<PropertyKey, never>; Returns: boolean };
+      cancel_service: { Args: { p_service: string }; Returns: undefined };
+      check_in: {
+        Args: { p_at: string; p_member: string; p_method: string; p_service: string };
+        Returns: string;
+      };
       close_department: { Args: { p_department: string }; Returns: undefined };
       current_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
+      department_last_service: {
+        Args: { p_department: string };
+        Returns: {
+          present: string[];
+          service_date: string;
+        }[];
+      };
       department_roster: {
         Args: { p_department: string };
         Returns: {
@@ -815,6 +1172,52 @@ export type Database = {
           part: string;
           phone: string;
         }[];
+      };
+      door_guests: {
+        Args: { p_service: string };
+        Returns: {
+          came_at: string;
+          id: string;
+          name: string;
+        }[];
+      };
+      door_list: {
+        Args: { p_branch: string };
+        Returns: {
+          code: string;
+          departments: string;
+          id: string;
+          name: string;
+        }[];
+      };
+      door_present: {
+        Args: { p_service: string };
+        Returns: {
+          checked_in_at: string;
+          member_id: string;
+          mine: boolean;
+        }[];
+      };
+      door_services: {
+        Args: { p_branch: string };
+        Returns: {
+          guests: number;
+          id: string;
+          members: number;
+          name: string;
+          service_date: string;
+          starts_at: string;
+        }[];
+      };
+      door_time: {
+        Args: {
+          p_at: string;
+          p_service: Omit<
+            Database["church"]["Tables"]["services"]["Row"],
+            Database["church"]["Tables"]["services"]["ComputedFields"]
+          >;
+        };
+        Returns: string;
       };
       enable_audit: { Args: { target: unknown }; Returns: undefined };
       end_excuse: { Args: { p_member: string }; Returns: undefined };
@@ -874,6 +1277,8 @@ export type Database = {
       };
       refresh_invoice_status: { Args: { p_invoice_id: string }; Returns: string };
       remove_child: { Args: { p_child: string; p_member: string }; Returns: undefined };
+      remove_department_meeting: { Args: { p_meeting: string }; Returns: undefined };
+      remove_guest: { Args: { p_guest: string }; Returns: undefined };
       require_billing_role: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_branch: { Args: { p_branch: string }; Returns: undefined };
       require_department: {
@@ -893,6 +1298,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      require_door: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_member_row: {
         Args: { p_member: string };
         Returns: {
@@ -924,6 +1330,27 @@ export type Database = {
         };
       };
       require_role: { Args: { p_roles: string[] }; Returns: undefined };
+      require_service: {
+        Args: { p_service: string };
+        Returns: {
+          branch_id: string;
+          cancelled: boolean;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          is_main: boolean;
+          name: string;
+          service_date: string;
+          service_time_id: string | null;
+          starts_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "services";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       save_branch: { Args: { p_address: string; p_id: string; p_name: string }; Returns: string };
       save_child: {
         Args: {
@@ -939,6 +1366,10 @@ export type Database = {
         Args: { p_branch: string; p_id: string; p_meets: string; p_name: string };
         Returns: string;
       };
+      save_department_attendance: {
+        Args: { p_department: string; p_on: string; p_present: string[] };
+        Returns: string;
+      };
       save_excuse: {
         Args: {
           p_from: string;
@@ -946,6 +1377,21 @@ export type Database = {
           p_note: string;
           p_reason: string;
           p_until: string;
+        };
+        Returns: string;
+      };
+      save_guest: {
+        Args: {
+          p_at: string;
+          p_id: string;
+          p_invited_by: string;
+          p_invited_by_member: string;
+          p_membership: boolean;
+          p_name: string;
+          p_phone: string;
+          p_prayer: boolean;
+          p_service: string;
+          p_visit: boolean;
         };
         Returns: string;
       };
@@ -964,6 +1410,29 @@ export type Database = {
         };
         Returns: string;
       };
+      save_service: {
+        Args: {
+          p_branch: string;
+          p_date: string;
+          p_id: string;
+          p_main: boolean;
+          p_name: string;
+          p_starts_at: string;
+        };
+        Returns: string;
+      };
+      save_service_time: {
+        Args: {
+          p_active: boolean;
+          p_branch: string;
+          p_id: string;
+          p_main: boolean;
+          p_name: string;
+          p_starts_at: string;
+          p_weekday: number;
+        };
+        Returns: string;
+      };
       set_department_head: {
         Args: { p_department: string; p_on: boolean; p_user: string };
         Returns: undefined;
@@ -979,6 +1448,7 @@ export type Database = {
       };
       shares_branch: { Args: { p_user: string }; Returns: boolean };
       today: { Args: Record<PropertyKey, never>; Returns: string };
+      undo_check_in: { Args: { p_member: string; p_service: string }; Returns: undefined };
       void_invoice: { Args: { p_invoice_id: string; p_reason: string }; Returns: undefined };
       void_payment: { Args: { p_payment_id: string; p_reason: string }; Returns: string };
     };

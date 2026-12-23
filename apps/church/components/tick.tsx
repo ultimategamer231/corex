@@ -1,10 +1,13 @@
 /** One box to tick, with its words as part of what can be pressed. */
 export function Tick({
   name,
+  value,
   label,
   defaultChecked,
 }: {
   name: string;
+  /** For several boxes with the same name; "on" when left out. */
+  value?: string;
   label: string;
   defaultChecked?: boolean;
 }) {
@@ -13,6 +16,7 @@ export function Tick({
       <input
         type="checkbox"
         name={name}
+        value={value}
         defaultChecked={defaultChecked}
         className="size-[22px] shrink-0 accent-primary"
       />

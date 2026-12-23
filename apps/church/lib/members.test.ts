@@ -5,7 +5,7 @@ import { tidyName } from "./names";
 
 describe("the word beside a member's name", () => {
   const today = "2026-12-23";
-  const member = { status: "active", joined_on: "2019-04-01", excuse: null };
+  const member = { status: "active", joined_on: "2019-04-01", excuse: null, away: false };
 
   it("says what the office should know first", () => {
     expect(memberState(member, today).label).toBe("Active");
@@ -15,6 +15,7 @@ describe("the word beside a member's name", () => {
     expect(memberState({ ...member, joined_on: today, excuse: "school" }, today).label).toBe(
       "Excused: at school",
     );
+    expect(memberState({ ...member, away: true }, today).label).toBe("Six weeks away");
     expect(memberState({ ...member, status: "left", excuse: "sick" }, today).label).toBe(
       "Left the church",
     );

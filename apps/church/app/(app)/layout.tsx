@@ -26,6 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         userId={member.userId}
         sync={syncOutbox}
         signOut={signOut}
+        quietPaths={["/door"]}
         banner={
           demo && account ? (
             <DemoBar

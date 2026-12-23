@@ -15,6 +15,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { StateBadge } from "@/components/state-badge";
 import { getBranches } from "@/lib/branches";
+import { shortDay } from "@/lib/door";
 import {
   isShow,
   memberQuery,
@@ -161,6 +162,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
                   {showBranch ? <Th>Branch</Th> : null}
                   <Th>Department</Th>
                   <Th>Member since</Th>
+                  <Th>Last seen</Th>
                   <Th>Status</Th>
                 </tr>
               </thead>
@@ -187,6 +189,13 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
                     {showBranch ? <Td>{branchName(m.branch_id)}</Td> : null}
                     <Td>{m.departments ?? <span className="text-muted">None yet</span>}</Td>
                     <Td className="whitespace-nowrap">{monthYear(m.joined_on)}</Td>
+                    <Td className="whitespace-nowrap">
+                      {m.last_seen ? (
+                        shortDay(m.last_seen)
+                      ) : (
+                        <span className="text-muted">Not yet</span>
+                      )}
+                    </Td>
                     <Td>
                       <StateBadge state={memberState(m, today)} />
                     </Td>
@@ -213,6 +222,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
                 {m.phone ? <span>{formatPhone(m.phone)}</span> : null}
                 {showBranch ? <span>{branchName(m.branch_id)}</span> : null}
                 {m.departments ? <span>{m.departments}</span> : null}
+                {m.last_seen ? <span>Last seen {shortDay(m.last_seen)}</span> : null}
               </CardListItem>
             ))}
           </CardList>

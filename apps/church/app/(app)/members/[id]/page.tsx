@@ -9,7 +9,8 @@ import { Card } from "@corex/ui/components/card";
 import { Initials } from "@corex/ui/components/initials";
 import { Input } from "@corex/ui/components/input";
 import { Select } from "@corex/ui/components/select";
-import { CalendarOff, Pencil, QrCode as QrIcon } from "lucide-react";
+import { cn } from "@corex/ui/lib/utils";
+import { CalendarOff, Check, Minus, Pencil, QrCode as QrIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -24,6 +25,7 @@ import { PrivateNote } from "@/components/private-note";
 import { StateBadge } from "@/components/state-badge";
 import { getBranches } from "@/lib/branches";
 import { cardLink } from "@/lib/cards";
+import { longDay, shortDay } from "@/lib/door";
 import {
   age,
   dayMonth,
@@ -112,6 +114,33 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
           .then(rows),
       ])
     : [[], []];
+  // The last main services that were recorded, and whether this member came.
+  const services = rows(
+    await supabase
+      .from("service_totals")
+      .select("id, name, service_date")
+      .eq("branch_id", row.branch_id)
+      .eq("is_main", true)
+      .gt("members", 0)
+      .order("service_date", { ascending: false })
+      .order("starts_at", { ascending: false })
+      .order("id")
+      .limit(8),
+  );
+  const came = new Set(
+    services.length === 0
+      ? []
+      : rows(
+          await supabase
+            .from("attendance")
+            .select("service_id")
+            .eq("member_id", id)
+            .in(
+              "service_id",
+              services.map((s) => s.id ?? ""),
+            ),
+        ).map((a) => a.service_id),
+  );
   const today = todayIso(settings.timezone);
   const link = cardLink(address, row.code);
   const own = { member: id };
@@ -315,6 +344,34 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
               </div>
             ) : null}
           </Panel>
+          <Panel title="Attendance">
+            <p className="text-[15px] text-ink-soft">
+              {member.last_seen
+                ? `Last seen ${longDay(member.last_seen)}.`
+                : "Not checked in at a service yet."}
+              {member.missed ? ` Missed ${weeks(member.missed)} in a row since.` : ""}
+            </p>
+            {services.length > 0 ? (
+              <ul aria-label="Last services" className="mt-3 flex flex-wrap gap-2">
+                {services.toReversed().map((s) => (
+                  <li
+                    key={s.id}
+                    className={cn(
+                      "flex min-w-16 flex-col items-center gap-1 rounded-lg px-2 py-2 text-sm",
+                      came.has(s.id ?? "") ? "bg-tint text-primary-dark" : "bg-surface-muted",
+                    )}
+                  >
+                    {came.has(s.id ?? "") ? (
+                      <Check aria-label="Came" className="size-4" />
+                    ) : (
+                      <Minus aria-label="Not there" className="size-4 text-muted" />
+                    )}
+                    <span className="whitespace-nowrap">{shortDay(s.service_date ?? "")}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </Panel>
           <Panel title="Excuses">
             {excuses.length === 0 ? (
               <p className="text-[15px] text-muted">None recorded.</p>
@@ -477,6 +534,7 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
   );
 }
 
+const weeks = (n: number) => (n === 1 ? "one week" : `${n} weeks`);
 const years = (n: number) => (n === 1 ? "1 year" : `${n} years`);
 
 function Line({ label, children }: { label: string; children: React.ReactNode }) {

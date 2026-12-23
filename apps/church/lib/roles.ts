@@ -7,6 +7,8 @@ export type Role = (typeof ROLES)[number];
 export const HEAD: readonly Role[] = ["admin"];
 /** Members, departments, attendance, messages. */
 export const OFFICE: readonly Role[] = ["admin", "pastor", "secretary"];
+/** Checking in at the door. */
+export const DOOR: readonly Role[] = [...OFFICE, "usher"];
 export const STAFF: readonly Role[] = ROLES;
 
 export const ROLE_LABEL: Record<Role, string> = {
@@ -31,6 +33,10 @@ export const ROLE_DETAIL: Record<Role, string> = {
 export function hasAnyRole(roles: readonly string[], allowed: readonly Role[]): boolean {
   return allowed.some((r) => roles.includes(r));
 }
+
+/** Somebody whose only work here is the door. */
+export const isUsherOnly = (roles: readonly string[]) =>
+  roles.length > 0 && roles.every((r) => r === "usher");
 
 export function roleLabel(roles: readonly string[]): string {
   return (

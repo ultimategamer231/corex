@@ -1,33 +1,117 @@
+import { todayIso } from "@corex/product/format";
 import { rows } from "@corex/product/queries";
+import { AttentionList, type AttentionItem, BarSeries } from "@corex/ui/components/dashboard";
 import { PageHeader } from "@corex/ui/components/page-header";
 import { Stat } from "@corex/ui/components/stat";
-import { Network, Users } from "lucide-react";
+import { CalendarCheck, Network, UserPlus, UserRoundX, Users } from "lucide-react";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { lastServiceDays, serviceBars, whoCame } from "@/lib/attendance";
+import { getBranches } from "@/lib/branches";
+import { longDay } from "@/lib/door";
+import { memberQuery } from "@/lib/members";
 import { getSettings } from "@/lib/org";
-import { OFFICE } from "@/lib/roles";
+import { isUsherOnly, OFFICE } from "@/lib/roles";
 import { getSession, memberHas } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function DashboardPage() {
   const { supabase, member } = await getSession();
+  if (isUsherOnly(member.roles)) redirect("/door");
   const settings = await getSettings();
-  const office = memberHas(member, OFFICE);
-  const [departments, members] = await Promise.all([
-    supabase.from("departments").select("id").eq("active", true).then(rows),
-    office
-      ? supabase.from("members").select("id", { count: "exact", head: true }).eq("status", "active")
-      : null,
-  ]);
+  const today = todayIso(settings.timezone);
   return (
     <>
-      <PageHeader title={`Welcome, ${member.displayName}`} description={settings.orgName} />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {members ? (
-          <Stat label="Members" value={members.count ?? 0} icon={<Users />} href="/members" />
-        ) : null}
-        <Stat label="Departments" value={departments.length} icon={<Network />} />
-      </div>
+      <PageHeader title={`Welcome, ${member.displayName}`} description={longDay(today)} />
+      {memberHas(member, OFFICE) ? (
+        <OfficeDashboard today={today} />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Stat
+            label={member.roles.includes("dept_head") ? "My department" : "Departments"}
+            value={
+              rows(
+                await (member.roles.includes("dept_head")
+                  ? supabase
+                      .from("departments")
+                      .select("name, department_heads!inner(user_id)")
+                      .eq("active", true)
+                      .eq("department_heads.user_id", member.userId)
+                      .order("name")
+                  : supabase.from("departments").select("name").eq("active", true)),
+              )
+                .map((d) => d.name)
+                .join(", ") || "None yet"
+            }
+            icon={<Network />}
+            href={member.roles.includes("dept_head") ? "/departments" : undefined}
+          />
+        </div>
+      )}
     </>
+  );
+}
+
+async function OfficeDashboard({ today }: { today: string }) {
+  const { supabase } = await getSession();
+  const branches = await getBranches();
+  const count = async (show: "all" | "new" | "away") =>
+    (await memberQuery(supabase, { search: "", show, today, branches }, { head: true })).count ?? 0;
+  const [members, joined, away, days] = await Promise.all([
+    count("all"),
+    count("new"),
+    count("away"),
+    lastServiceDays(supabase, branches.current?.id ?? null),
+  ]);
+  const last = days.at(-1);
+  const needs: AttentionItem[] = [];
+  if (away > 0)
+    needs.push({
+      icon: <UserRoundX />,
+      title: `${away} ${away === 1 ? "member" : "members"} not seen in six weeks`,
+      detail: "No excuse recorded",
+      href: "/members?show=away",
+      action: "See names",
+    });
+  if (members === 0)
+    needs.push({
+      icon: <UserPlus />,
+      title: "Bring in your members",
+      detail: "From Excel, or one by one",
+      href: "/members/import",
+      action: "Start",
+    });
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+        <Stat
+          label="Members"
+          value={members.toLocaleString("en-US")}
+          detail={joined > 0 ? `${joined} joined in the last four weeks` : undefined}
+          icon={<Users />}
+          href="/members"
+        />
+        <Stat
+          label="Last main service"
+          value={last ? (last.members + last.guests).toLocaleString("en-US") : "None yet"}
+          detail={last ? whoCame(last) : "Check people in at the door"}
+          icon={<CalendarCheck />}
+          href="/attendance"
+        />
+      </div>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        {days.length > 1 ? (
+          <BarSeries
+            id="last-services"
+            title="People at the main service"
+            caption={`Members and guests, last ${days.length} times`}
+            bars={serviceBars(days)}
+            unit="People"
+          />
+        ) : null}
+        <AttentionList id="needs" title="Needs you" items={needs} />
+      </div>
+    </div>
   );
 }

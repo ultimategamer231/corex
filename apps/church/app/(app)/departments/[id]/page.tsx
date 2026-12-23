@@ -1,5 +1,6 @@
 import { formatPhone } from "@corex/core/phone";
 import { ConfirmAction } from "@corex/product/components/confirm-action";
+import { todayIso } from "@corex/product/format";
 import { rows } from "@corex/product/queries";
 import { CardList, CardListItem } from "@corex/ui/components/card-list";
 import { EmptyState } from "@corex/ui/components/empty-state";
@@ -7,8 +8,10 @@ import { Initials } from "@corex/ui/components/initials";
 import { Input } from "@corex/ui/components/input";
 import { PageHeader } from "@corex/ui/components/page-header";
 import { Select } from "@corex/ui/components/select";
+import { Stat } from "@corex/ui/components/stat";
 import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
-import { UserPlus, Users } from "lucide-react";
+import { cn } from "@corex/ui/lib/utils";
+import { CalendarCheck, Check, Minus, UserPlus, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -19,13 +22,18 @@ import { FormDialog } from "@/components/form-dialog";
 import { MemberPicker } from "@/components/member-picker";
 import { Panel } from "@/components/panel";
 import { PrivateNote } from "@/components/private-note";
+import { Tick } from "@/components/tick";
+import { longDay, shortDay } from "@/lib/door";
+import { getSettings } from "@/lib/org";
 import { OFFICE } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 import {
   addToDepartment,
   closeDepartment,
   leaveDepartment,
+  removeMeeting,
   saveDepartment,
+  saveDepartmentAttendance,
   setHead,
 } from "../actions";
 
@@ -52,7 +60,32 @@ export default async function DepartmentPage({ params }: { params: Promise<{ id:
       .then(rows),
   ]);
   if (!department || (!office && !heads.some((h) => h.user_id === me.userId))) notFound();
-  const members = rows(await supabase.rpc("department_roster", { p_department: id }));
+  const [members, meetings, last, settings] = await Promise.all([
+    supabase.rpc("department_roster", { p_department: id }).then(rows),
+    supabase
+      .from("department_meetings")
+      .select("id, held_on, department_attendance(member_id)")
+      .eq("department_id", id)
+      .order("held_on", { ascending: false })
+      .limit(4)
+      .then(rows),
+    supabase.rpc("department_last_service", { p_department: id }).then(rows),
+    getSettings(),
+  ]);
+  const today = todayIso(settings.timezone);
+  const held = meetings.map((m) => ({
+    id: m.id,
+    date: m.held_on,
+    present: new Set(m.department_attendance.map((a) => a.member_id)),
+  }));
+  const here = (present: ReadonlySet<string>) => members.filter((m) => present.has(m.id)).length;
+  const sunday = last[0];
+  // Three times in a row: worth a call.
+  const missing =
+    held.length < 3
+      ? []
+      : members.filter((m) => held.slice(0, 3).every((h) => !h.present.has(m.id)));
+  const name = (m: { first_name: string; last_name: string }) => `${m.first_name} ${m.last_name}`;
   const nameOf = (user: string) => people.find((p) => p.user_id === user)?.display_name;
   const leaders = heads.map((h) => ({ id: h.user_id, name: nameOf(h.user_id) ?? "Somebody" }));
   const candidates = people.filter(
@@ -61,7 +94,6 @@ export default async function DepartmentPage({ params }: { params: Promise<{ id:
       p.status === "active" &&
       !heads.some((h) => h.user_id === p.user_id),
   );
-  const name = (m: { first_name: string; last_name: string }) => `${m.first_name} ${m.last_name}`;
   const actionsFor = (m: (typeof members)[number]) => (
     <div className="flex flex-wrap justify-end gap-2">
       <FormDialog
@@ -106,28 +138,83 @@ export default async function DepartmentPage({ params }: { params: Promise<{ id:
           .filter(Boolean)
           .join(", ")}
         actions={
-          office ? (
-            <FormDialog
-              trigger={
-                <>
-                  <UserPlus aria-hidden="true" />
-                  Add a member
-                </>
-              }
-              variant="accent"
-              title={`Add somebody to ${department.name}`}
-              description="They must be a member of the church already."
-              action={addToDepartment}
-            >
-              <input type="hidden" name="department" value={id} />
-              <MemberPicker name="member" label="Member" />
-              <FormField name="part" label="What they do there" hint="For example Alto.">
-                <Input maxLength={40} />
-              </FormField>
-            </FormDialog>
-          ) : undefined
+          <>
+            {members.length > 0 ? (
+              <FormDialog
+                trigger={
+                  <>
+                    <CalendarCheck aria-hidden="true" />
+                    Take attendance
+                  </>
+                }
+                variant="accent"
+                title={`Who was there? ${department.name}`}
+                description="Choosing a day that was saved before replaces it."
+                action={saveDepartmentAttendance}
+              >
+                <input type="hidden" name="department" value={id} />
+                <FormField name="on" label="Day" required>
+                  <Input type="date" max={today} defaultValue={today} />
+                </FormField>
+                <fieldset className="max-h-[45dvh] overflow-y-auto rounded-lg border border-border px-4 py-1">
+                  <legend className="sr-only">Members who were there</legend>
+                  {members.map((m) => (
+                    <Tick key={m.id} name="present" value={m.id} label={name(m)} />
+                  ))}
+                </fieldset>
+              </FormDialog>
+            ) : null}
+            {office ? (
+              <FormDialog
+                trigger={
+                  <>
+                    <UserPlus aria-hidden="true" />
+                    Add a member
+                  </>
+                }
+                title={`Add somebody to ${department.name}`}
+                description="They must be a member of the church already."
+                action={addToDepartment}
+              >
+                <input type="hidden" name="department" value={id} />
+                <MemberPicker name="member" label="Member" />
+                <FormField name="part" label="What they do there" hint="For example Alto.">
+                  <Input maxLength={40} />
+                </FormField>
+              </FormDialog>
+            ) : null}
+          </>
         }
       />
+      {held.length > 0 || sunday ? (
+        <div className="mb-5 grid gap-4 sm:grid-cols-3">
+          {held[0] ? (
+            <Stat
+              label="Last time"
+              value={`${here(held[0].present)} of ${members.length}`}
+              detail={longDay(held[0].date)}
+            />
+          ) : null}
+          {sunday ? (
+            <Stat
+              label="At the last service"
+              value={`${here(new Set(sunday.present))} of ${members.length}`}
+              detail={longDay(sunday.service_date)}
+            />
+          ) : null}
+          {held.length >= 3 ? (
+            <Stat
+              label="Missing three times"
+              value={missing.length}
+              detail={
+                missing.length === 0
+                  ? "Everybody came lately"
+                  : missing.map(name).slice(0, 3).join(", ")
+              }
+            />
+          ) : null}
+        </div>
+      ) : null}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,2fr)]">
         <div className="min-w-0">
           {members.length === 0 ? (
@@ -148,6 +235,9 @@ export default async function DepartmentPage({ params }: { params: Promise<{ id:
                     <tr>
                       <Th>Name</Th>
                       <Th>Part</Th>
+                      {held.length > 0 ? (
+                        <Th>Last {held.length === 1 ? "time" : `${held.length} times`}</Th>
+                      ) : null}
                       <Th>Phone</Th>
                       {office ? (
                         <Th>
@@ -168,6 +258,11 @@ export default async function DepartmentPage({ params }: { params: Promise<{ id:
                           </div>
                         </Td>
                         <Td>{m.part ?? <span className="text-muted">None</span>}</Td>
+                        {held.length > 0 ? (
+                          <Td>
+                            <Came member={m.id} held={held} />
+                          </Td>
+                        ) : null}
                         <Td className="whitespace-nowrap">
                           <Call phone={m.phone} name={name(m)} />
                         </Td>
@@ -189,6 +284,7 @@ export default async function DepartmentPage({ params }: { params: Promise<{ id:
                     badge={<Call phone={m.phone} name={name(m)} />}
                   >
                     {m.part ? <span>{m.part}</span> : null}
+                    {held.length > 0 ? <Came member={m.id} held={held} /> : null}
                     {office ? <div className="w-full pb-2">{actionsFor(m)}</div> : null}
                   </CardListItem>
                 ))}
@@ -289,6 +385,32 @@ export default async function DepartmentPage({ params }: { params: Promise<{ id:
               {department.meets ?? <span className="text-muted">Not written down yet.</span>}
             </p>
           </Panel>
+          {held.length > 0 ? (
+            <Panel title="Attendance taken">
+              <ul className="flex flex-col divide-y divide-border-subtle">
+                {held.map((h) => (
+                  <li key={h.id} className="flex min-h-14 items-center justify-between gap-3">
+                    <div>
+                      <p className="font-semibold">{shortDay(h.date)}</p>
+                      <p className="text-sm text-ink-soft">{here(h.present)} there</p>
+                    </div>
+                    <ConfirmAction
+                      action={removeMeeting}
+                      fields={{ meeting: h.id }}
+                      triggerLabel={
+                        <>
+                          Remove<span className="sr-only"> {shortDay(h.date)}</span>
+                        </>
+                      }
+                      title={`Remove the attendance of ${shortDay(h.date)}?`}
+                      description="For a day that was written down by mistake."
+                      confirmLabel="Remove"
+                    />
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          ) : null}
           {office ? (
             <div>
               <ConfirmAction
@@ -306,6 +428,42 @@ export default async function DepartmentPage({ params }: { params: Promise<{ id:
         </div>
       </div>
     </>
+  );
+}
+
+/** One small mark per meeting, the oldest first, with the words for screen readers. */
+function Came({
+  member,
+  held,
+}: {
+  member: string;
+  held: { id: string; date: string; present: ReadonlySet<string> }[];
+}) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {held.toReversed().map((h) => {
+        const came = h.present.has(member);
+        return (
+          <span
+            key={h.id}
+            title={`${shortDay(h.date)}: ${came ? "there" : "not there"}`}
+            className={cn(
+              "inline-flex size-6 items-center justify-center rounded-full",
+              came ? "bg-primary text-white" : "border border-border-strong text-muted",
+            )}
+          >
+            {came ? (
+              <Check aria-hidden="true" className="size-3.5" />
+            ) : (
+              <Minus aria-hidden="true" className="size-3.5" />
+            )}
+            <span className="sr-only">
+              {shortDay(h.date)}: {came ? "there" : "not there"}
+            </span>
+          </span>
+        );
+      })}
+    </span>
   );
 }
 

@@ -21,6 +21,7 @@ export type MemberRow = Omit<Row, Always> & { [K in Always]: NonNullable<Row[K]>
 export const SHOW = {
   all: "Everyone",
   new: "New",
+  away: "Not seen in six weeks",
   excused: "Excused",
   left: "Left",
 } as const;
@@ -96,20 +97,22 @@ export function memberQuery(
   }
   query = show === "left" ? query.neq("status", "active") : query.eq("status", "active");
   if (show === "new") query = query.gte("joined_on", daysBefore(today, NEW_DAYS));
+  if (show === "away") query = query.eq("away", true);
   if (show === "excused") query = query.not("excuse", "is", null);
   return query.order("last_name").order("first_name").order("id");
 }
 
-export type MemberState = { label: string; tone: "brand" | "info" | "neutral" | "danger" };
+export type MemberState = { label: string; tone: "brand" | "info" | "neutral" | "warning" };
 
 /** The one word beside a name: what the office should know first. */
 export function memberState(
-  m: Pick<MemberRow, "status" | "joined_on" | "excuse">,
+  m: Pick<MemberRow, "status" | "joined_on" | "excuse" | "away">,
   today: string,
 ): MemberState {
   if (m.status !== "active") return { label: STATUS[m.status as Status], tone: "neutral" };
   if (m.excuse)
     return { label: `Excused: ${EXCUSE[m.excuse as Excuse].toLowerCase()}`, tone: "neutral" };
+  if (m.away) return { label: "Six weeks away", tone: "warning" };
   if (m.joined_on && m.joined_on >= daysBefore(today, NEW_DAYS))
     return { label: "New", tone: "info" };
   return { label: "Active", tone: "brand" };

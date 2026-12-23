@@ -12,6 +12,11 @@ describe("the staff menu", () => {
     }
   });
 
+  it("gives an usher the door and nothing else", () => {
+    expect(navFor(["usher"]).map((i) => i.href)).toEqual(["/door", "/door/guests", "/door/today"]);
+    expect(navFor(["treasurer"]).some((i) => i.href.startsWith("/door"))).toBe(false);
+  });
+
   it("shows settings to the head pastor only", () => {
     for (const role of ROLES)
       expect(navFor([role]).some((i) => i.href === "/settings")).toBe(role === "admin");
