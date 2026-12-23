@@ -4,7 +4,7 @@ Running log for the Corex MVP build. Read this first at the start of every sessi
 
 ## Current status
 
-Updated 23 December 2026. Working on the School demo upgrade (`docs/school-upgrade.md`): decisions made, mock-ups next, nothing built yet. The Android app waits for the owner.
+Updated 23 December 2026. Working on the School demo upgrade (`docs/school-upgrade.md`): mock-ups done, plan written and waiting for approval, nothing built yet. The Android app waits for the owner.
 
 | Part                                                   | State                                                                         | Where to read more                               |
 | ------------------------------------------------------ | ----------------------------------------------------------------------------- | ------------------------------------------------ |
@@ -12,7 +12,7 @@ Updated 23 December 2026. Working on the School demo upgrade (`docs/school-upgra
 | Corex Admin (`admin.corexlr.com`)                      | Live; blocks A1 to A6 and the audit round done                                | `docs/SPEC-ADMIN.md`, `docs/admin-guide.md`      |
 | Corex Admin for Android                                | Blocks M1 to M4 built and merged; **not yet run on a real phone**; M5 remains | `docs/admin-android-plan.md` (status at the top) |
 
-**What is next: the School demo upgrade.** Mock-ups, then a detailed plan, then the build, then a security audit; the owner approves each step. Goals, decisions and checklist: `docs/school-upgrade.md`.
+**What is next: the School demo upgrade.** The plan, `docs/school-upgrade-plan.md`, waits for the owner; then blocks S1 to S9, which end with a security audit. Goals, decisions and checklist: `docs/school-upgrade.md`.
 
 **Paused: the Android app, in order**
 
@@ -112,6 +112,7 @@ Updated 23 December 2026. Working on the School demo upgrade (`docs/school-upgra
 - **Demo names** (2026-12-23, owner) The clean-up block was merged (PR #59) and the live demos reset. The demos are now Corex International College, Corex International School, Corex Medical Center and Corex Trading Company (`orgName` in `packages/core/src/demo.ts`, used by the seeds and shown on the demo sign-in pages); student numbers start with CIC and CIS. On phones the top bar shows the mark and up to three lines of the name, which was cut to "C...". The 12 product screens on the website were retaken.
 - **School upgrade, decisions** (2026-12-23, owner) The owner's feature document was compared with the School demo, screen by screen and role by role. Goals, ten decisions, the checklist and the open questions are in `docs/school-upgrade.md`. Documents only; no code.
 - **School upgrade, mock-ups** (2026-12-23) 24 screens (16 computer, 8 phone) on a private design canvas, waiting for the owner's approval. The three open questions are answered (D97). Documents only; no code.
+- **School upgrade, plan and skills** (2026-12-23) `docs/school-upgrade-plan.md`: nine blocks and a final stage with the owner's tasks. Mock-ups updated (Grades, Announcements, 1,008 students, Timetable, Calendar; 26 screens). Six skill sources installed by `.claude/install-skills.sh`, pinned, without hooks (`docs/skills.md`). Found and confirmed locally: signing out of a demo ends the session of every visitor on the same role (fix in S1). Documents only; no app code.
 
 ## Owner answers (2026-10-23, 2026-10-24)
 
@@ -233,6 +234,7 @@ Updated 23 December 2026. Working on the School demo upgrade (`docs/school-upgra
 | D95 | School upgrade (owner, 2026-12-23): Corex colors stay, Kindergarten to Grade 12, payments wait for a check, a Principal role, Bursar becomes Finance Admin, WhatsApp button for messages, College unchanged                                                                                                                                                               |
 | D96 | Demos (owner, 2026-12-23): "Try the demo" opens the login page directly, a role switcher in every demo, a guided tour for first-time visitors, and no text about the nightly reset (replaces the SPEC 11.3 banner wording)                                                                                                                                                |
 | D97 | School upgrade (owner, 2026-12-23): mobile money and bank transfers wait for a check, the Principal approves scores, Kindergarten is ABC, K-I and K-II (15 levels to Grade 12)                                                                                                                                                                                            |
+| D98 | School upgrade (owner, 2026-12-23): grades reach families as soon as the Principal approves; the Finance Admin records and confirms payments, Admin and Principal only read; menu names Grades and Announcements; about 1,000 students in classes of different sizes                                                                                                      |
 | D35 | Demo rate limits: write limit checked by the app before each action (not on direct API calls); login limit per IP from `x-forwarded-for`, counted with the service-role key                                                                                                                                                                                               | SPEC 11.3 limits; the database layer still blocks the risky writes (settings, users, sample records)                                              |
 
 ## Planned deviations from the mockup (Phase 4)

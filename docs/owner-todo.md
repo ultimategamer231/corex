@@ -2,23 +2,29 @@
 
 What only you can do, in order. Claude updates this list at the end of every block. A box is
 ticked only when you confirm it or Claude has checked it. Last updated: 23 December 2026,
-with the School demo mock-ups ready for you.
+with the School demo plan ready for you.
 
 ## Now: the School demo upgrade
 
 **Goal:** someone who clicks "Try the demo" is inside within two clicks, is shown around, and
 sees a full school from Kindergarten to Grade 12. The full list is in `docs/school-upgrade.md`.
 
-**Where we stand:** comparison, decisions and mock-ups are done. Nothing is built yet.
+**Where we stand:** comparison, decisions and mock-ups are done, and the plan is written.
+Nothing is built yet.
 
-- [x] Decide on colors, grades, payments, roles, messages and the College demo
-- [x] Answer the three small questions (payments to check, who approves scores, Kindergarten)
-- [x] **Claude:** make the mock-ups, computer and phone (24 screens)
-- [ ] **You:** approve the mock-ups or ask for changes. The four choices to confirm are under
-      "Mock-ups" in that file.
-- [ ] **Claude:** write the detailed plan
-- [ ] **You:** approve the plan
-- [ ] **Claude:** build it, then do the security audit and fixes
+- [ ] **You, now:** approve the plan, `docs/school-upgrade-plan.md`. Section 5 lists the changes
+      to money, grades and sign-in that your yes covers.
+- [ ] **Claude:** build blocks S1 to S9, the security audit included. You are not needed until
+      it is finished.
+
+**Final stage, after the build (you):**
+
+- [ ] Look at the screenshots Claude sends and say what to change
+- [ ] Approve the merge into `main`; Claude then resets and checks the live demos
+- [ ] Only if Claude asks: raise the sign-in limit of the demo project in Supabase
+- [ ] Try each role on a computer and a phone, with the checklist Claude writes
+- [ ] Show it to one or two schools and tell Claude what confused them
+- [ ] Say it is finished, or what to fix
 
 ## Android app, when you have time
 
@@ -60,6 +66,7 @@ Claude "I did the checklist", with what worked and what did not.
 
 ## Done
 
+- [x] School demo: comparison, decisions, mock-ups and the four choices (23 December 2026)
 - [x] New Corex demo names approved for `main` (23 December 2026)
 - [x] Clean-up block merged into `main` and the live demos reset (23 December 2026)
 - [x] Confirmed the payment terms: 70% and 30% (23 December 2026)

@@ -5,16 +5,16 @@ every step. Last updated: 23 December 2026.
 
 ## Where we stand
 
-| Step                                      | State                           |
-| ----------------------------------------- | ------------------------------- |
-| 1. Compare the owner's document with ours | Done (23 December 2026)         |
-| 2. Owner's decisions                      | Done (23 December 2026)         |
-| 3. Mock-ups, computer and phone           | Made, waiting for approval      |
-| 4. Detailed plan, block by block          | After the mock-ups are approved |
-| 5. Build                                  | After the plan is approved      |
-| 6. Security audit and fixes               | After the build                 |
+| Step                                      | State                         |
+| ----------------------------------------- | ----------------------------- |
+| 1. Compare the owner's document with ours | Done (23 December 2026)       |
+| 2. Owner's decisions                      | Done (23 December 2026)       |
+| 3. Mock-ups, computer and phone           | Done (23 December 2026)       |
+| 4. Detailed plan, block by block          | Written, waiting for approval |
+| 5. Build                                  | After the plan is approved    |
+| 6. Security audit and fixes               | After the build               |
 
-Nothing below is built yet.
+Nothing below is built yet. The plan is in `docs/school-upgrade-plan.md`.
 
 ## Goal
 
@@ -37,7 +37,10 @@ and sees a school from Kindergarten to Grade 12 that looks and works like one th
 8. Every demo has a **role switcher**.
 9. Remove the text about the demo resetting every night. The reset itself stays.
 10. First-time visitors get a **guided tour** of the features.
-11. The **Principal approves scores**.
+11. The **Principal approves grades**, and families see them as soon as that is done.
+12. The **Finance Admin records and confirms** payments. Admin and Principal can only look.
+13. The menu says **Grades** and **Announcements**.
+14. **About 1,000 students**, with classes of different sizes.
 
 ## Part A: trying a demo (all four demos)
 
@@ -55,9 +58,8 @@ and sees a school from Kindergarten to Grade 12 that looks and works like one th
 - [ ] A guided tour on the first visit, for each role, that can be skipped and started again.
       It replaces the "Things to try" list, which shows parents tasks meant for staff.
 
-To settle in the plan: the demos allow 10 sign-ins per internet address every 15 minutes.
-A role switcher uses these up quickly, so the limit has to change without opening the demos to
-abuse.
+The demos allow 10 sign-ins per internet address every 15 minutes, which a role switcher uses
+up quickly. The plan (Section 5) proposes a new limit.
 
 ## Part B: the School itself (High School edition)
 
@@ -70,40 +72,34 @@ abuse.
 - [ ] **Dashboard:** cards that open the matching page, an attendance trend, recent activity
       and upcoming dates.
 - [ ] **Attendance:** live counts, "Mark all present" and clearer buttons on phones.
-- [ ] **Scores:** when scores are sent back, the teacher sees why.
+- [ ] **Grades:** when grades are sent back, the teacher sees why.
 - [ ] **Report card:** typed remarks, the promotion result and signature lines.
 - [ ] **Payments:** a "waiting for check" step, then confirm or reject with a reason.
 - [ ] **Principal** role and the **Finance Admin** name.
 - [ ] **Parent and student home:** simpler than the staff layout, with a child switcher,
-      results, balance and notices.
+      grades, balance and announcements.
 - [ ] **WhatsApp message** button, with a preview only in the demo.
 - [ ] **Reports:** more of them, with export to Excel (CSV).
 - [ ] **Student ID card** to print.
-- [ ] **Activity history** screen for the Super Admin.
+- [ ] **Activity history** screen for the Admin.
+- [ ] **Calendar, Timetable, Guardians and Staff** pages (proposed in the plan, Section 2).
 - [ ] **Design:** clearer page headers, compact tables, consistent status colors, side panels,
-      and cards instead of wide tables on phones (the score boxes are cut off there today).
-- [ ] **Sample data:** Kindergarten to Grade 12, some scores waiting for approval, some
-      payments waiting for a check, and most families paid up.
+      and cards instead of wide tables on phones (the grade boxes are cut off there today).
+- [ ] **Sample data:** Kindergarten to Grade 12, about 1,000 students, some grades waiting for
+      approval, some payments waiting for a check, and most families paid up.
 
 Photo and document uploads stay off in the public demo, where anyone could upload anything.
 The demo shows samples instead.
 
 ## Mock-ups
 
-24 screens, 16 for a computer (the report card and ID card included) and 8 for a phone, are on
+26 screens, 18 for a computer (the report card and ID card included) and 8 for a phone, are on
 a private design canvas that the owner has the link to. They show sample data and are pictures
-of the plan, not working software.
-
-Choices made while drawing, to confirm with the mock-ups:
-
-- After the Principal approves scores, the **Registrar still publishes** them to families.
-- The menu says **Scores** and **Notices** instead of Grades and Announcements.
-- One class for each level (15 classes, 360 students).
-- The Finance Admin who recorded a payment can also confirm it. A stricter school may want a
-  second person to do it.
+of the plan, not working software. Updated on 23 December with decisions 11 to 14 and two new
+screens, Timetable and Calendar.
 
 ## Later, or not at all
 
-- **Later:** timetable, separate quiz, test and exam marks, discounts, Excel import.
+- **Later:** a guided setup for new schools, separate quiz, test and exam marks, discounts, Excel import.
 - **Not planned:** library, transport, payroll in School, inventory, online payments, a
   simulated assistant. A demo should not show what we cannot deliver.

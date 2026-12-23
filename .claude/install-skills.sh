@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Installs the third-party design, security and brevity skills the owner chose, for this
+# machine's user only. See docs/skills.md. Each source is pinned to the commit that was read
+# before it was allowed in: read the changes before moving a pin.
+# Only guidance is installed. Hooks (code that runs by itself) are left out.
+set -euo pipefail
+
+DEST="${HOME}/.claude/skills"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+mkdir -p "$DEST"
+
+fetch() { # owner/repo commit
+  local dir="$WORK/${1//\//_}"
+  git init -q "$dir"
+  GIT_LFS_SKIP_SMUDGE=1 git -C "$dir" fetch -q --depth 1 "https://github.com/$1" "$2"
+  git -C "$dir" checkout -q FETCH_HEAD
+  echo "$dir"
+}
+
+add() { # folder name
+  rm -rf "${DEST:?}/$2"
+  cp -r "$1" "$DEST/$2"
+  echo "installed $2"
+}
+
+R="$(fetch nextlevelbuilder/ui-ux-pro-max-skill da1055ec70df4e4945eb4250e13aeacc01411ae7)"
+rm -rf "$R/.claude/skills/ui-ux-pro-max/scripts/tests"
+add "$R/.claude/skills/ui-ux-pro-max" ui-ux-pro-max
+
+# The launcher downloads and runs a program, so only the written guidance is kept.
+R="$(fetch pbakaus/impeccable e5dff61ece40654c2c8e7eb0b8149eab3c3b25f7)"
+rm -rf "$R/.claude/skills/impeccable/scripts"
+add "$R/.claude/skills/impeccable" impeccable
+
+R="$(fetch emilkowalski/skills 82d613b20ae1ef6e8c1951232d8f8edabf784f95)"
+for s in emil-design-eng animate review-animations; do add "$R/skills/$s" "$s"; done
+
+# Without its Stop hook, and without 100 MB of example pictures.
+R="$(fetch leonxlnx/taste-skill bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb)"
+T="$R/skills/taste-skill"
+rm -rf "$T/assets" "$T/scripts"
+sed -i '/^hooks:$/,/^---$/{/^---$/!d}' "$T/SKILL.md"
+if grep -q '^hooks:' "$T/SKILL.md"; then echo "taste-skill still has a hook" >&2; exit 1; fi
+add "$T" design-taste-frontend
+
+R="$(fetch trailofbits/skills c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5)"
+for s in differential-review sharp-edges variant-analysis fp-check supply-chain-risk-auditor; do
+  add "$R/plugins/$s/skills/$s" "$s"
+done
+# This one is a command with reference files, not a skill: keep the references.
+mkdir -p "$R/insecure"
+cp -r "$R/plugins/insecure-defaults/references" "$R/insecure/references"
+cat > "$R/insecure/SKILL.md" <<'SKILL'
+---
+name: insecure-defaults
+description: "Reference patterns for finding insecure default configuration: fallback secrets, default credentials, fail-open checks, weak crypto, permissive access and debug leakage. Use during a security audit."
+---
+
+Read the matching file in `references/` (Trail of Bits), search the code for its patterns, and
+trace each match to the security decision it reaches before reporting it.
+SKILL
+add "$R/insecure" insecure-defaults
+
+R="$(fetch juliusbrussee/caveman c5fea1e0b4f1a619f1c92f0ca5faa78d746bff97)"
+add "$R/skills/caveman" caveman
