@@ -5,6 +5,7 @@ import { rows } from "@corex/product/queries";
 import { Alert } from "@corex/ui/components/alert";
 import { Badge } from "@corex/ui/components/badge";
 import { CardList, CardListItem } from "@corex/ui/components/card-list";
+import { buttonVariants } from "@corex/ui/components/button";
 import { EmptyState } from "@corex/ui/components/empty-state";
 import { Initials } from "@corex/ui/components/initials";
 import { Input } from "@corex/ui/components/input";
@@ -13,7 +14,7 @@ import { PAGE_SIZE, pageFrom, Pagination } from "@corex/ui/components/pagination
 import { Select } from "@corex/ui/components/select";
 import { TabLinks } from "@corex/ui/components/tab-links";
 import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
-import { Check, Plus, Target } from "lucide-react";
+import { Check, MessageCircle, Plus, Target } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
@@ -198,6 +199,15 @@ export default async function PledgesPage({
           <div className="flex flex-wrap gap-2">
             {open ? (
               <>
+                {access.givers && campaign.totals.some((t) => t.left > 0) ? (
+                  <Link
+                    href={`/messages?list=pledge&ref=${campaign.id}`}
+                    className={buttonVariants()}
+                  >
+                    <MessageCircle aria-hidden="true" />
+                    Remind by WhatsApp
+                  </Link>
+                ) : null}
                 <CampaignForm types={types} branches={branches} today={today} campaign={campaign} />
                 <ConfirmAction
                   action={finishCampaign}

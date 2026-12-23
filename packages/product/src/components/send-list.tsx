@@ -1,51 +1,65 @@
 "use client";
 
 import { whatsappLink } from "@corex/core/phone";
-import type { FormState } from "@corex/product/form-state";
 import { Alert } from "@corex/ui/components/alert";
 import { Button, buttonVariants } from "@corex/ui/components/button";
-import { EmptyState } from "@corex/ui/components/empty-state";
 import { Initials } from "@corex/ui/components/initials";
-import { MessageCircle, MessageCircleHeart, Smartphone } from "lucide-react";
+import { MessageCircle, Smartphone } from "lucide-react";
 import Link from "next/link";
+import type * as React from "react";
 import { useState, useTransition } from "react";
-import { logMessage, textGuest } from "@/app/(app)/messages/actions";
+import type { FormState } from "../form-state";
 
-export type ReadyMessage = {
-  guestId: string;
+export type SendItem = {
+  /** Different for every line of the list. */
+  key: string;
   name: string;
+  /** The person's own page, where there is one. */
+  href?: string;
   /** Country code and digits, as WhatsApp wants it. */
   number: string;
-  kind: string;
-  rewardId: string;
+  /** Why this person is on the list. */
   reason: string;
   text: string;
+  /** Sent to the actions, together with `body` and `status`. */
+  fields: Record<string, string>;
 };
 
-/** The messages written for the owner, one press each. */
-export function MessageList({
-  messages,
-  sms,
+type Action = (data: FormData) => Promise<FormState>;
+
+/** Messages written for the user, one press each (LOY-09, CHU-17). */
+export function SendList({
+  items,
+  log,
+  text,
+  stop,
   demo,
+  showText = false,
+  empty,
 }: {
-  messages: ReadyMessage[];
-  /** An SMS account is connected. */
-  sms: boolean;
+  items: SendItem[];
+  /** Notes "sent" (opened in WhatsApp) or "skipped". */
+  log: Action;
+  /** Sends a text message; only when an SMS account is connected. */
+  text?: Action;
+  /** Notes that this person wants no messages. */
+  stop?: Action;
   /** The demo shows the message and opens nothing: its numbers could belong to someone. */
   demo: boolean;
+  /** Shows the whole message under each name. */
+  showText?: boolean;
+  empty: React.ReactNode;
 }) {
   const [result, setResult] = useState<FormState | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
-  const run = (m: ReadyMessage, action: (data: FormData) => Promise<FormState>, status = "") => {
+  const run = (m: SendItem, action: Action, status = "") => {
     const data = new FormData();
-    data.set("guest_id", m.guestId);
-    data.set("kind", m.kind);
-    data.set("reward_id", m.rewardId);
+    for (const [name, value] of Object.entries(m.fields)) data.set(name, value);
     data.set("body", m.text);
     data.set("status", status);
-    setBusy(m.guestId);
+    setBusy(m.key);
     startTransition(async () => {
       try {
         const answer = await action(data);
@@ -72,45 +86,54 @@ export function MessageList({
           <Alert tone={result.status === "error" ? "danger" : "success"}>{result.message}</Alert>
         ) : null}
       </div>
-      {messages.length === 0 ? (
-        <EmptyState
-          icon={<MessageCircleHeart />}
-          title="Nobody to write to right now"
-          description="Guests appear here when a reward is ready, before their birthday month, or after three weeks away."
-        />
+      {items.length === 0 ? (
+        empty
       ) : (
-        <ul className="flex flex-col gap-4">
-          {messages.map((m) => (
+        <ul className={showText ? "flex flex-col gap-4" : "divide-y divide-border-subtle"}>
+          {items.map((m) => (
             <li
-              key={m.guestId}
-              className="flex flex-col gap-3 rounded-xl border border-border bg-background p-4 md:p-5"
+              key={m.key}
+              className={
+                showText
+                  ? "flex flex-col gap-3 rounded-xl border border-border bg-background p-4 md:p-5"
+                  : "py-3"
+              }
             >
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex min-w-0 flex-1 basis-52 items-center gap-3">
                   <Initials name={m.name} />
                   <div className="min-w-0">
-                    <Link
-                      href={`/guests/${m.guestId}`}
-                      className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
-                    >
-                      {m.name}
-                    </Link>
+                    {m.href ? (
+                      <Link
+                        href={m.href}
+                        className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
+                      >
+                        {m.name}
+                      </Link>
+                    ) : (
+                      <p className="flex min-h-11 items-center font-semibold">{m.name}</p>
+                    )}
                     <p className="-mt-2 text-sm text-muted">{m.reason}</p>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  {stop ? (
+                    <Button variant="ghost" disabled={busy === m.key} onClick={() => run(m, stop)}>
+                      Asked to stop<span className="sr-only">: {m.name}</span>
+                    </Button>
+                  ) : null}
                   <Button
                     variant="ghost"
-                    disabled={busy === m.guestId}
-                    onClick={() => run(m, logMessage, "skipped")}
+                    disabled={busy === m.key}
+                    onClick={() => run(m, log, "skipped")}
                   >
                     Skip<span className="sr-only"> {m.name}</span>
                   </Button>
-                  {sms ? (
+                  {text ? (
                     <Button
                       variant="secondary"
-                      disabled={busy === m.guestId}
-                      onClick={() => run(m, textGuest)}
+                      disabled={busy === m.key}
+                      onClick={() => run(m, text)}
                     >
                       <Smartphone aria-hidden="true" />
                       Send SMS<span className="sr-only"> to {m.name}</span>
@@ -118,8 +141,9 @@ export function MessageList({
                   ) : null}
                   {demo ? (
                     <Button
-                      disabled={busy === m.guestId}
-                      onClick={() => run(m, logMessage, "sent")}
+                      variant={showText ? "primary" : "secondary"}
+                      disabled={busy === m.key}
+                      onClick={() => run(m, log, "sent")}
                     >
                       <MessageCircle aria-hidden="true" />
                       Open in WhatsApp<span className="sr-only"> for {m.name}</span>
@@ -129,8 +153,8 @@ export function MessageList({
                       href={whatsappLink(m.number, m.text)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={buttonVariants()}
-                      onClick={() => run(m, logMessage, "sent")}
+                      className={buttonVariants({ variant: showText ? "primary" : "secondary" })}
+                      onClick={() => run(m, log, "sent")}
                     >
                       <MessageCircle aria-hidden="true" />
                       Open in WhatsApp<span className="sr-only"> for {m.name}</span>
@@ -138,9 +162,11 @@ export function MessageList({
                   )}
                 </div>
               </div>
-              <p className="rounded-xl bg-surface-muted px-4 py-3 text-[15px] break-words whitespace-pre-line text-ink-soft">
-                {m.text}
-              </p>
+              {showText ? (
+                <p className="rounded-xl bg-surface-muted px-4 py-3 text-[15px] break-words whitespace-pre-line text-ink-soft">
+                  {m.text}
+                </p>
+              ) : null}
             </li>
           ))}
         </ul>

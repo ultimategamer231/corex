@@ -1,6 +1,7 @@
 // The messages guests get. The owner writes them once in Settings; [words in brackets] are
 // filled in for each guest.
 import type { Currency } from "@corex/core/money";
+import { fillText, unknownWord } from "@corex/product/message-text";
 import { firstName, type Gift, giftName, validity } from "./card";
 import { MESSAGE_KINDS, type MessageKind, type Options } from "./options";
 
@@ -36,15 +37,9 @@ export const PLACEHOLDERS: Record<MessageKind, readonly string[]> = {
   miss_you: EVERYWHERE,
 };
 
-const BRACKETS = /\[([^\][]*)\]/g;
-
 /** The first [word] in a text that nothing fills in, or null. */
-export function unknownPlaceholder(kind: MessageKind, text: string): string | null {
-  for (const [whole, word] of text.matchAll(BRACKETS)) {
-    if (!PLACEHOLDERS[kind].includes((word ?? "").trim().toLowerCase())) return whole;
-  }
-  return null;
-}
+export const unknownPlaceholder = (kind: MessageKind, text: string) =>
+  unknownWord(text, PLACEHOLDERS[kind]);
 
 export const isMessageKind = (value: string): value is MessageKind =>
   (MESSAGE_KINDS as readonly string[]).includes(value);
@@ -78,18 +73,14 @@ export function messageText(row: DueMessage, context: Context): string {
   const { options, orgName, currency, today, address } = context;
   const kind = isMessageKind(row.kind) ? row.kind : "miss_you";
   const reward = rewardOf(row);
-  const words: Record<string, string> = {
+  const text = fillText(options[`wording_${kind}`], {
     name: firstName(row.name),
     business: orgName,
     visit: options.words.visit,
     code: row.reward_code ?? row.code,
     reward: reward ? giftName(reward, currency) : "",
     days: daysOf(row, today),
-  };
-  const text = options[`wording_${kind}`].replace(
-    BRACKETS,
-    (whole, word: string) => words[word.trim().toLowerCase()] ?? whole,
-  );
+  });
   return `${text}\nStop messages: ${address}/stop/${row.stop_token}`;
 }
 

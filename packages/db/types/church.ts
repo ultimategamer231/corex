@@ -180,6 +180,55 @@ export type Database = {
         };
         Relationships: [];
       };
+      broadcasts: {
+        Row: {
+          body: string;
+          branch_id: string;
+          closed: boolean;
+          created_at: string;
+          created_by: string | null;
+          department_id: string | null;
+          id: string;
+          name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          branch_id: string;
+          closed?: boolean;
+          created_at?: string;
+          created_by?: string | null;
+          department_id?: string | null;
+          id: string;
+          name: string;
+        };
+        Update: {
+          body?: string;
+          branch_id?: string;
+          closed?: boolean;
+          created_at?: string;
+          created_by?: string | null;
+          department_id?: string | null;
+          id?: string;
+          name?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "broadcasts_branch_id_fkey";
+            columns: ["branch_id"];
+            isOneToOne: false;
+            referencedRelation: "branches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "broadcasts_department_id_fkey";
+            columns: ["department_id"];
+            isOneToOne: false;
+            referencedRelation: "departments";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       campaigns: {
         Row: {
           branch_id: string;
@@ -264,6 +313,149 @@ export type Database = {
             columns: ["family_id"];
             isOneToOne: false;
             referencedRelation: "families";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      contact_notes: {
+        Row: {
+          body: string;
+          contact_id: string;
+          created_at: string;
+          created_by: string | null;
+          done_by: string | null;
+          happened_on: string;
+          id: string;
+          kind: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          contact_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          done_by?: string | null;
+          happened_on: string;
+          id: string;
+          kind: string;
+        };
+        Update: {
+          body?: string;
+          contact_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          done_by?: string | null;
+          happened_on?: string;
+          id?: string;
+          kind?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contact_notes_contact_id_fkey";
+            columns: ["contact_id"];
+            isOneToOne: false;
+            referencedRelation: "contacts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      contacts: {
+        Row: {
+          address: string | null;
+          branch_id: string;
+          created_at: string;
+          created_by: string | null;
+          department_id: string | null;
+          follower: string | null;
+          guest_id: string | null;
+          id: string;
+          member_id: string | null;
+          met_on: string;
+          met_where: string | null;
+          name: string;
+          next_on: string | null;
+          next_step: string | null;
+          phone: string | null;
+          reason: string | null;
+          stage: string;
+          stage_on: string;
+          sees_contact: boolean | null;
+        };
+        ComputedFields: "sees_contact";
+        Insert: {
+          address?: string | null;
+          branch_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          department_id?: string | null;
+          follower?: string | null;
+          guest_id?: string | null;
+          id: string;
+          member_id?: string | null;
+          met_on: string;
+          met_where?: string | null;
+          name: string;
+          next_on?: string | null;
+          next_step?: string | null;
+          phone?: string | null;
+          reason?: string | null;
+          stage?: string;
+          stage_on: string;
+        };
+        Update: {
+          address?: string | null;
+          branch_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          department_id?: string | null;
+          follower?: string | null;
+          guest_id?: string | null;
+          id?: string;
+          member_id?: string | null;
+          met_on?: string;
+          met_where?: string | null;
+          name?: string;
+          next_on?: string | null;
+          next_step?: string | null;
+          phone?: string | null;
+          reason?: string | null;
+          stage?: string;
+          stage_on?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contacts_branch_id_fkey";
+            columns: ["branch_id"];
+            isOneToOne: false;
+            referencedRelation: "branches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "contacts_department_id_fkey";
+            columns: ["department_id"];
+            isOneToOne: false;
+            referencedRelation: "departments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "contacts_guest_id_fkey";
+            columns: ["guest_id"];
+            isOneToOne: true;
+            referencedRelation: "guests";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "contacts_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: true;
+            referencedRelation: "member_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "contacts_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: true;
+            referencedRelation: "members";
             referencedColumns: ["id"];
           },
         ];
@@ -600,6 +792,168 @@ export type Database = {
           last_number?: number;
         };
         Relationships: [];
+      };
+      event_parts: {
+        Row: {
+          created_at: string;
+          event_id: string;
+          id: string;
+          member_id: string | null;
+          name: string | null;
+          part: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          event_id: string;
+          id: string;
+          member_id?: string | null;
+          name?: string | null;
+          part: string;
+        };
+        Update: {
+          created_at?: string;
+          event_id?: string;
+          id?: string;
+          member_id?: string | null;
+          name?: string | null;
+          part?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_parts_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "event_parts_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "member_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "event_parts_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      event_people: {
+        Row: {
+          answer: string | null;
+          answered_at: string | null;
+          answered_by: string | null;
+          event_id: string;
+          member_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answer?: string | null;
+          answered_at?: string | null;
+          answered_by?: string | null;
+          event_id: string;
+          member_id: string;
+        };
+        Update: {
+          answer?: string | null;
+          answered_at?: string | null;
+          answered_by?: string | null;
+          event_id?: string;
+          member_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_people_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "event_people_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "member_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "event_people_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      events: {
+        Row: {
+          audience: string;
+          branch_id: string;
+          cancelled: boolean;
+          created_at: string;
+          created_by: string | null;
+          department_id: string | null;
+          event_date: string;
+          id: string;
+          name: string;
+          note: string | null;
+          place: string | null;
+          reading: string | null;
+          starts_at: string;
+          event_expected: string | null;
+        };
+        ComputedFields: "event_expected";
+        Insert: {
+          audience?: string;
+          branch_id: string;
+          cancelled?: boolean;
+          created_at?: string;
+          created_by?: string | null;
+          department_id?: string | null;
+          event_date: string;
+          id: string;
+          name: string;
+          note?: string | null;
+          place?: string | null;
+          reading?: string | null;
+          starts_at: string;
+        };
+        Update: {
+          audience?: string;
+          branch_id?: string;
+          cancelled?: boolean;
+          created_at?: string;
+          created_by?: string | null;
+          department_id?: string | null;
+          event_date?: string;
+          id?: string;
+          name?: string;
+          note?: string | null;
+          place?: string | null;
+          reading?: string | null;
+          starts_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "events_branch_id_fkey";
+            columns: ["branch_id"];
+            isOneToOne: false;
+            referencedRelation: "branches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "events_department_id_fkey";
+            columns: ["department_id"];
+            isOneToOne: false;
+            referencedRelation: "departments";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       excuses: {
         Row: {
@@ -1267,6 +1621,122 @@ export type Database = {
         };
         Relationships: [];
       };
+      message_phones: {
+        Row: {
+          phone: string;
+          stop_token: string;
+          stopped_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          phone: string;
+          stop_token?: string;
+          stopped_at?: string | null;
+        };
+        Update: {
+          phone?: string;
+          stop_token?: string;
+          stopped_at?: string | null;
+        };
+        Relationships: [];
+      };
+      message_texts: {
+        Row: {
+          active: boolean;
+          body: string | null;
+          kind: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          body?: string | null;
+          kind: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          active?: boolean;
+          body?: string | null;
+          kind?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      messages: {
+        Row: {
+          body: string;
+          branch_id: string;
+          channel: string;
+          created_at: string;
+          guest_id: string | null;
+          id: string;
+          kind: string;
+          member_id: string | null;
+          ref_id: string | null;
+          sent_by: string | null;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          branch_id: string;
+          channel: string;
+          created_at?: string;
+          guest_id?: string | null;
+          id?: string;
+          kind: string;
+          member_id?: string | null;
+          ref_id?: string | null;
+          sent_by?: string | null;
+          status: string;
+        };
+        Update: {
+          body?: string;
+          branch_id?: string;
+          channel?: string;
+          created_at?: string;
+          guest_id?: string | null;
+          id?: string;
+          kind?: string;
+          member_id?: string | null;
+          ref_id?: string | null;
+          sent_by?: string | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "messages_branch_id_fkey";
+            columns: ["branch_id"];
+            isOneToOne: false;
+            referencedRelation: "branches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "messages_guest_id_fkey";
+            columns: ["guest_id"];
+            isOneToOne: false;
+            referencedRelation: "guests";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "messages_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "member_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "messages_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       offering_counts: {
         Row: {
           counted_at: string;
@@ -1729,6 +2199,19 @@ export type Database = {
       };
     };
     Functions: {
+      add_contact_note: {
+        Args: {
+          p_body: string;
+          p_contact: string;
+          p_done_by: string;
+          p_id: string;
+          p_kind: string;
+          p_next: string;
+          p_next_on: string;
+          p_on: string;
+        };
+        Returns: undefined;
+      };
       add_gift: {
         Args: {
           p_amount: number;
@@ -1756,6 +2239,10 @@ export type Database = {
           lines: Json;
           second_by: string;
         }[];
+      };
+      answer_event: {
+        Args: { p_answer: string; p_event: string; p_member: string };
+        Returns: undefined;
       };
       ask_correction: {
         Args: {
@@ -1807,6 +2294,7 @@ export type Database = {
         }[];
       };
       can_bill: { Args: Record<PropertyKey, never>; Returns: boolean };
+      cancel_event: { Args: { p_cancel: boolean; p_event: string }; Returns: undefined };
       cancel_expense: { Args: { p_expense: string; p_reason: string }; Returns: undefined };
       cancel_gift: { Args: { p_gift: string; p_reason: string }; Returns: undefined };
       cancel_pledge: { Args: { p_pledge: string; p_reason: string }; Returns: undefined };
@@ -1819,8 +2307,61 @@ export type Database = {
         Args: { p_at: string; p_member: string; p_method: string; p_service: string };
         Returns: string;
       };
+      close_broadcast: { Args: { p_id: string }; Returns: undefined };
       close_day: { Args: { p_day: string }; Returns: undefined };
       close_department: { Args: { p_department: string }; Returns: undefined };
+      contact_history: {
+        Args: { p_contact: string };
+        Returns: {
+          body: string;
+          by_name: string;
+          created_at: string;
+          happened_on: string;
+          id: string;
+          kind: string;
+          mine: boolean;
+        }[];
+      };
+      contact_list: {
+        Args: { p_id?: string };
+        Returns: {
+          address: string;
+          branch_id: string;
+          came: number;
+          department_id: string;
+          follower: string;
+          follower_name: string;
+          from_service: string;
+          id: string;
+          invited_by: string;
+          last_note: string;
+          last_on: string;
+          late: boolean;
+          member_id: string;
+          member_number: string;
+          met_on: string;
+          met_where: string;
+          mine: boolean;
+          name: string;
+          next_on: string;
+          next_step: string;
+          phone: string;
+          reason: string;
+          stage: string;
+          stage_on: string;
+          team: string;
+          visits: number;
+          wants: string[];
+        }[];
+      };
+      contact_totals: {
+        Args: { p_branch: string; p_from: string; p_until: string };
+        Returns: {
+          joined: number;
+          met: number;
+          visited: number;
+        }[];
+      };
       correction_list: {
         Args: { p_branch?: string; p_day?: string };
         Returns: {
@@ -1931,7 +2472,55 @@ export type Database = {
         Args: { p_currency: string; p_day: string; p_type: string };
         Returns: number;
       };
+      erase_contact: { Args: { p_contact: string }; Returns: undefined };
       erase_member: { Args: { p_member: string }; Returns: undefined };
+      event_expected: {
+        Args: {
+          p_event: Omit<
+            Database["church"]["Tables"]["events"]["Row"],
+            Database["church"]["Tables"]["events"]["ComputedFields"]
+          >;
+        };
+        Returns: string[];
+      };
+      event_list: {
+        Args: { p_from: string; p_id?: string; p_until: string };
+        Returns: {
+          audience: string;
+          branch_id: string;
+          cancelled: boolean;
+          coming: number;
+          department: string;
+          department_id: string;
+          event_date: string;
+          expected: number;
+          id: string;
+          name: string;
+          not_coming: number;
+          note: string;
+          place: string;
+          reading: string;
+          starts_at: string;
+        }[];
+      };
+      event_part_list: {
+        Args: { p_event: string };
+        Returns: {
+          id: string;
+          member_id: string;
+          name: string;
+          part: string;
+        }[];
+      };
+      event_people_list: {
+        Args: { p_event: string };
+        Returns: {
+          answer: string;
+          member_id: string;
+          name: string;
+          number: string;
+        }[];
+      };
       expense_list: {
         Args: { p_from?: string; p_id?: string; p_open?: boolean; p_until?: string };
         Returns: {
@@ -1973,6 +2562,26 @@ export type Database = {
         }[];
       };
       finish_campaign: { Args: { p_campaign: string; p_finish: boolean }; Returns: undefined };
+      first_call: { Args: { p_met: string }; Returns: string };
+      follow_guest: { Args: { p_guest: string }; Returns: string };
+      follow_guest_row: {
+        Args: {
+          p_by: string;
+          p_guest: Omit<
+            Database["church"]["Tables"]["guests"]["Row"],
+            Database["church"]["Tables"]["guests"]["ComputedFields"]
+          >;
+        };
+        Returns: string;
+      };
+      follower_list: {
+        Args: { p_branch: string };
+        Returns: {
+          name: string;
+          teams: string;
+          user_id: string;
+        }[];
+      };
       gift_list: {
         Args: {
           p_branch?: string;
@@ -2037,14 +2646,39 @@ export type Database = {
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_member: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_office: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_stopped: { Args: { p_phone: string }; Returns: boolean };
       issue_invoice: { Args: { p_invoice_id: string }; Returns: number };
+      join_contact: {
+        Args: {
+          p_contact: string;
+          p_first_name: string;
+          p_gender: string;
+          p_joined_on: string;
+          p_last_name: string;
+          p_member: string;
+        };
+        Returns: string;
+      };
       join_family: {
         Args: { p_member: string; p_other: string; p_other_role: string; p_role: string };
         Returns: undefined;
       };
       leave_family: { Args: { p_member: string }; Returns: undefined };
       log_login: { Args: Record<PropertyKey, never>; Returns: undefined };
+      log_message: {
+        Args: {
+          p_body: string;
+          p_channel: string;
+          p_kind: string;
+          p_person: string;
+          p_ref: string;
+          p_status: string;
+        };
+        Returns: string;
+      };
       log_view: { Args: { p_record_id: string; p_table_name: string }; Returns: undefined };
+      may_follow: { Args: { p_branch: string; p_user: string }; Returns: boolean };
+      may_send: { Args: { p_kind: string }; Returns: boolean };
       member_name: {
         Args: { p_member: string };
         Returns: {
@@ -2062,12 +2696,71 @@ export type Database = {
           number: string;
         }[];
       };
+      message_failed: { Args: { p_message: string }; Returns: undefined };
+      message_lists: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          branch_id: string;
+          kind: string;
+          name: string;
+          on_date: string;
+          people: number;
+          ref_id: string;
+        }[];
+      };
+      message_log: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          body: string;
+          branch_id: string;
+          channel: string;
+          created_at: string;
+          id: string;
+          kind: string;
+          name: string;
+          sent_by: string;
+          status: string;
+        }[];
+      };
+      message_rows: {
+        Args: { p_kind: string; p_ref?: string };
+        Returns: {
+          branch_id: string;
+          currency: string;
+          label: string;
+          left_minor: number;
+          name: string;
+          on_date: string;
+          person: string;
+          person_id: string;
+          phone: string;
+          ref_id: string;
+        }[];
+      };
+      messages_due: {
+        Args: { p_kind: string; p_ref?: string };
+        Returns: {
+          branch_id: string;
+          currency: string;
+          label: string;
+          left_minor: number;
+          name: string;
+          on_date: string;
+          person: string;
+          person_id: string;
+          phone: string;
+          ref_id: string;
+          stop_token: string;
+        }[];
+      };
+      move_contact: { Args: { p_contact: string; p_stage: string }; Returns: undefined };
       my_branches: { Args: Record<PropertyKey, never>; Returns: string[] };
       my_departments: { Args: Record<PropertyKey, never>; Returns: string[] };
       new_card: { Args: { p_member: string }; Returns: string };
       new_member_code: { Args: Record<PropertyKey, never>; Returns: string };
       new_member_number: { Args: Record<PropertyKey, never>; Returns: string };
       next_document_number: { Args: { p_kind: string }; Returns: number };
+      no_message_count: { Args: { p_branch?: string }; Returns: number };
       open_day: { Args: { p_branch: string; p_on: string }; Returns: string };
       pay_expense: {
         Args: {
@@ -2116,6 +2809,7 @@ export type Database = {
           promised: number;
         }[];
       };
+      put_message_back: { Args: { p_message: string }; Returns: undefined };
       receipt_list: {
         Args: { p_expense: string };
         Returns: {
@@ -2144,8 +2838,10 @@ export type Database = {
       };
       refresh_invoice_status: { Args: { p_invoice_id: string }; Returns: string };
       remove_child: { Args: { p_child: string; p_member: string }; Returns: undefined };
+      remove_contact_note: { Args: { p_note: string }; Returns: undefined };
       remove_day: { Args: { p_day: string }; Returns: undefined };
       remove_department_meeting: { Args: { p_meeting: string }; Returns: undefined };
+      remove_event_part: { Args: { p_part: string }; Returns: undefined };
       remove_guest: { Args: { p_guest: string }; Returns: undefined };
       require_billing_role: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_branch: { Args: { p_branch: string }; Returns: undefined };
@@ -2165,6 +2861,35 @@ export type Database = {
         SetofOptions: {
           from: "*";
           to: "campaigns";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      require_contact: {
+        Args: { p_contact: string };
+        Returns: {
+          address: string | null;
+          branch_id: string;
+          created_at: string;
+          created_by: string | null;
+          department_id: string | null;
+          follower: string | null;
+          guest_id: string | null;
+          id: string;
+          member_id: string | null;
+          met_on: string;
+          met_where: string | null;
+          name: string;
+          next_on: string | null;
+          next_step: string | null;
+          phone: string | null;
+          reason: string | null;
+          stage: string;
+          stage_on: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "contacts";
           isOneToOne: true;
           isSetofReturn: false;
         };
@@ -2209,6 +2934,30 @@ export type Database = {
         };
       };
       require_door: { Args: Record<PropertyKey, never>; Returns: undefined };
+      require_event: {
+        Args: { p_event: string };
+        Returns: {
+          audience: string;
+          branch_id: string;
+          cancelled: boolean;
+          created_at: string;
+          created_by: string | null;
+          department_id: string | null;
+          event_date: string;
+          id: string;
+          name: string;
+          note: string | null;
+          place: string | null;
+          reading: string | null;
+          starts_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "events";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       require_expense: {
         Args: { p_expense: string };
         Returns: {
@@ -2302,6 +3051,28 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      require_message: {
+        Args: { p_message: string };
+        Returns: {
+          body: string;
+          branch_id: string;
+          channel: string;
+          created_at: string;
+          guest_id: string | null;
+          id: string;
+          kind: string;
+          member_id: string | null;
+          ref_id: string | null;
+          sent_by: string | null;
+          status: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "messages";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       require_money: {
         Args: { p_currency: string; p_old: boolean; p_type: string };
         Returns: undefined;
@@ -2339,6 +3110,16 @@ export type Database = {
         };
       };
       save_branch: { Args: { p_address: string; p_id: string; p_name: string }; Returns: string };
+      save_broadcast: {
+        Args: {
+          p_body: string;
+          p_branch: string;
+          p_department: string;
+          p_id: string;
+          p_name: string;
+        };
+        Returns: undefined;
+      };
       save_campaign: {
         Args: {
           p_branch: string;
@@ -2360,6 +3141,20 @@ export type Database = {
         };
         Returns: string;
       };
+      save_contact: {
+        Args: {
+          p_address: string;
+          p_branch: string;
+          p_department: string;
+          p_follower: string;
+          p_id: string;
+          p_met_on: string;
+          p_met_where: string;
+          p_name: string;
+          p_phone: string;
+        };
+        Returns: string;
+      };
       save_department: {
         Args: { p_branch: string; p_id: string; p_meets: string; p_name: string };
         Returns: string;
@@ -2367,6 +3162,25 @@ export type Database = {
       save_department_attendance: {
         Args: { p_department: string; p_on: string; p_present: string[] };
         Returns: string;
+      };
+      save_event: {
+        Args: {
+          p_audience: string;
+          p_branch: string;
+          p_date: string;
+          p_department: string;
+          p_id: string;
+          p_name: string;
+          p_note: string;
+          p_place: string;
+          p_reading: string;
+          p_time: string;
+        };
+        Returns: string;
+      };
+      save_event_part: {
+        Args: { p_event: string; p_id: string; p_member: string; p_name: string; p_part: string };
+        Returns: undefined;
       };
       save_excuse: {
         Args: {
@@ -2412,6 +3226,10 @@ export type Database = {
         };
         Returns: string;
       };
+      save_message_text: {
+        Args: { p_active: boolean; p_body: string; p_kind: string };
+        Returns: undefined;
+      };
       save_pledge: {
         Args: {
           p_amount: number;
@@ -2445,6 +3263,15 @@ export type Database = {
         };
         Returns: string;
       };
+      sees_contact: {
+        Args: {
+          p_contact: Omit<
+            Database["church"]["Tables"]["contacts"]["Row"],
+            Database["church"]["Tables"]["contacts"]["ComputedFields"]
+          >;
+        };
+        Returns: boolean;
+      };
       sees_givers: { Args: Record<PropertyKey, never>; Returns: boolean };
       sees_giving: { Args: Record<PropertyKey, never>; Returns: boolean };
       set_department_head: {
@@ -2455,6 +3282,10 @@ export type Database = {
         Args: { p_department: string; p_in: boolean; p_member: string; p_part: string };
         Returns: undefined;
       };
+      set_event_person: {
+        Args: { p_event: string; p_member: string; p_on: boolean };
+        Returns: undefined;
+      };
       set_giving_names: { Args: { p_open: boolean }; Returns: undefined };
       set_member_status: { Args: { p_member: string; p_status: string }; Returns: undefined };
       set_staff_branches: {
@@ -2463,6 +3294,10 @@ export type Database = {
       };
       shares_branch: { Args: { p_user: string }; Returns: boolean };
       staff_name: { Args: { p_user: string }; Returns: string };
+      stop_by_link: { Args: { p_token: string }; Returns: boolean };
+      stop_contact: { Args: { p_contact: string; p_reason: string }; Returns: undefined };
+      stop_person: { Args: { p_kind: string; p_person: string }; Returns: undefined };
+      stop_phone: { Args: { p_phone: string }; Returns: undefined };
       submit_count: { Args: { p_day: string; p_lines: Json }; Returns: undefined };
       today: { Args: Record<PropertyKey, never>; Returns: string };
       undo_check_in: { Args: { p_member: string; p_service: string }; Returns: undefined };

@@ -154,7 +154,10 @@ test("a guest is written down, and only the office sees the phone number", async
   const row = office.getByRole("listitem").filter({ hasText: guest });
   await expect(row).toContainText("Invited by Grace Toe");
   await expect(row).toContainText("Call or visit");
-  await expect(row.getByRole("link")).toHaveAttribute("href", "tel:+231770555123");
+  await expect(row.getByRole("link", { name: "+231" })).toHaveAttribute(
+    "href",
+    "tel:+231770555123",
+  );
   await office.close();
 });
 

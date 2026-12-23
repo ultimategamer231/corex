@@ -44,6 +44,15 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "admin", path: "/pledges", heading: "Building fund 2026" },
   { role: "treasurer", path: "/expenses", heading: "Expenses" },
   { role: "admin", path: "/expenses", heading: "Expenses" },
+  { role: "secretary", path: "/", heading: /^Welcome/ },
+  { role: "secretary", path: "/soul-winning", heading: "Soul-winning" },
+  { role: "dept-head", path: "/soul-winning", heading: "Soul-winning" },
+  { role: "dept-head", path: "/", heading: /^Welcome/ },
+  { role: "secretary", path: "/events", heading: "Events" },
+  { role: "secretary", path: "/events?show=month", heading: "Events" },
+  { role: "secretary", path: "/messages?list=away", heading: "Messages" },
+  { role: "secretary", path: "/messages?list=sent", heading: "Messages" },
+  { role: "treasurer", path: "/messages", heading: "Messages" },
 ];
 
 for (const screen of screens) {
@@ -203,4 +212,54 @@ test("an expense and the forms of pledges and expenses are accessible and fit", 
     if (width === 390 || width === 1440)
       await saveScreenshot(page, testInfo, `church-treasurer-expense-${width}`);
   }
+});
+
+test("a person in follow-up, an event and their forms are accessible and fit", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  await signInAs(page, "secretary");
+  const look = async (name: string) => {
+    for (const width of widths) {
+      await setWidth(page, width);
+      await check(page);
+      if (width === 390 || width === 1440)
+        await saveScreenshot(page, testInfo, `church-secretary-${name}-${width}`);
+    }
+    await setWidth(page, 390);
+  };
+  const forms = async (buttons: string[]) => {
+    for (const button of buttons) {
+      await page.getByRole("button", { name: button }).first().click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await check(page);
+      await saveScreenshot(page, testInfo, `church-secretary-${button.replace(/\W+/g, "-")}`);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toBeHidden();
+    }
+  };
+  await open(page, "/soul-winning");
+  await forms(["Add a person"]);
+  await page.getByRole("link", { name: "Korto Mulbah" }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Korto Mulbah" })).toBeVisible();
+  await look("contact");
+  await forms(["Write what happened", "Joined the church", "Edit"]);
+  await open(page, "/events");
+  await forms(["Add an event"]);
+  await page.getByRole("link", { name: "Watch Night service" }).click();
+  await expect(page.getByRole("heading", { name: "Who is serving" })).toBeVisible();
+  await look("event");
+  await forms(["Write down an answer", "Edit"]);
+  await open(page, "/messages?list=birthday");
+  await forms(["Write a message", "Edit"]);
+});
+
+test("the page that stops messages is accessible and fits (CHU-17)", async ({ page }) => {
+  await open(page, "/stop/6b1f7a52-1111-4222-8333-944445555666");
+  for (const width of widths) {
+    await setWidth(page, width);
+    await check(page);
+  }
+  await page.getByRole("button", { name: "Stop messages" }).click();
+  await expect(page.getByText("This link does not work any more.")).toBeVisible();
 });

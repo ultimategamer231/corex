@@ -1,7 +1,7 @@
 import { formatPhone } from "@corex/core/phone";
 import { ConfirmAction } from "@corex/product/components/confirm-action";
 import { todayIso } from "@corex/product/format";
-import { rows, selectAll } from "@corex/product/queries";
+import { rows, selectAll, selectIn } from "@corex/product/queries";
 import { Badge } from "@corex/ui/components/badge";
 import { buttonVariants } from "@corex/ui/components/button";
 import { EmptyState } from "@corex/ui/components/empty-state";
@@ -21,6 +21,7 @@ import { clock, hour, longDay } from "@/lib/door";
 import { getSettings } from "@/lib/org";
 import { OFFICE } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
+import { followGuest } from "../../soul-winning/actions";
 import { cancelService, officeUndo, removeGuest, saveService } from "../actions";
 
 export const metadata: Metadata = { title: "Service" };
@@ -65,6 +66,15 @@ export default async function ServicePage({
   if (!service) notFound();
   if (list.error && list.error.code !== "PGRST103") throw new Error(list.error.message);
   const members = list.data ?? [];
+  // Whom somebody already calls or visits.
+  const followed = new Set(
+    (
+      await selectIn(
+        guests.map((g) => g.id),
+        (group) => supabase.rpc("contact_list").select("id").in("id", group),
+      )
+    ).map((c) => c.id),
+  );
   const date = service.service_date ?? "";
   const time = (service.starts_at ?? "").slice(0, 5);
   const empty = !service.members && !service.guests;
@@ -202,18 +212,42 @@ export default async function ServicePage({
                         {g.wants_membership ? <Badge variant="brand">Membership</Badge> : null}
                       </p>
                     </div>
-                    <ConfirmAction
-                      action={removeGuest}
-                      fields={{ guest: g.id }}
-                      triggerLabel={
-                        <>
-                          Remove<span className="sr-only"> {g.name}</span>
-                        </>
-                      }
-                      title={`Remove ${g.name}?`}
-                      description="For a guest who was written down twice or by mistake."
-                      confirmLabel="Remove"
-                    />
+                    <div className="flex flex-wrap justify-end gap-2">
+                      {followed.has(g.id) ? (
+                        <Link
+                          href={`/soul-winning/${g.id}`}
+                          className="inline-flex min-h-11 items-center px-2 font-semibold text-primary underline underline-offset-4"
+                        >
+                          In follow-up<span className="sr-only">: {g.name}</span>
+                        </Link>
+                      ) : (
+                        <ConfirmAction
+                          action={followGuest}
+                          fields={{ guest: g.id }}
+                          triggerLabel={
+                            <>
+                              Follow up<span className="sr-only"> {g.name}</span>
+                            </>
+                          }
+                          title={`Follow up ${g.name}?`}
+                          description="They go on the soul-winning list, where you choose who calls or visits."
+                          confirmLabel="Follow up"
+                          variant="primary"
+                        />
+                      )}
+                      <ConfirmAction
+                        action={removeGuest}
+                        fields={{ guest: g.id }}
+                        triggerLabel={
+                          <>
+                            Remove<span className="sr-only"> {g.name}</span>
+                          </>
+                        }
+                        title={`Remove ${g.name}?`}
+                        description="For a guest who was written down twice or by mistake."
+                        confirmLabel="Remove"
+                      />
+                    </div>
                   </li>
                 );
               })}

@@ -1,13 +1,16 @@
 import type { ShellNavItem } from "@corex/ui/shell";
 import {
   CalendarCheck,
+  CalendarDays,
   Clock,
   HandCoins,
   LayoutDashboard,
+  MessageCircle,
   Network,
   Receipt,
   ScanLine,
   Settings,
+  Sprout,
   Target,
   UserPlus,
   Users,
@@ -15,6 +18,7 @@ import {
 import {
   COUNTERS,
   DOOR,
+  FOLLOWERS,
   hasAnyRole,
   HEAD,
   isUsherOnly,
@@ -32,6 +36,7 @@ type Item = Omit<ShellNavItem, "primary"> & {
 
 const PEOPLE = "People";
 const MONEY_GROUP = "Money";
+const LIFE = "Church life";
 const OFFICE_WORK = "Office";
 
 const ITEMS: Item[] = [
@@ -63,6 +68,14 @@ const ITEMS: Item[] = [
   },
   { href: "/departments", label: "Departments", group: PEOPLE, icon: <Network />, roles: OFFICE },
   {
+    href: "/soul-winning",
+    label: "Soul-winning",
+    group: PEOPLE,
+    icon: <Sprout />,
+    roles: FOLLOWERS,
+    bottom: ["dept_head"],
+  },
+  {
     href: "/giving",
     label: "Giving",
     group: MONEY_GROUP,
@@ -85,6 +98,8 @@ const ITEMS: Item[] = [
     roles: MONEY,
     bottom: TREASURER,
   },
+  { href: "/events", label: "Events", group: LIFE, icon: <CalendarDays />, roles: OFFICE },
+  { href: "/messages", label: "Messages", group: LIFE, icon: <MessageCircle />, roles: OFFICE },
   { href: "/settings", label: "Settings", group: OFFICE_WORK, icon: <Settings />, roles: HEAD },
 ];
 

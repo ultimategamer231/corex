@@ -93,7 +93,7 @@ Each block ends with tests, a check for faults and a push. The database rules co
 - [x] **C3. At the door:** services, the usher's scanner with or without internet, guests, attendance and who is away
 - [x] **C4. Giving:** envelopes, the two counts, mobile money to check, closing the day, corrections
 - [x] **C5. Pledges and expenses:** pledge campaigns, what is left, asking for and approving expenses, receipts as photos
-- [ ] **C6. Church life:** soul-winning, events with answers, messages by WhatsApp and optional SMS
+- [x] **C6. Church life:** soul-winning, events with answers, messages by WhatsApp and optional SMS
 - [ ] **C7. Bible, certificates and reports:** reading and search, big screen, certificates as PDF, giving statements, all reports as PDF and Excel
 - [ ] **C8. The member's page:** card, events, Bible, giving and pledges, "I sent mobile money"
 - [ ] **C9. Branches:** the branch switcher, all branches together, moving a member, a church with three branches in the tests

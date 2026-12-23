@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**21 major** and **70 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty and Corex Church.
+**21 major** and **78 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty and Corex Church.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -243,6 +243,14 @@ Read these only if something in the demo looks odd.
 68. **A pastor can ask for money too, but only when somebody else can approve it.** With one pastor in the church, the treasurer asks.
 69. **A paid expense that was wrong is cancelled by a pastor** who did not ask for it or pay it. It is taken off on that day, so an earlier month stays as it was printed.
 70. **Photos of receipts are made small on the phone** before they are sent, and cannot be taken away afterwards. At most six for one expense.
+71. **A guest who asks for a visit, prayer or membership goes on the soul-winning list by themselves.** The first step is a call. Somebody who comes back with the same phone number is one person, not two.
+72. **A department head sees only the people given to them,** and the notes about those people. The office sees everybody.
+73. **A person in follow-up opens on their own page,** and not beside the board as in the mock-up: the notes need the room. "Calls and visits this week" and "This quarter" stand below the board.
+74. **Services of every week are on the list of events by themselves.** An event can be for everybody, one department or people you choose. A cancelled event stays on the list, so nobody comes by mistake.
+75. **Corex writes messages, a person sends them.** Nothing goes out by itself, also not by SMS, because each text costs the church money. With SMS connected, one press sends up to 200.
+76. **Only a text message carries a link that stops messages.** On WhatsApp people simply answer, and the office presses "Asked to stop". Either way they are left out of every list.
+77. **Pledge reminders belong to the treasurer** (and to pastors, when the church opened the names). One member gets one at most every four weeks, and the activity log does not show who.
+78. **A WhatsApp message can be put back for one day,** for when somebody opened it and did not send it.
 
 ---
 
@@ -263,4 +271,4 @@ These wait in [your to-do list](owner-todo.md) and do not stop other work.
 What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
 
 - **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124. M-16: D127.
-- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134.

@@ -7,6 +7,8 @@ export type Role = (typeof ROLES)[number];
 export const HEAD: readonly Role[] = ["admin"];
 /** Members, departments, attendance, messages. */
 export const OFFICE: readonly Role[] = ["admin", "pastor", "secretary"];
+/** Following up people the church met. A department head sees only their own people. */
+export const FOLLOWERS: readonly Role[] = [...OFFICE, "dept_head"];
 /** Checking in at the door. */
 export const DOOR: readonly Role[] = [...OFFICE, "usher"];
 /** Seeing how much was given; who gave it is another matter (lib/giving.ts). */
@@ -34,7 +36,7 @@ export const ROLE_DETAIL: Record<Role, string> = {
     "Keeps members, departments, events and messages. Can count an offering; sees no other giving.",
   treasurer: "Records giving, pledges and expenses.",
   usher: "Checks people in and writes down guests. Sees names only.",
-  dept_head: "Sees the members of their own department.",
+  dept_head: "Sees the members of their own department, and the people they follow up.",
 };
 
 export function hasAnyRole(roles: readonly string[], allowed: readonly Role[]): boolean {

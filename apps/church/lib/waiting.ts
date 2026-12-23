@@ -1,7 +1,9 @@
-// What waits for somebody in money: in the menu, and on their dashboard.
+// What waits for somebody: in the menu, and on their dashboard.
 import { cache } from "react";
 import { getBranches } from "./branches";
-import { MONEY, TREASURER } from "./roles";
+import { DAILY, peopleOn } from "./messages";
+import { messageLists } from "./messages-data";
+import { FOLLOWERS, MONEY, TREASURER } from "./roles";
 import { getSession, memberHas } from "./session";
 import type { Waiting } from "./shell";
 
@@ -48,11 +50,35 @@ export const moneyWaiting = cache(async (): Promise<typeof NOTHING> => {
 
 type Counted = { count: number | null; error: { message: string } | null };
 
-/** The numbers beside Giving and Expenses in the menu. */
+/** Calls and visits that are late: everybody's for the office, their own for a department head. */
+export const lateContacts = cache(async (): Promise<number> => {
+  const [{ supabase, member }, branches] = await Promise.all([getSession(), getBranches()]);
+  if (!memberHas(member, FOLLOWERS)) return 0;
+  const query = supabase.rpc("contact_list", {}, { count: "exact", head: true }).eq("late", true);
+  const { count, error } = await (branches.current
+    ? query.eq("branch_id", branches.current.id)
+    : query);
+  if (error) throw new Error(error.message);
+  return count ?? 0;
+});
+
+/** Messages Corex prepared today that nobody sent yet. */
+export async function preparedMessages(): Promise<number> {
+  const lists = await messageLists();
+  return DAILY.reduce((n, kind) => n + peopleOn(lists, kind), 0);
+}
+
+/** The numbers beside the pages in the menu. */
 export async function menuWaiting(): Promise<Waiting> {
-  const w = await moneyWaiting();
+  const [w, late, messages] = await Promise.all([
+    moneyWaiting(),
+    lateContacts(),
+    preparedMessages(),
+  ]);
   return {
     "/giving": { count: w.payments + w.corrections, label: "waiting for you" },
     "/expenses": { count: w.toApprove + w.toPay, label: "waiting for you" },
+    "/soul-winning": { count: late, label: "late" },
+    "/messages": { count: messages, label: "to send" },
   };
 }

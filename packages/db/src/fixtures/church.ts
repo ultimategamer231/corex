@@ -151,6 +151,7 @@ export async function seedChurchFixture(
   );
   await seedGiving(sql, s, users);
   await seedSpending(sql, s, users);
+  await seedChurchLife(sql, s, users);
   // Photos of receipts go to a private bucket named after the schema, as in provisioning.
   const bucket = await admin.storage.createBucket(s, { public: false });
   if (bucket.error && !/already exists/i.test(bucket.error.message))
@@ -297,5 +298,89 @@ async function seedSpending(sql: Sql, s: string, users: ChurchFixture["users"]) 
     await run(`select ${s}.pay_expense($1, 235000, ${s}.today(), 'cash', null)`, [
       asked["Drinking water"],
     ]);
+  });
+}
+
+/**
+ * Soul-winning, events and messages. Patience Cole is already in follow-up, because she asked
+ * for a visit at the door. Mercy Tokpa has her birthday today and Fatu Kamara was away for
+ * weeks, so both are on a list of messages.
+ */
+async function seedChurchLife(sql: Sql, s: string, users: ChurchFixture["users"]) {
+  await sql.begin(async (tx) => {
+    const as = (role: ChurchRole) =>
+      tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: users[role].id, role: "authenticated" })}, true)`;
+    const run = (query: string, args: unknown[] = []) => tx.unsafe(query, args as never[]);
+    const branch = `(select id from ${s}.branches)`;
+    await run(
+      `update ${s}.members set birth_date = (${s}.today() - interval '28 years')::date where first_name = 'Mercy'`,
+    );
+    await as("secretary");
+    for (const [name, phone, where, ago, team] of [
+      ["Samuel Kpadeh", "+231770009101", "Market outreach", 20, "Choir"],
+      ["Korto Mulbah", "+231880009102", "House visits in Paynesville", 45, "Choir"],
+      ["Abraham Varney", null, "Hospital visit", 12, null],
+    ] as const)
+      await run(
+        `select ${s}.save_contact(gen_random_uuid(), ${branch}, $1, $2, null, $3, ${s}.today() - $4::int,
+           (select id from ${s}.departments where name = $5), $6)`,
+        [name, phone, where, ago, team, team ? users.dept_head.id : null],
+      );
+    const note = (who: string, kind: string, body: string, ago: number, next: string, on: number) =>
+      run(
+        `select ${s}.add_contact_note(gen_random_uuid(), (select id from ${s}.contacts where name = $1),
+           $2, $3, ${s}.today() - $4::int, null, $5, ${s}.today() + $6::int)`,
+        [who, kind, body, ago, next, on],
+      );
+    await as("dept_head");
+    await note("Samuel Kpadeh", "visit", "Prayed with the family. Two children.", 9, "visit", 0);
+    // Two days late.
+    await run(`update ${s}.contacts set next_on = ${s}.today() - 2 where name = 'Samuel Kpadeh'`);
+    await note("Korto Mulbah", "visit", "Wants to be baptized.", 6, "baptism", 5);
+    await run(
+      `select ${s}.move_contact((select id from ${s}.contacts where name = 'Korto Mulbah'), 'ready')`,
+    );
+    await as("secretary");
+    const events: Record<string, string> = {};
+    for (const [name, day, time, place, reading, audience, department] of [
+      ["Watch Night service", 8, "21:00", "Main hall", "Psalm 100", "everyone", null],
+      ["Choir practice", 3, "17:00", "Main hall", null, "department", "Choir"],
+      ["Leaders meeting", 5, "10:00", "Church office", null, "people", null],
+    ] as const) {
+      const [row] = await run(
+        `with e as (select gen_random_uuid() as id)
+         select id::text, ${s}.save_event(id, ${branch}, $1, ${s}.today() + $2::int, $3, $4, $5, null, $6,
+           (select d.id from ${s}.departments d where d.name = $7)) from e`,
+        [name, day, time, place, reading, audience, department],
+      );
+      events[name] = String(row?.id);
+    }
+    const member = `(select id from ${s}.members where first_name = $2)`;
+    for (const [who, answer] of [
+      ["Grace", "yes"],
+      ["James", "yes"],
+      ["Joseph", "no"],
+    ])
+      await run(`select ${s}.answer_event($1, ${member}, $3)`, [
+        events["Watch Night service"],
+        who,
+        answer,
+      ]);
+    await run(`select ${s}.set_event_person($1, ${member}, true)`, [
+      events["Leaders meeting"],
+      "James",
+    ]);
+    await run(
+      `select ${s}.save_event_part(gen_random_uuid(), $1, ${member}, null, 'Bible reading')`,
+      [events["Watch Night service"], "James"],
+    );
+    await run(
+      `select ${s}.save_event_part(gen_random_uuid(), $1, null, 'Pastor Emmanuel Sumo', 'Preaching')`,
+      [events["Watch Night service"]],
+    );
+    await run(
+      `select ${s}.save_broadcast(gen_random_uuid(), ${branch}, null, 'Clean-up day',
+         'Good day [name]. We clean the church on Saturday at 8:00 am. Please bring a broom. [church]')`,
+    );
   });
 }

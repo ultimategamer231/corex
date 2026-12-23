@@ -1,5 +1,6 @@
 import { whatsappNumber } from "@corex/core/phone";
 import { ConfirmAction } from "@corex/product/components/confirm-action";
+import { SendList } from "@corex/product/components/send-list";
 import { percent, todayIso } from "@corex/product/format";
 import { rows } from "@corex/product/queries";
 import { Badge } from "@corex/ui/components/badge";
@@ -9,11 +10,10 @@ import { EmptyState } from "@corex/ui/components/empty-state";
 import { PageHeader } from "@corex/ui/components/page-header";
 import { PAGE_SIZE, pageFrom, Pagination } from "@corex/ui/components/pagination";
 import { TabLinks } from "@corex/ui/components/tab-links";
-import { MessageCircle, Pencil, Smartphone } from "lucide-react";
+import { MessageCircle, MessageCircleHeart, Pencil, Smartphone } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type * as React from "react";
-import { MessageList } from "@/components/message-list";
 import { appAddress } from "@corex/product/address";
 import { demoInstance } from "@/lib/demo";
 import { type DueMessage, messageReason, messageText } from "@/lib/messages";
@@ -22,7 +22,7 @@ import { getSettings } from "@/lib/org";
 import { MANAGER, OWNER } from "@/lib/roles";
 import { memberHas, requireRoles, type Session } from "@/lib/session";
 import { smsSender } from "@corex/product/sms";
-import { putBack } from "./actions";
+import { logMessage, putBack, textGuest } from "./actions";
 
 export const metadata: Metadata = { title: "Messages" };
 
@@ -82,18 +82,26 @@ export default async function MessagesPage({
         {sentTab ? (
           <Sent session={session} page={pageFrom(page)} timezone={settings.timezone} />
         ) : (
-          <MessageList
-            sms={sms !== null}
+          <SendList
+            showText
+            log={logMessage}
+            text={sms ? textGuest : undefined}
             demo={demoInstance() !== null}
-            messages={due.flatMap((row) => {
+            empty={
+              <EmptyState
+                icon={<MessageCircleHeart />}
+                title="Nobody to write to right now"
+                description="Guests appear here when a reward is ready, before their birthday month, or after three weeks away."
+              />
+            }
+            items={due.flatMap((row) => {
               const number = whatsappNumber(row.phone);
               if (!number) return [];
               return {
-                guestId: row.guest_id,
+                key: row.guest_id,
                 name: row.name,
+                href: `/guests/${row.guest_id}`,
                 number,
-                kind: row.kind,
-                rewardId: row.reward_id ?? "",
                 reason: messageReason(row, currency, today),
                 text: messageText(row, {
                   options,
@@ -102,6 +110,11 @@ export default async function MessagesPage({
                   today,
                   address,
                 }),
+                fields: {
+                  guest_id: row.guest_id,
+                  kind: row.kind,
+                  reward_id: row.reward_id ?? "",
+                },
               };
             })}
           />

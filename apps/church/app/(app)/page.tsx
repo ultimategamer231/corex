@@ -3,7 +3,16 @@ import { rows } from "@corex/product/queries";
 import { AttentionList, type AttentionItem, BarSeries } from "@corex/ui/components/dashboard";
 import { PageHeader } from "@corex/ui/components/page-header";
 import { Stat } from "@corex/ui/components/stat";
-import { CalendarCheck, HandCoins, Network, UserPlus, UserRoundX, Users } from "lucide-react";
+import {
+  CalendarCheck,
+  HandCoins,
+  MessageCircle,
+  Network,
+  Sprout,
+  UserPlus,
+  UserRoundX,
+  Users,
+} from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { lastServiceDays, serviceBars, whoCame } from "@/lib/attendance";
@@ -14,6 +23,7 @@ import { memberQuery } from "@/lib/members";
 import { getSettings } from "@/lib/org";
 import { isUsherOnly, OFFICE, TREASURER } from "@/lib/roles";
 import { getSession, memberHas } from "@/lib/session";
+import { lateContacts, preparedMessages } from "@/lib/waiting";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -50,10 +60,29 @@ export default async function DashboardPage() {
             icon={<Network />}
             href={member.roles.includes("dept_head") ? "/departments" : undefined}
           />
+          {member.roles.includes("dept_head") ? (
+            <div className="sm:col-span-2">
+              <AttentionList id="needs" title="Needs you" items={await lateNeeds()} />
+            </div>
+          ) : null}
         </div>
       )}
     </>
   );
+}
+
+async function lateNeeds(): Promise<AttentionItem[]> {
+  const late = await lateContacts();
+  if (late === 0) return [];
+  return [
+    {
+      icon: <Sprout />,
+      title: `${late} ${late === 1 ? "call or visit is" : "calls or visits are"} late`,
+      detail: "People in follow-up",
+      href: "/soul-winning",
+      action: "Open",
+    },
+  ];
 }
 
 const monthName = (day: string) =>
@@ -96,16 +125,26 @@ async function OfficeDashboard({ today }: { today: string }) {
   const branches = await getBranches();
   const count = async (show: "all" | "new" | "away") =>
     (await memberQuery(supabase, { search: "", show, today, branches }, { head: true })).count ?? 0;
-  const [members, joined, away, days, given, waiting] = await Promise.all([
+  const [members, joined, away, days, given, waiting, late, messages] = await Promise.all([
     count("all"),
     count("new"),
     count("away"),
     lastServiceDays(supabase, branches.current?.id ?? null),
     givenThisMonth(today),
     givingNeeds(),
+    lateNeeds(),
+    preparedMessages(),
   ]);
   const last = days.at(-1);
-  const needs: AttentionItem[] = [...waiting];
+  const needs: AttentionItem[] = [...waiting, ...late];
+  if (messages > 0)
+    needs.push({
+      icon: <MessageCircle />,
+      title: `${messages} ${messages === 1 ? "message is" : "messages are"} ready to send`,
+      detail: "Written for you",
+      href: "/messages",
+      action: "Open",
+    });
   if (away > 0)
     needs.push({
       icon: <UserRoundX />,

@@ -20,6 +20,8 @@ Sign in as `admin@dev-church.corex.test`, `secretary@…`, `treasurer@…`, `ush
 - `lib/roles.ts`: who may open what. The database checks the same again.
 - Giving: `lib/giving-access.ts` decides what a person sees (totals, names, or only their own count); pages read `gift_list` and `correction_list`, never the tables, which nobody may read.
 - Pledges and expenses: `lib/spending.ts` has the words and months, `lib/receipts.ts` the photos (private bucket, opened only through `/expenses/receipts/...`), `lib/waiting.ts` the numbers in the menu and on the dashboards.
+- Soul-winning: `lib/souls.ts` (stages and words), `lib/souls-data.ts` (reading). Events: `lib/events.ts`; the services of every week are worked out, not stored.
+- Messages: `lib/messages.ts` has the standard words and the [words in brackets], `lib/messages-data.ts` the lists and the text messages. The database decides who is on a list. SMS is optional (`SMS_*` in `.env.example`); without it only WhatsApp is offered.
 
 ## More branches
 
