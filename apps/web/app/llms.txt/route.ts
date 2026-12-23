@@ -17,7 +17,7 @@ export function GET() {
     "",
     `> ${site.description}`,
     "",
-    `${site.name} (Corex) is a software company in ${site.address.city}, ${site.address.country}. It builds management systems for schools, colleges, clinics, businesses and NGOs, lets every client test a working demo with sample data before paying, then sets the system up, moves data in, trains staff and supports it locally. Key tasks keep working offline, and payments can be recorded in US dollars and Liberian dollars.`,
+    `${site.name} (Corex) is a software company in ${site.address.city}, ${site.address.country}. It builds management systems for schools, colleges, clinics, restaurants, businesses and NGOs, lets every client test a working demo with sample data before paying, then sets the system up, moves data in, trains staff and supports it locally. Key tasks keep working offline, and payments can be recorded in US dollars and Liberian dollars.`,
     "",
     "## Software",
     ...productOrder.map(
@@ -36,7 +36,7 @@ export function GET() {
     `Two plans: Managed (Corex hosts it, first-year fee then a yearly renewal) or Handover (one-time fee, the client hosts it). Details: ${absoluteUrl("/pricing")}`,
     ...prices.map(
       (p) =>
-        `- ${p.name}: Managed ${formatUsd(p.managedFirstYear)} first year, then ${formatUsd(p.managedRenewal)} a year; Handover ${formatUsd(p.handover)} once.`,
+        `- ${p.name}: Managed ${formatUsd(p.managedFirstYear)} first year, then ${formatUsd(p.managedRenewal)} a year; Handover ${formatUsd(p.handover)} once.${p.more ? ` ${p.more.items.map((m) => `${m.name}: ${m.price}`).join("; ")}.` : ""}`,
     ),
     "",
     "## Company",

@@ -97,7 +97,7 @@ Money follows `SPEC.md` CORE-04/05: integer minor units plus currency; USD and L
 | `lead_activities` | `lead_id`, `type` (`note`/`call`/`whatsapp`/`meeting`/`demo`/`stage_change`/`form`/`quote`), `body`, `admin_id`. Append-only, like the activity log |
 | `clients` | `name`, `country`, `city`, `address`, `source_lead_id`, `notes` |
 | `client_contacts` | `client_id`, `name`, `title`, `email`, `phone`, `is_primary`, `is_billing` |
-| `contracts` | `client_id`, `number` (`CT-YYYY-NNN`, sequential), `product` (`school_college`/`school_highschool`/`clinic`/`finance`/`custom`), `plan` (`managed`/`handover`), `total_minor`, `currency`, `signed_on`, `milestone_scheme` (default `50/30/20`) |
+| `contracts` | `client_id`, `number` (`CT-YYYY-NNN`, sequential), `product` (`school_college`/`school_highschool`/`clinic`/`finance`/`loyalty`/`custom`), `plan` (`managed`/`handover`), `total_minor`, `currency`, `signed_on`, `milestone_scheme` (default `50/30/20`) |
 | `deployments` | `client_id`, `contract_id`, `product_version`, `environment` (`setup`/`staging`/`live`/`paused`/`ended`), `app_url`, `supabase_project_ref`, `schema_name`, `hosting`, `target_go_live`, `went_live_on`, `warranty_ends_on`, `hosting_cost_minor_per_month`, `hosting_cost_currency` |
 | `subscriptions` | `client_id`, `contract_id`, `renewal_amount_minor`, `currency`, `starts_on` (go-live), `next_renewal_on`, `paused_at`, `ended_at` |
 | `client_documents` | `client_id`, `name`, `storage_path`, `size_bytes`, `mime_type`; private bucket, signed URLs (10 minutes) |

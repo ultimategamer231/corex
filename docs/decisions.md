@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**15 major** and **45 minor** decisions, from the School demo work, the release that followed it, and Corex Loyalty.
+**16 major** and **48 minor** decisions, from the School demo work, the release that followed it, and Corex Loyalty.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -112,6 +112,14 @@
 - **Why:** otherwise a new number would be worth a free stamp each time.
 - **To change it:** small.
 
+### M-16. Loyalty clients who pay by the month are invoiced by hand for now
+
+**Decision:** Corex Admin keeps its yearly renewals. For a Loyalty client on $45 a month, you make each invoice yourself in Corex Admin.
+
+**Why:** automatic monthly invoices change how Corex bills every client. That deserves its own careful piece of work, and there is no monthly client yet.
+
+**To change it:** tell Claude when the first monthly client is close, and it will add monthly renewals.
+
 ---
 
 ## Minor decisions
@@ -177,6 +185,9 @@ Read these only if something in the demo looks odd.
 43. **A "Next visit" button** in the demo skips to the next day, because the 50% reward would otherwise take a day of waiting for every stamp.
 44. **Presenter mode** shows the guest's phone and the owner's screen side by side, in five steps, with a QR code for people in the room.
 45. **A dish a visitor marks as sold out** comes back after half an hour, so the menu does not run empty during the day.
+46. **The product is called "Customer Loyalty" on the website,** in line with School Management and Clinic Management. The app itself says Corex Loyalty.
+47. **Until the Loyalty demo is online,** its buttons say "Ask for a demonstration" and open WhatsApp. Claude changes them to "Try the demo" once the address works.
+48. **The home page shows the four systems two by two,** instead of three in a row.
 
 One more note from the security audit: six moderate warnings about building tools were left to the weekly updates. They cannot be reached through the apps ([audit](audits/school-upgrade.md)).
 
@@ -198,5 +209,5 @@ These wait in [your to-do list](owner-todo.md) and do not stop other work.
 
 What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
 
-- **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124.
-- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126.
+- **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124. M-16: D127.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127.

@@ -93,6 +93,26 @@ const data: Record<
       ["INV-0131 · Harper Hardware", "Part paid", "gray"],
     ],
   },
+  loyalty: {
+    org: "Sample Restaurant and Bar",
+    page: "Dashboard",
+    period: "This week",
+    nav: ["Dashboard", "Guests", "Messages", "Ratings", "Menu", "Reports"],
+    kpis: [
+      ["Guests", "247"],
+      ["Came back", "69%"],
+      ["Stamps this week", "87"],
+    ],
+    chartTitle: "Stamps by day",
+    legend: ["Stamps"],
+    bars: [[52], [34], [58], [40], [47], [83], [66]],
+    rowsTitle: "One visit from a reward",
+    rows: [
+      ["Decontee Kpadeh · 9 of 10", "90% off next", "orange"],
+      ["Momo Harris · 4 of 10", "50% off next", "teal"],
+      ["Richard Doe · 4 of 10", "50% off next", "teal"],
+    ],
+  },
 };
 
 export function AppPreview({

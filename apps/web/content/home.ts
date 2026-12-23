@@ -26,13 +26,13 @@ export const home = {
   products: {
     eyebrow: "Ready to try",
     title: "Our software",
-    lead: "Three systems with working demos, for education, healthcare and business finance.",
+    lead: "Four systems, for education, healthcare, business finance and customer loyalty.",
   },
   tryIt: {
     title: "Try it. See how it works.",
     lead: "Open a live demo, test the real workflows and get a feel for the system before you decide.",
     steps: [
-      { title: "Choose a system", text: "School, clinic or finance." },
+      { title: "Choose a system", text: "Pick the one closest to your work." },
       { title: "Pick a role", text: "Be an admin, teacher, doctor or accountant with one click." },
       { title: "Talk to us", text: "Ask questions and get a clear quote." },
     ],
@@ -68,7 +68,7 @@ export const home = {
     items: [
       {
         q: "Can I try the software before I pay?",
-        a: "Yes. Each system has a live demo with sample data. Choose a role and look around, with no sign-up. You can change anything.",
+        a: "Yes. Our systems have live demos with sample data. Choose a role and look around, with no sign-up. You can change anything.",
       },
       {
         q: "Who owns our data?",

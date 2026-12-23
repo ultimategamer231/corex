@@ -10,6 +10,7 @@ import { CtaBand } from "@/components/cta-band";
 import { Faq } from "@/components/faq";
 import { BrowserShot, ProductShot } from "@/components/product-shot";
 import { JsonLd } from "@/components/json-ld";
+import { PriceExtras } from "@/components/price-extras";
 import { Container, Section, SectionHeader } from "@/components/layout";
 import { Reveal } from "@/components/reveal";
 import { TableScroll } from "@/components/table-scroll";
@@ -17,7 +18,7 @@ import { formatUsd, prices } from "@/content/pricing";
 import { productOrder, products, type ProductSlug } from "@/content/products";
 import { site } from "@/content/site";
 import { whatsappLink } from "@/lib/contact";
-import { demoUrl } from "@/lib/demo";
+import { demoLink } from "@/lib/demo";
 import { pageMetadata, schemaIds, siteUrl } from "@/lib/seo";
 
 type Props = { params: Promise<{ product: string }> };
@@ -47,6 +48,8 @@ export default async function ProductPage({ params }: Props) {
   const p = getProduct((await params).product);
   if (!p) notFound();
   const request = whatsappLink(`Hello Corex, I would like a quote for ${p.name}.`);
+  const mainDemo = demoLink(p, p.demos[0], "Try the demo");
+  const soon = p.demos[0].soon === true;
   const priceRows = prices.filter((row) => p.priceIds.includes(row.id));
 
   return (
@@ -102,7 +105,7 @@ export default async function ProductPage({ params }: Props) {
               </p>
               <div className="flex flex-wrap gap-3">
                 <Button asChild variant="accent" size="lg">
-                  <a href={demoUrl(p.demos[0])}>Try the demo</a>
+                  <a href={mainDemo.href}>{mainDemo.label}</a>
                 </Button>
                 <Button asChild variant="outline" size="lg">
                   <a href={request}>Request this system</a>
@@ -235,7 +238,11 @@ export default async function ProductPage({ params }: Props) {
           <SectionHeader
             titleId="screens-title"
             title="Screens from the system"
-            lead="Real screens from the demo, with sample data. Open the demo to try them."
+            lead={
+              soon
+                ? "Real screens, with sample data."
+                : "Real screens from the demo, with sample data. Open the demo to try them."
+            }
           />
           <ul className="grid gap-6 md:grid-cols-3">
             {p.screens.map((screen) => (
@@ -258,24 +265,31 @@ export default async function ProductPage({ params }: Props) {
         <Container className="flex flex-col gap-8">
           <SectionHeader
             titleId="demo-title"
-            title="Try it yourself"
-            lead="Choose who you want to be and you are in. No sign-up, and you can change anything."
+            title={soon ? "See it on your own phone" : "Try it yourself"}
+            lead={
+              soon
+                ? "We bring the demo to you. Scan the code as a guest, then see it as the waiter and the owner."
+                : "Choose who you want to be and you are in. No sign-up, and you can change anything."
+            }
           />
           <ul className={p.demos.length > 1 ? "grid gap-6 lg:grid-cols-2" : "grid gap-6"}>
-            {p.demos.map((demo, i) => (
-              <li
-                key={demo.subdomain}
-                className="flex flex-wrap items-center justify-between gap-x-10 gap-y-5 rounded-3xl bg-background p-[clamp(22px,3vw,32px)]"
-              >
-                <div className="flex flex-col gap-1.5">
-                  <h3 className="text-[22px] font-bold">{demo.title}</h3>
-                  <p className="text-[15px] text-ink-soft">{demo.roles.join(", ")}</p>
-                </div>
-                <Button asChild size="lg" variant={i === 0 ? "accent" : "outline"}>
-                  <a href={demoUrl(demo)}>{demo.button}</a>
-                </Button>
-              </li>
-            ))}
+            {p.demos.map((demo, i) => {
+              const link = demoLink(p, demo);
+              return (
+                <li
+                  key={demo.subdomain}
+                  className="flex flex-wrap items-center justify-between gap-x-10 gap-y-5 rounded-3xl bg-background p-[clamp(22px,3vw,32px)]"
+                >
+                  <div className="flex flex-col gap-1.5">
+                    <h3 className="text-[22px] font-bold">{demo.title}</h3>
+                    <p className="text-[15px] text-ink-soft">{demo.roles.join(", ")}</p>
+                  </div>
+                  <Button asChild size="lg" variant={i === 0 ? "accent" : "outline"}>
+                    <a href={link.href}>{link.label}</a>
+                  </Button>
+                </li>
+              );
+            })}
           </ul>
         </Container>
       </section>
@@ -336,6 +350,7 @@ export default async function ProductPage({ params }: Props) {
               </tbody>
             </table>
           </TableScroll>
+          <PriceExtras rows={priceRows} />
         </Container>
       </Section>
 

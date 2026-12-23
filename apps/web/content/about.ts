@@ -91,7 +91,7 @@ export const about = {
     {
       label: "What we build",
       value: "Software and websites",
-      text: "School, clinic and finance systems, custom builds and websites.",
+      text: "School, clinic, finance and loyalty systems, custom builds and websites.",
     },
     {
       label: "Also",

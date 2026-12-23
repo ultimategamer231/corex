@@ -15,6 +15,7 @@ const routes = [
   { path: "/software/school", name: "school" },
   { path: "/software/clinic", name: "clinic" },
   { path: "/software/finance", name: "finance" },
+  { path: "/software/loyalty", name: "loyalty" },
   { path: "/software/on-request", name: "on-request" },
   { path: "/services/ai-automation", name: "ai-automation" },
   { path: "/services/it-consultancy", name: "it-consultancy" },
@@ -135,6 +136,21 @@ test("demo buttons go straight to a demo's sign-in page", async ({ page }) => {
     await page.goto(path);
     await expect(page.getByText(/resets? every night/i)).toHaveCount(0);
   }
+});
+
+test("Customer Loyalty shows its prices, and asks for a demonstration until its demo is online", async ({
+  page,
+}) => {
+  await page.goto("/software/loyalty");
+  const row = page.getByRole("row", { name: /Customer Loyalty/ });
+  await expect(row).toContainText("$600");
+  await expect(row).toContainText("$450");
+  await expect(row).toContainText("$1,500");
+  await expect(page.getByText("$45 a month, plus $150 setup")).toBeVisible();
+  const ask = page.getByRole("link", { name: "Ask for a demonstration" });
+  await expect(ask).toHaveCount(2);
+  await expect(ask.first()).toHaveAttribute("href", /^https:\/\/wa\.me\//);
+  await expect(page.locator('a[href*="demo-loyalty"]')).toHaveCount(0);
 });
 
 test("Try a live demo lets a visitor choose a system", async ({ page }, testInfo) => {

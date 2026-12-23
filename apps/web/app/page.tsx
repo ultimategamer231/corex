@@ -160,7 +160,7 @@ export default function HomePage() {
             />
             <ArrowLink href="/software">View all software</ArrowLink>
           </div>
-          <ul id="demos" className="grid scroll-mt-24 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <ul id="demos" className="grid scroll-mt-24 gap-6 md:grid-cols-2">
             {productOrder.map((slug, i) => (
               <Reveal as="li" key={slug} delay={i * 0.08}>
                 <ProductCard slug={slug} />

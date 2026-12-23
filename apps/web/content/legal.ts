@@ -38,7 +38,7 @@ export const legalDocs: Record<LegalSlug, LegalDoc> = {
       {
         heading: "Our services",
         body: [
-          "We offer ready-made systems with live demos (School, Clinic and Financial Management), custom software built around your work, websites, AI automation, IT consultancy, training, and data migration and hosting. Each system is offered on one of two plans:",
+          "We offer ready-made systems with live demos (School, Clinic and Financial Management, and Customer Loyalty), custom software built around your work, websites, AI automation, IT consultancy, training, and data migration and hosting. Each system is offered on one of two plans:",
           {
             list: [
               "Managed: we build, host and look after the system for a first-year fee, then a yearly renewal.",

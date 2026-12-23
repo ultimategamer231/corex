@@ -1,7 +1,7 @@
 import { DEMOS } from "@corex/core/demo";
 import { describe, expect, it } from "vitest";
 import { productOrder, products } from "@/content/products";
-import { demoChoices, demoUrl } from "./demo";
+import { demoChoices, demoLink, demoUrl } from "./demo";
 
 describe("demo links", () => {
   const [highSchool, college] = products.school.demos;
@@ -12,6 +12,7 @@ describe("demo links", () => {
     expect(college?.roles).toEqual(labels("college"));
     expect(products.clinic.demos[0].roles).toEqual(labels("clinic"));
     expect(products.finance.demos[0].roles).toEqual(labels("finance"));
+    expect(products.loyalty.demos[0].roles).toEqual(labels("loyalty"));
   });
 
   it("go straight to the demo's sign-in page", () => {
@@ -20,9 +21,23 @@ describe("demo links", () => {
     );
   });
 
+  it("never point at a demo that is not online yet", () => {
+    const demo = { ...products.loyalty.demos[0], soon: true as const };
+    const link = demoLink(products.loyalty, demo);
+    expect(link.label).toBe("Ask for a demonstration");
+    expect(link.href).toMatch(/^https:\/\/wa\.me\//);
+    const { soon: _, ...online } = demo;
+    expect(demoLink(products.loyalty, online)).toMatchObject({
+      label: "Try the Loyalty demo",
+      href: expect.stringMatching(/^https:\/\/demo-loyalty\./) as unknown,
+    });
+  });
+
   it("offer every system, with the High School demo for School", () => {
     const choices = demoChoices({ NEXT_PUBLIC_ROOT_DOMAIN: "corex.lr" });
-    expect(choices.map((c) => c.slug)).toEqual(productOrder);
+    expect(choices.map((c) => c.slug)).toEqual(
+      productOrder.filter((slug) => !products[slug].demos[0].soon),
+    );
     expect(choices[0]?.href).toBe("https://demo-school.corex.lr/login");
   });
 

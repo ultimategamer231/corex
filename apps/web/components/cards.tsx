@@ -1,17 +1,17 @@
 import { Badge } from "@corex/ui/components/badge";
-import { ArrowRight, ChartColumn, GraduationCap, Stethoscope } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { products, type ProductSlug } from "@/content/products";
-import { demoUrl } from "@/lib/demo";
+import { demoLink } from "@/lib/demo";
 import type { WorkMeta } from "@/lib/work";
 import { AppPreview } from "./app-preview";
-
-const productIcons = { school: GraduationCap, clinic: Stethoscope, finance: ChartColumn } as const;
+import { productIcons } from "./product-icons";
 
 export function ProductCard({ slug }: { slug: ProductSlug }) {
   const p = products[slug];
   const Icon = productIcons[slug];
+  const demo = demoLink(p, p.demos[0], "Try the demo");
   return (
     <article className="lift flex h-full flex-col gap-5 rounded-2xl border border-border bg-background p-6 hover:border-primary/40">
       <div className="flex items-center gap-3.5">
@@ -32,10 +32,11 @@ export function ProductCard({ slug }: { slug: ProductSlug }) {
       <p className="grow text-[15px] leading-relaxed text-ink-soft">{p.tagline}</p>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
         <a
-          href={demoUrl(p.demos[0])}
+          href={demo.href}
           className="nudge inline-flex min-h-11 items-center gap-1.5 font-bold text-primary hover:underline"
         >
-          Try the demo<span className="sr-only"> of {p.name}</span>
+          {demo.label}
+          <span className="sr-only"> of {p.name}</span>
           <ArrowRight className="size-4" aria-hidden="true" />
         </a>
         <Link

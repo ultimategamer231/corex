@@ -114,6 +114,7 @@ const DEMO_NAMES: Record<string, string> = {
   highschool: "High School demo",
   clinic: "Clinic demo",
   finance: "Finance demo",
+  loyalty: "Loyalty demo",
 };
 
 const roleName = (role: string) =>
