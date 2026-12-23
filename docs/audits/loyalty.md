@@ -10,7 +10,7 @@ Checks after the fixes, all passing:
 
 - Lint, types, unit tests and all six builds.
 - 410 database tests.
-- 459 browser tests: every app and demo, with accessibility, overflow and touch-target checks.
+- 446 browser tests: every app and demo, with accessibility, overflow and touch-target checks.
 
 ## Fixed during this audit
 
