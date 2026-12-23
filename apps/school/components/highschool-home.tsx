@@ -26,7 +26,9 @@ import {
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
+import { RecentActivity } from "@/components/activity-list";
 import { StatusBadge } from "@/components/status-badge";
+import { loadActivity } from "@/lib/activity";
 import {
   addDays,
   clock,
@@ -346,8 +348,15 @@ async function OfficeHome({
           rows={levelRows(levels.map((l) => ({ name: l.name ?? "", students: l.students ?? 0 })))}
           empty="No students placed yet."
         />
-        <Events db={db} today={today} />
-        {has(["super_admin"]) ? <StaffAccounts db={db} /> : <News db={db} />}
+        {has(["super_admin"]) ? <LastChanges db={db} /> : <Events db={db} today={today} />}
+        {has(["super_admin"]) ? (
+          <div className="flex flex-col gap-4 md:gap-5">
+            <Events db={db} today={today} limit={2} />
+            <StaffAccounts db={db} />
+          </div>
+        ) : (
+          <News db={db} />
+        )}
       </div>
     </>
   );
@@ -386,6 +395,18 @@ async function FeesByMonth({
   );
 }
 
+async function LastChanges({ db }: { db: SchoolDb }) {
+  const [{ entries }, { timezone }] = await Promise.all([
+    loadActivity(db, { limit: 5 }),
+    getSettings(),
+  ]);
+  return (
+    <Panel id="activity" title="Recent activity" link={{ href: "/activity", label: "See all" }}>
+      <RecentActivity entries={entries} timezone={timezone} />
+    </Panel>
+  );
+}
+
 async function StaffAccounts({ db }: { db: SchoolDb }) {
   const members = await selectAll((from, to) =>
     db
@@ -416,7 +437,7 @@ async function StaffAccounts({ db }: { db: SchoolDb }) {
   );
 }
 
-async function Events({ db, today }: { db: SchoolDb; today: string }) {
+async function Events({ db, today, limit = 4 }: { db: SchoolDb; today: string; limit?: number }) {
   const events = rows(
     await db
       .from("calendar_events")
@@ -425,7 +446,7 @@ async function Events({ db, today }: { db: SchoolDb; today: string }) {
       .order("starts_on")
       .order("starts_at", { nullsFirst: true })
       .order("id")
-      .limit(4),
+      .limit(limit),
   );
   return (
     <ComingUp

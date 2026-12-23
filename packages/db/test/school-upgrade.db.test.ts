@@ -904,6 +904,99 @@ describe("report card remarks", () => {
   });
 });
 
+describe("the activity log and the reports", () => {
+  type Change = {
+    table: string;
+    action: string;
+    count: number;
+    student: string | null;
+    class: string | null;
+    subject: string | null;
+    after: Record<string, unknown> | null;
+  };
+  type Entry = { at: Date; actor_name: string | null; actor_roles: string[]; changes: Change[] };
+  const log = (user: User, args = "") =>
+    as<Entry>(user, `select * from ${s}.activity_log(${args})`);
+
+  it("is for the Admin only, whoever asks for whatever", async () => {
+    expect((await log("admin")).length).toBeGreaterThan(5);
+    for (const user of [
+      "principal",
+      "registrar",
+      "finance",
+      "teacher",
+      "parent",
+      "student",
+    ] as const)
+      for (const args of ["", "p_sign_ins => true", `p_student => '${ids.kebeh}'`])
+        expect(await log(user, args), `${user} ${args}`).toHaveLength(0);
+  });
+
+  it("lists one thing people did once, with names instead of ids", async () => {
+    const entries = await log("admin", "p_tables => array['period_scores']");
+    const several = entries.flatMap((e) => e.changes).filter((c) => c.count > 1);
+    expect(several.length).toBeGreaterThan(0);
+    expect(entries.flatMap((e) => e.changes).every((c) => c.table === "period_scores")).toBe(true);
+    for (const c of several) expect(c.subject && c.class, "names").toBeTruthy();
+    // Newest first, and each time only once per person.
+    const times = entries.map((e) => e.at.getTime());
+    expect(times).toEqual([...times].sort((a, b) => b - a));
+  });
+
+  it("filters by student, with the payments of the student's invoices", async () => {
+    const entries = await log("admin", `p_student => '${ids.kebeh}'`);
+    const changes = entries.flatMap((e) => e.changes);
+    expect(changes.length).toBeGreaterThan(0);
+    expect(new Set(changes.map((c) => c.student))).toEqual(new Set([changes[0]?.student]));
+    expect(changes.some((c) => c.table === "payment_checks")).toBe(true);
+  });
+
+  it("shows sign-ins only when asked, and pages without repeating", async () => {
+    await as("admin", `select ${s}.log_login()`);
+    const actions = (list: Entry[]) => new Set(list.flatMap((e) => e.changes.map((c) => c.action)));
+    expect(actions(await log("admin")).has("login")).toBe(false);
+    expect([...actions(await log("admin", "p_sign_ins => true"))]).toEqual(["login"]);
+    const all = await log("admin", "p_limit => 200");
+    const first = await log("admin", "p_limit => 3");
+    expect(first).toEqual(all.slice(0, 3));
+  });
+
+  it("the reports follow who may see what", async () => {
+    const attendance = (user: User) =>
+      as<{ present: number; absent: number; student_id: string }>(
+        user,
+        `select * from ${s}.attendance_by_student('2000-01-01', '2100-01-01')`,
+      );
+    const [direct] = await sql.unsafe<{ n: number }[]>(
+      `select count(*)::int as n from ${s}.attendance where class_ref_type = 'section' and status = 'present'`,
+    );
+    const office = await attendance("registrar");
+    expect(office.reduce((sum, r) => sum + r.present, 0)).toBe(direct?.n);
+    expect(await attendance("finance")).toHaveLength(0);
+    for (const r of await attendance("parent")) expect(r.student_id).toBe(ids.kebeh);
+
+    const averages = (user: User) =>
+      as<{ section_id: string; average: string; students: number }>(
+        user,
+        `select * from ${s}.averages_by_class($1)`,
+        [ids.term],
+      );
+    const list = await as<{ average: string | null }>(
+      "principal",
+      `select average from ${s}.class_report($1, $2)`,
+      [ids.section, ids.term],
+    );
+    const graded = list.flatMap((r) => (r.average === null ? [] : [Number(r.average)]));
+    const row = (await averages("principal")).find((r) => r.section_id === ids.section);
+    expect(row?.students).toBe(graded.length);
+    expect(Number(row?.average)).toBeCloseTo(
+      graded.reduce((sum, n) => sum + n, 0) / graded.length,
+      1,
+    );
+    expect(await averages("finance")).toHaveLength(0);
+  });
+});
+
 describe("with the rules switched off (every school today)", () => {
   beforeAll(async () => {
     await sql.unsafe(`update ${s}.settings set config = '{"principal_approves_grades": "true"}'`);

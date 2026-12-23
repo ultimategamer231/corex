@@ -1,15 +1,13 @@
-import { Button, buttonVariants } from "@corex/ui/components/button";
+import { Button } from "@corex/ui/components/button";
 import { Input } from "@corex/ui/components/input";
 import { Label } from "@corex/ui/components/label";
 import { PageHeader } from "@corex/ui/components/page-header";
 import { Select } from "@corex/ui/components/select";
-import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import type { Metadata } from "next";
-import { DEMO_EXPORT_ROWS } from "@corex/product/demo";
+import { ReportView } from "@corex/product/components/report-view";
 import { demoInstance } from "@/lib/demo";
 import { todayIso } from "@corex/product/format";
 import { getSettings } from "@/lib/org";
-import { formatCell } from "@corex/product/report-format";
 import {
   buildReport,
   readReportRequest,
@@ -30,8 +28,6 @@ export default async function ReportsPage({ searchParams }: Props) {
   const request = readReportRequest(await searchParams, todayIso(settings.timezone));
   const table = await buildReport(supabase, request, settings.timezone);
   const query = reportQuery(request).toString();
-  // The demo exports at most 200 rows (SPEC.md 11.3).
-  const exportable = !demoInstance() || table.rows.length <= DEMO_EXPORT_ROWS;
   return (
     <>
       <PageHeader
@@ -62,91 +58,11 @@ export default async function ReportsPage({ searchParams }: Props) {
         </Button>
       </form>
 
-      <section aria-labelledby="report-title" className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 id="report-title" className="text-xl font-bold">
-              {table.title}
-            </h2>
-            <p className="text-[15px] text-muted">{table.subtitle}</p>
-          </div>
-          {exportable ? (
-            <div className="flex flex-wrap gap-2">
-              <a
-                className={buttonVariants({ variant: "secondary", size: "sm" })}
-                href={`/reports/export?format=pdf&${query}`}
-              >
-                Download PDF
-              </a>
-              <a
-                className={buttonVariants({ variant: "secondary", size: "sm" })}
-                href={`/reports/export?format=xlsx&${query}`}
-              >
-                Download Excel
-              </a>
-            </div>
-          ) : (
-            <p className="text-sm text-muted">
-              Demo exports are limited to {DEMO_EXPORT_ROWS} rows. Choose a shorter period.
-            </p>
-          )}
-        </div>
-        {table.rows.length === 0 ? (
-          <p className="text-muted">Nothing in this period.</p>
-        ) : (
-          <TableScroll label={table.title}>
-            <Table>
-              <thead>
-                <tr>
-                  {table.columns.map((c) => (
-                    <Th key={c.label} className={c.numeric ? "text-right" : undefined}>
-                      {c.label}
-                    </Th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {table.rows.map((row, r) => (
-                  <tr key={r}>
-                    {row.map((cell, i) => (
-                      <Td
-                        key={i}
-                        className={
-                          table.columns[i]?.numeric
-                            ? "text-right whitespace-nowrap"
-                            : i === 0
-                              ? "whitespace-nowrap"
-                              : undefined
-                        }
-                      >
-                        {formatCell(cell)}
-                      </Td>
-                    ))}
-                  </tr>
-                ))}
-                {table.total ? (
-                  <tr className="font-bold">
-                    {table.total.map((cell, i) => (
-                      <Td
-                        key={i}
-                        className={
-                          table.columns[i]?.numeric
-                            ? "text-right whitespace-nowrap"
-                            : i === 0
-                              ? "whitespace-nowrap"
-                              : undefined
-                        }
-                      >
-                        {formatCell(cell)}
-                      </Td>
-                    ))}
-                  </tr>
-                ) : null}
-              </tbody>
-            </Table>
-          </TableScroll>
-        )}
-      </section>
+      <ReportView
+        table={table}
+        exportHref={`/reports/export?${query}`}
+        demo={demoInstance() !== null}
+      />
     </>
   );
 }

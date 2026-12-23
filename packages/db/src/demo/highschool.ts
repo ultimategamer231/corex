@@ -1005,3 +1005,66 @@ async function calendar(ctx: SeedContext, semester: Term): Promise<void> {
       .map(([date, name]) => event(name, "holiday", date, { note: "School is closed." })),
   ]);
 }
+
+/**
+ * The activity log of the last days, made from the sample records themselves: attendance
+ * taken, grades submitted and approved, payments recorded and checked, announcements.
+ * Runs after the seed, which itself is not logged.
+ */
+export async function seedHighSchoolActivity(ctx: SeedContext): Promise<void> {
+  const { tx, schema: s } = ctx;
+  const log = (query: string, params: string[] = []) =>
+    tx.unsafe(
+      `insert into ${s}.audit_events (created_at, actor_id, action, table_name, record_id, before, after, reason) ${query}`,
+      params,
+    );
+  // About a minute apart per class, so that each sheet is its own entry.
+  await log(
+    `select a.date + time '08:05' + dense_rank() over (order by a.class_ref_id) * interval '71 seconds',
+       a.recorded_by, 'create', 'attendance', a.id::text, null, to_jsonb(a), null
+     from ${s}.attendance a where a.date >= $1::date and a.date < $2::date`,
+    [day(-4), day()],
+  );
+  await log(
+    `select p.submitted_at + dense_rank() over (order by p.section_subject_id) * interval '47 seconds',
+       p.entered_by, 'update', 'period_scores', p.id::text,
+       to_jsonb(p) || '{"status": "draft", "submitted_at": null}', to_jsonb(p), null
+     from ${s}.period_scores p where p.status = 'submitted'`,
+  );
+  await log(
+    `select p.sent_back_at, $1::uuid, 'update', 'period_scores', p.id::text,
+       to_jsonb(p) || '{"status": "submitted", "sent_back_reason": null}', to_jsonb(p), p.sent_back_reason
+     from ${s}.period_scores p where p.sent_back_at is not null`,
+    [userId(ctx, "principal")],
+  );
+  await log(
+    `select c.submitted_at + row_number() over (partition by c.submitted_at::date order by c.id) * interval '173 seconds',
+       c.submitted_by, 'create', 'payment_checks', c.id::text, null,
+       to_jsonb(c) || '{"status": "waiting", "decided_by": null, "decided_at": null, "reject_reason": null}', null
+     from ${s}.payment_checks c where c.status <> 'confirmed' and c.submitted_at < now() - interval '4 hours'`,
+  );
+  await log(
+    `select c.decided_at + row_number() over (partition by c.decided_at::date order by c.id) * interval '196 seconds',
+       c.decided_by, 'update', 'payment_checks', c.id::text,
+       to_jsonb(c) || '{"status": "waiting", "decided_by": null, "decided_at": null, "reject_reason": null}',
+       to_jsonb(c), c.reject_reason
+     from ${s}.payment_checks c where c.decided_at >= $1::date and c.decided_at < now() - interval '4 hours'`,
+    [day(-14)],
+  );
+  await log(
+    `select p.received_at + row_number() over (partition by p.received_at::date order by p.id) * interval '161 seconds',
+       p.received_by, 'create', 'payments', p.id::text, null, to_jsonb(p), null
+     from ${s}.payments p
+     where p.method = 'cash' and p.received_at >= $1::date and p.received_at < now() - interval '4 hours'`,
+    [day(-14)],
+  );
+  await log(
+    `select a.published_at, a.created_by, 'create', 'announcements', a.id::text, null, to_jsonb(a), null
+     from ${s}.announcements a where a.published_at < now()`,
+  );
+  await log(
+    `select now() - interval '40 minutes', $1::uuid, 'create', 'admission_drafts', d.id::text, null, to_jsonb(d), null
+     from ${s}.admission_drafts d order by d.id limit 1`,
+    [userId(ctx, "registrar")],
+  );
+}

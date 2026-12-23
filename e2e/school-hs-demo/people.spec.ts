@@ -61,8 +61,18 @@ test("every tab of a student's page is accessible and fits", async ({ page }) =>
     "Fees",
     "Documents",
     "Details",
+    "Activity",
   ]);
-  for (const tab of ["", "guardians", "academics", "attendance", "fees", "documents", "details"])
+  for (const tab of [
+    "",
+    "guardians",
+    "academics",
+    "attendance",
+    "fees",
+    "documents",
+    "details",
+    "activity",
+  ])
     await check(page, tab ? `${href}?tab=${tab}` : href, /Kebeh .*Doe/);
 });
 

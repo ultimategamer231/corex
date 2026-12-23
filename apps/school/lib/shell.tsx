@@ -10,6 +10,7 @@ import {
   Contact,
   FileBarChart,
   GraduationCap,
+  History,
   IdCardLanyard,
   LayoutDashboard,
   ListChecks,
@@ -164,6 +165,14 @@ const ENTRIES: NavEntry[] = [
     roles: [...OFFICE, "student", "parent"],
     // Families open the report card from their grades.
     highSchoolRoles: OFFICE,
+  },
+  {
+    href: "/activity",
+    group: "School",
+    label: "Activity",
+    icon: <History />,
+    roles: ["super_admin"],
+    editions: ["highschool"],
   },
   {
     href: "/settings",

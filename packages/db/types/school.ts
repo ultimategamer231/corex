@@ -2194,6 +2194,24 @@ export type Database = {
       };
     };
     Functions: {
+      activity_log: {
+        Args: {
+          p_actor?: string;
+          p_before?: string;
+          p_from?: string;
+          p_limit?: number;
+          p_sign_ins?: boolean;
+          p_student?: string;
+          p_tables?: string[];
+        };
+        Returns: {
+          actor_id: string;
+          actor_name: string;
+          actor_roles: string[];
+          at: string;
+          changes: Json;
+        }[];
+      };
       admit_student: {
         Args: {
           p_address?: string;
@@ -2253,7 +2271,31 @@ export type Database = {
           present: number;
         }[];
       };
+      attendance_by_student: {
+        Args: { p_from: string; p_section?: string; p_to: string };
+        Returns: {
+          absent: number;
+          excused: number;
+          first_name: string;
+          last_name: string;
+          late: number;
+          middle_name: string;
+          present: number;
+          section_id: string;
+          student_id: string;
+          student_number: string;
+        }[];
+      };
       audit_row_visible: { Args: { p_table_name: string }; Returns: boolean };
+      averages_by_class: {
+        Args: { p_term: string };
+        Returns: {
+          average: number;
+          below: number;
+          section_id: string;
+          students: number;
+        }[];
+      };
       billing_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
       can_bill: { Args: Record<PropertyKey, never>; Returns: boolean };
       can_see_money: { Args: Record<PropertyKey, never>; Returns: boolean };

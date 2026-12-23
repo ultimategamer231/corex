@@ -28,12 +28,14 @@ import {
   savePapers,
   updateStudentRecord,
 } from "@/app/(app)/students/actions";
+import { ActivityList } from "@/components/activity-list";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { type GuardianDetails, GuardianBoxes, GuardianEdit } from "@/components/guardian-edit";
 import { InvoiceTable } from "@/components/invoice-table";
 import { MessageParent } from "@/components/message-parent";
 import { StatusBadge } from "@/components/status-badge";
 import { TermGrades } from "@/components/term-grades";
+import { loadActivity } from "@/lib/activity";
 import { PAPER_KEYS, PAPERS, sexAndAge } from "@/lib/admission";
 import { formatScore } from "@/lib/averages";
 import { classOptions } from "@/lib/classes";
@@ -58,6 +60,7 @@ const TABS: { key: string; label: string; roles: readonly Role[] }[] = [
   { key: "fees", label: "Fees", roles: MONEY },
   { key: "documents", label: "Documents", roles: GRADES_OFFICE },
   { key: "details", label: "Details", roles: OFFICE },
+  { key: "activity", label: "Activity", roles: ["super_admin"] },
 ];
 
 type Props = Session & {
@@ -375,6 +378,8 @@ export async function HighSchoolStudent({ supabase, member, id, params }: Props)
         <Documents db={supabase} studentId={id} edits={has(REGISTRAR)} tz={settings.timezone} />
       ) : null}
 
+      {tab === "activity" ? <Changes db={supabase} studentId={id} /> : null}
+
       {tab === "details" ? (
         <Details
           student={student}
@@ -383,6 +388,21 @@ export async function HighSchoolStudent({ supabase, member, id, params }: Props)
           tz={settings.timezone}
         />
       ) : null}
+    </>
+  );
+}
+
+/** The last changes to the student's record, grades, attendance and fees. */
+async function Changes({ db, studentId }: { db: SchoolDb; studentId: string }) {
+  const [{ entries, older }, { timezone }] = await Promise.all([
+    loadActivity(db, { student: studentId }),
+    getSettings(),
+  ]);
+  if (entries.length === 0) return <p className="text-muted">No changes recorded yet.</p>;
+  return (
+    <>
+      <ActivityList entries={entries} timezone={timezone} />
+      {older ? <p className="mt-4 text-muted">Only the last {entries.length} are shown.</p> : null}
     </>
   );
 }
