@@ -1,7 +1,6 @@
 // The owner's and managers' screens.
 import { expect, test } from "@playwright/test";
-import jsQR from "jsqr";
-import { confirm, joinAsGuest, open, signInAs } from "./helpers";
+import { confirm, joinAsGuest, open, readQr, signInAs } from "./helpers";
 
 test("a waiter gets no guest list, reports, codes or settings (LOY-11)", async ({ page }) => {
   await signInAs(page, "waiter");
@@ -79,18 +78,7 @@ test("new QR codes are numbered, readable, and open the join page", async ({ pag
   await expect(page.getByText("2 QR codes added.")).toBeVisible();
   const image = page.getByRole("img", { name: `QR code for ${name} 2` });
   await image.scrollIntoViewIfNeeded();
-  const shot = (await image.screenshot()).toString("base64");
-  const pixels = await page.evaluate(async (data) => {
-    const picture = new Image();
-    picture.src = data;
-    await picture.decode();
-    const canvas = new OffscreenCanvas(picture.width, picture.height);
-    const context = canvas.getContext("2d");
-    context?.drawImage(picture, 0, 0);
-    const read = context?.getImageData(0, 0, picture.width, picture.height);
-    return { data: [...(read?.data ?? [])], width: picture.width, height: picture.height };
-  }, `data:image/png;base64,${shot}`);
-  const text = jsQR(new Uint8ClampedArray(pixels.data), pixels.width, pixels.height)?.data ?? "";
+  const text = await readQr(image);
   expect(text).toMatch(/\/t\/[a-z0-9]{10}$/);
   await page.goto(text);
   await expect(page.getByText(`${name} 2`)).toBeVisible();

@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**15 major** and **40 minor** decisions, from the School demo work, the release that followed it, and Corex Loyalty.
+**15 major** and **45 minor** decisions, from the School demo work, the release that followed it, and Corex Loyalty.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -172,6 +172,11 @@ Read these only if something in the demo looks odd.
 38. **AI answers stop at 1,000 questions a month** for each client, to cap the cost. The built-in assistant then takes over. The number can be changed per client.
 39. **Questions are not stored,** and the guest's name, number and card are never sent to the AI.
 40. **Waiters** can mark a dish as sold out. Only managers can change the menu.
+41. **Each visitor of the Loyalty demo** gets a guest of their own with three stamps, so two visitors never share a card. Guests nobody uses are removed after four hours.
+42. **Real phone numbers are never kept in the demo.** A made-up number takes their place, and the join page says so.
+43. **A "Next visit" button** in the demo skips to the next day, because the 50% reward would otherwise take a day of waiting for every stamp.
+44. **Presenter mode** shows the guest's phone and the owner's screen side by side, in five steps, with a QR code for people in the room.
+45. **A dish a visitor marks as sold out** comes back after half an hour, so the menu does not run empty during the day.
 
 One more note from the security audit: six moderate warnings about building tools were left to the weekly updates. They cannot be reached through the apps ([audit](audits/school-upgrade.md)).
 
@@ -194,4 +199,4 @@ These wait in [your to-do list](owner-todo.md) and do not stop other work.
 What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
 
 - **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124.
-- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126.

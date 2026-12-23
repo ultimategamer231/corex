@@ -26,6 +26,7 @@ type Props = {
   accounts: DemoBarAccount[];
   /** Slug of the account signed in now. */
   current: string;
+  /** Empty: no tour here. */
   stops: GuidedTourStop[];
   quoteUrl: string;
   /** Changes to another published demo account. */
@@ -66,11 +67,47 @@ const SWITCHER_STOP: GuidedTourStop = {
 };
 
 /** The top line of every demo page: the tour, the role switcher and "Get this system". */
-export function DemoBar({ demo, orgName, accounts, current, stops, quoteUrl, enter }: Props) {
+export function DemoBar(props: Props) {
+  const { items, clear } = useOffline();
+  return <Bar {...props} waiting={items.length} clear={clear} />;
+}
+
+/** The same line on pages for guests, which keep nothing on the device. */
+export function GuestDemoBar(props: Props) {
+  return <Bar {...props} waiting={0} clear={nothing} />;
+}
+
+const nothing = () => Promise.resolve();
+const never = () => () => undefined;
+
+/** True inside a frame: presenter mode has its own top line. */
+function useFramed(): boolean {
+  return useSyncExternalStore(
+    never,
+    () => window.self !== window.top,
+    () => false,
+  );
+}
+
+function Bar({
+  demo,
+  orgName,
+  accounts,
+  current,
+  stops,
+  quoteUrl,
+  enter,
+  waiting,
+  clear,
+}: Props & {
+  /** Records on this device that are not sent yet. */
+  waiting: number;
+  clear: () => Promise<void>;
+}) {
+  const framed = useFramed();
   const tour = `${demo}-${current}`;
   const seen = useSeen(tour);
   const [state, setState] = useState<TourState>(null);
-  const { items, clear } = useOffline();
   const [pending, startTransition] = useTransition();
   const [target, setTarget] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -95,7 +132,7 @@ export function DemoBar({ demo, orgName, accounts, current, stops, quoteUrl, ent
       setError("You need internet to change roles.");
       return;
     }
-    if (!confirmLosing(items.length, "Changing roles")) return;
+    if (!confirmLosing(waiting, "Changing roles")) return;
     setError(null);
     setTarget(account.slug);
     startTransition(async () => {
@@ -109,17 +146,20 @@ export function DemoBar({ demo, orgName, accounts, current, stops, quoteUrl, ent
     });
   }
 
+  if (framed) return null;
   return (
     <>
       <DemoBanner quoteUrl={quoteUrl}>
-        <button
-          type="button"
-          onClick={() => change("welcome")}
-          className="order-2 inline-flex min-h-11 items-center gap-2 rounded-lg px-2 font-semibold text-white hover:underline md:order-none"
-        >
-          <MapIcon className="size-4" aria-hidden="true" />
-          Take the tour
-        </button>
+        {stops.length > 0 ? (
+          <button
+            type="button"
+            onClick={() => change("welcome")}
+            className="order-2 inline-flex min-h-11 items-center gap-2 rounded-lg px-2 font-semibold text-white hover:underline md:order-none"
+          >
+            <MapIcon className="size-4" aria-hidden="true" />
+            Take the tour
+          </button>
+        ) : null}
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger
             data-tour-roles=""
@@ -187,13 +227,15 @@ export function DemoBar({ demo, orgName, accounts, current, stops, quoteUrl, ent
           {error}
         </p>
       ) : null}
-      <GuidedTour
-        state={state ?? (seen ? null : "welcome")}
-        onChange={change}
-        stops={[...stops, SWITCHER_STOP]}
-        welcomeTitle={`You are the ${me?.label ?? "visitor"}`}
-        welcomeLead={`Let us show you around ${orgName}. It takes about a minute.`}
-      />
+      {stops.length > 0 ? (
+        <GuidedTour
+          state={state ?? (seen ? null : "welcome")}
+          onChange={change}
+          stops={[...stops, SWITCHER_STOP]}
+          welcomeTitle={`You are the ${me?.label ?? "visitor"}`}
+          welcomeLead={`Let us show you around ${orgName}. It takes about a minute.`}
+        />
+      ) : null}
     </>
   );
 }

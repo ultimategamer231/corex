@@ -3,6 +3,8 @@
 import type { Currency } from "@corex/core/money";
 import { amount, cardSummary, firstName, ordinal, type Snapshot } from "./card";
 import type { Words } from "./business";
+import { demoInstance } from "./demo";
+import { demoPhone } from "./demo-guest";
 import type { LoyaltyDb } from "./supabase";
 
 export type Found = {
@@ -19,7 +21,11 @@ export async function findGuest(db: LoyaltyDb, text: string): Promise<Found | nu
   const { data, error } = await db.rpc("find_guest", { p_text: text });
   if (error) throw new Error(error.message);
   const row = data as unknown as FoundRow | null;
-  if (!row) return null;
+  if (!row) {
+    // The demo keeps a made-up number for each number typed (packages/db/loyalty-demo).
+    if (!demoInstance() || !text.startsWith("+") || text.startsWith("+23100")) return null;
+    return findGuest(db, await demoPhone(text));
+  }
   const { found_reward, found_reward_status, ...guest } = row;
   const usable = guest.rewards.some((r) => r.id === found_reward);
   return {

@@ -103,11 +103,13 @@ export async function deviceHash(): Promise<string | null> {
   return secret ? secretHash(secret) : null;
 }
 
-/** This phone's guest, or null. */
-export const getGuest = cache(async (): Promise<Snapshot | null> => {
+/** This phone's guest, or null. `version` changes when the card does. */
+export const getGuest = cache(async (): Promise<(Snapshot & { version: string }) | null> => {
   const hash = await deviceHash();
   if (!hash) return null;
-  return answer<Snapshot | null>(await database().rpc("guest_state", { p_token_hash: hash }));
+  return answer<(Snapshot & { version: string }) | null>(
+    await database().rpc("guest_state", { p_token_hash: hash }),
+  );
 });
 
 /** Keeps the secret on this phone. Only in server actions and route handlers. */

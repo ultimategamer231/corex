@@ -5,7 +5,7 @@
 /** Published password of every demo account. */
 export const DEMO_PASSWORD = "Demo@2026";
 
-export type DemoName = "college" | "highschool" | "clinic" | "finance";
+export type DemoName = "college" | "highschool" | "clinic" | "finance" | "loyalty";
 
 export type DemoAccount = {
   /** Names the account when signing in or switching, and is the email's local part. */
@@ -19,6 +19,8 @@ export type DemoAccount = {
   name: string;
   /** One line on what this role can do, shown on the demo sign-in page. */
   summary?: string;
+  /** A customer, who has no sign-in: the app opens a page of their own (Loyalty). */
+  guest?: true;
 };
 
 export type DemoInstance = {
@@ -26,7 +28,7 @@ export type DemoInstance = {
   schema: string;
   /** The fictional organization, on every page, PDF and the demo sign-in page. */
   orgName: string;
-  product: "school" | "clinic" | "finance";
+  product: "school" | "clinic" | "finance" | "loyalty";
   /** Quote form product on the website (`/contact?product=`). */
   quoteProduct: string;
   /** Sign-ins published on the login page and the website. */
@@ -59,6 +61,9 @@ const SUMMARIES: Record<string, string> = {
   "finance:owner": "Sees everything: balances, reports, payroll and settings.",
   "finance:accountant": "Records income and expenses, invoices customers, runs payroll.",
   "finance:staff": "Records day-to-day sales and expenses only.",
+  "loyalty:guest": "Opens the stamp card on a phone, asks about the menu, uses rewards.",
+  "loyalty:waiter": "Scans the guest's code, adds the stamp and gives the reward.",
+  "loyalty:owner": "Sees who comes back, sends messages and decides the rewards.",
 };
 
 const account = (
@@ -212,7 +217,36 @@ export const DEMOS: Record<DemoName, DemoInstance> = {
       lead: "A year of sample income, expenses, invoices and payroll. Change anything you like. You can switch roles at any time.",
     },
   },
+  loyalty: {
+    name: "loyalty",
+    schema: "demo_loyalty",
+    orgName: "Corex Restaurant and Bar",
+    product: "loyalty",
+    quoteProduct: "loyalty",
+    accounts: [
+      {
+        ...account("loyalty.demo.corex.test", "guest", "Guest", "guest", "On their own phone"),
+        guest: true,
+      },
+      account("loyalty.demo.corex.test", "waiter", "Waiter", "waiter", "Varney Dolo"),
+      account("loyalty.demo.corex.test", "owner", "Owner", "owner", "Satta Freeman"),
+    ],
+    staff: [
+      account("loyalty.demo.corex.test", "manager", "Manager", "manager", "Prince Gbowee"),
+      account("loyalty.demo.corex.test", "waiter2", "Waiter", "waiter", "Blessing Harris"),
+      account("loyalty.demo.corex.test", "waiter3", "Waiter", "waiter", "Emmanuel Kpadeh"),
+    ],
+    pitch: {
+      headline: "Turn a first visit into a tenth.",
+      lead: "Guests scan the table, collect stamps and come back for their reward. Try it as the guest, the waiter or the owner.",
+    },
+  },
 };
+
+/** Accounts with a sign-in: everyone but the guests of a Loyalty demo. */
+export function signInAccounts(demo: DemoInstance): DemoAccount[] {
+  return [...demo.accounts, ...demo.staff].filter((a) => !a.guest);
+}
 
 /** The published account a visitor asks for by slug, or null: staff accounts are never offered. */
 export function demoAccount(demo: DemoInstance, slug: unknown): DemoAccount | null {

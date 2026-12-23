@@ -495,4 +495,96 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
       ),
     ],
   },
+  loyalty: {
+    guest: [
+      stop(
+        "/me",
+        "Your stamp card",
+        "No app and no password",
+        "Guests scan the code on the table, type a name, and this card opens. They show the code when they pay.",
+      ),
+      stop(
+        "/me/menu",
+        "Asking about the menu",
+        "Ask, and get an answer at once",
+        'Try "I have $10 and I don\'t eat meat". It answers from the menu, and knows what is sold out.',
+      ),
+      stop(
+        "/me/rate",
+        "Rating a visit",
+        "The owner hears it first",
+        "One to five stars and a few words. It goes to the owner, and guests can also leave a Google review.",
+      ),
+      stop(
+        "/me/invite",
+        "Bringing a friend",
+        "Friends bring friends",
+        "A guest sends this link. When the friend comes for the first time, the guest gets a free drink.",
+      ),
+    ],
+    waiter: [
+      stop(
+        "/stamp",
+        "Adding a stamp",
+        "One scan, one stamp",
+        "Scan the code on the guest's phone or type it, enter the bill, done. Your own guest in this demo is on this page.",
+      ),
+      stop(
+        "/redeem",
+        "Giving a reward",
+        "The discount is worked out for you",
+        "Scan the reward and enter the bill. You see what to charge, and the code cannot be used twice.",
+      ),
+      stop(
+        "/today",
+        "Today's stamps",
+        "Everything you did today",
+        "Pressed the wrong guest? Cancel the stamp here, with a reason the owner can read.",
+      ),
+      stop(
+        "/menu",
+        "What is sold out",
+        "Tell every guest at once",
+        "Switch a dish to sold out, and the assistant stops suggesting it from that moment.",
+      ),
+    ],
+    owner: [
+      stop(
+        "/",
+        "Who comes back",
+        "Is it working? Look here",
+        "How many guests come back, what they spend, and what the rewards cost you.",
+      ),
+      stop(
+        "/guests",
+        "Every guest",
+        "You know your guests",
+        "Their visits, their rewards and their birthday month. Search a name, and open it to see everything.",
+      ),
+      stop(
+        "/messages",
+        "Messages",
+        "The message is already written",
+        "Guests with a reward or a birthday, and guests you have not seen for a while. One press opens WhatsApp.",
+      ),
+      stop(
+        "/ratings",
+        "Ratings",
+        "What guests really think",
+        "Every rating with its comment, so you can put something right the same day.",
+      ),
+      stop(
+        "/card",
+        "The stamp card",
+        "You decide the rewards",
+        "Move the sliders and see the card change, with what it would cost you per guest.",
+      ),
+      stop(
+        "/tables",
+        "QR codes for the tables",
+        "Print it, put it on the table",
+        "One code per table, four to a page. Try it: scan one with your own phone and join.",
+      ),
+    ],
+  },
 };

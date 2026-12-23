@@ -112,12 +112,12 @@ test("a guest without a sign-in cannot open the staff pages", async ({ page, req
     await page.goto(path);
     await expect(page).toHaveURL(/\/login/);
   }
-  // Only this app may show guest pages in a frame, and only staff pages get the camera.
+  // Only this app may show its pages in a frame, and only staff pages get the camera.
   const guestHeaders = (await request.get("/me")).headers();
   expect(guestHeaders["content-security-policy"]).toContain("frame-ancestors 'self'");
   expect(guestHeaders["permissions-policy"]).toContain("camera=()");
   const staffHeaders = (await request.get("/login")).headers();
-  expect(staffHeaders["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(staffHeaders["content-security-policy"]).toContain("frame-ancestors 'self'");
   expect(staffHeaders["permissions-policy"]).toContain("camera=(self)");
 });
 
@@ -133,4 +133,32 @@ test("a guest chooses about messages, and takes the card off a borrowed phone (L
   await expect(page.getByLabel("Your name")).toBeVisible();
   await open(page, "/me/settings");
   await expect(page).toHaveURL(/\/me$/);
+});
+
+test("a stamp added while the guest's page is still opening is shown (LOY-01)", async ({
+  browser,
+  baseURL,
+  page,
+}) => {
+  const guest = await browser.newPage({ baseURL });
+  const code = await joinAsGuest(guest, "Musu Fahn");
+  await signInAs(page, "waiter");
+  await open(page, `/stamp?code=${code}`);
+  await page.getByLabel(/Bill amount/).fill("18");
+  // The page is drawn without the stamp; its first question is answered after the stamp.
+  let release = () => {};
+  const stamped = new Promise<void>((resolve) => (release = resolve));
+  await guest.route("**/api/guest/version", async (route) => {
+    await stamped;
+    await route.continue();
+  });
+  await guest.goto("/me");
+  await expect(guest.getByRole("region", { name: "Stamp card" })).toContainText("0 / 10");
+  await page.getByRole("button", { name: "Add the stamp" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "1st stamp" })).toBeVisible();
+  release();
+  await expect(guest.getByRole("region", { name: "Stamp card" })).toContainText("1 / 10", {
+    timeout: 10_000,
+  });
+  await guest.context().close();
 });

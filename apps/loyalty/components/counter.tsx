@@ -309,7 +309,7 @@ function VisitForm({
               title={giftName(r, currency)}
               detail={[
                 r.visit_no ? `${ordinal(r.visit_no)} ${words.visit}` : null,
-                giftLimit(r, currency, words)?.replace("your", "the"),
+                giftLimit(r, currency, words)?.replace("your", "the").replace(/^Up/, "up"),
                 validity(r, guest.today).toLowerCase(),
               ]
                 .filter(Boolean)

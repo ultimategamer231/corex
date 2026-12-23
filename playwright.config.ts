@@ -64,6 +64,19 @@ const apps: App[] = [
   },
   { name: "finance", port: 3003, testDir: "e2e/finance" },
   { name: "loyalty", port: 3010, testDir: "e2e/loyalty" },
+  // The Loyalty build as its public demo on the seeded demo_loyalty schema.
+  {
+    name: "loyalty-demo",
+    port: 3011,
+    testDir: "e2e/loyalty-demo",
+    app: "loyalty",
+    env: {
+      DEMO_MODE: "true",
+      DB_SCHEMA: "demo_loyalty",
+      // The address in its QR codes.
+      APP_URL: "http://localhost:3011",
+    },
+  },
   // Corex Admin (SPEC-ADMIN.md) on the e2e_admin fixture schema; the test-only cron
   // secret lets e2e/admin/operations.spec.ts call the daily check.
   {
@@ -181,6 +194,12 @@ export default defineConfig({
       testDir: "e2e/loyalty",
       testMatch: /setup\.ts$/,
       dependencies: ["clinic-demo-setup"],
+    },
+    {
+      name: "loyalty-demo-setup",
+      testDir: "e2e/loyalty-demo",
+      testMatch: /setup\.ts$/,
+      dependencies: ["loyalty-setup"],
     },
     ...apps.map((app) => ({
       name: app.name,

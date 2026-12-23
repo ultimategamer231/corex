@@ -35,7 +35,7 @@ Each rule has a test with its number.
 - [x] **L3. The owner's screens:** dashboard, guests, stamp card editor, rewards used, table codes to print, reports, settings
 - [x] **L4. Messages, ratings and invitations:** WhatsApp with one press, optional SMS provider, ratings, bring a friend
 - [x] **L5. Menu and assistant:** menu editor, better built-in answers, live AI for clients with a monthly limit
-- [ ] **L6. The demo:** Corex Restaurant and Bar, one-click roles, guided tours, presenter mode, nightly reset
+- [x] **L6. The demo:** Corex Restaurant and Bar, one-click roles, guided tours, presenter mode, nightly reset
 - [ ] **L7. Website and Corex Admin:** product page, prices, quote form, client records
 - [ ] **L8. Security audit** of everything above, with fixes
 - [ ] **Last. The owner's part:** the demo's address and settings, a live AI key, a try on a real phone

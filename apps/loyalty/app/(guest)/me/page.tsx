@@ -1,6 +1,7 @@
 import { CakeSlice, ChevronRight, Gift, HandHeart, Info, Sparkles, Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DemoSkip } from "@/components/demo-guest";
 import { JoinPage } from "@/components/join-page";
 import { LiveCard } from "@/components/live-card";
 import { QrCode } from "@/components/qr-code";
@@ -54,7 +55,7 @@ export default async function MyCardPage({
   const staff = words.staff.toLowerCase();
   return (
     <>
-      <LiveCard />
+      <LiveCard version={guest.version} />
       <div className="flex flex-col gap-1">
         <h1 className="text-[25px] leading-tight font-extrabold tracking-tight">
           {headline(guest, currency, words)}
@@ -109,6 +110,7 @@ export default async function MyCardPage({
         business={options.business}
         cardKey={guest.id}
       />
+      <DemoSkip guest={guest} />
       {rewards.filter((r) => r !== today).length > 0 ? (
         <section aria-label="Your rewards">
           <ul className="flex flex-col gap-3">

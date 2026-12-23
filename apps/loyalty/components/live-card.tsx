@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 
 const EVERY = 4_000;
 /** An open page left on a table stops asking, and starts again when it is looked at. */
@@ -11,9 +11,13 @@ const STOP_AFTER = 15 * 60_000;
  * Keeps an open guest page current: when the waiter adds a stamp, the card on the guest's
  * phone changes within seconds. Asks for a few bytes only, and only while on screen.
  */
-export function LiveCard() {
+export function LiveCard({
+  version,
+}: {
+  /** Of the card on the screen now; a new one starts the questions again. */
+  version: string;
+}) {
   const router = useRouter();
-  const known = useRef<string | null>(null);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let since = Date.now();
@@ -23,11 +27,8 @@ export function LiveCard() {
       if (stopped || document.visibilityState !== "visible") return;
       try {
         const response = await fetch("/api/guest/version", { cache: "no-store" });
-        const { version } = (await response.json()) as { version: string | null };
-        if (response.ok) {
-          if (known.current !== null && version !== known.current) router.refresh();
-          known.current = version ?? "";
-        }
+        const now = (await response.json()) as { version: string | null };
+        if (!stopped && response.ok && now.version !== version) router.refresh();
       } catch {
         // No connection just now; the next try may work.
       }
@@ -46,6 +47,6 @@ export function LiveCard() {
       document.removeEventListener("visibilitychange", look);
       window.removeEventListener("focus", look);
     };
-  }, [router]);
+  }, [router, version]);
   return null;
 }

@@ -1,4 +1,5 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
+import jsQR from "jsqr";
 
 /** Schema the Loyalty app is built against for end-to-end tests (scripts/school-env.mjs). */
 export const SCHEMA = "e2e_loyalty";
@@ -75,4 +76,21 @@ export async function stamp(page: Page, code: string) {
   await page.getByLabel(/Bill amount/).fill("18");
   await page.getByRole("button", { name: "Add the stamp" }).click();
   await expect(page.getByRole("status").filter({ hasText: /stamp/ }).first()).toBeVisible();
+}
+
+/** What a QR code on the screen says, read from a picture of it as a phone would. */
+export async function readQr(image: Locator): Promise<string> {
+  await image.scrollIntoViewIfNeeded();
+  const shot = (await image.screenshot()).toString("base64");
+  const pixels = await image.page().evaluate(async (data) => {
+    const picture = new Image();
+    picture.src = data;
+    await picture.decode();
+    const canvas = new OffscreenCanvas(picture.width, picture.height);
+    const context = canvas.getContext("2d");
+    context?.drawImage(picture, 0, 0);
+    const read = context?.getImageData(0, 0, picture.width, picture.height);
+    return { data: [...(read?.data ?? [])], width: picture.width, height: picture.height };
+  }, `data:image/png;base64,${shot}`);
+  return jsQR(new Uint8ClampedArray(pixels.data), pixels.width, pixels.height)?.data ?? "";
 }

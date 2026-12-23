@@ -2,6 +2,7 @@ import { Badge } from "@corex/ui/components/badge";
 import { JoinForm } from "@/components/join-form";
 import { StampCard } from "@/components/stamp-card";
 import { stepSentence } from "@/lib/card";
+import { demoInstance } from "@/lib/demo";
 import { getWelcome } from "@/lib/guest";
 import { inviteLine } from "@/lib/places";
 
@@ -44,6 +45,11 @@ export async function JoinPage({ place, friend }: { place?: string; friend?: str
         place={place}
         friend={friend}
         birthdayItem={welcome.birthdayItem}
+        note={
+          demoInstance()
+            ? "This is a demo: other visitors can see the name you type. Your number is not kept."
+            : undefined
+        }
       />
     </>
   );

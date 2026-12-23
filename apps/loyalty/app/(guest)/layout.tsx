@@ -1,8 +1,13 @@
+import { DEMO_TOURS } from "@corex/core/demo-tours";
+import { GuestDemoBar } from "@corex/product/components/demo-bar";
+import { quoteUrl } from "@corex/product/demo";
 import { ScrollText, Star, UserPlus, Utensils } from "lucide-react";
 import type { Metadata } from "next";
 import type * as React from "react";
+import { enterDemo } from "@/app/(auth)/actions";
 import { type GuestPlace, GuestShell } from "@/components/guest-shell";
 import { demoInstance } from "@/lib/demo";
+import { framed } from "@/lib/framed";
 import { getGuest, getGuestMenu, getWelcome } from "@/lib/guest";
 import { servesFood } from "@/lib/menu";
 
@@ -34,8 +39,27 @@ export default async function GuestLayout({ children }: { children: React.ReactN
     ...(options.ratings ? [{ href: "/me/rate", label: "Rate", icon: <Star /> }] : []),
     ...(options.invitations ? [{ href: "/me/invite", label: "Invite", icon: <UserPlus /> }] : []),
   ];
+  const demo = demoInstance();
   return (
-    <GuestShell orgName={orgName} corexBrand={Boolean(demoInstance())} nav={guest ? places : null}>
+    <GuestShell
+      orgName={orgName}
+      corexBrand={Boolean(demo)}
+      nav={guest ? places : null}
+      banner={
+        demo && !(await framed()) ? (
+          <GuestDemoBar
+            demo={demo.name}
+            orgName={demo.orgName}
+            accounts={demo.accounts.map(({ slug, label, name }) => ({ slug, label, name }))}
+            current="guest"
+            // The tour points at the guest's menu, which comes with the card.
+            stops={guest ? (DEMO_TOURS[demo.name].guest ?? []) : []}
+            quoteUrl={quoteUrl(demo)}
+            enter={enterDemo}
+          />
+        ) : undefined
+      }
+    >
       {children}
     </GuestShell>
   );

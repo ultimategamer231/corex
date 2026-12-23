@@ -5,6 +5,8 @@ const options = {
   supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
   // Staff scan a guest's QR code with the phone's camera.
   camera: true,
+  // The demo's presenter mode shows two pages of this app in frames; other sites cannot.
+  ownFrames: true,
   dev: process.env.NODE_ENV !== "production",
 };
 
@@ -17,10 +19,9 @@ export default withSerwist(
       headers: () =>
         Promise.resolve([
           {
-            // Presenter mode shows the guest's own card in a frame of the same app. Guest
-            // pages also never use the camera, and links in them hold one-time codes.
+            // Guest pages never use the camera.
             source: "/:section(me|t)/:path*",
-            headers: securityHeaders({ ...options, camera: false, ownFrames: true }),
+            headers: securityHeaders({ ...options, camera: false }),
           },
           {
             source: "/:section(link|stop)/:path*",

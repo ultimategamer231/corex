@@ -6,6 +6,7 @@ import { GlobalSearch } from "@corex/ui/shell";
 import type * as React from "react";
 import { OfflineApp } from "@/components/offline-app";
 import { demoInstance } from "@/lib/demo";
+import { framed } from "@/lib/framed";
 import { readOptions } from "@/lib/options";
 import { getSettings } from "@/lib/org";
 import { MANAGER, roleLabel } from "@/lib/roles";
@@ -20,6 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const settings = await getSettings();
   const { words } = readOptions(settings.config);
   const demo = demoInstance();
+  const inFrame = await framed();
   const account = demo?.accounts.find((a) => member.roles.includes(a.role));
   return (
     <OfflineApp>
@@ -29,7 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         sync={syncOutbox}
         signOut={signOut}
         banner={
-          demo && account ? (
+          demo && account && !inFrame ? (
             <DemoBar
               demo={demo.name}
               orgName={demo.orgName}

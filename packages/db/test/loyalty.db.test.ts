@@ -205,6 +205,11 @@ describe("stamps", () => {
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     await expect(stamp(guest.id)).rejects.toThrow(/already has the stamp/);
     expect(await state(guest.secret)).toMatchObject({ stamps: 1, can_stamp_today: false });
+    // The open page knows which version it shows, so it notices the very next change.
+    const [version] = await sql.unsafe<{ v: string }[]>(`select ${s}.guest_version($1) as v`, [
+      hash(guest.secret),
+    ]);
+    expect(await state(guest.secret)).toMatchObject({ version: version?.v });
     await daysPass(guest.id, 1);
     expect(await stamp(guest.id)).toMatchObject({ visit_no: 2 });
   });

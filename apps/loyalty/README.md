@@ -42,6 +42,10 @@ Each client and each demo is its own Vercel project created from this monorepo:
 - Environment variables: see `.env.example`. `SUPABASE_SERVICE_ROLE_KEY` is required.
 - `vercel.json` skips builds when nothing in this app or its packages changed (`turbo-ignore`).
 
+## The public demo
+
+`DEMO_MODE=true` on the `demo_loyalty` schema: Corex Restaurant and Bar, with a guest for every visitor and presenter mode at `/presenter`. See [docs/demos.md](../../docs/demos.md).
+
 ## Menu assistant, optional AI
 
 Guests ask about the menu at `/me/menu`. The built-in assistant (`lib/assistant/scripted.ts`) answers from the menu and needs nothing. For a client with live AI, set these on the client's Vercel project and redeploy:

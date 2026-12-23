@@ -4,6 +4,7 @@ import { UserPlus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Counter } from "@/components/counter";
+import { DemoGuest } from "@/components/demo-guest";
 import { PendingStamps } from "@/components/pending";
 import { counterProps } from "@/lib/counter-page";
 
@@ -30,6 +31,7 @@ export default async function StampPage({
       />
       <div className="flex max-w-lg flex-col gap-5">
         <PendingStamps />
+        <DemoGuest page="/stamp" />
         {/* A new code in the address starts the page again. */}
         <Counter key={props.initial?.text} mode="stamp" {...props} />
       </div>

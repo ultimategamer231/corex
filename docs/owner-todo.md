@@ -144,7 +144,7 @@ The new product for restaurants. Details: [loyalty.md](loyalty.md).
 
 - [x] Approve the mock-ups, the price and the demo's name (23 December)
 
-Nothing for now. Your next tasks come when the demo is built.
+The demo is built and tested. Claude adds it to the website next, and then gives you the steps to put it online.
 
 ---
 
