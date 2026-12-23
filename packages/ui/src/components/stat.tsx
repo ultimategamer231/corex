@@ -22,7 +22,7 @@ export function Stat({
   return (
     <div
       className={cn(
-        "flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-background p-5",
+        "@container flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-background p-5",
         className,
       )}
     >
@@ -37,7 +37,8 @@ export function Stat({
         ) : null}
         {label}
       </p>
-      <p className="font-display text-[26px] leading-tight font-bold break-words text-ink">
+      {/* The size follows the card's width, so a long amount stays on one line. */}
+      <p className="font-display text-[clamp(17px,10.5cqi,26px)] leading-tight font-bold break-words text-ink">
         {value}
       </p>
       {progress === undefined ? null : (

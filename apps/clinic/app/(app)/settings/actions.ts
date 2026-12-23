@@ -11,9 +11,9 @@ import {
   uuid,
 } from "@/lib/action";
 import { amountText, toMinor } from "@/lib/clinic";
-import type { FormState } from "@/lib/form-state";
+import type { FormState } from "@corex/product/form-state";
 import { ADMIN, ROLES } from "@/lib/roles";
-import { createMemberUser } from "@/lib/users";
+import { createMemberUser } from "@/lib/action";
 
 const settingsSchema = z.object({
   org_name: requiredText("the organization name", 160),

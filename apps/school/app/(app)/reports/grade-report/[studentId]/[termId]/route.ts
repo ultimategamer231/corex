@@ -1,10 +1,10 @@
 import { renderGradeReportPdf } from "@corex/pdf";
 import { notFound } from "next/navigation";
 import { requireEdition } from "@/lib/edition";
-import { isUuid } from "@/lib/ids";
+import { isUuid } from "@corex/product/ids";
 import { academicRecord, parseRepeatPolicy } from "@/lib/gpa";
-import { getSettings } from "@/lib/org";
-import { letterhead, pdfResponse } from "@/lib/pdf";
+import { getSettings, letterhead } from "@/lib/org";
+import { pdfResponse } from "@corex/product/pdf";
 import { formatGpa, loadStudentRecord, resultRows } from "@/lib/transcript";
 
 /** Semester grade report PDF; CGPA and credits count terms up to this one (SPEC.md 7.3). */

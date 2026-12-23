@@ -98,6 +98,24 @@ test("settings and users are read-only for the demo admin", async ({ page }, tes
   await saveScreenshot(page, testInfo, "demo-admin-settings-1440");
 });
 
+test("long amounts on the dashboard stay on one line", async ({ page }) => {
+  await logInAs(page, "Admin");
+  for (const width of [360, 768, 1024, 1280, 1440]) {
+    await setWidth(page, width);
+    const amounts = page.getByText(/^(US|L)\$[\d,]+\.\d{2}$/);
+    await expect(amounts.first()).toBeVisible();
+    const lines = await amounts.evaluateAll((all) =>
+      all.map((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+      }),
+    );
+    expect(lines.length).toBeGreaterThanOrEqual(2);
+    expect(Math.max(...lines), `lines per amount at ${width}px`).toBe(1);
+  }
+});
+
 const screens: { role: string; path: string; heading: string | RegExp }[] = [
   { role: "Registrar", path: "/", heading: "Dashboard" },
   { role: "Registrar", path: "/registration", heading: /Registration/ },

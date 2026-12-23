@@ -1,4 +1,4 @@
-import { date } from "@/lib/format";
+import { date } from "@corex/product/format";
 import { getSettings } from "@/lib/org";
 import { rows } from "@/lib/queries";
 import type { SchoolDb } from "@/lib/supabase";

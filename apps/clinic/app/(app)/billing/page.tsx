@@ -10,13 +10,13 @@ import { formatDateTime } from "@corex/core/dates";
 import { Receipt } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Section } from "@/components/section";
+import { Section } from "@corex/product/components/section";
 import { balances, patientNames } from "@/lib/bills";
 import { dayBounds, PAYERS, shiftDay } from "@/lib/clinic";
-import { date, money, personName, todayIso } from "@/lib/format";
-import { INVOICE_STATUS, invoiceStatus } from "@/lib/invoices";
+import { date, money, personName, todayIso } from "@corex/product/format";
+import { INVOICE_STATUS, invoiceStatus } from "@corex/product/invoices";
 import { getSettings } from "@/lib/org";
-import { rows } from "@/lib/queries";
+import { rows } from "@corex/product/queries";
 import { BILLING } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 

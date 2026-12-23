@@ -1,5 +1,7 @@
 import type { SchoolDb } from "./supabase";
 
+export { rows, selectAll, selectIn } from "@corex/product/queries";
+
 export type TermRow = {
   id: string;
   name: string;
@@ -33,15 +35,4 @@ export async function currentTerm(db: SchoolDb): Promise<TermRow | null> {
 
 export function termLabel(t: Pick<TermRow, "name" | "academic_years">): string {
   return t.academic_years ? `${t.academic_years.name} ${t.name}` : t.name;
-}
-
-type Result<T> = { data: T; error: null } | { data: null; error: { message: string } };
-
-/**
- * The data of a successful read; throws on a failed one so the page shows the error
- * boundary (CORE-09 error state). A `maybeSingle()` read can still return null.
- */
-export function rows<T>(result: Result<T>): T {
-  if (result.error) throw new Error(result.error.message);
-  return result.data as T;
 }

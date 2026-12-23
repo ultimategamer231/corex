@@ -12,7 +12,7 @@ import {
   uuid,
 } from "@/lib/action";
 import { amountText, receiptNo, toMinor } from "@/lib/clinic";
-import type { FormState } from "@/lib/form-state";
+import type { FormState } from "@corex/product/form-state";
 import { BILLING } from "@/lib/roles";
 
 const opts = <T>(schema: z.ZodType<T>) => ({

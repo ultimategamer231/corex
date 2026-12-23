@@ -5,10 +5,11 @@ import { PageHeader } from "@corex/ui/components/page-header";
 import { Select } from "@corex/ui/components/select";
 import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import type { Metadata } from "next";
-import { DEMO_EXPORT_ROWS, demoInstance } from "@/lib/demo";
-import { todayIso } from "@/lib/format";
+import { DEMO_EXPORT_ROWS } from "@corex/product/demo";
+import { demoInstance } from "@/lib/demo";
+import { todayIso } from "@corex/product/format";
 import { getSettings } from "@/lib/org";
-import { formatCell } from "@/lib/report-format";
+import { formatCell } from "@corex/product/report-format";
 import {
   buildReport,
   readReportRequest,

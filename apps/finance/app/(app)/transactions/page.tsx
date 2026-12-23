@@ -11,12 +11,12 @@ import { ArrowLeftRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PendingEntries } from "@/components/pending";
-import { date, money, todayIso } from "@/lib/format";
+import { date, money, todayIso } from "@corex/product/format";
 import { loadAccounts, loadCategories } from "@/lib/finance";
-import { isUuid } from "@/lib/ids";
+import { isUuid } from "@corex/product/ids";
 import { getSettings } from "@/lib/org";
-import { lastTwelveMonths, periodFrom } from "@/lib/period";
-import { rows } from "@/lib/queries";
+import { lastTwelveMonths, periodFrom } from "@corex/product/period";
+import { rows } from "@corex/product/queries";
 import { MANAGER, RECORDERS } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 

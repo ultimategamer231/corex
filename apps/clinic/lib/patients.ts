@@ -1,5 +1,5 @@
 import { PATIENT_COLUMNS } from "./clinic";
-import { rows } from "./queries";
+import { rows } from "@corex/product/queries";
 import type { ClinicDb } from "./supabase";
 
 export type PatientRow = {

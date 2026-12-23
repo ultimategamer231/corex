@@ -1,12 +1,9 @@
-import { buildXlsx, XLSX_TYPE } from "@corex/core/xlsx";
-import { renderReportPdf } from "@corex/pdf";
+import { todayIso } from "@corex/product/format";
+import { reportResponse } from "@corex/product/report-export";
 import { notFound } from "next/navigation";
 import type { NextRequest } from "next/server";
-import { DEMO_EXPORT_ROWS, demoInstance } from "@/lib/demo";
-import { todayIso } from "@/lib/format";
-import { getSettings } from "@/lib/org";
-import { letterhead, pdfResponse } from "@/lib/pdf";
-import { formatCell, toSheet } from "@/lib/report-format";
+import { demoInstance } from "@/lib/demo";
+import { getSettings, letterhead } from "@/lib/org";
 import { buildReport, readReportRequest } from "@/lib/report-request";
 import { MANAGER } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
@@ -25,31 +22,11 @@ export async function GET(request: NextRequest) {
     settings.baseCurrency,
   );
   if (!table) notFound();
-  if (demoInstance() && table.rows.length > DEMO_EXPORT_ROWS) {
-    return new Response(
-      `Demo exports are limited to ${DEMO_EXPORT_ROWS} rows. Choose a shorter period.`,
-      { status: 403, headers: { "Content-Type": "text/plain; charset=utf-8" } },
-    );
-  }
-  const name = `${table.slug}-${params.from ?? ""}-${params.to ?? ""}`.replace(/[^\w.-]/g, "_");
-  if (params.format === "xlsx") {
-    return new Response(new Uint8Array(buildXlsx(toSheet(table, settings.orgName))), {
-      headers: {
-        "Content-Type": XLSX_TYPE,
-        "Content-Disposition": `attachment; filename="${name}.xlsx"`,
-        "Cache-Control": "private, no-store",
-      },
-    });
-  }
-  const pdf = await renderReportPdf({
+  return reportResponse({
+    table,
+    params,
     org: await letterhead(),
     timezone: settings.timezone,
-    title: table.title,
-    subtitle: table.subtitle,
-    columns: table.columns,
-    rows: table.rows.map((r) => r.map(formatCell)),
-    total: table.total?.map(formatCell),
-    generatedAt: new Date(),
+    demo: demoInstance() !== null,
   });
-  return pdfResponse(pdf, `${name}.pdf`);
 }

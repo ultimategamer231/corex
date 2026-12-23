@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { ActionError, found, must, optionalText, runAction, uuid } from "@/lib/action";
-import type { FormState } from "@/lib/form-state";
+import type { FormState } from "@corex/product/form-state";
 import { CLINICIAN } from "@/lib/roles";
 
 const revalidate = ["/encounters", "/patients", "/queue", "/"];

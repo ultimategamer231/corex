@@ -113,7 +113,14 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "school-setup", testDir: "e2e/school", testMatch: /setup\.ts$/ },
+    // After the admin's fixture when both run: rebuilding one schema while the other
+    // deletes its users fails ("relation does not exist").
+    {
+      name: "school-setup",
+      testDir: "e2e/school",
+      testMatch: /setup\.ts$/,
+      dependencies: servedApps.some((app) => app.name === "admin") ? ["admin-setup"] : [],
+    },
     // After the fixture: a demo reset locks its tables, which delays deleting fixture users.
     {
       name: "school-demo-setup",

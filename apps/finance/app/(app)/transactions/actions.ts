@@ -5,7 +5,7 @@ import { z } from "zod";
 import { ActionError, must, runAction, uuid } from "@/lib/action";
 import { toMinor } from "@/lib/finance";
 import { uploadReceipt } from "@/lib/files";
-import type { FormState } from "@/lib/form-state";
+import type { FormState } from "@corex/product/form-state";
 import { entrySchema } from "@/lib/schemas";
 import { MANAGER, RECORDERS } from "@/lib/roles";
 

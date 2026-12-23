@@ -7,7 +7,7 @@ import { notFound } from "next/navigation";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { PendingEntries } from "@/components/pending";
 import { loadAccounts, loadCategories, loadCounterparties } from "@/lib/finance";
-import { todayIso } from "@/lib/format";
+import { todayIso } from "@corex/product/format";
 import { maxReceiptBytes } from "@/lib/files";
 import { getSettings } from "@/lib/org";
 import { MANAGER, RECORDERS } from "@/lib/roles";

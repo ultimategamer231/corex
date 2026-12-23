@@ -7,13 +7,13 @@ import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import { Textarea } from "@corex/ui/components/textarea";
 import type { Metadata } from "next";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
-import { ConfirmAction } from "@/components/confirm-action";
-import { Section } from "@/components/section";
+import { ConfirmAction } from "@corex/product/components/confirm-action";
+import { Section } from "@corex/product/components/section";
 import { loadCategories } from "@/lib/finance";
-import { date, todayIso } from "@/lib/format";
+import { date, todayIso } from "@corex/product/format";
 import { demoInstance } from "@/lib/demo";
 import { getSettings } from "@/lib/org";
-import { rows } from "@/lib/queries";
+import { rows } from "@corex/product/queries";
 import { MANAGER, OWNER, ROLE_LABEL, type Role } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 import {

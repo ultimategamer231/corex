@@ -2,14 +2,14 @@
 
 import { z } from "zod";
 import { ActionError, must, requiredText, runAction, uuid } from "@/lib/action";
-import type { FormState } from "@/lib/form-state";
+import type { FormState } from "@corex/product/form-state";
 import {
   ATTENDANCE_STATUS,
   type RegisterEntry,
   registerEntries,
   registerSchema,
 } from "@/lib/schemas";
-import { todayIso } from "@/lib/format";
+import { todayIso } from "@corex/product/format";
 import { getSettings } from "@/lib/org";
 import { REGISTRAR, TEACHING } from "@/lib/roles";
 

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { isoDate, must, optionalText, requiredText, runAction, uuid } from "@/lib/action";
 import { amountText, rateText, toMinor } from "@/lib/finance";
-import type { FormState } from "@/lib/form-state";
+import type { FormState } from "@corex/product/form-state";
 import { MANAGER, OWNER } from "@/lib/roles";
 
 const manage = <T>(schema: z.ZodType<T>) => ({ roles: MANAGER, schema, revalidate: ["/payroll"] });

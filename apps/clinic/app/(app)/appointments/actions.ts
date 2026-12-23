@@ -12,7 +12,7 @@ import {
   uuid,
 } from "@/lib/action";
 import { timeText, zonedInstant } from "@/lib/clinic";
-import type { FormState } from "@/lib/form-state";
+import type { FormState } from "@corex/product/form-state";
 import { getSettings } from "@/lib/org";
 import { FRONT_DESK } from "@/lib/roles";
 

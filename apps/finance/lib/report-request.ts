@@ -1,16 +1,15 @@
 import type { Currency } from "@corex/core/money";
-import { isUuid } from "./ids";
-import { lastTwelveMonths, monthToDate, periodFrom } from "./period";
+import { isUuid } from "@corex/product/ids";
+import { lastTwelveMonths, monthToDate, periodFrom } from "@corex/product/period";
 import {
   categoryReport,
   payrollReport,
-  type Period,
   REPORTS,
   type ReportKind,
-  type ReportTable,
   statementReport,
   summaryReport,
 } from "./reports";
+import type { Period, ReportTable } from "@corex/product/report-table";
 import type { FinanceDb } from "./supabase";
 
 export type ReportParams = { report?: string; from?: string; to?: string; account?: string };

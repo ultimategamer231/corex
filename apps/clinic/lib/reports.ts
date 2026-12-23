@@ -3,22 +3,10 @@
 import { formatDateTime } from "@corex/core/dates";
 import { CURRENCIES } from "@corex/core/money";
 import { dateOf, dayBounds, METHODS, receiptNo, shiftDay } from "./clinic";
-import { personName } from "./format";
-import { selectAll, selectIn } from "./queries";
+import { personName } from "@corex/product/format";
+import { selectAll, selectIn } from "@corex/product/queries";
+import type { Cell, MoneyCell, Period, ReportTable } from "@corex/product/report-table";
 import type { ClinicDb } from "./supabase";
-
-export type Period = { from: string; to: string };
-export type MoneyCell = { minor: number; currency: string };
-export type Cell = string | MoneyCell;
-export type ReportTable = {
-  /** File name stem for downloads. */
-  slug: string;
-  title: string;
-  subtitle: string;
-  columns: { label: string; numeric?: boolean }[];
-  rows: Cell[][];
-  total?: Cell[];
-};
 
 export const REPORTS = {
   cash: "Daily cash report",
@@ -67,6 +55,7 @@ export async function cashReport(
         .gte("received_at", b.start)
         .lt("received_at", b.end)
         .order("received_at")
+        .order("id")
         .range(from, to) as unknown as PromiseLike<{ data: PaymentRow[]; error: null }>,
   );
   type Bill = { id: string; number: number | null; party_id: string };
@@ -141,6 +130,7 @@ export async function servicesReport(db: ClinicDb, period: Period): Promise<Repo
         .neq("invoices.status", "void")
         .neq("invoices.status", "draft")
         .order("description")
+        .order("id")
         .range(from, to) as unknown as PromiseLike<{ data: LineRow[]; error: null }>,
   );
   const byService = new Map<string, { quantity: number; USD: number; LRD: number }>();
@@ -190,6 +180,7 @@ export async function visitsReport(
         .gte("opened_at", b.start)
         .lt("opened_at", b.end)
         .order("opened_at")
+        .order("id")
         .range(from, to) as unknown as PromiseLike<{ data: Row[]; error: null }>,
   );
   const days = new Map<string, { visits: number; patients: Set<string> }>();

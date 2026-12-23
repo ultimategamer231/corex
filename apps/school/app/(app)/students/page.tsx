@@ -11,7 +11,7 @@ import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import { UserPlus, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { personName } from "@/lib/format";
+import { personName } from "@corex/product/format";
 import { OFFICE, REGISTRAR } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 

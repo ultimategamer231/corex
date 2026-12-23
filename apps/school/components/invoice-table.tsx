@@ -3,7 +3,7 @@ import { PAGE_SIZE, Pagination } from "@corex/ui/components/pagination";
 import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import Link from "next/link";
 import type * as React from "react";
-import { date, money, personName } from "@/lib/format";
+import { date, money, personName } from "@corex/product/format";
 import { getSettings } from "@/lib/org";
 import { rows } from "@/lib/queries";
 import type { SchoolDb } from "@/lib/supabase";

@@ -10,12 +10,12 @@ import { cn } from "@corex/ui/lib/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
-import { Section } from "@/components/section";
+import { Section } from "@corex/product/components/section";
 import { formatScore, overallAverage, semesterAverage } from "@/lib/averages";
 import { requireEdition } from "@/lib/edition";
-import { personName } from "@/lib/format";
+import { personName } from "@corex/product/format";
 import { getSettings } from "@/lib/org";
-import { rows } from "@/lib/queries";
+import { rows, selectAll } from "@/lib/queries";
 import { REGISTRAR } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { applyPromotions, saveDecisions } from "./actions";
@@ -67,23 +67,28 @@ export default async function PromotionsPage({ searchParams }: Props) {
           .eq("academic_year_id", year.id)
           .then(rows),
         supabase.from("section_subjects").select("id").eq("section_id", section.id).then(rows),
-        supabase
-          .from("promotions")
-          .select("student_id, decision, note")
-          .eq("academic_year_id", year.id)
-          .then(rows),
+        selectAll((from, to) =>
+          supabase
+            .from("promotions")
+            .select("student_id, decision, note")
+            .eq("academic_year_id", year.id)
+            .order("student_id")
+            .range(from, to),
+        ),
       ])
     : [[], [], [], []];
   const scores = subjects.length
-    ? rows(
-        await supabase
+    ? await selectAll((from, to) =>
+        supabase
           .from("period_scores")
           .select("student_id, section_subject_id, marking_period_id, score")
           .eq("status", "locked")
           .in(
             "section_subject_id",
             subjects.map((s) => s.id),
-          ),
+          )
+          .order("id")
+          .range(from, to),
       )
     : [];
   const yearAverage = (studentId: string) => {

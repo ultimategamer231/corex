@@ -4,10 +4,10 @@ import { type NextRequest } from "next/server";
 import { formatScore } from "@/lib/averages";
 import { requireEdition } from "@/lib/edition";
 import { familyStudents, loadTermReport } from "@/lib/highschool";
-import { personName } from "@/lib/format";
-import { isUuid } from "@/lib/ids";
-import { getSettings } from "@/lib/org";
-import { letterhead, pdfResponse } from "@/lib/pdf";
+import { personName } from "@corex/product/format";
+import { isUuid } from "@corex/product/ids";
+import { getSettings, letterhead } from "@/lib/org";
+import { pdfResponse } from "@corex/product/pdf";
 import { REGISTRAR } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 

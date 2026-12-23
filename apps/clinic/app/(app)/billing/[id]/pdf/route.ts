@@ -1,11 +1,11 @@
 import { renderInvoicePdf } from "@corex/pdf";
 import { notFound } from "next/navigation";
 import { PAYERS } from "@/lib/clinic";
-import { personName } from "@/lib/format";
-import { isUuid } from "@/lib/ids";
-import { getSettings } from "@/lib/org";
-import { letterhead, pdfResponse, toMoney } from "@/lib/pdf";
-import { rows } from "@/lib/queries";
+import { personName } from "@corex/product/format";
+import { isUuid } from "@corex/product/ids";
+import { getSettings, letterhead } from "@/lib/org";
+import { pdfResponse, toMoney } from "@corex/product/pdf";
+import { rows } from "@corex/product/queries";
 import { BILLING } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 

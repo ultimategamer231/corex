@@ -3,7 +3,7 @@
 Next.js app for the Corex School Management system (SPEC.md 7). The College edition is built (Phase 5); the High School edition follows in Phase 6.
 
 - Sign-in with Supabase Auth; every page checks the member's role (`lib/session.ts`) and row-level security checks again. Sessions end after 8 hours.
-- Server actions go through `lib/action.ts` (session, role, zod validation, readable database errors).
+- Server actions go through `runAction` in `lib/action.ts`, shared with Clinic and Finance in `packages/product` (session, role, zod validation, readable database errors).
 - Rules that must hold whatever the client sends (course planning, capacity, grade locking, fees) live in the database (`packages/db/school/migrations`).
 - Queries are typed from `packages/db/types/school.ts` (`pnpm db:types`).
 - PDFs: transcript, grade report, invoice and receipt (`app/(app)/**/route.ts`).

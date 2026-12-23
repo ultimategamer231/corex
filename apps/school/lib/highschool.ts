@@ -1,7 +1,7 @@
 import type { CurrentMember } from "@corex/core/auth";
 import { configNumber } from "@corex/core/settings";
 import { isComplete, type MarkingPeriod, overallAverage, semesterAverage } from "./averages";
-import { personName } from "./format";
+import { personName } from "@corex/product/format";
 import { getSettings } from "./org";
 import { rows, termLabel } from "./queries";
 import { hasAnyRole } from "./roles";

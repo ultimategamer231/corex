@@ -1,7 +1,7 @@
 // Validation shared by the server actions and the offline forms (SPEC.md 10): an entry
 // saved on the device is checked with the same rules before and after sync.
 import { z } from "zod";
-import { isoDate, optionalText, uuid } from "./fields";
+import { isoDate, optionalText, uuid } from "@corex/product/fields";
 import { amountText, rateText } from "./finance";
 
 export const entrySchema = z

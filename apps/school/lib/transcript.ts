@@ -1,7 +1,7 @@
 import type { CourseResultRow, StudentHeading } from "@corex/pdf";
 import { notFound } from "next/navigation";
 import { loadAcademicRecord } from "./academic";
-import { personName } from "./format";
+import { personName } from "@corex/product/format";
 import { formatGpa, type GradeRecord } from "./gpa";
 import { rows } from "./queries";
 import { REGISTRAR } from "./roles";

@@ -4,7 +4,7 @@ import { Select } from "@corex/ui/components/select";
 import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import type { Metadata } from "next";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
-import { Section } from "@/components/section";
+import { Section } from "@corex/product/components/section";
 import { COUNTERPARTY_TYPES, type CounterpartyRow, loadCounterparties } from "@/lib/finance";
 import { MANAGER, RECORDERS } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";

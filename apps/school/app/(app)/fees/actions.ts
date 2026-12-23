@@ -11,7 +11,7 @@ import {
   runAction,
   uuid,
 } from "@/lib/action";
-import type { FormState } from "@/lib/form-state";
+import type { FormState } from "@corex/product/form-state";
 import { BURSAR } from "@/lib/roles";
 
 const opts = <T>(schema: z.ZodType<T>) => ({

@@ -4,11 +4,11 @@ import { Label } from "@corex/ui/components/label";
 import { PageHeader } from "@corex/ui/components/page-header";
 import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import type { Metadata } from "next";
-import { Section } from "@/components/section";
+import { Section } from "@corex/product/components/section";
 import { loadAcademicRecord } from "@/lib/academic";
-import { money, personName, todayIso } from "@/lib/format";
+import { money, personName, todayIso } from "@corex/product/format";
 import { getSettings } from "@/lib/org";
-import { currentTerm, listTerms, rows, termLabel } from "@/lib/queries";
+import { currentTerm, listTerms, rows, selectAll, termLabel } from "@/lib/queries";
 import { BURSAR, OFFICE, REGISTRAR } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 import type { SchoolDb } from "@/lib/supabase";
@@ -150,13 +150,15 @@ async function PaymentsReport({
   const today = todayIso(settings.timezone);
   const to = rawTo && ISO.test(rawTo) ? rawTo : today;
   const from = rawFrom && ISO.test(rawFrom) ? rawFrom : `${to.slice(0, 8)}01`;
-  const payments = rows(
-    await db
+  const payments = await selectAll((first, last) =>
+    db
       .from("payments")
       .select("amount_minor, currency, method")
       .eq("status", "posted")
       .gte("received_at", `${from}T00:00:00Z`)
-      .lte("received_at", `${to}T23:59:59Z`),
+      .lte("received_at", `${to}T23:59:59Z`)
+      .order("id")
+      .range(first, last),
   );
   const totals = new Map<string, number>();
   for (const p of payments) {

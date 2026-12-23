@@ -2,7 +2,7 @@
 // (SPEC.md 10.1, School): a register or sheet saved on the device is checked with the
 // same rules before and after sync. Errors carry a message the teacher can act on.
 import { z } from "zod";
-import { isoDate, uuid } from "./fields";
+import { isoDate, uuid } from "@corex/product/fields";
 
 export const ATTENDANCE_STATUS = z.enum(["present", "absent", "late", "excused"]);
 

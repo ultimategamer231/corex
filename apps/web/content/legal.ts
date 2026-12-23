@@ -1,5 +1,6 @@
 // The website's legal pages (SPEC.md 6.1): terms of service, privacy policy and the
 // Handover software license. Plain English, written from how Corex works today.
+import { paymentSchedule } from "@/content/pricing";
 import { site } from "@/content/site";
 
 export type LegalSlug = "terms" | "privacy" | "license";
@@ -59,10 +60,7 @@ export const legalDocs: Record<LegalSlug, LegalDoc> = {
         body: [
           "Unless your contract says otherwise, you pay in two parts:",
           {
-            list: [
-              "70% when you approve the mock-up and design, before we build the system.",
-              "30% when we deliver the finished system and you approve it.",
-            ],
+            list: paymentSchedule.map((p) => `${p.percent}% ${p.when}.`),
           },
           "We invoice in US dollars (USD) or Liberian dollars (LRD). You can pay by Orange Money, MTN Mobile Money, bank transfer, international wire, cash or USDT. We send a receipt for every payment. Transfer and mobile money fees are paid by the sender.",
           "Payments already made are not refunded for work that has been delivered. If a project stops before delivery, we will agree a fair settlement for the work done so far.",

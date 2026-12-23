@@ -7,8 +7,8 @@ import { Select } from "@corex/ui/components/select";
 import { Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import { InvoiceTable } from "@/components/invoice-table";
-import { personName } from "@/lib/format";
-import { isUuid } from "@/lib/ids";
+import { personName } from "@corex/product/format";
+import { isUuid } from "@corex/product/ids";
 import { BURSAR } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 

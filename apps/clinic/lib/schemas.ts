@@ -1,7 +1,7 @@
 // Validation shared by the server actions and the offline forms (SPEC.md 10): a
 // record saved on the device is checked with the same rules before and after sync.
 import { z } from "zod";
-import { optionalText, requiredText, uuid } from "./fields";
+import { optionalText, requiredText, uuid } from "@corex/product/fields";
 
 export const patientDetails = z
   .object({
