@@ -2,20 +2,20 @@
 
 What only you can do, in order. Claude updates this list at the end of every block. A box is
 ticked only when you confirm it or Claude has checked it. Last updated: 23 December 2026,
-after the clean-up block.
+after the demo names.
 
 ## Decide now
 
-- [ ] **Allow the clean-up block into `main`.** Right after it is merged, the **Demo reset**
-      workflow must run once, or admitting a student fails in the two live School demos
-      until the nightly reset.
 - [ ] **Choose the first feature.** The website already promises client logos, student
-      photos, Excel import and School exports, and none of them exist yet.
+      photos, Excel import and School exports, and none of them exist yet. Client logos are
+      set aside for now (owner, 23 December 2026).
+- [ ] **Name the design skills to install**, or skip this. The documents mention that design
+      skills were used, but never which ones.
 
 ## Android app, when you have time
 
-Nothing breaks while this waits. When you are ready, start at step 1. After step 7, tell Claude "I did the checklist", with what worked and
-what did not.
+Nothing breaks while this waits. When you are ready, start at step 1. After step 7, tell
+Claude "I did the checklist", with what worked and what did not.
 
 ### Get the app onto your phone
 
@@ -50,6 +50,7 @@ what did not.
 
 ## Done
 
+- [x] Clean-up block merged into `main` and the live demos reset (23 December 2026)
 - [x] Confirmed the payment terms: 70% and 30% (23 December 2026)
 - [x] Approved the Android app plan and mock-ups (22 December 2026)
 - [x] Blocks M1, M2, M3 and M4 merged into `main` (22 December 2026)

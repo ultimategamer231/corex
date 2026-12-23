@@ -2,6 +2,7 @@
 // eighteen months of income and expenses with seasonal variation, 25 customers and
 // vendors, 30 invoices, 12 employees and 12 approved, paid payroll runs. Fully
 // fictional, from a fixed random seed, dated relative to today.
+import { DEMOS } from "@corex/core/demo";
 import { randomUUID } from "node:crypto";
 import { person } from "./people.ts";
 import { addDays, asUser, day, insert, type Row, type SeedContext, userId } from "./seed.ts";
@@ -86,7 +87,7 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
 
   await insert(ctx, "settings", [
     {
-      org_name: "Corex Demo Traders",
+      org_name: DEMOS.finance.orgName,
       address: "Randall Street, Monrovia",
       phone: "+231 770 000 300",
       email: "accounts@finance.demo.corex.test",

@@ -45,6 +45,7 @@ test("the login page lists every role and shows the demo banner", async ({ page 
       "href",
       /\/contact\?product=school-college/,
     );
+    await expect(page.getByText("Corex International College", { exact: true })).toBeVisible();
     for (const label of ["Admin", "Registrar", "Instructor", "Bursar", "Student"]) {
       await expect(page.getByRole("button", { name: `Log in as ${label}` })).toBeVisible();
     }
@@ -101,7 +102,7 @@ test("a visitor cannot edit a sample student but can add their own", async ({ pa
     .getByRole("combobox", { name: "Program", exact: true })
     .selectOption({ label: "BSC-CS Bachelor of Science in Computer Science" });
   await page.getByRole("button", { name: "Admit student" }).click();
-  await expect(page.getByText(/Student admitted with number CDC-\d{4}-\d{4}/)).toBeVisible();
+  await expect(page.getByText(/Student admitted with number CIC-\d{4}-\d{4}/)).toBeVisible();
 });
 
 // Sign-ins are limited to 10 per 15 minutes and this file uses them all, so the Admin
