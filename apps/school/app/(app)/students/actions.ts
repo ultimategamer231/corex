@@ -8,6 +8,8 @@ import type { FormState } from "@corex/product/form-state";
 import { personName } from "@corex/product/format";
 import { PAPER_KEYS } from "@/lib/admission";
 import { requireEdition } from "@/lib/edition";
+import { schoolEnv } from "@/lib/env";
+import { removeStudentPhoto, saveStudentPhoto } from "@/lib/photo";
 import { REGISTRAR } from "@/lib/roles";
 import type { SchoolDb } from "@/lib/supabase";
 import { createMemberUser } from "@/lib/action";
@@ -158,6 +160,42 @@ export async function updateStudentRecord(
       const { id, ...fields } = d;
       must(await supabase.from("students").update(fields).eq("id", id));
       return "Student details saved.";
+    },
+  );
+}
+
+/** Adds or replaces a student's photo. The public demo keeps none (docs/decisions.md). */
+export async function changePhoto(_previous: FormState, formData: FormData): Promise<FormState> {
+  requireEdition("highschool");
+  return runAction(
+    formData,
+    {
+      roles: REGISTRAR,
+      schema: z.object({ student_id: uuid() }),
+      revalidate: ["/students"],
+    },
+    async (d, { supabase, formData: raw }) => {
+      if (schoolEnv().demo) throw new ActionError("Photos are not saved in the demo.");
+      const photo = raw.get("photo");
+      if (!(photo instanceof File) || photo.size === 0) throw new ActionError("Choose a photo.");
+      await saveStudentPhoto(supabase, d.student_id, photo);
+      return "Photo saved.";
+    },
+  );
+}
+
+export async function removePhoto(_previous: FormState, formData: FormData): Promise<FormState> {
+  requireEdition("highschool");
+  return runAction(
+    formData,
+    {
+      roles: REGISTRAR,
+      schema: z.object({ student_id: uuid() }),
+      revalidate: ["/students"],
+    },
+    async (d, { supabase }) => {
+      await removeStudentPhoto(supabase, d.student_id);
+      return "Photo removed.";
     },
   );
 }

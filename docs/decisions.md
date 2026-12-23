@@ -31,21 +31,24 @@ not stop the rest of the work.
 
 ## Minor: only if something looks odd
 
-| No.  | Decision                                                                                                               | Why                                                 |
-| ---- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| m-1  | The welcome tour shows once per role on a device. On phones "Get this system" is inside the role menu (D99)            | No room for three buttons on a small phone          |
-| m-2  | The Principal can write announcements (D100)                                                                           | Principals usually do                               |
-| m-3  | A second student with the same name and birth date needs a tick to confirm (D104)                                      | Doubles are the most common mistake in a register   |
-| m-4  | Admission has a step for papers received, not for fees (D103)                                                          | The Registrar does not handle money                 |
-| m-5  | Excel files in the demo hold at most 200 rows (D105)                                                                   | The demo is open to everyone                        |
-| m-6  | A grade that moves 15 points or more from the period before is pointed out to the Principal; nothing is blocked (D106) | Finds typing mistakes                               |
-| m-7  | Every member can see the timetable with teachers' names (D107)                                                         | It hangs on the classroom door                      |
-| m-8  | Families see a rejected payment with its reason for 30 days (D109)                                                     | They need to act on it                              |
-| m-9  | Parents and students open the report card from Grades; they have no Reports page (D110)                                | One place less to look                              |
-| m-10 | The class teacher sees class averages; the Principal sees the class rank (D111)                                        | Both write remarks about them                       |
-| m-11 | A saved report card remark can be changed but not emptied (D112)                                                       | A card already handed out should not lose its words |
-| m-12 | ID cards print five to a page, to cut and fold (D113)                                                                  | Works on any printer                                |
-| m-13 | Reports show one row per class, or per student once a class is chosen (D114)                                           | A list of 1,008 students is not a report            |
-| m-14 | The demo comes with sample activity (D116)                                                                             | An empty history shows nothing                      |
-| m-15 | No device keeps a PDF, spreadsheet or download (D117)                                                                  | Shared computers                                    |
-| m-16 | Six moderate warnings about building tools were left to the weekly updates (`docs/audits/school-upgrade.md`)           | They cannot be reached through the apps             |
+| No.  | Decision                                                                                                                                      | Why                                                       |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| m-1  | The welcome tour shows once per role on a device. On phones "Get this system" is inside the role menu (D99)                                   | No room for three buttons on a small phone                |
+| m-2  | The Principal can write announcements (D100)                                                                                                  | Principals usually do                                     |
+| m-3  | A second student with the same name and birth date needs a tick to confirm (D104)                                                             | Doubles are the most common mistake in a register         |
+| m-4  | Admission has a step for papers received, not for fees (D103)                                                                                 | The Registrar does not handle money                       |
+| m-5  | Excel files in the demo hold at most 200 rows (D105)                                                                                          | The demo is open to everyone                              |
+| m-6  | A grade that moves 15 points or more from the period before is pointed out to the Principal; nothing is blocked (D106)                        | Finds typing mistakes                                     |
+| m-7  | Every member can see the timetable with teachers' names (D107)                                                                                | It hangs on the classroom door                            |
+| m-8  | Families see a rejected payment with its reason for 30 days (D109)                                                                            | They need to act on it                                    |
+| m-9  | Parents and students open the report card from Grades; they have no Reports page (D110)                                                       | One place less to look                                    |
+| m-10 | The class teacher sees class averages; the Principal sees the class rank (D111)                                                               | Both write remarks about them                             |
+| m-11 | A saved report card remark can be changed but not emptied (D112)                                                                              | A card already handed out should not lose its words       |
+| m-12 | ID cards print five to a page, to cut and fold (D113)                                                                                         | Works on any printer                                      |
+| m-13 | Reports show one row per class, or per student once a class is chosen (D114)                                                                  | A list of 1,008 students is not a report                  |
+| m-14 | The demo comes with sample activity (D116)                                                                                                    | An empty history shows nothing                            |
+| m-15 | No device keeps a PDF, spreadsheet or download (D117)                                                                                         | Shared computers                                          |
+| m-16 | Six moderate warnings about building tools were left to the weekly updates (`docs/audits/school-upgrade.md`)                                  | They cannot be reached through the apps                   |
+| m-17 | Student photos: High School only for now, seen by the office (Admin, Principal, Registrar, Finance Admin), not by teachers or families (D122) | Children's pictures: the fewest eyes that still need them |
+| m-18 | The demo shows how a photo will look but keeps none (D122)                                                                                    | Strangers could post pictures that other visitors see     |
+| m-19 | Two sample students no longer have the same first and middle name ("Bendu Bendu")                                                             | It looked like a mistake                                  |

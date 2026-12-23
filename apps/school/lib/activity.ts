@@ -188,6 +188,8 @@ function studentText(c: Change): string {
   if (c.action === "delete") return `removed ${name}`;
   if (c.after?.status !== c.before?.status)
     return `marked ${name} as ${text(c.after?.status) ?? "changed"}`;
+  if (c.after?.photo_file_id !== c.before?.photo_file_id)
+    return `${c.after?.photo_file_id ? "saved a new photo of" : "removed the photo of"} ${name}`;
   return `changed the record of ${name}`;
 }
 

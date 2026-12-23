@@ -11,6 +11,8 @@ export type IdCardPdfData = {
     /** "Grade 11 A" */
     className: string;
     studentNumber: string;
+    /** A JPG, about 4 by 5. Without one the card keeps a box to glue a photo in. */
+    photo?: Buffer;
     emergency: { name: string | null; phone: string } | null;
   }[];
 };
@@ -49,17 +51,26 @@ function Front({
         <Text style={[bold, { flex: 1, fontSize: 10, color: "#FFFFFF" }]}>{org.orgName}</Text>
       </View>
       <View style={{ flex: 1, flexDirection: "row", gap: 11, padding: 11 }}>
-        <View
-          style={{
-            width: 66,
-            borderRadius: 5,
-            backgroundColor: pdfColors.tint,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Text style={{ fontSize: 7, color: pdfColors.primaryDark }}>Photo</Text>
-        </View>
+        {card.photo ? (
+          // react-pdf Image, not an HTML img; the name follows as text.
+          // eslint-disable-next-line jsx-a11y/alt-text
+          <Image
+            style={{ width: 66, borderRadius: 5, objectFit: "cover" }}
+            src={{ data: card.photo, format: "jpg" }}
+          />
+        ) : (
+          <View
+            style={{
+              width: 66,
+              borderRadius: 5,
+              backgroundColor: pdfColors.tint,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Text style={{ fontSize: 7, color: pdfColors.primaryDark }}>Photo</Text>
+          </View>
+        )}
         <View style={{ flex: 1, justifyContent: "space-between" }}>
           <View>
             <Text style={[bold, { fontSize: card.name.length > 22 ? 11 : 14 }]}>{card.name}</Text>

@@ -74,8 +74,9 @@ Claude "I did the checklist", with what worked and what did not.
 
 ## From earlier work, no hurry
 
-- [ ] **Client logos, student photos and Excel import** are promised on the website but do not
-      exist yet. Logos are set aside (your choice, 23 December 2026).
+- [ ] **Client logos** are promised on the website but do not exist yet; set aside (your choice,
+      23 December 2026). Student photos are built. The website sells moving data from Excel as a
+      service; the tool for it is Claude's next block.
 - [ ] **Delete the unused Cloudflare API token** made while testing analytics (Cloudflare,
       **My Profile**, **API Tokens**). Keep the one the admin uses.
 - [ ] **Send `BUSINESS.md`** or confirm the prices on the website, which still come from the

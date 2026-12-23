@@ -201,3 +201,18 @@ test("a brother is admitted with the parent the school already knows", async ({ 
   await page.getByRole("button", { name: "Next: guardians" }).click();
   await expect(page.getByText(/This admission is already finished/)).toBeVisible();
 });
+
+test("a visitor sees how a photo will look, and the demo keeps none", async ({ page }) => {
+  await logInAs(page, "Registrar");
+  await openKebeh(page);
+  await open(page, `${new URL(page.url()).pathname}?tab=details`);
+  const form = page.getByRole("form", { name: "Photo of Kebeh Doe" });
+  await form.getByLabel("New photo").setInputFiles({
+    name: "face.png",
+    mimeType: "image/png",
+    buffer: await page.screenshot(),
+  });
+  await expect(form.getByRole("img", { name: "Kebeh Doe, as it will look" })).toBeVisible();
+  await expect(form.getByRole("status")).toContainText("Photos are not saved in the demo");
+  await expect(form.getByRole("button", { name: "Save photo" })).toHaveCount(0);
+});
