@@ -1,9 +1,9 @@
 // Home page copy (SPEC.md 6.2), from the website mockup.
 export const home = {
   hero: {
-    eyebrow: "Software for schools, clinics and businesses",
+    eyebrow: "Software for schools, clinics, churches and businesses",
     title: "Software that makes your work simpler.",
-    lead: "Management systems for schools, clinics and businesses in Liberia. Try a working demo with sample data, then we set it up for you and train your team.",
+    lead: "Management systems for schools, clinics, churches and businesses in Liberia. Try a working demo with sample data, then we set it up for you and train your team.",
     proof: ["Works offline for key tasks", "USD and LRD", "You own your data"],
   },
   trust: [

@@ -11,7 +11,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata = pageMetadata({
   title: "About Corex Digital Solutions, Monrovia",
   description:
-    "Corex builds management software for schools, clinics, businesses and NGOs in Liberia. Led by founders Foday Malike Kabah and Emmanuel K. Sackie.",
+    "Corex builds management software for schools, clinics, churches, businesses and NGOs in Liberia. Led by founders Foday Malike Kabah and Emmanuel K. Sackie.",
   path: "/about",
   absoluteTitle: true,
 });
