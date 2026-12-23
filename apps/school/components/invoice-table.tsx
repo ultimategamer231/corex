@@ -42,6 +42,7 @@ export async function InvoiceTable({
     .select("id, number, party_id, currency, status, issue_date, due_date", { count: "exact" })
     .eq("party_type", "student")
     .order("number", { ascending: false, nullsFirst: true })
+    .order("id")
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (studentId) query = query.eq("party_id", studentId);
   if (status) query = query.eq("status", status);

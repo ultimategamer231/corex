@@ -95,10 +95,7 @@ export default async function SubjectScoresPage({ params, searchParams }: Props)
   }
   const inPeriod = scores.filter((s) => s.marking_period_id === period.id);
   const byStudent = new Map(inPeriod.map((s) => [s.student_id, s]));
-  const status = periodStatus(
-    inPeriod.map((s) => s.status),
-    students.length,
-  );
+  const status = periodStatus(inPeriod.map((s) => s.status));
   const editable = !inPeriod.some((s) => s.status !== "draft");
   const sentBack = editable ? inPeriod.find((s) => s.sent_back_reason)?.sent_back_reason : null;
   // Without the Principal's rule the Registrar may submit for a teacher.

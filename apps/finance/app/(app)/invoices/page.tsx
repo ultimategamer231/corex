@@ -33,6 +33,7 @@ export default async function InvoicesPage({ searchParams }: Props) {
     .select("id, number, party_id, currency, status, issue_date, due_date", { count: "exact" })
     .order("number", { ascending: false, nullsFirst: true })
     .order("created_at", { ascending: false })
+    .order("id")
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (status) query = query.eq("status", status);
   const [result, counterparties] = await Promise.all([query, loadCounterparties(supabase)]);

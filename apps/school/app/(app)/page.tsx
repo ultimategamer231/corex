@@ -124,6 +124,13 @@ function lastSixMonths(today: string): string[] {
   });
 }
 
+/** How often each name appears, most frequent first. */
+function countBy(names: string[]): { label: string; value: number }[] {
+  const tally = new Map<string, number>();
+  for (const name of names) tally.set(name, (tally.get(name) ?? 0) + 1);
+  return [...tally].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
+}
+
 async function OfficeOverview({
   college,
   db,
@@ -142,7 +149,7 @@ async function OfficeOverview({
   const today = todayIso(settings.timezone);
   const months = lastSixMonths(today);
   const term = await currentTerm(db);
-  const [students, marked, present, plans, grades, fees, payments, debtors, groups] =
+  const [students, marked, present, plans, grades, fees, payments, owing, groups] =
     await Promise.all([
       count(
         db.from("students").select("id", { count: "exact", head: true }).eq("status", "active"),
@@ -170,38 +177,28 @@ async function OfficeOverview({
           )
         : 0,
       approver
-        ? count(
-            db
-              .from(college ? "final_grades" : "period_scores")
-              .select("id", { count: "exact", head: true })
-              .in("status", ["submitted", "approved"]),
-          )
+        ? college
+          ? count(
+              db
+                .from("final_grades")
+                .select("id", { count: "exact", head: true })
+                .in("status", ["submitted", "approved"]),
+            )
+          : term
+            ? count(
+                db
+                  .from("grade_sheets")
+                  .select("section_subject_id", { count: "exact", head: true })
+                  .eq("term_id", term.id)
+                  .in("status", ["submitted", "approved"]),
+              )
+            : 0
         : 0,
       seesMoney
         ? db.from("fee_totals").select("currency, collected_minor, outstanding_minor").then(rows)
         : [],
-      seesMoney
-        ? selectAll((from, to) =>
-            db
-              .from("payments")
-              .select("amount_minor, currency, received_at")
-              .eq("status", "posted")
-              .gte("received_at", `${months[0]}-01T00:00:00Z`)
-              .order("id")
-              .range(from, to),
-          )
-        : [],
-      seesMoney
-        ? selectAll((from, to) =>
-            db
-              .from("student_balances")
-              .select("student_id")
-              .gt("balance_minor", 0)
-              .order("student_id")
-              .order("currency")
-              .range(from, to),
-          )
-        : [],
+      seesMoney ? db.rpc("fees_by_month", { p_since: `${months[0]}-01` }).then(rows) : [],
+      seesMoney ? db.rpc("students_owing").then(rows) : 0,
       college
         ? selectAll((from, to) =>
             db
@@ -210,16 +207,15 @@ async function OfficeOverview({
               .eq("status", "active")
               .order("id")
               .range(from, to),
-          ).then((list) => list.map((e) => e.programs?.name ?? "No program"))
+          ).then((list) => countBy(list.map((e) => e.programs?.name ?? "No program")))
         : term
-          ? selectAll((from, to) =>
-              db
-                .from("student_placements")
-                .select("sections(grade_levels(name))")
-                .eq("academic_year_id", term.academic_year_id)
-                .order("id")
-                .range(from, to),
-            ).then((list) => list.map((p) => p.sections?.grade_levels?.name ?? "No class"))
+          ? db
+              .from("level_counts")
+              .select("name, students")
+              .eq("academic_year_id", term.academic_year_id)
+              .order("sort_order")
+              .then(rows)
+              .then((list) => list.map((l) => ({ label: l.name ?? "", value: l.students ?? 0 })))
           : [],
     ]);
 
@@ -228,16 +224,11 @@ async function OfficeOverview({
   const chartCurrency = fees.some((f) => f.currency === "USD")
     ? "USD"
     : (fees[0]?.currency ?? "USD");
-  const byMonth = new Map(months.map((m) => [m, 0]));
-  for (const p of payments) {
-    const key = p.received_at.slice(0, 7);
-    if (p.currency === chartCurrency && byMonth.has(key)) {
-      byMonth.set(key, (byMonth.get(key) ?? 0) + p.amount_minor);
-    }
-  }
-  const tally = new Map<string, number>();
-  for (const name of groups) tally.set(name, (tally.get(name) ?? 0) + 1);
-  const owing = new Set(debtors.map((d) => d.student_id)).size;
+  const byMonth = new Map(
+    payments
+      .filter((p) => p.currency === chartCurrency)
+      .map((p) => [p.month, p.collected_minor] as const),
+  );
 
   const attention: AttentionItem[] = [];
   if (plans > 0) {
@@ -252,7 +243,9 @@ async function OfficeOverview({
   if (grades > 0) {
     attention.push({
       icon: <GraduationCap />,
-      title: `${grades.toLocaleString("en-US")} ${college ? "grades" : "scores"} waiting for approval or lock`,
+      title: college
+        ? `${grades.toLocaleString("en-US")} grades waiting for approval or lock`
+        : `${grades.toLocaleString("en-US")} grade ${grades === 1 ? "sheet" : "sheets"} waiting for approval`,
       href: "/grades",
       action: "Open",
     });
@@ -315,9 +308,7 @@ async function OfficeOverview({
           <ShareList
             id="groups-title"
             title={college ? "Students by program" : "Students by class"}
-            rows={[...tally]
-              .map(([label, value]) => ({ label, value }))
-              .sort((a, b) => b.value - a.value)}
+            rows={groups}
             empty="No students placed yet."
           />
         )}
@@ -327,9 +318,7 @@ async function OfficeOverview({
         <ShareList
           id="groups-title"
           title={college ? "Students by program" : "Students by class"}
-          rows={[...tally]
-            .map(([label, value]) => ({ label, value }))
-            .sort((a, b) => b.value - a.value)}
+          rows={groups}
           empty="No students placed yet."
         />
       ) : null}

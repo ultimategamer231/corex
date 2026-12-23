@@ -56,6 +56,7 @@ export default async function TransactionsPage({ searchParams }: Props) {
     .lte("date", period.to)
     .order("date", { ascending: false })
     .order("created_at", { ascending: false })
+    .order("id")
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (type) query = query.eq("type", type);
   if (account) query = query.or(`account_id.eq.${account},to_account_id.eq.${account}`);

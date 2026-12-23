@@ -16,13 +16,10 @@ import { getRules } from "@/lib/rules";
 import { memberHas } from "@/lib/session";
 import type { SchoolDb } from "@/lib/supabase";
 
-/** Status of a set of scores: the least advanced one decides. */
-export function periodStatus(statuses: string[], expected: number): string {
+/** Status of a set of scores: the least advanced one decides, as in the grade_sheets view. */
+export function periodStatus(statuses: string[]): string {
   if (statuses.length === 0) return "not started";
-  if (statuses.includes("draft") || statuses.length < expected) return "draft";
-  if (statuses.includes("submitted")) return "submitted";
-  if (statuses.includes("approved")) return "approved";
-  return "locked";
+  return ["draft", "submitted", "approved"].find((s) => statuses.includes(s)) ?? "locked";
 }
 
 export const STATUS_BADGE = {
@@ -49,11 +46,11 @@ export async function HighSchoolStaffGrades({
   let q = db
     .from("section_subjects")
     .select(
-      "id, teacher_id, subjects(name), sections!inner(id, name, academic_year_id, grade_levels(name, sort_order), student_placements(id))",
+      "id, teacher_id, subjects(name), sections!inner(id, name, academic_year_id, grade_levels(name, sort_order))",
     )
     .eq("sections.academic_year_id", term.academic_year_id);
   if (!office) q = q.eq("teacher_id", member.userId);
-  const [classes, periods] = await Promise.all([
+  const [classes, periods, sheets] = await Promise.all([
     q.then(rows),
     db
       .from("marking_periods")
@@ -61,48 +58,33 @@ export async function HighSchoolStaffGrades({
       .eq("term_id", term.id)
       .order("number")
       .then(rows),
+    selectAll((from, to) => {
+      const read = db
+        .from("grade_sheets")
+        .select("section_subject_id, marking_period_id, status")
+        .eq("term_id", term.id);
+      return (office ? read : read.eq("teacher_id", member.userId))
+        .order("section_subject_id")
+        .order("marking_period_id")
+        .range(from, to);
+    }),
   ]);
-  const ids = classes.map((c) => c.id);
-  const scores = ids.length
-    ? await selectAll((from, to) =>
-        db
-          .from("period_scores")
-          .select("section_subject_id, marking_period_id, status")
-          .in("section_subject_id", ids)
-          .in(
-            "marking_period_id",
-            periods.map((p) => p.id),
-          )
-          .order("id")
-          .range(from, to),
-      )
-    : [];
   classes.sort(
     (a, b) =>
       (a.sections.grade_levels?.sort_order ?? 0) - (b.sections.grade_levels?.sort_order ?? 0) ||
       a.sections.name.localeCompare(b.sections.name) ||
       (a.subjects?.name ?? "").localeCompare(b.subjects?.name ?? ""),
   );
-  const statusOf = (ssId: string, mpId: string, size: number) =>
-    periodStatus(
-      scores
-        .filter((s) => s.section_subject_id === ssId && s.marking_period_id === mpId)
-        .map((s) => s.status),
-      size,
-    );
+  const status = new Map(
+    sheets.map((s) => [`${s.section_subject_id}|${s.marking_period_id}`, s.status ?? ""]),
+  );
+  const statusOf = (c: { id: string }, p: { id: string }) =>
+    status.get(`${c.id}|${p.id}`) ?? "not started";
   const waiting = approver
     ? classes.flatMap((c) =>
         periods
-          .filter((p) =>
-            ["submitted", "approved"].includes(
-              statusOf(c.id, p.id, c.sections.student_placements.length),
-            ),
-          )
-          .map((p) => ({
-            c,
-            p,
-            status: statusOf(c.id, p.id, c.sections.student_placements.length),
-          })),
+          .map((p) => ({ c, p, status: statusOf(c, p) }))
+          .filter((sheet) => ["submitted", "approved"].includes(sheet.status)),
       )
     : [];
   const label = (c: (typeof classes)[number]) =>
@@ -183,7 +165,7 @@ export async function HighSchoolStaffGrades({
                         </Link>
                       </Td>
                       {periods.map((p) => {
-                        const status = statusOf(c.id, p.id, c.sections.student_placements.length);
+                        const status = statusOf(c, p);
                         return (
                           <Td key={p.id}>
                             <Badge

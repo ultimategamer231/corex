@@ -40,6 +40,8 @@ export default async function FeesPage({ searchParams }: Props) {
     .select("student_id, currency, balance_minor, open_invoices", { count: "exact" })
     .gt("balance_minor", 0)
     .order("balance_minor", { ascending: false })
+    .order("student_id")
+    .order("currency")
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (currency) debtorsQuery = debtorsQuery.eq("currency", currency);
   const [totals, debtorsResult, terms] = await Promise.all([

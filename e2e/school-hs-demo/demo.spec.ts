@@ -59,6 +59,15 @@ test("the Admin and the Principal look at fees; only the Finance Admin changes t
   await expect(page.getByRole("navigation").getByRole("link", { name: "Fees" })).toHaveCount(0);
 });
 
+test("the Principal's dashboard counts the whole school", async ({ page }) => {
+  await logInAs(page, "Principal");
+  await expect(page.getByText("1,008", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("24 grade sheets waiting for approval", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("region", { name: "Students by class" })).toContainText(/ABC\s*59/);
+});
+
 test("a mobile money payment waits, and counts once it is confirmed", async ({
   page,
 }, testInfo) => {

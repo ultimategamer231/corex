@@ -2,7 +2,7 @@
 
 What only you can do, in order. Claude updates this list at the end of every block. A box is
 ticked only when you confirm it or Claude has checked it. Last updated: 23 December 2026,
-with blocks S1 and S2 of the School demo built.
+with blocks S1 to S3 of the School demo built.
 
 ## Now: the School demo upgrade
 

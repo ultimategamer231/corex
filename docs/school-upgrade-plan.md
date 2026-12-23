@@ -1,7 +1,7 @@
 # School demo upgrade: the plan
 
 Written and **approved by the owner on 23 December 2026**, the changes in Section 5 and the new
-menu items included. Built so far: S1 and S2.
+menu items included. Built so far: S1 to S3.
 Goals and decisions are in `docs/school-upgrade.md`. The mock-ups (26 screens) are on the
 owner's private canvas.
 
@@ -89,8 +89,8 @@ The menu is grouped as People, Teaching, Money and School, and shows only what a
   demo on the same day.
 - Most families paid up or nearly so (today 339 of 360 students owe money, which looks like a
   school in trouble).
-- Tested on 23 December with 1,008 students on the development machine: the rebuild took 13
-  seconds (6 seconds with 360) and the data 41 MB.
+- Built on 23 December: the rebuild takes 11 seconds on the development machine and the data
+  47 MB; the slowest page answers in about 0.2 seconds.
 
 ## 4. Things found while planning
 

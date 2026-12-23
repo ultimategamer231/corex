@@ -574,7 +574,7 @@ The demo login page lists every role; one click signs in, and email and password
 | Demo | Data |
 | --- | --- |
 | College | 3 departments, 4 programs, 40 courses with prerequisites, 2 years of terms, 300 students across programs, offerings with instructors, completed grades for past terms (GPAs varied), current term open for registration with some plans submitted, fee invoices with mixed payment states in USD and LRD |
-| High School | Grades 7–12, 2 sections each, 12 subjects, 360 students with guardians, marking periods with scores for completed periods, attendance for the last 60 school days, fees with mixed states |
+| High School | ABC to Grade 12 (15 levels), 30 classes of different sizes, 17 subjects, 38 teachers, 1,008 students with guardians, marking periods with grades for completed periods, about 24 grade sheets waiting for approval, attendance for the last 60 school days, timetable and calendar, fees mostly paid with about 40 payments waiting for a check |
 | Clinic | 400 fictional patients, 18 months of visits with vitals and notes, appointments for the coming 2 weeks, today's queue, service price list, invoices with mixed payment states |
 | Finance | 3 accounts (cash, bank, mobile money) in USD and LRD, 18 months of income and expenses with seasonal variation, 25 customers/vendors, 30 invoices, 12 employees, 12 approved payroll runs |
 

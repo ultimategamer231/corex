@@ -11,7 +11,7 @@ every step. Last updated: 23 December 2026.
 | 2. Owner's decisions                      | Done (23 December 2026)     |
 | 3. Mock-ups, computer and phone           | Done (23 December 2026)     |
 | 4. Detailed plan, block by block          | Approved (23 December 2026) |
-| 5. Build                                  | S1 and S2 done, S3 next     |
+| 5. Build                                  | S1 to S3 done, S4 next      |
 | 6. Security audit and fixes               | After the build             |
 
 The plan is in `docs/school-upgrade-plan.md`. A ticked item below is built and tested on the
@@ -87,7 +87,7 @@ The demos now allow 40 sign-ins and role changes per internet address every 15 m
 - [ ] **Calendar, Timetable, Guardians and Staff** pages (proposed in the plan, Section 2).
 - [ ] **Design:** clearer page headers, compact tables, consistent status colors, side panels,
       and cards instead of wide tables on phones (the grade boxes are cut off there today).
-- [ ] **Sample data:** Kindergarten to Grade 12, about 1,000 students, some grades waiting for
+- [x] **Sample data:** Kindergarten to Grade 12, about 1,000 students, some grades waiting for
       approval, some payments waiting for a check, and most families paid up.
 
 Photo and document uploads stay off in the public demo, where anyone could upload anything.

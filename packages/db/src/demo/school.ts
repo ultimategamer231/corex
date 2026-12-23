@@ -1,10 +1,10 @@
-// Demo data for the School demos (SPEC.md 11.4). Fully fictional, built from a fixed
+// Demo data for the College demo (SPEC.md 11.4) and helpers shared with the High School. Fully fictional, built from a fixed
 // random seed, with dates relative to today so the demo always looks current. Runs
 // inside the reset transaction with `corex.demo_seeding` on, so every row is marked
 // as a sample record (is_seed).
 import { DEMOS } from "@corex/core/demo";
 import { randomUUID } from "node:crypto";
-import { address, firstName, person, phone, type Person } from "./people.ts";
+import { address, person, phone, type Person } from "./people.ts";
 import type { Random } from "./random.ts";
 import {
   addDays,
@@ -18,11 +18,9 @@ import {
   yearOf,
 } from "./seed.ts";
 
-export { day, type SeedContext };
+export type Term = { id: string; name: string; startsOn: string; endsOn: string };
 
-type Term = { id: string; name: string; startsOn: string; endsOn: string };
-
-async function academicYear(
+export async function academicYear(
   ctx: SeedContext,
   startsOn: string,
   endsOn: string,
@@ -42,7 +40,7 @@ async function academicYear(
   return id;
 }
 
-async function term(
+export async function term(
   ctx: SeedContext,
   yearId: string,
   name: string,
@@ -67,9 +65,18 @@ async function term(
   return { id, name, startsOn, endsOn };
 }
 
-type NewStudent = Person & { id: string; dateOfBirth: string; userId?: string; email?: string };
+export type NewStudent = Person & {
+  id: string;
+  dateOfBirth: string;
+  userId?: string;
+  email?: string;
+  /** Too young for a phone of their own. */
+  young?: boolean;
+  /** More columns; the same ones for every student. */
+  extra?: Row;
+};
 
-async function insertStudents(ctx: SeedContext, students: NewStudent[]): Promise<void> {
+export async function insertStudents(ctx: SeedContext, students: NewStudent[]): Promise<void> {
   await insert(
     ctx,
     "students",
@@ -82,20 +89,21 @@ async function insertStudents(ctx: SeedContext, students: NewStudent[]): Promise
       last_name: s.lastName,
       sex: s.sex,
       date_of_birth: s.dateOfBirth,
-      phone: s.userId ? phone(ctx.random) : ctx.random.chance(0.6) ? phone(ctx.random) : null,
+      phone: !s.young && (s.userId || ctx.random.chance(0.6)) ? phone(ctx.random) : null,
       email: s.email ?? null,
       address: address(ctx.random),
       status: "active",
       user_id: s.userId ?? null,
+      ...s.extra,
     })),
   );
 }
 
-function birthDate(random: Random, year: number): string {
+export function birthDate(random: Random, year: number): string {
   return `${year}-${String(random.int(1, 12)).padStart(2, "0")}-${String(random.int(1, 28)).padStart(2, "0")}`;
 }
 
-async function announcements(
+export async function announcements(
   ctx: SeedContext,
   items: { title: string; body: string; daysAgo: number; roles?: string[] }[],
 ): Promise<void> {
@@ -122,23 +130,17 @@ const METHODS = [
   ["bank", 20],
 ] as const;
 
-/**
- * Issues the term's fee invoices as the Bursar, dates them from the term start and
- * records payments so the invoices end up paid, partly paid or unpaid in `mix`. With
- * `checked`, payments that are not cash were first checked and confirmed.
- */
-async function billTerm(
-  ctx: SeedContext,
-  t: Term,
-  mix: FeeMix,
-  { checked = false } = {},
-): Promise<void> {
-  const { tx, schema: s, random } = ctx;
-  const bursar = userId(ctx, "bursar");
+export type Invoice = { id: string; student: string; currency: string; total: string };
+
+/** Issues the term's fee invoices as the Bursar and dates them from the term start. */
+export async function issueTerm(ctx: SeedContext, t: Term): Promise<Invoice[]> {
+  const { tx, schema: s } = ctx;
   const due = addDays(t.startsOn, 30);
-  await asUser(ctx, bursar, () => tx.unsafe(`select ${s}.generate_term_invoices($1)`, [t.id]));
-  const invoices = await tx.unsafe<{ id: string; currency: string; total: string }[]>(
-    `select i.id, i.currency, sum(l.amount_minor)::text as total
+  await asUser(ctx, userId(ctx, "bursar"), () =>
+    tx.unsafe(`select ${s}.generate_term_invoices($1)`, [t.id]),
+  );
+  const invoices = await tx.unsafe<Invoice[]>(
+    `select i.id, ti.student_id as student, i.currency, sum(l.amount_minor)::text as total
      from ${s}.term_invoices ti
      join ${s}.invoices i on i.id = ti.invoice_id
      join ${s}.invoice_lines l on l.invoice_id = i.id
@@ -152,20 +154,69 @@ async function billTerm(
      where id in (select invoice_id from ${s}.term_invoices where term_id = $1)`,
     [t.id, t.startsOn, due],
   );
+  return invoices;
+}
 
-  // Payments up to yesterday, so no receipt is dated later than now.
+/** Days from the term start to yesterday or the term end, so nothing is dated later than now. */
+export function paymentDays(t: Term): number {
   const yesterday = day(-1);
   const lastDay = t.endsOn < yesterday ? t.endsOn : yesterday;
-  const spread = Math.max(1, (Date.parse(lastDay) - Date.parse(t.startsOn)) / DAY);
-  const payments: {
-    id: string;
-    invoice: string;
-    amount: number;
-    currency: string;
-    method: string;
-    reference: string | null;
-    received: string;
-  }[] = [];
+  return Math.max(1, (Date.parse(lastDay) - Date.parse(t.startsOn)) / DAY);
+}
+
+export type Payment = {
+  id: string;
+  invoice: string;
+  amount: number;
+  currency: string;
+  method: "cash" | "mobile_money" | "bank";
+  reference: string | null;
+  received: string;
+};
+
+export function payment(
+  random: Random,
+  invoice: Invoice,
+  amount: number,
+  onDay: string,
+  methods: readonly (readonly [Payment["method"], number])[] = METHODS,
+): Payment {
+  const method = random.weighted(methods);
+  return {
+    id: randomUUID(),
+    invoice: invoice.id,
+    amount,
+    currency: invoice.currency,
+    method,
+    reference:
+      method === "mobile_money"
+        ? `MM${random.int(10_000_000, 99_999_999)}`
+        : method === "bank"
+          ? `DEP-${random.int(100_000, 999_999)}`
+          : null,
+    received: `${onDay}T${String(random.int(8, 16)).padStart(2, "0")}:${String(random.int(0, 59)).padStart(2, "0")}:00Z`,
+  };
+}
+
+/** Records the payments as the Bursar, each with its receipt. */
+export async function recordPayments(ctx: SeedContext, payments: Payment[]): Promise<void> {
+  if (payments.length === 0) return;
+  await asUser(ctx, userId(ctx, "bursar"), () =>
+    ctx.tx.unsafe(
+      `select p.payment_id
+       from jsonb_to_recordset($1::text::jsonb) as x(id uuid, invoice uuid, amount bigint, currency text, method text, reference text, received timestamptz),
+       lateral ${ctx.schema}.record_payment(x.id, x.invoice, x.amount, x.currency, x.method, x.reference, x.received) p`,
+      [JSON.stringify(payments)],
+    ),
+  );
+}
+
+/** Bills a term so the invoices end up paid, partly paid or unpaid in `mix`. */
+async function billTerm(ctx: SeedContext, t: Term, mix: FeeMix): Promise<void> {
+  const { random } = ctx;
+  const invoices = await issueTerm(ctx, t);
+  const spread = paymentDays(t);
+  const payments: Payment[] = [];
   for (const invoice of invoices) {
     const total = Number(invoice.total);
     const unit = invoice.currency === "USD" ? 100 : 10_000;
@@ -188,55 +239,12 @@ async function billTerm(
     let offset = random.int(0, Math.min(25, Math.floor(spread)));
     for (const amount of amounts) {
       if (amount <= 0) continue;
-      const method = random.weighted(METHODS);
-      payments.push({
-        id: randomUUID(),
-        invoice: invoice.id,
-        amount,
-        currency: invoice.currency,
-        method,
-        reference:
-          method === "mobile_money"
-            ? `MM${random.int(10_000_000, 99_999_999)}`
-            : method === "bank"
-              ? `DEP-${random.int(100_000, 999_999)}`
-              : null,
-        received: `${addDays(t.startsOn, Math.min(offset, Math.floor(spread)))}T${String(random.int(8, 16)).padStart(2, "0")}:${String(random.int(0, 59)).padStart(2, "0")}:00Z`,
-      });
+      const onDay = addDays(t.startsOn, Math.min(offset, Math.floor(spread)));
+      payments.push(payment(random, invoice, amount, onDay));
       offset += random.int(10, 40);
     }
   }
-  if (payments.length === 0) return;
-  if (checked) {
-    await insert(
-      ctx,
-      "payment_checks",
-      payments
-        .filter((p) => p.method !== "cash")
-        .map((p) => ({
-          id: p.id,
-          invoice_id: p.invoice,
-          amount_minor: p.amount,
-          currency: p.currency,
-          method: p.method,
-          reference: p.reference,
-          received_at: p.received,
-          status: "confirmed",
-          submitted_by: bursar,
-          submitted_at: p.received,
-          decided_by: bursar,
-          decided_at: p.received,
-        })),
-    );
-  }
-  await asUser(ctx, bursar, () =>
-    tx.unsafe(
-      `select p.payment_id
-       from jsonb_to_recordset($1::text::jsonb) as x(id uuid, invoice uuid, amount bigint, currency text, method text, reference text, received timestamptz),
-       lateral ${s}.record_payment(x.id, x.invoice, x.amount, x.currency, x.method, x.reference, x.received) p`,
-      [JSON.stringify(payments)],
-    ),
-  );
+  await recordPayments(ctx, payments);
 }
 
 // College --------------------------------------------------------------------------
@@ -703,7 +711,7 @@ export async function seedCollege(ctx: SeedContext): Promise<void> {
   ]);
 }
 
-function fee(
+export function fee(
   yearId: string,
   termId: string | null,
   appliesTo: string,
@@ -781,368 +789,4 @@ async function offerAndGrade(
   await insert(ctx, "course_offerings", offerings);
   await insert(ctx, "course_registrations", registrations);
   await insert(ctx, "final_grades", grades);
-}
-
-// High School ------------------------------------------------------------------------
-
-const SUBJECTS = [
-  ["MATH", "Mathematics"],
-  ["ENG", "English"],
-  ["LIT", "Literature"],
-  ["FRE", "French"],
-  ["GSCI", "General Science"],
-  ["SOC", "Social Studies"],
-  ["CIV", "Civics"],
-  ["BIO", "Biology"],
-  ["CHEM", "Chemistry"],
-  ["PHY", "Physics"],
-  ["GEO", "Geography"],
-  ["ECON", "Economics"],
-] as const;
-
-type SubjectCode = (typeof SUBJECTS)[number][0];
-
-const JUNIOR: SubjectCode[] = ["MATH", "ENG", "LIT", "FRE", "GSCI", "SOC", "CIV"];
-const SENIOR: SubjectCode[] = ["MATH", "ENG", "LIT", "FRE", "BIO", "CHEM", "PHY", "GEO", "ECON"];
-
-/** Who teaches a subject: the demo teacher has senior Mathematics. */
-function teacherSlug(code: SubjectCode, grade: number): string {
-  const senior = grade >= 10;
-  switch (code) {
-    case "MATH":
-      return senior ? "teacher" : "faculty1";
-    case "ENG":
-    case "LIT":
-      return "faculty2";
-    case "FRE":
-      return "faculty3";
-    case "BIO":
-    case "CHEM":
-    case "PHY":
-      return "faculty4";
-    case "GSCI":
-      return "faculty5";
-    case "SOC":
-    case "CIV":
-      return "faculty6";
-    case "GEO":
-    case "ECON":
-      return "faculty7";
-  }
-}
-
-type HighSchoolStudent = NewStudent & {
-  sectionId: string;
-  grade: number;
-  ability: number;
-  presence: number;
-};
-
-/** Weekdays inside a term, counting back from yesterday. */
-function schoolDays(terms: Term[], count: number): string[] {
-  const out: string[] = [];
-  for (let offset = -1; out.length < count && offset > -400; offset--) {
-    const date = day(offset);
-    const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
-    if (weekday === 0 || weekday === 6) continue;
-    if (terms.some((t) => date >= t.startsOn && date <= t.endsOn)) out.push(date);
-  }
-  return out;
-}
-
-/**
- * High School: Grades 7 to 12 with two sections each, 12 subjects, 360 students
- * with guardians, Semester 1 and the first period of Semester 2 published,
- * attendance for the last 60 school days and fees.
- */
-export async function seedHighSchool(ctx: SeedContext): Promise<void> {
-  const { random } = ctx;
-  await insert(ctx, "settings", [
-    {
-      org_name: DEMOS.highschool.orgName,
-      address: "Somalia Drive, Gardnersville",
-      phone: "+231 770 000 200",
-      email: "office@school.demo.corex.test",
-      letterhead_text: "Discipline, knowledge and service",
-      config: {
-        student_number_prefix: "CIS",
-        pass_mark: 70,
-        show_rank: true,
-        principal_approves_grades: true,
-        finance_admin_only: true,
-        payments_wait: true,
-      },
-    },
-  ]);
-  const yearId = await academicYear(ctx, day(-230), day(90), true);
-  const semester1 = await term(ctx, yearId, "Semester 1", day(-230), day(-60));
-  const semester2 = await term(ctx, yearId, "Semester 2", day(-50), day(80), { is_current: true });
-
-  const periods: Record<string, string[]> = {};
-  const periodRows: Row[] = [];
-  for (const t of [semester1, semester2]) {
-    periods[t.id] = [];
-    for (const [number, name, exam] of [
-      [1, "Period 1", false],
-      [2, "Period 2", false],
-      [3, "Period 3", false],
-      [4, "Semester exam", true],
-    ] as const) {
-      const id = randomUUID();
-      periods[t.id]?.push(id);
-      periodRows.push({ id, term_id: t.id, number, name, is_exam: exam, weight: 1 });
-    }
-  }
-  await insert(ctx, "marking_periods", periodRows);
-
-  const levels = [7, 8, 9, 10, 11, 12].map((grade) => ({ grade, id: randomUUID() }));
-  await insert(
-    ctx,
-    "grade_levels",
-    levels.map((l) => ({ id: l.id, name: `Grade ${l.grade}`, sort_order: l.grade })),
-  );
-  const subjectIds = new Map<SubjectCode, string>(SUBJECTS.map(([code]) => [code, randomUUID()]));
-  await insert(
-    ctx,
-    "subjects",
-    SUBJECTS.map(([code, name]) => ({ id: subjectIds.get(code) ?? "", code, name })),
-  );
-
-  // Two sections per grade; the demo teacher is homeroom teacher of Grade 11 A.
-  const homerooms = [
-    "faculty1",
-    "faculty2",
-    "faculty3",
-    "faculty4",
-    "faculty5",
-    "faculty6",
-    "faculty7",
-  ];
-  const sections: { id: string; grade: number; name: string; homeroom: string }[] = [];
-  for (const [i, level] of levels.entries()) {
-    for (const [j, name] of ["A", "B"].entries()) {
-      const homeroom =
-        level.grade === 11 && name === "A"
-          ? "teacher"
-          : (homerooms[(i * 2 + j) % homerooms.length] ?? "faculty1");
-      sections.push({
-        id: randomUUID(),
-        grade: level.grade,
-        name,
-        homeroom: userId(ctx, homeroom),
-      });
-    }
-  }
-  await insert(
-    ctx,
-    "sections",
-    sections.map((sec) => ({
-      id: sec.id,
-      grade_level_id: levels.find((l) => l.grade === sec.grade)?.id ?? "",
-      academic_year_id: yearId,
-      name: sec.name,
-      homeroom_teacher_id: sec.homeroom,
-    })),
-  );
-  const sectionSubjects: { id: string; sectionId: string; code: SubjectCode; teacher: string }[] =
-    [];
-  for (const sec of sections) {
-    for (const code of sec.grade >= 10 ? SENIOR : JUNIOR) {
-      sectionSubjects.push({
-        id: randomUUID(),
-        sectionId: sec.id,
-        code,
-        teacher: userId(ctx, teacherSlug(code, sec.grade)),
-      });
-    }
-  }
-  await insert(
-    ctx,
-    "section_subjects",
-    sectionSubjects.map((ss) => ({
-      id: ss.id,
-      section_id: ss.sectionId,
-      subject_id: subjectIds.get(ss.code) ?? "",
-      teacher_id: ss.teacher,
-    })),
-  );
-
-  // 30 students per section, each with one or two guardians.
-  const thisCalendarYear = yearOf(day());
-  const students: HighSchoolStudent[] = [];
-  for (const sec of sections) {
-    for (let i = 0; i < 30; i++) {
-      students.push({
-        ...person(random),
-        id: randomUUID(),
-        dateOfBirth: birthDate(random, thisCalendarYear - sec.grade - 6 - random.int(0, 1)),
-        sectionId: sec.id,
-        grade: sec.grade,
-        ability: random.normal(74, 11, 40, 98),
-        presence: random.normal(0.93, 0.04, 0.75, 1, 0.01),
-      });
-    }
-  }
-  // The demo student (Grade 11 A) and a younger sibling (Grade 8 B) share the demo parent.
-  const grade11A = sections.find((sec) => sec.grade === 11 && sec.name === "A");
-  const grade8B = sections.find((sec) => sec.grade === 8 && sec.name === "B");
-  const kebeh = students.find((s) => s.sectionId === grade11A?.id);
-  const sibling = students.find((s) => s.sectionId === grade8B?.id);
-  if (!kebeh || !sibling) throw new Error("No students for the demo accounts");
-  Object.assign(kebeh, {
-    firstName: "Kebeh",
-    middleName: null,
-    lastName: "Doe",
-    sex: "female",
-    ability: 85,
-    userId: userId(ctx, "student"),
-    email: "student@school.demo.corex.test",
-  });
-  Object.assign(sibling, { firstName: "Sando", middleName: null, lastName: "Doe", sex: "male" });
-  await insertStudents(ctx, students);
-  await insert(
-    ctx,
-    "student_placements",
-    students.map((s) => ({ student_id: s.id, section_id: s.sectionId, academic_year_id: yearId })),
-  );
-
-  const guardians: Row[] = [];
-  const links: Row[] = [];
-  const parentId = randomUUID();
-  guardians.push({
-    id: parentId,
-    first_name: "Comfort",
-    last_name: "Doe",
-    relationship: "Mother",
-    phone: "+231 770 111 222",
-    email: "parent@school.demo.corex.test",
-    user_id: userId(ctx, "parent"),
-  });
-  for (const s of students) {
-    if (s === kebeh || s === sibling) {
-      links.push({ student_id: s.id, guardian_id: parentId, is_primary: true });
-      continue;
-    }
-    const count = random.chance(0.45) ? 2 : 1;
-    for (let i = 0; i < count; i++) {
-      const relationship =
-        i === 0
-          ? random.weighted([
-              ["Mother", 55],
-              ["Father", 30],
-              ["Aunt", 8],
-              ["Grandmother", 7],
-            ] as const)
-          : random.pick(["Father", "Uncle", "Mother"] as const);
-      const female = ["Mother", "Aunt", "Grandmother"].includes(relationship);
-      const id = randomUUID();
-      guardians.push({
-        id,
-        first_name: firstName(random, female ? "female" : "male"),
-        last_name: ["Mother", "Father"].includes(relationship)
-          ? s.lastName
-          : person(random).lastName,
-        relationship,
-        phone: phone(random),
-        email: null,
-        user_id: null,
-      });
-      links.push({ student_id: s.id, guardian_id: id, is_primary: i === 0 });
-    }
-  }
-  await insert(ctx, "guardians", guardians);
-  await insert(ctx, "student_guardians", links);
-
-  // Published results: every period of Semester 1 and Period 1 of Semester 2.
-  const principal = userId(ctx, "principal");
-  const published = [
-    ...(periods[semester1.id] ?? []).map((id) => ({ id, at: addDays(semester1.endsOn, 3) })),
-    { id: periods[semester2.id]?.[0] ?? "", at: day(-10) },
-  ];
-  const subjectBias = new Map<string, number>();
-  const scores: Row[] = [];
-  for (const s of students) {
-    for (const ss of sectionSubjects.filter((x) => x.sectionId === s.sectionId)) {
-      const key = `${s.id}|${ss.code}`;
-      if (!subjectBias.has(key)) subjectBias.set(key, random.normal(0, 6, -15, 15));
-      for (const p of published) {
-        scores.push({
-          id: randomUUID(),
-          student_id: s.id,
-          section_subject_id: ss.id,
-          marking_period_id: p.id,
-          score: random.normal(s.ability + (subjectBias.get(key) ?? 0), 6, 20, 100),
-          status: "locked",
-          entered_by: ss.teacher,
-          submitted_at: `${addDays(p.at, -4)}T12:00:00Z`,
-          approved_by: principal,
-          approved_at: `${p.at}T12:00:00Z`,
-          locked_at: `${p.at}T12:00:00Z`,
-        });
-      }
-    }
-  }
-  // Published scores bypass the teacher-only checks, as the approval functions do.
-  await ctx.tx`select set_config('corex.grade_workflow', 'on', true)`;
-  await insert(ctx, "period_scores", scores);
-  await ctx.tx`select set_config('corex.grade_workflow', '', true)`;
-
-  // Homeroom attendance for the last 60 school days (today is left for the demo).
-  const attendance: Row[] = [];
-  const homeroomOf = new Map(sections.map((sec) => [sec.id, sec.homeroom]));
-  for (const date of schoolDays([semester1, semester2], 60)) {
-    for (const s of students) {
-      const present = random.chance(s.presence);
-      attendance.push({
-        id: randomUUID(),
-        date,
-        student_id: s.id,
-        class_ref_type: "section",
-        class_ref_id: s.sectionId,
-        status: present
-          ? random.chance(0.05)
-            ? "late"
-            : "present"
-          : random.chance(0.3)
-            ? "excused"
-            : "absent",
-        recorded_by: homeroomOf.get(s.sectionId) ?? null,
-        note: null,
-      });
-    }
-  }
-  await insert(ctx, "attendance", attendance);
-
-  await insert(ctx, "fee_structures", [
-    ...levels.map((l) =>
-      fee(yearId, null, `Grade ${l.grade}`, "Tuition", l.grade >= 10 ? 22_500 : 17_500, "USD"),
-    ),
-    ...levels
-      .filter((l) => l.grade >= 10)
-      .map((l) => fee(yearId, null, `Grade ${l.grade}`, "Science lab", 2_500, "USD")),
-    fee(yearId, null, "all", "Development fee", 150_000, "LRD"),
-  ]);
-  const checked = { checked: true };
-  await billTerm(ctx, semester1, { paid: 75, partial: 18, unpaid: 7 }, checked);
-  await billTerm(ctx, semester2, { paid: 30, partial: 35, unpaid: 35 }, checked);
-
-  await announcements(ctx, [
-    {
-      title: "Period 1 results are published",
-      body: "Semester 2 Period 1 scores are now on report cards. Parents can view them in the portal.",
-      daysAgo: 10,
-    },
-    {
-      title: "PTA meeting on Saturday",
-      body: "All parents and guardians are invited to the PTA meeting in the school hall at 10:00.",
-      daysAgo: 4,
-      roles: ["parent", "teacher"],
-    },
-    {
-      title: "Semester 2 fees",
-      body: "Semester 2 fees were due 30 days after the start of the semester. Please settle balances at the Business Office.",
-      daysAgo: 15,
-      roles: ["parent", "student", "bursar"],
-    },
-  ]);
 }

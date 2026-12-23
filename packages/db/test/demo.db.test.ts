@@ -225,13 +225,29 @@ describe("demo restrictions", () => {
 describe("high school demo seed", () => {
   it("has the sizes SPEC.md 11.4 asks for", async () => {
     await resetDemo(sql, admin, "highschool", { exposeLocally: true });
-    expect(await count(`${h}.grade_levels`)).toBe(6);
-    expect(await count(`${h}.sections`)).toBe(12);
-    expect(await count(`${h}.subjects`)).toBe(12);
-    expect(await count(`${h}.students`)).toBe(360);
-    expect(await count(`${h}.student_guardians`)).toBeGreaterThanOrEqual(360);
-    expect(await count(`(select distinct date from ${h}.attendance) d`)).toBe(60);
-    expect(await count(`${h}.period_scores where status = 'locked'`)).toBeGreaterThan(10_000);
+    expect(await count(`${h}.grade_levels`)).toBe(15);
+    expect(await count(`${h}.sections`)).toBe(30);
+    expect(await count(`${h}.students`)).toBe(1008);
+    expect(await count(`${h}.students where not is_seed`)).toBe(0);
+    const sizes = await sql.unsafe<{ size: number }[]>(
+      `select count(*)::integer as size from ${h}.student_placements group by section_id`,
+    );
+    expect(new Set(sizes.map((s) => s.size)).size).toBeGreaterThan(10);
+    expect(await count(`${h}.memberships where role = 'teacher'`)).toBe(38);
+    expect(await count(`${h}.section_subjects where teacher_id is null`)).toBe(0);
+    // Every teacher has classes, and every class teacher teaches their own class.
+    expect(await count(`(select distinct teacher_id from ${h}.section_subjects) t`)).toBe(38);
+    expect(
+      await count(
+        `${h}.sections s where not exists (select from ${h}.section_subjects ss
+         where ss.section_id = s.id and ss.teacher_id = s.homeroom_teacher_id)`,
+      ),
+    ).toBe(0);
+    expect(
+      await count(`(select distinct date from ${h}.attendance where date < current_date) d`),
+    ).toBe(60);
+    expect(await count(`${h}.period_scores where status = 'locked'`)).toBeGreaterThan(30_000);
+    expect(await count(`${h}.audit_events`)).toBe(0);
     const parent = DEMOS.highschool.accounts.find((a) => a.slug === "parent")?.email ?? "";
     expect(
       await count(
@@ -246,6 +262,72 @@ describe("high school demo seed", () => {
     );
   }, 120_000);
 
+  it("leaves work for visitors, and most families have paid", async () => {
+    expect(await count(`${h}.grade_sheets where status = 'submitted'`)).toBe(24);
+    expect(await count(`${h}.grade_sheets where sent_back_reason is not null`)).toBe(1);
+    expect(await count(`${h}.payment_checks where status = 'waiting'`)).toBe(40);
+    expect(await count(`${h}.payment_checks where status = 'rejected'`)).toBe(5);
+    const owing = await count(
+      `(select distinct student_id from ${h}.student_balances where balance_minor > 0) d`,
+    );
+    expect(owing).toBeGreaterThan(100);
+    expect(owing).toBeLessThan(1008 / 3);
+    // Every class has its full week, and the calendar has something coming up.
+    expect(await count(`${h}.timetable_slots`)).toBe(6 * 25 + 24 * 35);
+    expect(await count(`${h}.calendar_events where starts_on >= current_date`)).toBeGreaterThan(5);
+  });
+
+  it("logs changes again after the rebuild", async () => {
+    expect(
+      await count(
+        `pg_trigger t join pg_class r on r.oid = t.tgrelid
+         where r.relnamespace = $1::regnamespace and t.tgname = 'audit_row' and t.tgenabled <> 'O'`,
+        [h],
+      ),
+    ).toBe(0);
+  });
+
+  it("adds totals up in the database, over more than 1,000 rows, for who may see them", async () => {
+    const as = async <T extends object>(slug: string, query: string, params: unknown[] = []) => {
+      const { id } = await one<{ id: string }>(`select id from auth.users where email = $1`, [
+        DEMOS.highschool.accounts.find((a) => a.slug === slug)?.email,
+      ]);
+      return asUser(sql, id, (tx) => tx.unsafe<T[]>(query, params as never[]));
+    };
+    const direct = <T extends object>(query: string) => sql.unsafe<T[]>(query);
+    const months = `select to_char(received_at at time zone 'UTC', 'YYYY-MM') as month, currency,
+      sum(amount_minor)::bigint as collected_minor from ${h}.payments
+      where status = 'posted' and received_at >= '2020-01-01' group by 1, 2 order by 1, 2`;
+    const byMonth = `select * from ${h}.fees_by_month('2020-01-01')`;
+    expect([...(await as("principal", byMonth))]).toEqual([...(await direct(months))]);
+    expect([...(await as("registrar", byMonth))]).toEqual([]);
+
+    const owing = `select ${h}.students_owing() as n`;
+    expect((await as<{ n: number }>("bursar", owing))[0]?.n).toBe(
+      await count(
+        `(select distinct student_id from ${h}.student_balances where balance_minor > 0) d`,
+      ),
+    );
+    expect((await as<{ n: number }>("registrar", owing))[0]?.n).toBe(0);
+    expect((await as<{ n: number }>("parent", owing))[0]?.n).toBe(1);
+
+    const days = `select sum(present + late + absent + excused)::integer as n
+      from ${h}.attendance_by_day('2020-01-01', current_date)`;
+    expect((await as<{ n: number }>("principal", days))[0]?.n).toBe(await count(`${h}.attendance`));
+    const [family] = await as<{ n: number }>("parent", days);
+    expect(family?.n).toBeGreaterThan(100);
+    expect(family?.n).toBeLessThan(130);
+
+    const levels = `select sum(students)::integer as n from ${h}.level_counts`;
+    expect((await as<{ n: number }>("registrar", levels))[0]?.n).toBe(1008);
+    expect((await as<{ n: number }>("parent", levels))[0]?.n).toBe(2);
+
+    const waiting = `select count(*)::integer as n from ${h}.grade_sheets where status = 'submitted'`;
+    expect((await as<{ n: number }>("principal", waiting))[0]?.n).toBe(24);
+    // Families see published grades only.
+    expect((await as<{ n: number }>("parent", waiting))[0]?.n).toBe(0);
+  });
+
   it("lets visitors finish the work left for them, but not change published records", async () => {
     const as = async (slug: string) =>
       (
@@ -256,31 +338,29 @@ describe("high school demo seed", () => {
     const [teacher, principal, registrar, finance] = await Promise.all(
       ["teacher", "principal", "registrar", "bursar"].map(as),
     );
+    const locked = await one<{ section_subject_id: string; marking_period_id: string }>(
+      `select section_subject_id, marking_period_id from ${h}.period_scores
+       where status = 'locked' limit 1`,
+    );
     const sheet = await one<{ section_subject_id: string; marking_period_id: string }>(
-      `select ps.section_subject_id, ps.marking_period_id from ${h}.period_scores ps
-       join ${h}.section_subjects ss on ss.id = ps.section_subject_id
-       where ss.teacher_id = $1 limit 1`,
-      [teacher],
+      `select section_subject_id, marking_period_id from ${h}.grade_sheets
+       where sent_back_reason is not null`,
     );
     const params = [sheet.section_subject_id, sheet.marking_period_id];
     const where = "where section_subject_id = $1 and marking_period_id = $2";
     await expect(
       asUser(sql, principal ?? "", (tx) =>
-        tx.unsafe(`select ${h}.reopen_period_scores($1, $2, 'Check')`, params),
+        tx.unsafe(`select ${h}.reopen_period_scores($1, $2, 'Check')`, [
+          locked.section_subject_id,
+          locked.marking_period_id,
+        ]),
       ),
     ).rejects.toThrow(/sample records/);
 
-    // The seeding switch puts one sheet and one admission in progress, as sample records.
+    // The seeding switch marks one half-finished admission as a sample record.
     await sql.begin(async (tx) => {
-      await tx.unsafe(`select set_config('corex.demo_seeding', 'on', true),
-                              set_config('corex.grade_workflow', 'on', true)`);
-      await tx.unsafe(`update ${h}.period_scores set status = 'draft' ${where}`, params);
+      await tx.unsafe(`select set_config('corex.demo_seeding', 'on', true)`);
       await tx.unsafe(`insert into ${h}.admission_drafts (data) values ('{"first_name": "Yah"}')`);
-      await tx.unsafe(
-        `insert into ${h}.payment_checks (id, invoice_id, amount_minor, currency, method, reference)
-         select gen_random_uuid(), invoice_id, 100, currency, 'bank', 'WAIT-1'
-         from ${h}.invoice_balances where total_minor - paid_minor > 100 limit 1`,
-      );
     });
     await asUser(sql, teacher ?? "", async (tx) => {
       await tx.unsafe(`update ${h}.period_scores set score = 75 ${where}`, params);
@@ -292,7 +372,7 @@ describe("high school demo seed", () => {
     await asUser(sql, registrar ?? "", (tx) => tx.unsafe(`delete from ${h}.admission_drafts`));
     expect(await count(`${h}.admission_drafts`)).toBe(0);
     const waiting = await one<{ id: string }>(
-      `select id from ${h}.payment_checks where status = 'waiting'`,
+      `select id from ${h}.payment_checks where status = 'waiting' limit 1`,
     );
     await expect(
       asUser(sql, finance ?? "", (tx) => tx.unsafe(`delete from ${h}.payment_checks`)),

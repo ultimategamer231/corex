@@ -1079,8 +1079,22 @@ export type Database = {
             foreignKeyName: "period_scores_marking_period_id_fkey";
             columns: ["marking_period_id"];
             isOneToOne: false;
+            referencedRelation: "grade_sheets";
+            referencedColumns: ["marking_period_id"];
+          },
+          {
+            foreignKeyName: "period_scores_marking_period_id_fkey";
+            columns: ["marking_period_id"];
+            isOneToOne: false;
             referencedRelation: "marking_periods";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "period_scores_section_subject_id_fkey";
+            columns: ["section_subject_id"];
+            isOneToOne: false;
+            referencedRelation: "grade_sheets";
+            referencedColumns: ["section_subject_id"];
           },
           {
             foreignKeyName: "period_scores_section_subject_id_fkey";
@@ -1460,6 +1474,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "grade_levels";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sections_grade_level_id_fkey";
+            columns: ["grade_level_id"];
+            isOneToOne: false;
+            referencedRelation: "level_counts";
+            referencedColumns: ["grade_level_id"];
           },
         ];
       };
@@ -1899,6 +1920,13 @@ export type Database = {
             foreignKeyName: "timetable_slots_section_subject_id_fkey";
             columns: ["section_subject_id"];
             isOneToOne: false;
+            referencedRelation: "grade_sheets";
+            referencedColumns: ["section_subject_id"];
+          },
+          {
+            foreignKeyName: "timetable_slots_section_subject_id_fkey";
+            columns: ["section_subject_id"];
+            isOneToOne: false;
             referencedRelation: "section_subjects";
             referencedColumns: ["id"];
           },
@@ -1914,6 +1942,37 @@ export type Database = {
         };
         ComputedFields: never;
         Relationships: [];
+      };
+      grade_sheets: {
+        Row: {
+          marking_period_id: string;
+          scores: number | null;
+          section_id: string;
+          section_subject_id: string;
+          sent_back_reason: string | null;
+          status: string | null;
+          students: number | null;
+          submitted_at: string | null;
+          teacher_id: string | null;
+          term_id: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "marking_periods_term_id_fkey";
+            columns: ["term_id"];
+            isOneToOne: false;
+            referencedRelation: "terms";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "section_subjects_section_id_fkey";
+            columns: ["section_id"];
+            isOneToOne: false;
+            referencedRelation: "sections";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       invoice_balances: {
         Row: {
@@ -1936,6 +1995,25 @@ export type Database = {
           total_minor?: never;
         };
         Relationships: [];
+      };
+      level_counts: {
+        Row: {
+          academic_year_id: string;
+          grade_level_id: string;
+          name: string;
+          sort_order: number;
+          students: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "sections_academic_year_id_fkey";
+            columns: ["academic_year_id"];
+            isOneToOne: false;
+            referencedRelation: "academic_years";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       student_balances: {
         Row: {
@@ -1987,6 +2065,16 @@ export type Database = {
         Args: { p_marking_period_id: string; p_section_subject_id: string };
         Returns: number;
       };
+      attendance_by_day: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          absent: number;
+          day: string;
+          excused: number;
+          late: number;
+          present: number;
+        }[];
+      };
       audit_row_visible: { Args: { p_table_name: string }; Returns: boolean };
       billing_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
       can_bill: { Args: Record<PropertyKey, never>; Returns: boolean };
@@ -2016,6 +2104,14 @@ export type Database = {
         Returns: undefined;
       };
       ensure_seat: { Args: { p_offering_id: string }; Returns: undefined };
+      fees_by_month: {
+        Args: { p_since: string };
+        Returns: {
+          collected_minor: number;
+          currency: string;
+          month: string;
+        }[];
+      };
       find_possible_duplicates: {
         Args: { p_date_of_birth: string; p_first_name: string; p_last_name: string };
         Returns: {
@@ -2168,6 +2264,7 @@ export type Database = {
           rank: number;
         }[];
       };
+      students_owing: { Args: Record<PropertyKey, never>; Returns: number };
       submit_grades: { Args: { p_offering_id: string }; Returns: number };
       submit_payment_check: {
         Args: {

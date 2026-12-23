@@ -46,6 +46,7 @@ export default async function StudentsPage({ searchParams }: Props) {
     )
     .order("last_name")
     .order("first_name")
+    .order("id")
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (q)
     query = query.or(`first_name.ilike.*${q}*,last_name.ilike.*${q}*,student_number.ilike.*${q}*`);
