@@ -90,7 +90,7 @@ The demo shows samples instead.
 
 ## Mock-ups
 
-23 screens, 15 for a computer (the report card and ID card included) and 8 for a phone, are on
+24 screens, 16 for a computer (the report card and ID card included) and 8 for a phone, are on
 a private design canvas that the owner has the link to. They show sample data and are pictures
 of the plan, not working software.
 

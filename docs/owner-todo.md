@@ -13,7 +13,7 @@ sees a full school from Kindergarten to Grade 12. The full list is in `docs/scho
 
 - [x] Decide on colors, grades, payments, roles, messages and the College demo
 - [x] Answer the three small questions (payments to check, who approves scores, Kindergarten)
-- [x] **Claude:** make the mock-ups, computer and phone (23 screens)
+- [x] **Claude:** make the mock-ups, computer and phone (24 screens)
 - [ ] **You:** approve the mock-ups or ask for changes. The four choices to confirm are under
       "Mock-ups" in that file.
 - [ ] **Claude:** write the detailed plan
