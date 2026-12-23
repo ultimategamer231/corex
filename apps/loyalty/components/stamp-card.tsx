@@ -1,28 +1,11 @@
 "use client";
 
 import { cn } from "@corex/ui/lib/utils";
-import {
-  BedDouble,
-  Car,
-  Coffee,
-  Gift as GiftIcon,
-  Scissors,
-  ShoppingBag,
-  Utensils,
-} from "lucide-react";
-import type * as React from "react";
+import { Gift as GiftIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { BusinessKind } from "@/lib/business";
+import { BUSINESS_ICON } from "@/components/business-icon";
 import { giftMark, type Step } from "@/lib/card";
-
-export const BUSINESS_ICON: Record<BusinessKind, React.ReactElement> = {
-  restaurant: <Utensils />,
-  cafe: <Coffee />,
-  salon: <Scissors />,
-  shop: <ShoppingBag />,
-  hotel: <BedDouble />,
-  garage: <Car />,
-};
 
 /** Stamps this phone has already shown, so a new one is celebrated once. */
 const SEEN = "corex-stamps-seen";

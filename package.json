@@ -43,6 +43,7 @@
     "@playwright/test": "1.63.0",
     "@types/node": "catalog:",
     "eslint": "9.39.5",
+    "jsqr": "1.4.0",
     "prettier": "3.9.10",
     "prettier-plugin-tailwindcss": "0.8.1",
     "supabase": "2.122.0",

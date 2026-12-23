@@ -8,6 +8,7 @@ import {
   renderReceiptPdf,
   renderReportPdf,
   renderReportCardPdf,
+  renderTableCodesPdf,
   renderTranscriptPdf,
 } from "./index";
 
@@ -465,5 +466,22 @@ describe("Corex invoice, receipt and quote (SPEC-ADMIN.md 9.4)", () => {
       }),
     );
     expect(quote).toContain("QUOTE");
+  });
+});
+
+describe("QR code stands", () => {
+  it("puts four on a page, each with its table", async () => {
+    const pdf = await renderTableCodesPdf({
+      orgName: "Corex Restaurant and Bar",
+      headline: "Eat with us, and the 5th visit is half price.",
+      codes: Array.from({ length: 5 }, (_, i) => ({
+        label: `Table ${i + 1}`,
+        qr: { size: 2, path: "M0 0h1v1h-1z" },
+      })),
+    });
+    expect((await getDocumentProxy(new Uint8Array(pdf))).numPages).toBe(2);
+    const content = await text(pdf);
+    expect(content).toContain("Table 5");
+    expect(content.replace(/\s+/g, " ")).toContain("the 5th visit is half price");
   });
 });

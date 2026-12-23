@@ -21,6 +21,13 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "waiter", path: "/stamp/new", heading: "Add a guest" },
   { role: "waiter", path: "/redeem", heading: "Give a reward" },
   { role: "owner", path: "/today", heading: "Today" },
+  { role: "owner", path: "/", heading: /^Good / },
+  { role: "manager", path: "/guests", heading: "Guests" },
+  { role: "owner", path: "/card", heading: "Stamp card" },
+  { role: "manager", path: "/tables", heading: "QR codes" },
+  { role: "manager", path: "/reports", heading: "Reports" },
+  { role: "owner", path: "/settings", heading: "Settings" },
+  { role: "owner", path: "/settings?tab=staff", heading: "Settings" },
 ];
 
 for (const screen of screens) {
@@ -38,6 +45,19 @@ for (const screen of screens) {
     }
   });
 }
+
+test("a guest's record is accessible and fits", async ({ page }, testInfo) => {
+  await signInAs(page, "manager");
+  await open(page, "/guests?q=Fatu");
+  await page.getByRole("link", { name: "Fatu Sheriff" }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Fatu Sheriff" })).toBeVisible();
+  for (const width of widths) {
+    await setWidth(page, width);
+    await check(page);
+    if (width === 390 || width === 1440)
+      await saveScreenshot(page, testInfo, `loyalty-manager-guest-${width}`);
+  }
+});
 
 test("a found guest with a reward fits", async ({ page }, testInfo) => {
   await signInAs(page, "waiter");

@@ -17,6 +17,7 @@ import { IdCardDocument, type IdCardPdfData } from "./id-card";
 import { InvoiceDocument, type InvoicePdfData } from "./invoice";
 import { ReportCardDocument, type ReportCardPdfData } from "./report-card";
 import { ReceiptDocument, type ReceiptPdfData } from "./receipt";
+import { TableCodesDocument, type TableCodesPdfData } from "./table-codes";
 
 export {
   type CourseResultRow,
@@ -40,6 +41,7 @@ export { InvoiceDocument, type InvoicePdfData } from "./invoice";
 export { Letterhead, type LetterheadData } from "./letterhead";
 export { ReceiptDocument, type ReceiptPdfData } from "./receipt";
 export { ReportCardDocument, type ReportCardPdfData } from "./report-card";
+export { TableCodesDocument, type TableCodesPdfData } from "./table-codes";
 
 /** Renders an invoice PDF on the server (SPEC.md 2: generated server-side). */
 export function renderInvoicePdf(data: InvoicePdfData): Promise<Buffer> {
@@ -69,6 +71,11 @@ export function renderReportCardPdf(data: ReportCardPdfData): Promise<Buffer> {
 /** Renders student ID cards, five to a page. */
 export function renderIdCardsPdf(data: IdCardPdfData): Promise<Buffer> {
   return renderToBuffer(IdCardDocument({ data }) as ReactElement<DocumentProps>);
+}
+
+/** Renders QR code stands for tables, four to a page. */
+export function renderTableCodesPdf(data: TableCodesPdfData): Promise<Buffer> {
+  return renderToBuffer(TableCodesDocument({ data }) as ReactElement<DocumentProps>);
 }
 
 /** Renders a payslip PDF from its approved lines. */

@@ -2,15 +2,17 @@ import { DEMO_TOURS } from "@corex/core/demo-tours";
 import { DemoBar } from "@corex/product/components/demo-bar";
 import { OfflineShell } from "@corex/product/components/offline-shell";
 import { quoteUrl } from "@corex/product/demo";
+import { GlobalSearch } from "@corex/ui/shell";
 import type * as React from "react";
 import { OfflineApp } from "@/components/offline-app";
 import { demoInstance } from "@/lib/demo";
 import { readOptions } from "@/lib/options";
 import { getSettings } from "@/lib/org";
-import { roleLabel } from "@/lib/roles";
-import { getSession } from "@/lib/session";
+import { MANAGER, roleLabel } from "@/lib/roles";
+import { getSession, memberHas } from "@/lib/session";
 import { navFor } from "@/lib/shell";
 import { enterDemo, signOut } from "../(auth)/actions";
+import { searchAll } from "./search-actions";
 import { syncOutbox } from "./sync-actions";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -40,6 +42,19 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           ) : undefined
         }
         org={{ name: settings.orgName, logoUrl: null, corexBrand: Boolean(demo) }}
+        topBarActions={
+          memberHas(member, MANAGER) ? (
+            <GlobalSearch
+              search={searchAll}
+              groups={[
+                ["guest", "Guests"],
+                ["page", "Pages"],
+              ]}
+              description="Guests by name, code or phone number, and pages."
+              placeholder="Name, code or number"
+            />
+          ) : undefined
+        }
         nav={navFor(member.roles)}
         user={{ displayName: member.displayName, roleLabel: roleLabel(member.roles, words.staff) }}
       >

@@ -3,6 +3,7 @@ import { JoinForm } from "@/components/join-form";
 import { StampCard } from "@/components/stamp-card";
 import { stepSentence } from "@/lib/card";
 import { getWelcome } from "@/lib/guest";
+import { inviteLine } from "@/lib/places";
 
 const list = new Intl.ListFormat("en", { type: "conjunction" });
 
@@ -11,8 +12,7 @@ export async function JoinPage({ place, friend }: { place?: string; friend?: str
   const welcome = await getWelcome(place, friend);
   const { currency, options, steps, cardSize, orgName } = welcome;
   const { words } = options;
-  const [first, ...others] = steps;
-  const more = others.map((s) => stepSentence(s, currency, words));
+  const more = steps.slice(1).map((s) => stepSentence(s, currency, words));
   return (
     <>
       <div className="flex flex-col gap-2">
@@ -23,9 +23,7 @@ export async function JoinPage({ place, friend }: { place?: string; friend?: str
           </Badge>
         ) : null}
         <h1 className="text-[27px] leading-tight font-extrabold tracking-tight">
-          {first
-            ? `${words.invite}, and ${stepSentence(first, currency, words)}.`
-            : `Collect stamps at ${orgName}.`}
+          {inviteLine(steps, orgName, currency, words)}
         </h1>
         {more.length > 0 ? (
           <p className="text-[15px] text-ink-soft">

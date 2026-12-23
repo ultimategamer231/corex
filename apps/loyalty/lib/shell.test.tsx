@@ -14,4 +14,9 @@ describe("the staff menu", () => {
   it("gives waiters only the counter", () => {
     expect(navFor(["waiter"]).map((i) => i.href)).toEqual(["/stamp", "/redeem", "/today"]);
   });
+
+  it("shows settings to the owner only", () => {
+    expect(navFor(["owner"]).map((i) => i.href)).toContain("/settings");
+    expect(navFor(["manager"]).map((i) => i.href)).not.toContain("/settings");
+  });
 });

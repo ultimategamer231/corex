@@ -32,7 +32,7 @@ Each rule has a test with its number.
 
 - [x] **L1. Database:** tables, access rules, stamps, rewards, limits, and tests of every rule
 - [x] **L2. Scanning:** table QR codes, joining, the guest's card, and the waiter's camera scanner
-- [ ] **L3. The owner's screens:** dashboard, guests, stamp card editor, rewards used, table codes to print, reports, settings
+- [x] **L3. The owner's screens:** dashboard, guests, stamp card editor, rewards used, table codes to print, reports, settings
 - [ ] **L4. Messages, ratings and invitations:** WhatsApp with one press, optional SMS provider, ratings, bring a friend
 - [ ] **L5. Menu and assistant:** menu editor, better built-in answers, live AI for clients with a monthly limit
 - [ ] **L6. The demo:** Corex Restaurant and Bar, one-click roles, guided tours, presenter mode, nightly reset

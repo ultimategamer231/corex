@@ -142,6 +142,13 @@ export type Database = {
             foreignKeyName: "cards_guest_id_fkey";
             columns: ["guest_id"];
             isOneToOne: false;
+            referencedRelation: "guest_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cards_guest_id_fkey";
+            columns: ["guest_id"];
+            isOneToOne: false;
             referencedRelation: "guests";
             referencedColumns: ["id"];
           },
@@ -245,6 +252,13 @@ export type Database = {
             foreignKeyName: "guest_devices_guest_id_fkey";
             columns: ["guest_id"];
             isOneToOne: false;
+            referencedRelation: "guest_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "guest_devices_guest_id_fkey";
+            columns: ["guest_id"];
+            isOneToOne: false;
             referencedRelation: "guests";
             referencedColumns: ["id"];
           },
@@ -299,6 +313,13 @@ export type Database = {
           used_at?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "guest_links_guest_id_fkey";
+            columns: ["guest_id"];
+            isOneToOne: false;
+            referencedRelation: "guest_list";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "guest_links_guest_id_fkey";
             columns: ["guest_id"];
@@ -362,6 +383,13 @@ export type Database = {
             isOneToOne: true;
             referencedRelation: "codes";
             referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "guests_referred_by_fkey";
+            columns: ["referred_by"];
+            isOneToOne: false;
+            referencedRelation: "guest_list";
+            referencedColumns: ["id"];
           },
           {
             foreignKeyName: "guests_referred_by_fkey";
@@ -576,6 +604,13 @@ export type Database = {
             foreignKeyName: "messages_guest_id_fkey";
             columns: ["guest_id"];
             isOneToOne: false;
+            referencedRelation: "guest_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "messages_guest_id_fkey";
+            columns: ["guest_id"];
+            isOneToOne: false;
             referencedRelation: "guests";
             referencedColumns: ["id"];
           },
@@ -584,6 +619,13 @@ export type Database = {
             columns: ["reward_id"];
             isOneToOne: false;
             referencedRelation: "rewards";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "messages_reward_id_fkey";
+            columns: ["reward_id"];
+            isOneToOne: false;
+            referencedRelation: "rewards_used";
             referencedColumns: ["id"];
           },
         ];
@@ -753,6 +795,13 @@ export type Database = {
             foreignKeyName: "ratings_guest_id_fkey";
             columns: ["guest_id"];
             isOneToOne: false;
+            referencedRelation: "guest_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ratings_guest_id_fkey";
+            columns: ["guest_id"];
+            isOneToOne: false;
             referencedRelation: "guests";
             referencedColumns: ["id"];
           },
@@ -872,7 +921,21 @@ export type Database = {
             foreignKeyName: "rewards_friend_id_fkey";
             columns: ["friend_id"];
             isOneToOne: false;
+            referencedRelation: "guest_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "rewards_friend_id_fkey";
+            columns: ["friend_id"];
+            isOneToOne: false;
             referencedRelation: "guests";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "rewards_guest_id_fkey";
+            columns: ["guest_id"];
+            isOneToOne: false;
+            referencedRelation: "guest_list";
             referencedColumns: ["id"];
           },
           {
@@ -1014,6 +1077,13 @@ export type Database = {
             foreignKeyName: "visits_guest_id_fkey";
             columns: ["guest_id"];
             isOneToOne: false;
+            referencedRelation: "guest_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "visits_guest_id_fkey";
+            columns: ["guest_id"];
+            isOneToOne: false;
             referencedRelation: "guests";
             referencedColumns: ["id"];
           },
@@ -1024,10 +1094,49 @@ export type Database = {
             referencedRelation: "rewards";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "visits_reward_id_fkey";
+            columns: ["reward_id"];
+            isOneToOne: false;
+            referencedRelation: "rewards_used";
+            referencedColumns: ["id"];
+          },
         ];
       };
     };
     Views: {
+      guest_list: {
+        Row: {
+          birthday_month: number | null;
+          card_size: number;
+          code: string;
+          consent: boolean;
+          created_at: string;
+          id: string;
+          last_stars: number | null;
+          last_visit: string | null;
+          name: string;
+          next_amount_minor: number | null;
+          next_in: number | null;
+          next_item: string | null;
+          next_kind: string | null;
+          next_percent: number | null;
+          next_visit_no: number | null;
+          phone: string | null;
+          stamps: number | null;
+          visits: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "guests_code_fkey";
+            columns: ["code"];
+            isOneToOne: true;
+            referencedRelation: "codes";
+            referencedColumns: ["code"];
+          },
+        ];
+      };
       invoice_balances: {
         Row: {
           currency: string;
@@ -1049,6 +1158,49 @@ export type Database = {
           total_minor?: never;
         };
         Relationships: [];
+      };
+      rewards_used: {
+        Row: {
+          amount_minor: number | null;
+          bill_minor: number | null;
+          code: string;
+          discount_minor: number | null;
+          guest_id: string;
+          guest_name: string;
+          id: string;
+          item: string | null;
+          kind: string;
+          percent: number | null;
+          source: string;
+          used_at: string | null;
+          used_by: string | null;
+          used_on: string | null;
+          visit_no: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "rewards_code_fkey";
+            columns: ["code"];
+            isOneToOne: true;
+            referencedRelation: "codes";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "rewards_guest_id_fkey";
+            columns: ["guest_id"];
+            isOneToOne: false;
+            referencedRelation: "guest_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "rewards_guest_id_fkey";
+            columns: ["guest_id"];
+            isOneToOne: false;
+            referencedRelation: "guests";
+            referencedColumns: ["id"];
+          },
+        ];
       };
     };
     Functions: {

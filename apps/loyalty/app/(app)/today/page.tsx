@@ -14,6 +14,7 @@ import { readOptions } from "@/lib/options";
 import { getSettings } from "@/lib/org";
 import { MANAGER, STAFF } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
+import { staffNames } from "@/lib/staff";
 import { cancelVisit } from "../counter-actions";
 
 export const metadata: Metadata = { title: "Today" };
@@ -24,11 +25,10 @@ export default async function TodayPage() {
   const manager = memberHas(member, MANAGER);
   const settings = await getSettings();
   const { words } = readOptions(settings.config);
-  const [visits, members] = await Promise.all([
+  const [visits, staffName] = await Promise.all([
     supabase.rpc("visits_today").then(rows),
-    supabase.from("memberships").select("user_id, display_name").then(rows),
+    staffNames(supabase),
   ]);
-  const staff = new Map(members.map((m) => [m.user_id, m.display_name]));
   const time = new Intl.DateTimeFormat("en-GB", {
     timeZone: settings.timezone,
     hour: "2-digit",
@@ -74,7 +74,7 @@ export default async function TodayPage() {
                   </p>
                   <p className="text-sm text-muted">
                     {time.format(new Date(v.created_at))}
-                    {manager ? `, ${staff.get(v.staff_id) ?? "former staff"}` : ""}, {words.bill}{" "}
+                    {manager ? `, ${staffName(v.staff_id)}` : ""}, {words.bill}{" "}
                     {amount(v.bill_minor, settings.baseCurrency)}
                     {v.discount_minor > 0
                       ? `, ${amount(v.discount_minor, settings.baseCurrency)} off`

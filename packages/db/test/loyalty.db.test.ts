@@ -594,4 +594,13 @@ describe("public pages", () => {
     expect(row?.v.days).toHaveLength(7);
     expect(Array.isArray(row?.v.rewards_month)).toBe(true);
   });
+
+  it("lists guests and used rewards for managers only (LOY-11)", async () => {
+    const list = (user: string, view: string) =>
+      asUser(sql, user, (tx) => tx.unsafe(`select * from ${s}.${view}`));
+    expect((await list(users.manager, "guest_list")).length).toBeGreaterThan(0);
+    expect((await list(users.manager, "rewards_used")).length).toBeGreaterThan(0);
+    expect(await list(users.waiter, "guest_list")).toHaveLength(0);
+    expect(await list(users.waiter, "rewards_used")).toHaveLength(0);
+  });
 });

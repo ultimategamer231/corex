@@ -5,7 +5,7 @@ import { isoDate, requiredText, uuid } from "@corex/product/fields";
 import { z } from "zod";
 import { guestCode } from "./codes";
 
-const checkbox = z
+export const checkbox = z
   .string()
   .optional()
   .transform((v) => v === "on" || v === "true");
