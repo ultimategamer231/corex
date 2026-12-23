@@ -10,7 +10,7 @@ Checks after the fixes, all passing:
 
 - Lint, types, unit tests and all six builds.
 - 410 database tests.
-- 230 browser tests on this computer: Loyalty, its demo, Corex Admin, and the High School and Clinic demos, with accessibility, overflow and touch-target checks. The other apps' browser tests run on GitHub.
+- 459 browser tests: every app and demo, with accessibility, overflow and touch-target checks.
 
 ## Fixed during this audit
 
