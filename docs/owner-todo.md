@@ -11,8 +11,9 @@ Only the things that need you. Claude updates this list after every block of wor
 | 1. Check the School demo | After it goes live | Waiting for Claude |
 | 2. Android app           | When you have time | Ready for you      |
 | 3. Small things          | No hurry           | Ready for you      |
+| 4. Corex Loyalty         | Now                | Ready for you      |
 
-**You do not need to do anything today.** The new School demo is finished but not live yet: Vercel's free daily limit was used up. Claude plans to bring it live on 24 December and will tell you.
+The new School demo is finished but not live yet: Vercel's free daily limit was used up. Claude plans to bring it live on 24 December and will tell you.
 
 ---
 
@@ -134,6 +135,15 @@ Nothing breaks while this waits. Do the steps in order. The full guide is [admin
 - [ ] **Vercel Pro:** pay for it before you promote the demos widely?
 - [ ] **Invoices:** add a "Project" line? It is a small change.
 - [ ] **Client logos:** the website promises them, but they do not exist yet. You set this aside on 23 December.
+
+---
+
+## 4. Corex Loyalty
+
+The new product for restaurants. Details: [loyalty.md](loyalty.md).
+
+- [ ] **Look at the mock-ups** and say what to change
+- [ ] **Decide the price**, starting from Claude's suggestion in the chat
 
 ---
 
