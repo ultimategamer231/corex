@@ -9,6 +9,7 @@ import { Textarea } from "@corex/ui/components/textarea";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { StatusBadge } from "@/components/status-badge";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { ConfirmAction } from "@corex/product/components/confirm-action";
 import { Section } from "@corex/product/components/section";
@@ -211,9 +212,7 @@ export default async function StudentPage({ params, searchParams }: Props) {
       <div className="flex flex-col gap-8">
         <Section title="Details" id="details">
           <div className="flex flex-wrap gap-2">
-            <Badge variant={student.status === "active" ? "brand" : "neutral"}>
-              {student.status}
-            </Badge>
+            <StatusBadge status={student.status} />
             {student.user_id ? <Badge variant="info">Portal sign-in active</Badge> : null}
           </div>
           {registrar ? (
@@ -388,8 +387,7 @@ export default async function StudentPage({ params, searchParams }: Props) {
                     <span className="font-semibold">
                       {e.programs?.code} {e.programs?.name}
                     </span>{" "}
-                    from {e.terms ? termLabel(e.terms) : "-"}{" "}
-                    <Badge variant={e.status === "active" ? "brand" : "neutral"}>{e.status}</Badge>
+                    from {e.terms ? termLabel(e.terms) : "-"} <StatusBadge status={e.status} />
                   </li>
                 ))}
               </ul>

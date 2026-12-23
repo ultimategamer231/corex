@@ -11,7 +11,7 @@ every step. Last updated: 23 December 2026.
 | 2. Owner's decisions                      | Done (23 December 2026)     |
 | 3. Mock-ups, computer and phone           | Done (23 December 2026)     |
 | 4. Detailed plan, block by block          | Approved (23 December 2026) |
-| 5. Build                                  | S1 to S3 done, S4 next      |
+| 5. Build                                  | S1 to S4 done, S5 next      |
 | 6. Security audit and fixes               | After the build             |
 
 The plan is in `docs/school-upgrade-plan.md`. A ticked item below is built and tested on the

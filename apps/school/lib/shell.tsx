@@ -16,10 +16,22 @@ import {
 import type { Edition } from "./env";
 import { GRADES_OFFICE, hasAnyRole, MONEY, OFFICE, REGISTRAR, type Role, TEACHING } from "./roles";
 
-type NavEntry = ShellNavItem & { roles: readonly Role[] | "all"; editions?: readonly Edition[] };
+type NavEntry = ShellNavItem & {
+  roles: readonly Role[] | "all";
+  editions?: readonly Edition[];
+  /** The High School's own word for it. */
+  highSchoolLabel?: string;
+};
 
 const ENTRIES: NavEntry[] = [
-  { href: "/", label: "Dashboard", icon: <LayoutDashboard />, exact: true, roles: "all" },
+  {
+    href: "/",
+    label: "Dashboard",
+    shortLabel: "Home",
+    icon: <LayoutDashboard />,
+    exact: true,
+    roles: "all",
+  },
   { href: "/students", group: "People", label: "Students", icon: <Users />, roles: OFFICE },
   {
     href: "/planning",
@@ -41,6 +53,7 @@ const ENTRIES: NavEntry[] = [
     href: "/academics",
     group: "Teaching",
     label: "Academics",
+    highSchoolLabel: "Classes",
     icon: <BookOpen />,
     roles: REGISTRAR,
   },
@@ -74,18 +87,18 @@ const ENTRIES: NavEntry[] = [
     roles: [...MONEY, "student", "parent"],
   },
   {
-    href: "/reports",
-    group: "Money",
-    label: "Reports",
-    icon: <FileBarChart />,
-    roles: [...OFFICE, "student", "parent"],
-  },
-  {
     href: "/announcements",
     group: "School",
     label: "Announcements",
     icon: <Megaphone />,
     roles: "all",
+  },
+  {
+    href: "/reports",
+    group: "School",
+    label: "Reports",
+    icon: <FileBarChart />,
+    roles: [...OFFICE, "student", "parent"],
   },
   {
     href: "/settings",
@@ -96,17 +109,26 @@ const ENTRIES: NavEntry[] = [
   },
 ];
 
+/** Counts beside menu entries, by address: what waits there for this member. */
+export type Waiting = Record<string, ShellNavItem["waiting"]>;
+
 /** Navigation for the member's roles; the first four are in the mobile bottom bar. */
-export function navFor(roles: readonly string[], edition: Edition): ShellNavItem[] {
+export function navFor(
+  roles: readonly string[],
+  edition: Edition,
+  waiting: Waiting = {},
+): ShellNavItem[] {
   return ENTRIES.filter(
     (e) =>
       (e.roles === "all" || hasAnyRole(roles, e.roles)) &&
       (!e.editions || e.editions.includes(edition)),
-  ).map(({ roles: _roles, editions: _editions, ...item }, i, all) => ({
+  ).map(({ roles: _roles, editions: _editions, highSchoolLabel, ...item }, i, all) => ({
     ...item,
+    label: (edition === "highschool" && highSchoolLabel) || item.label,
     // Short menus (students, parents, teachers) stay a plain list.
     group: all.length > 6 ? item.group : undefined,
     primary: i < 4,
+    waiting: waiting[item.href],
   }));
 }
 

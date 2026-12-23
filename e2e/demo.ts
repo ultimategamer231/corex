@@ -15,7 +15,7 @@ import {
 type Options = {
   demo: DemoName;
   /** Heading of the first page after signing in. */
-  home: string;
+  home: string | RegExp;
   /** Product prefilled on the website's quote page. */
   quote: string;
 };
@@ -38,7 +38,7 @@ async function clickRole(page: Page, label: string) {
   await page.getByRole("button", { name: `Log in as ${label}`, exact: true }).click();
 }
 
-async function logIn(page: Page, label: string, home: string) {
+async function logIn(page: Page, label: string, home: string | RegExp) {
   await clickRole(page, label);
   await expect(page.getByRole("heading", { level: 1, name: home })).toBeVisible({
     timeout: 15_000,

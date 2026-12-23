@@ -1,5 +1,4 @@
 import { Alert } from "@corex/ui/components/alert";
-import { Badge } from "@corex/ui/components/badge";
 import { Input } from "@corex/ui/components/input";
 import { PageHeader } from "@corex/ui/components/page-header";
 import { Select } from "@corex/ui/components/select";
@@ -7,6 +6,7 @@ import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import { Textarea } from "@corex/ui/components/textarea";
 import { configNumber } from "@corex/core/settings";
 import type { Metadata } from "next";
+import { StatusBadge } from "@/components/status-badge";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { ConfirmAction } from "@corex/product/components/confirm-action";
 import { Section } from "@corex/product/components/section";
@@ -208,7 +208,7 @@ export default async function SettingsPage() {
                     <Td className="font-semibold">{m.display_name}</Td>
                     <Td>{ROLE_LABEL[edition][m.role as Role] ?? m.role}</Td>
                     <Td>
-                      <Badge variant={m.status === "active" ? "brand" : "danger"}>{m.status}</Badge>
+                      <StatusBadge status={m.status} />
                     </Td>
                     <Td className="text-right">
                       {demo || m.user_id === member.userId ? null : (

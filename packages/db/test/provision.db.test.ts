@@ -73,6 +73,7 @@ describe("db:provision (SPEC.md 4.4)", () => {
         "school/0004_admission",
         "school/0005_school_upgrade",
         "school/0006_school_summaries",
+        "school/0007_waiting_work",
       ],
       [clinicSchema]: ["clinic/0001_clinic", "clinic/0002_workflow_guards", ...core],
     };

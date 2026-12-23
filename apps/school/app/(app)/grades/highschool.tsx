@@ -1,4 +1,3 @@
-import { Badge } from "@corex/ui/components/badge";
 import { buttonVariants } from "@corex/ui/components/button";
 import { EmptyState } from "@corex/ui/components/empty-state";
 import { PageHeader } from "@corex/ui/components/page-header";
@@ -7,6 +6,7 @@ import type { CurrentMember } from "@corex/core/auth";
 import { GraduationCap } from "lucide-react";
 import Link from "next/link";
 import { Section } from "@corex/product/components/section";
+import { StatusBadge } from "@/components/status-badge";
 import { formatScore } from "@/lib/averages";
 import { familyStudents, loadTermReport } from "@/lib/highschool";
 import { personName } from "@corex/product/format";
@@ -21,14 +21,6 @@ export function periodStatus(statuses: string[]): string {
   if (statuses.length === 0) return "not started";
   return ["draft", "submitted", "approved"].find((s) => statuses.includes(s)) ?? "locked";
 }
-
-export const STATUS_BADGE = {
-  "not started": "neutral",
-  draft: "neutral",
-  submitted: "warning",
-  approved: "warning",
-  locked: "brand",
-} as const;
 
 /** Teachers: their subjects. The office: every subject; who approves also sees what waits. */
 export async function HighSchoolStaffGrades({
@@ -115,7 +107,7 @@ export async function HighSchoolStaffGrades({
                   >
                     <span>
                       <span className="font-semibold">{label(c)}</span>, {p.name}{" "}
-                      <Badge variant="warning">{status}</Badge>
+                      <StatusBadge status={status} />
                     </span>
                     <Link
                       className={buttonVariants({ variant: "secondary", size: "sm" })}
@@ -168,13 +160,7 @@ export async function HighSchoolStaffGrades({
                         const status = statusOf(c, p);
                         return (
                           <Td key={p.id}>
-                            <Badge
-                              variant={
-                                STATUS_BADGE[status as keyof typeof STATUS_BADGE] ?? "neutral"
-                              }
-                            >
-                              {status}
-                            </Badge>
+                            <StatusBadge status={status} />
                           </Td>
                         );
                       })}

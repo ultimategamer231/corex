@@ -1,20 +1,12 @@
-import { Badge } from "@corex/ui/components/badge";
 import { PAGE_SIZE, Pagination } from "@corex/ui/components/pagination";
 import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import Link from "next/link";
 import type * as React from "react";
 import { date, money, personName } from "@corex/product/format";
+import { StatusBadge } from "@/components/status-badge";
 import { getSettings } from "@/lib/org";
 import { rows } from "@/lib/queries";
 import type { SchoolDb } from "@/lib/supabase";
-
-export const INVOICE_STATUS_BADGE = {
-  draft: "neutral",
-  issued: "info",
-  partially_paid: "warning",
-  paid: "brand",
-  void: "neutral",
-} as const;
 
 export function invoiceLabel(number: number | null): string {
   return number ? `INV-${String(number).padStart(6, "0")}` : "Draft";
@@ -96,14 +88,7 @@ export async function InvoiceTable({
                   <Td>{s ? personName(s) : "-"}</Td>
                   <Td className="whitespace-nowrap">{date(i.issue_date, settings.timezone)}</Td>
                   <Td>
-                    <Badge
-                      variant={
-                        INVOICE_STATUS_BADGE[i.status as keyof typeof INVOICE_STATUS_BADGE] ??
-                        "neutral"
-                      }
-                    >
-                      {i.status.replace("_", " ")}
-                    </Badge>
+                    <StatusBadge status={i.status} />
                   </Td>
                   <Td className="text-right whitespace-nowrap">
                     {money(b?.total_minor ?? 0, i.currency)}

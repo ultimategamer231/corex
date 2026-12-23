@@ -13,6 +13,8 @@ export type ShellNavItem = {
   exact?: boolean;
   /** Heading this item sits under in the sidebar, for example "Money". */
   group?: string;
+  /** What waits there for this person: a count and what it counts, for screen readers. */
+  waiting?: { count: number; label: string };
 };
 
 export type ShellOrg = {

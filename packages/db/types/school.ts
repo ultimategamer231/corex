@@ -2079,6 +2079,14 @@ export type Database = {
       billing_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
       can_bill: { Args: Record<PropertyKey, never>; Returns: boolean };
       can_see_money: { Args: Record<PropertyKey, never>; Returns: boolean };
+      classes_without_attendance: {
+        Args: { p_day: string };
+        Returns: {
+          class: string;
+          section_id: string;
+          teacher_id: string;
+        }[];
+      };
       config_int: { Args: { p_default: number; p_key: string }; Returns: number };
       confirm_payment_check: {
         Args: { p_id: string };
@@ -2297,6 +2305,13 @@ export type Database = {
       unplan_course: { Args: { p_registration_id: string }; Returns: undefined };
       void_invoice: { Args: { p_invoice_id: string; p_reason: string }; Returns: undefined };
       void_payment: { Args: { p_payment_id: string; p_reason: string }; Returns: string };
+      waiting_work: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          grade_sheets: number;
+          payments: number;
+        }[];
+      };
     };
     Enums: {
       [_ in never]: never;

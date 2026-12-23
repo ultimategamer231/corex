@@ -1,5 +1,4 @@
 import { Alert } from "@corex/ui/components/alert";
-import { Badge } from "@corex/ui/components/badge";
 import { Button } from "@corex/ui/components/button";
 import { EmptyState } from "@corex/ui/components/empty-state";
 import { Input } from "@corex/ui/components/input";
@@ -10,6 +9,7 @@ import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import { Textarea } from "@corex/ui/components/textarea";
 import { CalendarCheck } from "lucide-react";
 import type { Metadata } from "next";
+import { StatusBadge } from "@/components/status-badge";
 import { PendingSheets } from "@/components/pending";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { personName, todayIso } from "@corex/product/format";
@@ -237,17 +237,7 @@ export default async function AttendancePage({ searchParams }: Props) {
                           <tr key={c.student_id}>
                             <Td className="font-semibold">{name}</Td>
                             <Td>
-                              <Badge
-                                variant={
-                                  r.status === "present"
-                                    ? "brand"
-                                    : r.status === "absent"
-                                      ? "danger"
-                                      : "warning"
-                                }
-                              >
-                                {r.status}
-                              </Badge>
+                              <StatusBadge status={r.status} />
                             </Td>
                             {registrar ? (
                               <Td>

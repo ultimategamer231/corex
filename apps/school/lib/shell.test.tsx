@@ -19,16 +19,16 @@ describe("app navigation", () => {
       "Course planning",
       "Grades",
       "Fees",
-      "Reports",
       "Announcements",
+      "Reports",
     ]);
     expect(labels(["instructor"])).toEqual(["Dashboard", "Attendance", "Grades", "Announcements"]);
     expect(labels(["bursar"])).toEqual([
       "Dashboard",
       "Students",
       "Fees",
-      "Reports",
       "Announcements",
+      "Reports",
     ]);
     expect(labels(["super_admin"])).toContain("Settings");
     expect(labels(["registrar"])).not.toContain("Settings");
@@ -48,9 +48,19 @@ describe("app navigation", () => {
       "Dashboard",
       "Grades",
       "Fees",
-      "Reports",
       "Announcements",
+      "Reports",
     ]);
+  });
+
+  it("uses the High School's words and shows what waits", () => {
+    const menu = navFor(["principal", "registrar"], "highschool", {
+      "/grades": { count: 24, label: "grade sheets to approve" },
+    });
+    expect(menu.map((i) => i.label)).toContain("Classes");
+    expect(menu.find((i) => i.href === "/grades")?.waiting?.count).toBe(24);
+    expect(menu.find((i) => i.href === "/students")?.waiting).toBeUndefined();
+    expect(navFor(["registrar"], "college").map((i) => i.label)).toContain("Academics");
   });
 
   it("puts at most four items in the mobile bottom bar", () => {

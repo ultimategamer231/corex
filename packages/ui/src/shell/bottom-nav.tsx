@@ -12,6 +12,7 @@ import {
 } from "../components/sheet";
 import { cn } from "../lib/utils";
 import { bottomBarItems, isNavItemActive } from "./nav-utils";
+import { NavCount } from "./nav-count";
 import type { ShellNavItem } from "./types";
 
 type BottomNavProps = {
@@ -44,7 +45,10 @@ export function BottomNav({ items, pathname }: BottomNavProps) {
                 aria-current={active ? "page" : undefined}
                 className={cn(itemClass, active ? "text-primary" : "text-muted hover:text-ink")}
               >
-                <span aria-hidden="true">{item.icon}</span>
+                <span className="relative">
+                  <span aria-hidden="true">{item.icon}</span>
+                  <NavCount waiting={item.waiting} className="absolute -top-1.5 left-3.5" />
+                </span>
                 <span className="max-w-full truncate">{item.shortLabel ?? item.label}</span>
               </Link>
             </li>
@@ -86,6 +90,7 @@ export function BottomNav({ items, pathname }: BottomNavProps) {
                             {item.icon}
                           </span>
                           {item.label}
+                          <NavCount waiting={item.waiting} className="ml-auto" />
                         </Link>
                       </li>
                     );

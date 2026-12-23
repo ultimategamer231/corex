@@ -328,6 +328,54 @@ describe("high school demo seed", () => {
     expect((await as<{ n: number }>("parent", waiting))[0]?.n).toBe(0);
   });
 
+  it("tells each role what waits for them, and which classes have no attendance", async () => {
+    const as = async <T extends object>(slug: string, query: string, params: unknown[] = []) => {
+      const { id } = await one<{ id: string }>(`select id from auth.users where email = $1`, [
+        DEMOS.highschool.accounts.find((a) => a.slug === slug)?.email,
+      ]);
+      return asUser(sql, id, (tx) => tx.unsafe<T[]>(query, params as never[]));
+    };
+    const waiting = `select * from ${h}.waiting_work()`;
+    expect([...(await as("principal", waiting))]).toEqual([{ grade_sheets: 24, payments: 40 }]);
+    expect([...(await as("bursar", waiting))]).toEqual([{ grade_sheets: 0, payments: 40 }]);
+    expect([...(await as("registrar", waiting))]).toEqual([{ grade_sheets: 24, payments: 0 }]);
+
+    const missing = `select class from ${h}.classes_without_attendance($1)`;
+    // A recorded day, the same day without one class, a weekend and a holiday.
+    const { day } = await one<{ day: string }>(
+      `select min(date)::text as day from ${h}.attendance`,
+    );
+    expect(await as("registrar", missing, [day])).toHaveLength(0);
+    const undo = new Error("undo");
+    await sql
+      .begin(async (tx) => {
+        await tx.unsafe(`select set_config('corex.demo_seeding', 'on', true)`);
+        await tx.unsafe(
+          `delete from ${h}.attendance where date = $1 and class_ref_id = (
+             select s.id from ${h}.sections s join ${h}.grade_levels g on g.id = s.grade_level_id
+             where g.name = 'K-I' and s.name = 'B')`,
+          [day],
+        );
+        const left = (query: string, on: string) => tx.unsafe<{ class: string }[]>(query, [on]);
+        expect([...(await left(missing, day))]).toEqual([{ class: "K-I B" }]);
+        expect(
+          await left(
+            `${missing.replace("$1", "$1::date - extract(isodow from $1::date)::integer")}`,
+            day,
+          ),
+        ).toHaveLength(0);
+        await tx.unsafe(
+          `insert into ${h}.calendar_events (title, kind, starts_on, ends_on) values ('Closed', 'holiday', $1, $1)`,
+          [day],
+        );
+        expect(await left(missing, day)).toHaveLength(0);
+        throw undo;
+      })
+      .catch((error: unknown) => {
+        if (error !== undo) throw error;
+      });
+  });
+
   it("lets visitors finish the work left for them, but not change published records", async () => {
     const as = async (slug: string) =>
       (

@@ -31,7 +31,15 @@ export function TableScroll({
 }
 
 export function Table({ className, ...props }: React.ComponentProps<"table">) {
-  return <table className={cn("w-full border-collapse text-[15px]", className)} {...props} />;
+  return (
+    <table
+      className={cn(
+        "w-full border-collapse text-[15px] [&_tbody_tr:last-child>td]:border-b-0",
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 export function Th({ className, ...props }: React.ComponentProps<"th">) {
@@ -39,7 +47,7 @@ export function Th({ className, ...props }: React.ComponentProps<"th">) {
     <th
       scope="col"
       className={cn(
-        "border-b border-border bg-surface px-4 py-3 text-left text-sm font-bold whitespace-nowrap text-ink-soft",
+        "border-b border-border bg-surface px-4 py-2.5 text-left text-[13px] font-semibold whitespace-nowrap text-ink-soft",
         className,
       )}
       {...props}
@@ -48,5 +56,10 @@ export function Th({ className, ...props }: React.ComponentProps<"th">) {
 }
 
 export function Td({ className, ...props }: React.ComponentProps<"td">) {
-  return <td className={cn("border-b border-border px-4 py-3 align-top", className)} {...props} />;
+  return (
+    <td
+      className={cn("border-b border-border-subtle px-4 py-2.5 align-middle", className)}
+      {...props}
+    />
+  );
 }

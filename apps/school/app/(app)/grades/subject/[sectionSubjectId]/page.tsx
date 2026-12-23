@@ -1,5 +1,4 @@
 import { Alert } from "@corex/ui/components/alert";
-import { Badge } from "@corex/ui/components/badge";
 import { cn } from "@corex/ui/lib/utils";
 import { buttonVariants } from "@corex/ui/components/button";
 import { Input } from "@corex/ui/components/input";
@@ -8,6 +7,7 @@ import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { StatusBadge } from "@/components/status-badge";
 import { PendingSheets } from "@/components/pending";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { ConfirmAction } from "@corex/product/components/confirm-action";
@@ -21,7 +21,7 @@ import { GRADES_OFFICE, REGISTRAR } from "@/lib/roles";
 import { getRules } from "@/lib/rules";
 import { memberHas, requireRoles } from "@/lib/session";
 import { approvePeriod, lockPeriod, reopenPeriod, saveHsScores, submitPeriod } from "../../actions";
-import { periodStatus, STATUS_BADGE } from "../../highschool";
+import { periodStatus } from "../../highschool";
 
 export const metadata: Metadata = { title: "Subject scores" };
 
@@ -210,11 +210,7 @@ export default async function SubjectScoresPage({ params, searchParams }: Props)
         id="scores"
         description={
           <>
-            Status{" "}
-            <Badge variant={STATUS_BADGE[status as keyof typeof STATUS_BADGE] ?? "neutral"}>
-              {status}
-            </Badge>{" "}
-            · scores from 0 to 100
+            Status <StatusBadge status={status} /> · scores from 0 to 100
           </>
         }
       >

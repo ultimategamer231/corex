@@ -30,5 +30,5 @@ test("attendance recorded offline syncs once on reconnect (OFF-01)", async ({ pa
   await expect.poll(() => outboxItems(page, "school"), { timeout: 15_000 }).toHaveLength(0);
   await expect(page.getByRole("heading", { name: "Recorded" })).toBeVisible();
   const recorded = page.getByRole("region", { name: "Recorded attendance" });
-  await expect(recorded.getByText("absent", { exact: true })).toHaveCount(1);
+  await expect(recorded.getByText("Absent", { exact: true })).toHaveCount(1);
 });

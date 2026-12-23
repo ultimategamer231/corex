@@ -4,6 +4,7 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Link from "next/link";
 import { cn } from "../lib/utils";
 import { isNavItemActive } from "./nav-utils";
+import { NavCount } from "./nav-count";
 import type { ShellNavItem } from "./types";
 
 type SidebarNavProps = {
@@ -35,7 +36,7 @@ export function SidebarNav({ items, pathname, collapsed, onToggleCollapsed }: Si
                   collapsed ? (
                     <span aria-hidden="true" className="mx-3 my-2 block h-px bg-white/15" />
                   ) : (
-                    <p className="px-3 pt-4 pb-1 text-[11px] font-bold tracking-[0.12em] text-on-dark-muted uppercase">
+                    <p className="px-3 pt-4 pb-1 text-[13px] font-semibold text-on-dark-muted">
                       {heading}
                     </p>
                   )
@@ -48,13 +49,17 @@ export function SidebarNav({ items, pathname, collapsed, onToggleCollapsed }: Si
                     "flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold transition-colors duration-150",
                     "[&_svg]:size-5 [&_svg]:shrink-0",
                     active
-                      ? "bg-primary text-white shadow-[inset_3px_0_0_var(--color-accent)]"
+                      ? "bg-primary text-white"
                       : "text-on-dark-muted hover:bg-white/10 hover:text-white",
-                    collapsed && "justify-center px-0",
+                    collapsed && "relative justify-center px-0",
                   )}
                 >
                   <span aria-hidden="true">{item.icon}</span>
                   <span className={cn(collapsed && "sr-only")}>{item.label}</span>
+                  <NavCount
+                    waiting={item.waiting}
+                    className={collapsed ? "absolute top-0.5 right-0.5" : "ml-auto"}
+                  />
                 </Link>
               </li>
             );

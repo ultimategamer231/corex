@@ -10,14 +10,17 @@ import {
   setWidth,
   widths,
 } from "../helpers";
-import { open } from "../school/helpers";
+import { HOME, open } from "../school/helpers";
 
-const demo = { demo: "highschool", home: "Dashboard", quote: "school-highschool" } as const;
+const demo = { demo: "highschool", home: HOME, quote: "school-highschool" } as const;
 const logInAs = demoLogin(demo);
 demoTests(demo);
 
 const screens = [
-  { role: "Principal", path: "/", heading: "Dashboard" },
+  { role: "Principal", path: "/", heading: HOME },
+  { role: "Admin", path: "/", heading: HOME },
+  { role: "Finance Admin", path: "/", heading: HOME },
+  { role: "Teacher", path: "/", heading: HOME },
   { role: "Principal", path: "/grades", heading: "Grades" },
   { role: "Principal", path: "/fees", heading: "Fees" },
   { role: "Finance Admin", path: "/fees", heading: "Fees" },
@@ -62,10 +65,15 @@ test("the Admin and the Principal look at fees; only the Finance Admin changes t
 test("the Principal's dashboard counts the whole school", async ({ page }) => {
   await logInAs(page, "Principal");
   await expect(page.getByText("1,008", { exact: true })).toBeVisible();
+  await expect(page.getByText("24 grade sheets to approve", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Students by level" })).toContainText(
+    /Kindergarten ABC, K-I and K-II\s*174/,
+  );
+  // The menu says so too, on every page.
+  await open(page, "/students");
   await expect(
-    page.getByText("24 grade sheets waiting for approval", { exact: true }),
+    page.getByRole("link", { name: /^Grades ?, 24 grade sheets to approve$/ }).first(),
   ).toBeVisible();
-  await expect(page.getByRole("region", { name: "Students by class" })).toContainText(/ABC\s*59/);
 });
 
 test("a mobile money payment waits, and counts once it is confirmed", async ({
@@ -75,7 +83,10 @@ test("a mobile money payment waits, and counts once it is confirmed", async ({
   await open(page, "/fees");
   await page.getByRole("region", { name: "Debtors" }).getByRole("link").first().click();
   await page.waitForURL(/\/fees\/invoices\?student=/);
-  const unpaid = page.getByRole("row").filter({ hasText: /issued|partially paid/ });
+  const unpaid = page
+    .getByRole("row")
+    .filter({ has: page.getByRole("link") })
+    .filter({ hasText: /issued|partially paid/i });
   await unpaid.first().getByRole("link").first().click();
   await page.waitForURL(/\/fees\/invoices\/[0-9a-f-]+$/);
 

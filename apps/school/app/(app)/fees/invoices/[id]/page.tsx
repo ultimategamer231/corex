@@ -1,4 +1,3 @@
-import { Badge } from "@corex/ui/components/badge";
 import { buttonVariants } from "@corex/ui/components/button";
 import { Input } from "@corex/ui/components/input";
 import { PageHeader } from "@corex/ui/components/page-header";
@@ -6,9 +5,10 @@ import { Select } from "@corex/ui/components/select";
 import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { StatusBadge } from "@/components/status-badge";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { ConfirmAction } from "@corex/product/components/confirm-action";
-import { INVOICE_STATUS_BADGE, invoiceLabel } from "@/components/invoice-table";
+import { invoiceLabel } from "@/components/invoice-table";
 import { Section } from "@corex/product/components/section";
 import { date, money, personName, todayIso } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
@@ -125,13 +125,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
       />
       <div className="flex flex-col gap-8">
         <div className="flex flex-wrap items-center gap-3">
-          <Badge
-            variant={
-              INVOICE_STATUS_BADGE[invoice.status as keyof typeof INVOICE_STATUS_BADGE] ?? "neutral"
-            }
-          >
-            {invoice.status.replace("_", " ")}
-          </Badge>
+          <StatusBadge status={invoice.status} />
           <p>
             Total <strong>{money(total, invoice.currency)}</strong> · Paid{" "}
             <strong>{money(paid, invoice.currency)}</strong> · Balance due{" "}
@@ -211,7 +205,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                           )}
                           {p.status === "void" ? (
                             <p className="text-sm text-danger">
-                              <Badge variant="danger">void</Badge> {p.void_reason}
+                              <StatusBadge status="void" /> {p.void_reason}
                             </p>
                           ) : null}
                         </Td>
@@ -268,9 +262,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                         <p className="text-sm text-muted">{c.reference}</p>
                       </Td>
                       <Td>
-                        <Badge variant={c.status === "waiting" ? "warning" : "danger"}>
-                          {c.status}
-                        </Badge>
+                        <StatusBadge status={c.status} />
                         {c.reject_reason ? (
                           <p className="text-sm text-danger">{c.reject_reason}</p>
                         ) : null}

@@ -1,4 +1,3 @@
-import { Badge } from "@corex/ui/components/badge";
 import { Button, buttonVariants } from "@corex/ui/components/button";
 import { CardList, CardListItem } from "@corex/ui/components/card-list";
 import { EmptyState } from "@corex/ui/components/empty-state";
@@ -12,6 +11,7 @@ import { UserPlus, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { personName } from "@corex/product/format";
+import { StatusBadge } from "@/components/status-badge";
 import { OFFICE, REGISTRAR } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 
@@ -124,9 +124,7 @@ export default async function StudentsPage({ searchParams }: Props) {
                     {personName(s)}
                   </Link>
                 }
-                badge={
-                  <Badge variant={s.status === "active" ? "brand" : "neutral"}>{s.status}</Badge>
-                }
+                badge={<StatusBadge status={s.status} />}
               >
                 <span className="font-mono">{s.student_number}</span>
                 <span>
@@ -162,9 +160,7 @@ export default async function StudentsPage({ searchParams }: Props) {
                         "-"}
                     </Td>
                     <Td>
-                      <Badge variant={s.status === "active" ? "brand" : "neutral"}>
-                        {s.status}
-                      </Badge>
+                      <StatusBadge status={s.status} />
                     </Td>
                   </tr>
                 ))}
