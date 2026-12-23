@@ -12,7 +12,7 @@ Only the things that need you. Claude updates this list after every block of wor
 | 2. Android app           | When you have time | Ready for you      |
 | 3. Small things          | No hurry           | Ready for you      |
 | 4. Corex Loyalty         | After part 1       | Ready soon         |
-| 5. Corex Church          | Now                | Ready for you      |
+| 5. Corex Church          | After the build    | Claude is building |
 
 The new School demo is finished but not live yet: Vercel's free daily limit was used up. Claude plans to bring it live on 24 December and will tell you.
 
@@ -191,10 +191,9 @@ Everything is built, tested and checked for security ([audit report](audits/loya
 
 The new product for churches. Details: [church.md](church.md).
 
-- [ ] Look at the 20 mock-ups (the link is in the chat) and say what you would change
-- [ ] Approve or change the suggested prices in [church.md](church.md)
+Nothing for you yet. Claude is building it from the [plan](church-plan.md), and adds your steps here when it is ready to go online.
 
-After that Claude writes the detailed plan and starts building.
+If you want to change something early, read these three first: [M-17, M-18 and M-19](decisions.md#corex-church).
 
 ---
 
@@ -202,6 +201,7 @@ After that Claude writes the detailed plan and starts building.
 
 **23 December 2026**
 
+- [x] Corex Church: mock-ups and prices approved
 - [x] Corex Loyalty: mock-ups, price and the demo's name approved
 - [x] School demo: comparison, decisions, mock-ups and plan approved
 - [x] School upgrade: merge into `main` approved

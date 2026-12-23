@@ -11,7 +11,7 @@ Updated 23 December 2026. The School demo upgrade (S1 to S9) is merged (#61) and
 | Website, School, Clinic, Finance and four public demos | Live since November 2026                                                                | `docs/go-live.md`, `docs/demos.md`               |
 | Corex Admin (`admin.corexlr.com`)                      | Live; blocks A1 to A6 and the audit round done                                          | `docs/SPEC-ADMIN.md`, `docs/admin-guide.md`      |
 | Corex Loyalty (new product)                            | Built and audited (L1 to L8); the demo waits for its Vercel project (owner-todo part 4) | `docs/loyalty-plan.md`, `apps/loyalty/README.md` |
-| Corex Church (new product)                             | Mock-ups ready, waiting for the owner's approval                                        | `docs/church.md`                                 |
+| Corex Church (new product)                             | Mock-ups and prices approved, plan written; building from C1                            | `docs/church-plan.md`                            |
 | Corex Admin for Android                                | Blocks M1 to M4 built and merged; **not yet run on a real phone**; M5 remains           | `docs/admin-android-plan.md` (status at the top) |
 
 **What is next: the final stage of the School demo upgrade** (`docs/school-upgrade-plan.md`, Section 8). The owner looks at the screenshots, then one merge with the owner's yes, then Claude resets and checks the live demos and the owner tries each role. Goals, decisions and checklist: `docs/school-upgrade.md`.
@@ -136,6 +136,7 @@ Updated 23 December 2026. The School demo upgrade (S1 to S9) is merged (#61) and
 - **L7** (2026-12-23) Corex Loyalty on the website and in Corex Admin: `/software/loyalty` with real screens, approved prices, the quote form, header, footer, `llms.txt` and structured data; contracts, quote requests, demo visits and money reports know `loyalty` (admin 0015). `soon: true` on the demo in `apps/web/content/products.ts` keeps every link away from an address that does not exist yet; when it is online remove it and add `loyalty` in `apps/admin/lib/whatsapp-templates.ts`.
 - **L8** (2026-12-23) Security audit of Corex Loyalty (`docs/audits/loyalty.md`): no critical defects. Loyalty 0005 fixes two faults around cancelled stamps (reopening a full card when the next card's stamps are cancelled too; the inviting guest's reward after the friend's stamp is added again) and a small race in `use_reward`. `glob`, `minimatch` and `semver` pinned to fixed versions; `pnpm audit` is clean.
 - **Church, design** (2026-12-23) The owner's earlier church demo analysed, decisions recorded, prices suggested, 20 mock-ups on a private canvas (`docs/church.md`). No code until the owner approves the mock-ups and the price; next: `docs/church-plan.md`.
+- **Church, plan** (2026-12-23) Owner approved the mock-ups and the prices. `docs/church-plan.md`: rules CHU-01 to CHU-22, blocks C1 to C12, access by role; two King James texts compared (31,102 verses each).
 
 ## Owner answers (2026-10-23, 2026-10-24)
 

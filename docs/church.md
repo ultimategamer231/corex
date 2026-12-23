@@ -9,8 +9,8 @@ Church management for one church, or for a church with branches. Members, check-
 - [x] Look at the church demo the owner built earlier
 - [x] The owner's decisions
 - [x] Mock-ups: 20 screens on a private design canvas
-- [ ] **The owner approves the mock-ups and the price**
-- [ ] Detailed plan, block by block
+- [x] The owner approved the mock-ups and the price (23 December 2026)
+- [x] Detailed plan, block by block: [church-plan.md](church-plan.md)
 - [ ] Build, block by block, each one tested
 - [ ] Security audit and fixes
 - [ ] The owner puts the demo online
@@ -29,7 +29,7 @@ Church management for one church, or for a church with branches. Members, check-
 10. **Certificates** for baptism, child dedication and marriage, and a yearly giving statement for each member.
 11. **Left out from the earlier demo:** the church switcher, the platform operator, support access and SMS credits. Corex Admin already looks after clients.
 
-## Suggested prices, waiting for the owner's yes
+## Prices
 
 - **Yearly, hosted:** $950 the first year with setup included, then $450 a year.
 - **Monthly, hosted:** $70 a month, plus $200 setup.
@@ -43,6 +43,8 @@ Why these: Church does more than Loyalty ($600 the first year) and is simpler th
 
 - **The pastor sees totals, not who gave what.** A church can change this in its settings. The treasurer and the member see the member's own giving.
 - **The secretary sees no giving at all**, except the totals of an offering they counted.
+- **The second person counts without seeing the first count.** Corex compares the two.
+- **Giving on a member's phone is opened by the treasurer**, because the secretary sends the links.
 - **Department heads see their own members only.**
 - **Whoever asks for money cannot approve it.**
 - **"I sent mobile money":** a member can report a payment from their phone. The treasurer checks it before it counts, the same way as in the School demo.

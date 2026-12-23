@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**17 major** and **50 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty and Corex Church.
+**19 major** and **50 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty and Corex Church.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -125,6 +125,18 @@
 - **Decision:** the pastor sees how much came in, by type and currency. Only the treasurer and the member see what that member gave. A church can open the names to its pastor in the settings.
 - **Why:** members give more freely when it stays private, and it keeps the pastor out of doubt.
 - **To change it:** small, before or after the build.
+
+#### M-18. The second person counts without seeing the first count
+
+- **Decision:** each person enters their own totals. Corex shows both only when both are in, and the day closes only when they agree.
+- **Why:** if the second person sees the first number, it is easy to say "yes, same" without counting.
+- **To change it:** small.
+
+#### M-19. The treasurer opens giving on a member's phone
+
+- **Decision:** the secretary sends a member the link to their page. Card, events and Bible work at once. Giving and pledges open after the treasurer allows that phone.
+- **Why:** the secretary may not see giving. Without this step they could open a member's link on their own phone and read it.
+- **To change it:** small. Without this step it is one step less for the member, but giving is less private.
 
 ---
 
