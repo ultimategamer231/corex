@@ -10,6 +10,7 @@ import { Textarea } from "@corex/ui/components/textarea";
 import { CalendarCheck } from "lucide-react";
 import type { Metadata } from "next";
 import { StatusBadge } from "@/components/status-badge";
+import { HighSchoolAttendance } from "@/components/highschool-attendance";
 import { PendingSheets } from "@/components/pending";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { personName, todayIso } from "@corex/product/format";
@@ -17,7 +18,7 @@ import { edition } from "@/lib/edition";
 import { isUuid } from "@corex/product/ids";
 import { getSettings } from "@/lib/org";
 import { currentTerm, rows, termLabel } from "@/lib/queries";
-import { REGISTRAR, TEACHING } from "@/lib/roles";
+import { GRADES_OFFICE, REGISTRAR, TEACHING } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 import { correctAttendance, recordAttendance } from "./actions";
 
@@ -28,10 +29,14 @@ const STATUSES = ["present", "absent", "late", "excused"] as const;
 type Props = { searchParams: Promise<{ class?: string; offering?: string; date?: string }> };
 
 export default async function AttendancePage({ searchParams }: Props) {
+  const params = await searchParams;
+  if (edition() === "highschool") {
+    const session = await requireRoles([...TEACHING, ...GRADES_OFFICE]);
+    return <HighSchoolAttendance {...session} params={params} />;
+  }
   const { supabase, member } = await requireRoles([...TEACHING, ...REGISTRAR]);
   const registrar = memberHas(member, REGISTRAR);
   const settings = await getSettings();
-  const params = await searchParams;
   const today = todayIso(settings.timezone);
   const day =
     params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) && params.date <= today
@@ -40,37 +45,18 @@ export default async function AttendancePage({ searchParams }: Props) {
   const term = await currentTerm(supabase);
   if (!term) return <PageHeader title="Attendance" description="Set a current term first." />;
 
-  // College: course offerings by their instructor. High School: sections by their
-  // homeroom teacher (SPEC.md 7.5). The Registrar sees every class of the term.
-  const college = edition() === "college";
-  const refType = college ? "offering" : "section";
-  let classes: { id: string; label: string }[];
-  if (college) {
-    let q = supabase
-      .from("course_offerings")
-      .select("id, section, instructor_id, courses(code, title)")
-      .eq("term_id", term.id);
-    if (!registrar) q = q.eq("instructor_id", member.userId);
-    classes = rows(await q)
-      .map((o) => ({
-        id: o.id,
-        label: `${o.courses?.code ?? ""} ${o.courses?.title ?? ""} (${o.section})`,
-      }))
-      .sort((a, b) => a.label.localeCompare(b.label));
-  } else {
-    let q = supabase
-      .from("sections")
-      .select("id, name, homeroom_teacher_id, grade_levels(name, sort_order)")
-      .eq("academic_year_id", term.academic_year_id);
-    if (!registrar) q = q.eq("homeroom_teacher_id", member.userId);
-    classes = rows(await q)
-      .sort(
-        (a, b) =>
-          (a.grade_levels?.sort_order ?? 0) - (b.grade_levels?.sort_order ?? 0) ||
-          a.name.localeCompare(b.name),
-      )
-      .map((c) => ({ id: c.id, label: `${c.grade_levels?.name ?? ""} ${c.name}` }));
-  }
+  // Course offerings by their instructor; the Registrar sees every class of the term.
+  let q = supabase
+    .from("course_offerings")
+    .select("id, section, instructor_id, courses(code, title)")
+    .eq("term_id", term.id);
+  if (!registrar) q = q.eq("instructor_id", member.userId);
+  const classes = rows(await q)
+    .map((o) => ({
+      id: o.id,
+      label: `${o.courses?.code ?? ""} ${o.courses?.title ?? ""} (${o.section})`,
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label));
   const wanted = params.class ?? params.offering;
   const selected =
     classes.find((c) => c.id === wanted) ?? (classes.length === 1 ? classes[0] : undefined);
@@ -81,22 +67,16 @@ export default async function AttendancePage({ searchParams }: Props) {
   const [classList, recorded] =
     selected && isUuid(selected.id)
       ? await Promise.all([
-          college
-            ? supabase
-                .from("course_registrations")
-                .select(studentColumns)
-                .eq("offering_id", selected.id)
-                .eq("status", "approved")
-                .then(rows)
-            : supabase
-                .from("student_placements")
-                .select(studentColumns)
-                .eq("section_id", selected.id)
-                .then(rows),
+          supabase
+            .from("course_registrations")
+            .select(studentColumns)
+            .eq("offering_id", selected.id)
+            .eq("status", "approved")
+            .then(rows),
           supabase
             .from("attendance")
             .select("id, student_id, status, note")
-            .eq("class_ref_type", refType)
+            .eq("class_ref_type", "offering")
             .eq("class_ref_id", selected.id)
             .eq("date", day)
             .then(rows),
@@ -155,7 +135,7 @@ export default async function AttendancePage({ searchParams }: Props) {
             {unrecorded.length > 0 ? (
               <>
                 <input type="hidden" name="class_id" value={offering.id} />
-                <input type="hidden" name="class_ref_type" value={refType} />
+                <input type="hidden" name="class_ref_type" value="offering" />
                 <input type="hidden" name="date" value={day} />
                 <TableScroll label="Class register">
                   <Table>

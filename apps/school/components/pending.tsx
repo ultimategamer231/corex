@@ -6,7 +6,7 @@ import { PendingSync } from "@corex/ui/components/pending-sync";
 const TITLES: Record<string, string> = {
   attendance: "Class register",
   assessment_scores: "Scores",
-  period_scores: "Scores",
+  period_scores: "Grades",
 };
 
 /**
@@ -32,7 +32,7 @@ export function PendingSheets({
         id: i.id,
         error: i.lastError,
         title: TITLES[table] ?? "Record",
-        detail: `${date}${cells} ${table === "attendance" ? "students" : "scores"}`,
+        detail: `${date}${cells} ${table === "attendance" ? "students" : table === "period_scores" ? "grades" : "scores"}`,
       };
     });
   return (

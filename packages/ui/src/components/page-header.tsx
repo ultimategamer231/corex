@@ -3,7 +3,7 @@ import { cn } from "../lib/utils";
 
 type PageHeaderProps = {
   title: string;
-  description?: string;
+  description?: React.ReactNode;
   /** Page actions, for example the primary button. */
   actions?: React.ReactNode;
   className?: string;

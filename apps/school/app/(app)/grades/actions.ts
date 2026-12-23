@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ActionError, must, requiredText, runAction, uuid } from "@/lib/action";
 import type { FormState } from "@corex/product/form-state";
@@ -128,7 +129,7 @@ export async function saveHsScores(_p: FormState, formData: FormData): Promise<F
       sheet = hsScoreRows(d as Record<string, unknown>);
     } catch (error) {
       throw new ActionError(
-        error instanceof Error ? error.message : "The score sheet is incomplete.",
+        error instanceof Error ? error.message : "The grade sheet is incomplete.",
       );
     }
     const toInsert = sheet.inserts.map((r) => ({
@@ -149,13 +150,28 @@ export async function saveHsScores(_p: FormState, formData: FormData): Promise<F
     for (const u of toUpdate)
       must(await supabase.from("period_scores").update({ score: u.score }).eq("id", u.id));
     const n = toInsert.length + toUpdate.length;
-    return `${n} score${n === 1 ? "" : "s"} saved.`;
+    return `${n} grade${n === 1 ? "" : "s"} saved.`;
   });
 }
 
 /** Who approves depends on the school's rules; the database decides. */
 const APPROVERS = GRADES_OFFICE;
 const periodSchema = z.object({ section_subject_id: uuid(), marking_period_id: uuid() });
+
+/** From the list of sheets to approve, the next one opens with a line about this one. */
+function nextSheet(state: FormState, formData: FormData, done: string): FormState {
+  if (state.status === "success" && formData.get("queue") === "yes") {
+    const q = new URLSearchParams({
+      done,
+      of: String(formData.get("section_subject_id")),
+      in: String(formData.get("marking_period_id")),
+    });
+    redirect(`/grades?${q.toString()}`);
+  }
+  return state;
+}
+
+const grades = (n: number) => `${n} grade${n === 1 ? "" : "s"}`;
 
 export async function submitPeriod(_p: FormState, formData: FormData): Promise<FormState> {
   return runAction(formData, opts(periodSchema), async (d, { supabase }) => {
@@ -165,37 +181,47 @@ export async function submitPeriod(_p: FormState, formData: FormData): Promise<F
         p_marking_period_id: d.marking_period_id,
       }),
     );
-    return `${n} score${n === 1 ? "" : "s"} submitted for approval.`;
+    return `${grades(n)} submitted for approval.`;
   });
 }
 
 export async function approvePeriod(_p: FormState, formData: FormData): Promise<FormState> {
-  return runAction(formData, opts(periodSchema, APPROVERS), async (d, { supabase }) => {
-    const { principalApproves } = await getRules();
-    const n = must(
-      await supabase.rpc("approve_period_scores", {
-        p_section_subject_id: d.section_subject_id,
-        p_marking_period_id: d.marking_period_id,
-      }),
-    );
-    return `${n} score${n === 1 ? "" : "s"} approved${principalApproves ? " and published" : ""}.`;
-  });
+  const state = await runAction(
+    formData,
+    opts(periodSchema, APPROVERS),
+    async (d, { supabase }) => {
+      const { principalApproves } = await getRules();
+      const n = must(
+        await supabase.rpc("approve_period_scores", {
+          p_section_subject_id: d.section_subject_id,
+          p_marking_period_id: d.marking_period_id,
+        }),
+      );
+      return `${grades(n)} approved${principalApproves ? " and published" : ""}.`;
+    },
+  );
+  return nextSheet(state, formData, "approved");
 }
 
 export async function lockPeriod(_p: FormState, formData: FormData): Promise<FormState> {
-  return runAction(formData, opts(periodSchema, APPROVERS), async (d, { supabase }) => {
-    const n = must(
-      await supabase.rpc("lock_period_scores", {
-        p_section_subject_id: d.section_subject_id,
-        p_marking_period_id: d.marking_period_id,
-      }),
-    );
-    return `${n} score${n === 1 ? "" : "s"} locked and published.`;
-  });
+  const state = await runAction(
+    formData,
+    opts(periodSchema, APPROVERS),
+    async (d, { supabase }) => {
+      const n = must(
+        await supabase.rpc("lock_period_scores", {
+          p_section_subject_id: d.section_subject_id,
+          p_marking_period_id: d.marking_period_id,
+        }),
+      );
+      return `${grades(n)} published.`;
+    },
+  );
+  return nextSheet(state, formData, "published");
 }
 
 export async function reopenPeriod(_p: FormState, formData: FormData): Promise<FormState> {
-  return runAction(
+  const state = await runAction(
     formData,
     opts(periodSchema.extend({ reason: requiredText("a reason", 500) }), APPROVERS),
     async (d, { supabase }) => {
@@ -206,7 +232,8 @@ export async function reopenPeriod(_p: FormState, formData: FormData): Promise<F
           p_reason: d.reason,
         }),
       );
-      return `${n} score${n === 1 ? "" : "s"} reopened for changes.`;
+      return `${grades(n)} reopened for changes.`;
     },
   );
+  return nextSheet(state, formData, "back");
 }

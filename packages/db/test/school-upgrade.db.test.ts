@@ -692,6 +692,77 @@ describe("timetable", () => {
       await expect(slot(user, ids.english, 5), user).rejects.toThrow(NOT_ALLOWED);
     }
   });
+
+  it("reads the week of a class or a teacher with names, for members only", async () => {
+    const week = (user: User, args: string, params: unknown[]) =>
+      as<{ class: string; subject: string; teacher: string | null }>(
+        user,
+        `select * from ${s}.timetable(${args})`,
+        params,
+      );
+    // The parent sees who teaches when, although the staff list is closed to parents.
+    const lessons = await week("parent", "$1, p_section => $2", [ids.year, ids.section]);
+    expect(lessons.length).toBeGreaterThan(0);
+    expect(new Set(lessons.map((l) => l.class))).toEqual(new Set(["Grade 11 A"]));
+    expect(lessons.find((l) => l.subject === "English")?.teacher).toBe("otherTeacher");
+    const own = await week("teacher", "$1, p_teacher => $2", [ids.year, users.teacher]);
+    expect(own.length).toBeGreaterThan(0);
+    expect(new Set(own.map((l) => l.teacher))).toEqual(new Set(["teacher"]));
+    // Neither a class nor a teacher: nothing, not the whole school.
+    expect(await week("admin", "$1", [ids.year])).toHaveLength(0);
+    await expect(
+      sql.begin(async (tx) => {
+        await tx.unsafe("set local role anon");
+        await tx.unsafe(`select * from ${s}.timetable($1, $2)`, [ids.year, ids.section]);
+      }),
+    ).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe("attendance by class", () => {
+  it("counts each class for the office; a teacher counts own classes; families nothing", async () => {
+    const mark = (user: User, section: string, student: string, status: string) =>
+      as(
+        user,
+        `insert into ${s}.attendance (id, class_ref_type, class_ref_id, student_id, date, status) values (gen_random_uuid(), 'section', $1, $2, current_date, $3)`,
+        [section, student, status],
+      );
+    await mark("teacher", ids.section, ids.kebeh, "late");
+    await mark("teacher", ids.section, ids.sando, "absent");
+    await mark("otherTeacher", ids.sectionB, ids.garmai, "present");
+    const day = (user: User) =>
+      as<Record<string, unknown>>(
+        user,
+        `select class, present, late, absent, excused from ${s}.attendance_by_class(current_date)`,
+      );
+    const a = { class: "Grade 11 A", present: 0, late: 1, absent: 1, excused: 0 };
+    for (const user of ["admin", "principal", "registrar"] as const) {
+      expect(await day(user), user).toEqual([
+        a,
+        {
+          class: "Grade 11 B",
+
+          present: 1,
+          late: 0,
+          absent: 0,
+          excused: 0,
+        },
+      ]);
+    }
+    expect((await day("teacher")).find((c) => c.class === "Grade 11 A")).toEqual(a);
+    expect(await day("otherParent")).not.toContainEqual(expect.objectContaining({ absent: 1 }));
+    const [first] = await as<{ students: number }>(
+      "admin",
+      `select students from ${s}.attendance_by_class(current_date)`,
+    );
+    expect(first?.students).toBe(
+      await count("admin", `${s}.student_placements where section_id = $1`, [ids.section]),
+    );
+    // A day outside the school year has no classes.
+    expect(
+      await as("admin", `select * from ${s}.attendance_by_class(current_date + 900)`),
+    ).toHaveLength(0);
+  });
 });
 
 describe("report card remarks", () => {

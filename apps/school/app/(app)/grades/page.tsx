@@ -14,11 +14,15 @@ import { currentTerm, rows, termLabel } from "@/lib/queries";
 import { GRADES_OFFICE, REGISTRAR, TEACHING } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 import type { SchoolDb } from "@/lib/supabase";
-import { HighSchoolFamilyGrades, HighSchoolStaffGrades } from "./highschool";
+import {
+  HighSchoolFamilyGrades,
+  HighSchoolStaffGrades,
+  type StaffGradesParams,
+} from "./highschool";
 
 export const metadata: Metadata = { title: "Grades" };
 
-type Props = { searchParams: Promise<{ student?: string }> };
+type Props = { searchParams: Promise<StaffGradesParams & { student?: string }> };
 
 export default async function GradesPage({ searchParams }: Props) {
   const { supabase, member } = await requireRoles([
@@ -28,14 +32,11 @@ export default async function GradesPage({ searchParams }: Props) {
     "parent",
   ]);
   if (edition() === "highschool") {
+    const params = await searchParams;
     return memberHas(member, [...GRADES_OFFICE, ...TEACHING]) ? (
-      <HighSchoolStaffGrades db={supabase} member={member} />
+      <HighSchoolStaffGrades db={supabase} member={member} params={params} />
     ) : (
-      <HighSchoolFamilyGrades
-        db={supabase}
-        member={member}
-        studentId={(await searchParams).student}
-      />
+      <HighSchoolFamilyGrades db={supabase} member={member} studentId={params.student} />
     );
   }
   if (memberHas(member, ["student"]) && !memberHas(member, [...REGISTRAR, ...TEACHING])) {

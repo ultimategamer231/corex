@@ -273,7 +273,7 @@ describe("high school demo seed", () => {
     expect(owing).toBeGreaterThan(100);
     expect(owing).toBeLessThan(1008 / 3);
     // Every class has its full week, and the calendar has something coming up.
-    expect(await count(`${h}.timetable_slots`)).toBe(6 * 25 + 24 * 35);
+    expect(await count(`${h}.timetable_slots`)).toBe(6 * 25 + 24 * 35 - 12);
     expect(await count(`${h}.calendar_events where starts_on >= current_date`)).toBeGreaterThan(5);
   });
 

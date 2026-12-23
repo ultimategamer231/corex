@@ -4,7 +4,7 @@
 import type { OfflineForm } from "@corex/product/offline-form";
 import { hsScoresForm, registerForm, scoresForm } from "./schemas";
 
-const NEW_ONLY = "Changes to scores already saved need a connection.";
+const newOnly = (what: string) => `Changes to ${what} already saved need a connection.`;
 
 export const OFFLINE_FORMS = {
   attendance: {
@@ -17,13 +17,15 @@ export const OFFLINE_FORMS = {
     table: "assessment_scores",
     schema: scoresForm,
     keepValues: true,
-    saved: () => `New scores saved on this device. They sync when you are back online. ${NEW_ONLY}`,
+    saved: () =>
+      `New scores saved on this device. They sync when you are back online. ${newOnly("scores")}`,
   },
   hs_scores: {
     table: "period_scores",
     schema: hsScoresForm,
     keepValues: true,
-    saved: () => `New scores saved on this device. They sync when you are back online. ${NEW_ONLY}`,
+    saved: () =>
+      `New grades saved on this device. They sync when you are back online. ${newOnly("grades")}`,
   },
 } satisfies Record<string, OfflineForm>;
 

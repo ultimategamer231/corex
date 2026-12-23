@@ -232,7 +232,7 @@ async function OfficeHome({
       detail: one
         ? `Class teacher: ${teachers.find((t) => t.user_id === one.teacher_id)?.display_name ?? "not assigned"}`
         : `${names.join(", ")}${missing.length > names.length ? ` and ${missing.length - names.length} more` : ""}`,
-      href: has(REGISTRAR) ? `/attendance?class=${missing[0]?.section_id ?? ""}` : undefined,
+      href: one ? `/attendance?class=${one.section_id}` : "/attendance",
       action: "Open",
     });
   }
@@ -281,7 +281,7 @@ async function OfficeHome({
                 ? `${sections - missing.length} of ${sections} classes recorded`
                 : "Nothing recorded yet"
             }
-            href={has(REGISTRAR) ? "/attendance" : undefined}
+            href="/attendance"
           />
         ) : (
           <Stat

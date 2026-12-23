@@ -3,6 +3,7 @@ import {
   ArrowUpRight,
   BookOpen,
   CalendarCheck,
+  CalendarClock,
   ClipboardCheck,
   Contact,
   FileBarChart,
@@ -101,7 +102,8 @@ const ENTRIES: NavEntry[] = [
     group: "Teaching",
     label: "Attendance",
     icon: <CalendarCheck />,
-    roles: [...REGISTRAR, ...TEACHING],
+    // The Principal, who exists in High Schools only, looks.
+    roles: [...REGISTRAR, "principal", ...TEACHING],
   },
   {
     href: "/grades",
@@ -109,6 +111,15 @@ const ENTRIES: NavEntry[] = [
     label: "Grades",
     icon: <GraduationCap />,
     roles: [...GRADES_OFFICE, ...TEACHING, "student", "parent"],
+  },
+  {
+    href: "/timetable",
+    group: "Teaching",
+    label: "Timetable",
+    icon: <CalendarClock />,
+    more: true,
+    roles: [...GRADES_OFFICE, "teacher", "student", "parent"],
+    editions: ["highschool"],
   },
   {
     href: "/fees",

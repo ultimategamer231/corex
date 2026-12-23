@@ -11,7 +11,7 @@ every step. Last updated: 23 December 2026.
 | 2. Owner's decisions                      | Done (23 December 2026)     |
 | 3. Mock-ups, computer and phone           | Done (23 December 2026)     |
 | 4. Detailed plan, block by block          | Approved (23 December 2026) |
-| 5. Build                                  | S1 to S5 done, S6 next      |
+| 5. Build                                  | S1 to S6 done, S7 next      |
 | 6. Security audit and fixes               | After the build             |
 
 The plan is in `docs/school-upgrade-plan.md`. A ticked item below is built and tested on the
@@ -72,8 +72,8 @@ The demos now allow 40 sign-ins and role changes per internet address every 15 m
       "Program" column becomes "Class".
 - [ ] **Dashboard:** cards that open the matching page, an attendance trend, recent activity
       and upcoming dates.
-- [ ] **Attendance:** live counts, "Mark all present" and clearer buttons on phones.
-- [ ] **Grades:** when grades are sent back, the teacher sees why.
+- [x] **Attendance:** live counts, "Mark all present" and clearer buttons on phones.
+- [x] **Grades:** when grades are sent back, the teacher sees why.
 - [ ] **Report card:** typed remarks, the promotion result and signature lines.
 - [ ] **Payments:** a "waiting for check" step, then confirm or reject with a reason. (Works on
       each invoice since S2; the page with all waiting payments comes in S7.)
@@ -84,7 +84,8 @@ The demos now allow 40 sign-ins and role changes per internet address every 15 m
 - [ ] **Reports:** more of them, with export to Excel (CSV).
 - [ ] **Student ID card** to print.
 - [ ] **Activity history** screen for the Admin.
-- [ ] **Calendar, Timetable, Guardians and Staff** pages (proposed in the plan, Section 2).
+- [x] **Timetable, Guardians and Staff** pages.
+- [ ] **Calendar** page.
 - [ ] **Design:** clearer page headers, compact tables, consistent status colors, side panels,
       and cards instead of wide tables on phones (the grade boxes are cut off there today).
 - [x] **Sample data:** Kindergarten to Grade 12, about 1,000 students, some grades waiting for

@@ -10,19 +10,18 @@ test("attendance recorded offline syncs once on reconnect (OFF-01)", async ({ pa
   await signInAs(page, "teacher");
   await open(page, "/attendance");
   const chooser = page.getByRole("form", { name: "Choose a class and date" });
-  await chooser.getByRole("combobox", { name: "Class" }).selectOption({ label: "Grade 11 A" });
   await chooser.getByLabel("Date").fill(day);
-  await chooser.getByRole("button", { name: "Open register" }).click();
+  await chooser.getByRole("button", { name: "Open", exact: true }).click();
   await page.waitForLoadState("networkidle");
   const register = page.getByRole("form", { name: "Class register" });
-  await expect(register.getByRole("button", { name: "Save register" })).toBeVisible();
-  const absent = register.getByRole("radio", { name: /^absent - / }).first();
+  await expect(register.getByRole("button", { name: "Save attendance" })).toBeVisible();
+  const absent = register.getByRole("radio", { name: /^Absent, / }).first();
 
   await context.setOffline(true);
   await absent.check();
-  await register.getByRole("button", { name: "Save register" }).click();
+  await register.getByRole("button", { name: "Save attendance" }).click();
   await expect(register.getByText(/Register saved on this device/)).toBeVisible();
-  const waiting = page.getByRole("region", { name: "Registers waiting to sync" });
+  const waiting = page.getByRole("region", { name: "Attendance waiting to sync" });
   await expect(waiting).toContainText("Class register");
   await expect(waiting).toContainText("Pending sync");
 

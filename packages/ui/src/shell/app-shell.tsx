@@ -53,21 +53,26 @@ export function AppShell({
     <div className="flex min-h-dvh flex-col bg-surface">
       <NavigationProgress />
       <SkipLink />
-      {banner}
-      <TopBar org={org}>
-        {topBarActions}
-        {showConnection ? <OnlineStatus pendingCount={pendingSyncCount} /> : null}
-        <UserMenu user={user} onSignOut={onSignOut}>
-          {userMenuItems}
-        </UserMenu>
-      </TopBar>
+      {/* On paper only the page itself. */}
+      <div className="contents print:hidden">
+        {banner}
+        <TopBar org={org}>
+          {topBarActions}
+          {showConnection ? <OnlineStatus pendingCount={pendingSyncCount} /> : null}
+          <UserMenu user={user} onSignOut={onSignOut}>
+            {userMenuItems}
+          </UserMenu>
+        </TopBar>
+      </div>
       <div className="flex flex-1">
-        <SidebarNav
-          items={nav}
-          pathname={pathname}
-          collapsed={collapsed}
-          onToggleCollapsed={toggleCollapsed}
-        />
+        <div className="contents print:hidden">
+          <SidebarNav
+            items={nav}
+            pathname={pathname}
+            collapsed={collapsed}
+            onToggleCollapsed={toggleCollapsed}
+          />
+        </div>
         <main
           id="main"
           tabIndex={-1}
@@ -76,7 +81,9 @@ export function AppShell({
           {children}
         </main>
       </div>
-      <BottomNav items={nav} pathname={pathname} />
+      <div className="contents print:hidden">
+        <BottomNav items={nav} pathname={pathname} />
+      </div>
     </div>
   );
 }

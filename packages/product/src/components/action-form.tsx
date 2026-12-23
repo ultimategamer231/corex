@@ -152,7 +152,7 @@ export function SubmitButton({
 }: ButtonProps & { pendingLabel?: string }) {
   const { pending } = use(FormContext);
   return (
-    <Button type="submit" disabled={pending || props.disabled} {...props}>
+    <Button type="submit" {...props} disabled={pending || props.disabled}>
       {pending ? pendingLabel : children}
     </Button>
   );

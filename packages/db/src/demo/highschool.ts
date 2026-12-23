@@ -933,10 +933,16 @@ async function timetable(
     5,
     LESSONS_PER_DAY,
   );
+  // Friday's last hour is for clubs in Grades 7 to 12. The empty places also let visitors
+  // add a lesson and see that a teacher cannot be in two classes at once.
+  const clubs = 5 * LESSONS_PER_DAY - 1;
+  const kept = slots.filter(
+    ({ subject, slot }) => slot !== clubs || (byId.get(subject)?.section.level.grade ?? 0) < 7,
+  );
   await insert(
     ctx,
     "timetable_slots",
-    slots.map(({ subject, slot }) => {
+    kept.map(({ subject, slot }) => {
       const c = byId.get(subject);
       const lab = c && ["BIO", "CHEM", "PHY"].includes(c.code) && slot % 2 === 0;
       return {

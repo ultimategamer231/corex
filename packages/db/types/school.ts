@@ -2203,6 +2203,19 @@ export type Database = {
         Args: { p_marking_period_id: string; p_section_subject_id: string };
         Returns: number;
       };
+      attendance_by_class: {
+        Args: { p_day: string };
+        Returns: {
+          absent: number;
+          class: string;
+          excused: number;
+          late: number;
+          present: number;
+          section_id: string;
+          students: number;
+          teacher_id: string;
+        }[];
+      };
       attendance_by_day: {
         Args: { p_from: string; p_to: string };
         Returns: {
@@ -2448,6 +2461,19 @@ export type Database = {
       teaches_offering: { Args: { p_offering_id: string }; Returns: boolean };
       teaches_section_subject: { Args: { p_section_subject_id: string }; Returns: boolean };
       term_credits: { Args: { p_student_id: string; p_term_id: string }; Returns: number };
+      timetable: {
+        Args: { p_section?: string; p_teacher?: string; p_year: string };
+        Returns: {
+          class: string;
+          id: string;
+          room: string;
+          school_period_id: string;
+          section_subject_id: string;
+          subject: string;
+          teacher: string;
+          weekday: number;
+        }[];
+      };
       unplan_course: { Args: { p_registration_id: string }; Returns: undefined };
       void_invoice: { Args: { p_invoice_id: string; p_reason: string }; Returns: undefined };
       void_payment: { Args: { p_payment_id: string; p_reason: string }; Returns: string };

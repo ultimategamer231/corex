@@ -47,10 +47,20 @@ describe("app navigation", () => {
     expect(navFor(["parent"], "highschool").map((i) => i.label)).toEqual([
       "Dashboard",
       "Grades",
+      "Timetable",
       "Fees",
       "Announcements",
       "Reports",
     ]);
+  });
+
+  it("shows the timetable to everyone but the Finance Admin, in High Schools only", () => {
+    const has = (role: string, edition: "college" | "highschool") =>
+      navFor([role], edition).some((i) => i.href === "/timetable");
+    for (const role of ["super_admin", "principal", "registrar", "teacher", "student", "parent"])
+      expect(has(role, "highschool"), role).toBe(true);
+    expect(has("bursar", "highschool")).toBe(false);
+    expect(has("registrar", "college")).toBe(false);
   });
 
   it("uses the High School's words and shows what waits", () => {
@@ -69,7 +79,7 @@ describe("app navigation", () => {
       navFor(["principal"], "highschool")
         .filter((i) => i.primary)
         .map((i) => i.label),
-    ).toEqual(["Dashboard", "Students", "Grades", "Fees"]);
+    ).toEqual(["Dashboard", "Students", "Attendance", "Grades"]);
   });
 });
 
