@@ -4,6 +4,7 @@ import { AttentionList, type AttentionItem, BarSeries } from "@corex/ui/componen
 import { PageHeader } from "@corex/ui/components/page-header";
 import { Stat } from "@corex/ui/components/stat";
 import {
+  ArrowLeftRight,
   Award,
   CalendarCheck,
   HandCoins,
@@ -16,13 +17,15 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { AllBranches } from "@/components/all-branches";
 import { lastServiceDays, serviceBars, whoCame } from "@/lib/attendance";
 import { getBranches } from "@/lib/branches";
 import { longDay } from "@/lib/door";
 import { givenThisMonth, givingNeeds } from "@/lib/giving-needs";
 import { memberQuery } from "@/lib/members";
+import { movesToAnswer } from "@/lib/moves";
 import { getSettings } from "@/lib/org";
-import { isUsherOnly, OFFICE, TREASURER } from "@/lib/roles";
+import { allBranches, isUsherOnly, OFFICE, TREASURER } from "@/lib/roles";
 import { getSession, memberHas } from "@/lib/session";
 import { lateContacts, preparedMessages, toSign } from "@/lib/waiting";
 
@@ -31,12 +34,28 @@ export const metadata: Metadata = { title: "Dashboard" };
 export default async function DashboardPage() {
   const { supabase, member } = await getSession();
   if (isUsherOnly(member.roles)) redirect("/door");
-  const settings = await getSettings();
+  const [settings, branches] = await Promise.all([getSettings(), getBranches()]);
   const today = todayIso(settings.timezone);
+  const office = memberHas(member, OFFICE);
+  if (branches.several && !branches.current && (office || memberHas(member, TREASURER)))
+    return (
+      <AllBranches
+        title={allBranches(member.roles)}
+        today={today}
+        needs={await (office ? officeNeeds(today) : givingNeeds())}
+      />
+    );
   return (
     <>
-      <PageHeader title={`Welcome, ${member.displayName}`} description={longDay(today)} />
-      {memberHas(member, OFFICE) ? (
+      <PageHeader
+        title={`Welcome, ${member.displayName}`}
+        description={
+          branches.several && branches.current
+            ? `${longDay(today)}, ${branches.current.name}`
+            : longDay(today)
+        }
+      />
+      {office ? (
         <OfficeDashboard today={today} />
       ) : memberHas(member, TREASURER) ? (
         <TreasurerDashboard today={today} />
@@ -121,26 +140,37 @@ async function TreasurerDashboard({ today }: { today: string }) {
   );
 }
 
-async function OfficeDashboard({ today }: { today: string }) {
-  const { supabase } = await getSession();
-  const branches = await getBranches();
-  const count = async (show: "all" | "new" | "away") =>
-    (await memberQuery(supabase, { search: "", show, today, branches }, { head: true })).count ?? 0;
-  const [members, joined, away, days, given, waiting, late, messages, unsigned] = await Promise.all(
-    [
-      count("all"),
-      count("new"),
-      count("away"),
-      lastServiceDays(supabase, branches.current?.id ?? null),
-      givenThisMonth(today),
-      givingNeeds(),
-      lateNeeds(),
-      preparedMessages(),
-      toSign(),
-    ],
+/** How many members of the branch somebody looks at. */
+async function countMembers(today: string, show: "all" | "new" | "away"): Promise<number> {
+  const [{ supabase }, branches] = await Promise.all([getSession(), getBranches()]);
+  const { count } = await memberQuery(
+    supabase,
+    { search: "", show, today, branches },
+    { head: true },
   );
-  const last = days.at(-1);
+  return count ?? 0;
+}
+
+async function officeNeeds(today: string): Promise<AttentionItem[]> {
+  const [members, away, waiting, late, messages, unsigned, moving] = await Promise.all([
+    countMembers(today, "all"),
+    countMembers(today, "away"),
+    givingNeeds(),
+    lateNeeds(),
+    preparedMessages(),
+    toSign(),
+    movesToAnswer(),
+  ]);
+  const { several, current } = await getBranches();
   const needs: AttentionItem[] = [...waiting, ...late];
+  if (moving > 0)
+    needs.push({
+      icon: <ArrowLeftRight />,
+      title: `${moving} ${moving === 1 ? "member wants" : "members want"} to move ${several && !current ? "to another branch" : "here"}`,
+      detail: "The branch they go to answers",
+      href: "/members/moves",
+      action: "Answer",
+    });
   if (unsigned > 0)
     needs.push({
       icon: <Award />,
@@ -173,6 +203,20 @@ async function OfficeDashboard({ today }: { today: string }) {
       href: "/members/import",
       action: "Start",
     });
+  return needs;
+}
+
+async function OfficeDashboard({ today }: { today: string }) {
+  const { supabase } = await getSession();
+  const { current } = await getBranches();
+  const [members, joined, days, given, needs] = await Promise.all([
+    countMembers(today, "all"),
+    countMembers(today, "new"),
+    lastServiceDays(supabase, current?.id ?? null),
+    givenThisMonth(today),
+    officeNeeds(today),
+  ]);
+  const last = days.at(-1);
   return (
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">

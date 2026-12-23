@@ -79,6 +79,29 @@ export async function saveBranch(_previous: FormState, formData: FormData): Prom
   );
 }
 
+export async function setBranchActive(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  return runAction(
+    formData,
+    {
+      roles: HEAD,
+      schema: z.object({ id: z.uuid(), active: z.enum(["yes", "no"]) }),
+      revalidate: ["/"],
+      demoBlocked: true,
+    },
+    async (d, { supabase }) => {
+      const { error } = await supabase.rpc("set_branch_active", {
+        p_branch: d.id,
+        p_active: d.active === "yes",
+      });
+      if (error) throw new ActionError(dbMessage(error));
+      return d.active === "yes" ? "Open again." : "Closed.";
+    },
+  );
+}
+
 const roleField = z.enum(ROLES, { error: "Choose a role" });
 const branchesField = {
   /** "all", or "some" with the branches that are ticked. Missing with one branch. */

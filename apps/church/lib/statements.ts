@@ -65,6 +65,8 @@ export function notesFor(
   >[],
   period: Period,
   today: string,
+  /** They also gave in a branch that is not on this statement. */
+  elsewhere = false,
 ): string[] {
   return [
     ...(period.to >= today
@@ -76,6 +78,9 @@ export function notesFor(
           )
       : []),
     "Payments still being checked are not included.",
+    ...(elsewhere
+      ? ["Gifts to another branch are not included. That branch gives its own statement."]
+      : []),
   ];
 }
 

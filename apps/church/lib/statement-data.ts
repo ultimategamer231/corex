@@ -1,4 +1,4 @@
-import { rows } from "@corex/product/queries";
+import { rows, selectAll } from "@corex/product/queries";
 import type { Period } from "@corex/product/report-table";
 import type { Branches } from "./branches";
 import { readStatements } from "./reports";
@@ -31,4 +31,23 @@ export async function memberStatement(
       total: { LRD: 0, USD: 0 },
     }
   );
+}
+
+/** Members who also gave in a branch that these statements leave out (CHU-20). */
+export async function gaveElsewhere(
+  { from, to }: Period,
+  { db, branches }: Context,
+): Promise<Set<string>> {
+  const list = await selectAll((first, last) =>
+    db
+      .rpc("gave_elsewhere", {
+        // The database takes null for every branch; the generated types do not know that.
+        p_branch: (branches.current?.id ?? null) as string,
+        p_from: from,
+        p_until: to,
+      })
+      .order("member_id")
+      .range(first, last),
+  );
+  return new Set(list.map((m) => m.member_id));
 }

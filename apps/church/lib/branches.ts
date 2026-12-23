@@ -3,7 +3,8 @@
 import { rows } from "@corex/product/queries";
 import { cookies } from "next/headers";
 import { cache } from "react";
-import { getSession } from "./session";
+import { OFFICE } from "./roles";
+import { getSession, memberHas } from "./session";
 
 export type Branch = { id: string; name: string };
 
@@ -32,4 +33,13 @@ export const getBranches = cache(async (): Promise<Branches> => {
   if (all.length <= 1) return { all, current: all[0] ?? null, several: false };
   const chosen = (await cookies()).get(BRANCH_COOKIE)?.value;
   return { all, current: all.find((b) => b.id === chosen) ?? null, several: true };
+});
+
+/**
+ * Every open branch of the church by name, also ones this person does not work in: where a
+ * member can move to. Empty for everybody outside the office.
+ */
+export const churchBranches = cache(async (): Promise<Branch[]> => {
+  const { supabase, member } = await getSession();
+  return memberHas(member, OFFICE) ? rows(await supabase.rpc("church_branches")) : [];
 });

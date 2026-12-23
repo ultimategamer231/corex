@@ -35,6 +35,10 @@ A church can open as many branches as it ordered. After an order, Corex raises t
 update client_example.plan set max_branches = 3;
 ```
 
+The head pastor then opens the branch under Settings and gives its people access. The word "branch" appears only from then on. A chosen branch is kept in the `corex_branch` cookie; `getBranches()` reads it and ignores one that is not the person's own. Moving a member is in `lib/moves.ts` and migration 0011.
+
+To try a church with three branches: `node packages/db/src/cli/fixture.ts --schema dev_church --product church-branches`.
+
 ## Deploy (Vercel)
 
 Each client and each demo is its own Vercel project created from this monorepo:

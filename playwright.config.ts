@@ -79,6 +79,14 @@ const apps: App[] = [
     },
   },
   { name: "church", port: 3012, testDir: "e2e/church" },
+  // The same Church build for a church with three branches.
+  {
+    name: "church-branches",
+    port: 3013,
+    testDir: "e2e/church-branches",
+    app: "church",
+    env: { DB_SCHEMA: "e2e_church_branches", APP_URL: "http://localhost:3013" },
+  },
   // Corex Admin (SPEC-ADMIN.md) on the e2e_admin fixture schema; the test-only cron
   // secret lets e2e/admin/operations.spec.ts call the daily check.
   {
@@ -208,6 +216,12 @@ export default defineConfig({
       testDir: "e2e/church",
       testMatch: /setup\.ts$/,
       dependencies: ["loyalty-demo-setup"],
+    },
+    {
+      name: "church-branches-setup",
+      testDir: "e2e/church-branches",
+      testMatch: /setup\.ts$/,
+      dependencies: ["church-setup"],
     },
     ...apps.map((app) => ({
       name: app.name,

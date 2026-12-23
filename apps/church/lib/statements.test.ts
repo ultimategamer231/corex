@@ -85,19 +85,22 @@ describe("giving statements (CHU-07, CHU-11)", () => {
 
 describe("who may open which report", () => {
   const today = "2026-12-23";
-  const secretary = { givers: false, totals: false, office: true };
-  const treasurer = { givers: true, totals: true, office: false };
-  const pastor = { givers: false, totals: true, office: true };
+  const secretary = { givers: false, totals: false, office: true, several: false };
+  const treasurer = { givers: true, totals: true, office: false, several: false };
+  const pastor = { givers: false, totals: true, office: true, several: false };
 
   it("keeps money from the office and people from the treasurer (CHU-14)", () => {
     expect(reportsFor(secretary)).toEqual(["attendance", "membership", "souls"]);
     expect(reportsFor(treasurer)).toEqual(["statements", "giving", "money"]);
     expect(reportsFor(pastor)).not.toContain("statements");
+    // A church with one branch never sees the word (CHU-19).
+    expect(reportsFor(pastor)).not.toContain("branches");
+    expect(reportsFor({ ...pastor, several: true })).toContain("branches");
     // Somebody who types the address gets a report of their own.
     expect(readReportRequest({ report: "money" }, secretary, today)?.kind).toBe("attendance");
     expect(readReportRequest({ report: "statements" }, pastor, today)?.kind).toBe("giving");
     expect(
-      readReportRequest({}, { givers: false, totals: false, office: false }, today),
+      readReportRequest({}, { givers: false, totals: false, office: false, several: false }, today),
     ).toBeNull();
   });
 

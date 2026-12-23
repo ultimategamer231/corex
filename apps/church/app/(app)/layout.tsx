@@ -4,10 +4,12 @@ import { OfflineShell } from "@corex/product/components/offline-shell";
 import { quoteUrl } from "@corex/product/demo";
 import { GlobalSearch } from "@corex/ui/shell";
 import type * as React from "react";
+import { BranchSwitcher } from "@/components/branch-switcher";
 import { OfflineApp } from "@/components/offline-app";
+import { getBranches } from "@/lib/branches";
 import { demoInstance } from "@/lib/demo";
 import { getSettings } from "@/lib/org";
-import { COUNTERS, OFFICE, roleLabel } from "@/lib/roles";
+import { allBranches, COUNTERS, OFFICE, roleLabel } from "@/lib/roles";
 import { getSession, memberHas } from "@/lib/session";
 import { navFor } from "@/lib/shell";
 import { menuWaiting } from "@/lib/waiting";
@@ -17,9 +19,18 @@ import { syncOutbox } from "./sync-actions";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { member } = await getSession();
-  const [settings, waiting] = await Promise.all([getSettings(), menuWaiting()]);
+  const [settings, waiting, branches] = await Promise.all([
+    getSettings(),
+    menuWaiting(),
+    getBranches(),
+  ]);
   const demo = demoInstance();
   const account = demo?.accounts.find((a) => member.roles.includes(a.role));
+  const choice = {
+    branches: branches.all,
+    current: branches.current?.id ?? null,
+    allLabel: allBranches(member.roles),
+  };
   return (
     <OfflineApp>
       <OfflineShell
@@ -42,6 +53,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           ) : undefined
         }
         org={{ name: settings.orgName, logoUrl: null, corexBrand: Boolean(demo) }}
+        orgActions={
+          branches.several ? (
+            <BranchSwitcher {...choice} className="md:max-w-44 xl:max-w-64" />
+          ) : undefined
+        }
         topBarActions={
           memberHas(member, COUNTERS) ? (
             <GlobalSearch
@@ -62,6 +78,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         nav={navFor(member.roles, waiting)}
         user={{ displayName: member.displayName, roleLabel: roleLabel(member.roles) }}
       >
+        {branches.several ? (
+          <div className="-mt-2 mb-5 md:hidden print:hidden">
+            <BranchSwitcher {...choice} className="w-full" />
+          </div>
+        ) : null}
         {children}
       </OfflineShell>
     </OfflineApp>

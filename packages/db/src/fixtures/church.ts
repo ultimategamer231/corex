@@ -43,19 +43,38 @@ const MEMBERS = [
   ["Joseph", "Flomo", "male", "+231550002259", "Ushers", null],
 ] as const;
 
+/** With `branches`, Sinkor has its own people; everybody above stays in the main branch. */
+export const SINKOR_ROLES = ["pastor", "secretary", "treasurer"] as const;
+const SINKOR_NAMES = {
+  pastor: "Philip Wonleh",
+  secretary: "Martha Kiazolu",
+  treasurer: "Amos Gbowee",
+};
+
+/** Sign-in email in the second branch, for example sinkor-pastor@e2e-church-branches.corex.test. */
+export const sinkorEmail = (schema: string, role: (typeof SINKOR_ROLES)[number]): string =>
+  `sinkor-${churchEmail(schema, role)}`;
+
 export type ChurchFixture = {
   schema: string;
   users: Record<ChurchRole, { id: string; email: string; name: string }>;
 };
 
-/** Drops and rebuilds `schema` with the fixture data. */
+/**
+ * Drops and rebuilds `schema` with the fixture data. `branches` adds two branches, Sinkor with
+ * its own people and Gbarnga without anybody yet.
+ */
 export async function seedChurchFixture(
   sql: Sql,
   admin: SupabaseClient,
   schemaName: string,
+  { branches = false }: { branches?: boolean } = {},
 ): Promise<ChurchFixture> {
   const s = assertSchemaName(schemaName);
-  const emails = CHURCH_ROLES.map((r) => churchEmail(s, r));
+  const emails = [
+    ...CHURCH_ROLES.map((r) => churchEmail(s, r)),
+    ...SINKOR_ROLES.map((r) => sinkorEmail(s, r)),
+  ];
   const old = await sql<{ id: string }[]>`select id from auth.users where email = any(${emails})`;
   await sql.unsafe(`drop schema if exists ${s} cascade`);
   for (const { id } of old) {
@@ -69,19 +88,22 @@ export async function seedChurchFixture(
      values ('Sample Community Church', 'Paynesville, Monrovia', '+231 770 000 500', 'USD')`,
   );
   const users = {} as ChurchFixture["users"];
-  for (const role of CHURCH_ROLES) {
-    const email = churchEmail(s, role);
+  const addUser = async (email: string, role: ChurchRole, name: string): Promise<string> => {
     const { data, error } = await admin.auth.admin.createUser({
       email,
       password: FIXTURE_PASSWORD,
       email_confirm: true,
     });
     if (error) throw new Error(`Could not create ${email}: ${error.message}`);
-    users[role] = { id: data.user.id, email, name: NAMES[role] };
     await sql.unsafe(
       `insert into ${s}.memberships (user_id, role, display_name) values ($1, $2, $3)`,
-      [data.user.id, role, NAMES[role]],
+      [data.user.id, role, name],
     );
+    return data.user.id;
+  };
+  for (const role of CHURCH_ROLES) {
+    const email = churchEmail(s, role);
+    users[role] = { id: await addUser(email, role, NAMES[role]), email, name: NAMES[role] };
   }
 
   await sql.unsafe(
@@ -152,6 +174,7 @@ export async function seedChurchFixture(
   await seedGiving(sql, s, users);
   await seedSpending(sql, s, users);
   await seedChurchLife(sql, s, users);
+  if (branches) await seedBranches(sql, s, users, addUser);
   // Photos of receipts go to a private bucket named after the schema, as in provisioning.
   const bucket = await admin.storage.createBucket(s, { public: false });
   if (bucket.error && !/already exists/i.test(bucket.error.message))
@@ -398,5 +421,95 @@ async function seedChurchLife(sql: Sql, s: string, users: ChurchFixture["users"]
     }
     await as("pastor");
     await run(`select ${s}.sign_certificate($1, 1)`, [papers.baptism ?? null]);
+  });
+}
+
+/**
+ * Two more branches. Sinkor has three members, eight Sundays, an offering counted once and
+ * payments; James Pewee is on his way there, and Ma Hawa Sirleaf wants to leave it. The
+ * treasurer of the main branch works in all of them.
+ */
+async function seedBranches(
+  sql: Sql,
+  s: string,
+  users: ChurchFixture["users"],
+  addUser: (email: string, role: ChurchRole, name: string) => Promise<string>,
+) {
+  await sql.unsafe(`update ${s}.plan set max_branches = 3`);
+  const ids: Record<string, string> = {};
+  const asUser = async (id: string, work: (run: Run) => Promise<void>) =>
+    sql.begin(async (tx) => {
+      await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: id, role: "authenticated" })}, true)`;
+      await work((query, args = []) => tx.unsafe(query, args as never[]));
+    });
+  type Run = (query: string, args?: unknown[]) => PromiseLike<Record<string, unknown>[]>;
+  await asUser(users.admin.id, async (run) => {
+    const [main] = await run(`select id from ${s}.branches`);
+    ids.main = String(main?.id);
+    await run(`select ${s}.save_branch($1, 'Paynesville', 'ELWA Junction')`, [ids.main]);
+    for (const [name, address] of [
+      ["Sinkor", "19th Street"],
+      ["Gbarnga", null],
+    ] as const) {
+      const [row] = await run(`select ${s}.save_branch(null, $1, $2) as id`, [name, address]);
+      ids[name] = String(row?.id);
+    }
+    await run(`select ${s}.set_staff_branches($1, true, '{}')`, [users.treasurer.id]);
+  });
+  const staff: Record<string, string> = {};
+  for (const role of SINKOR_ROLES)
+    staff[role] = await addUser(sinkorEmail(s, role), role, SINKOR_NAMES[role]);
+  await asUser(users.admin.id, async (run) => {
+    for (const id of Object.values(staff))
+      await run(`select ${s}.set_staff_branches($1, false, $2)`, [id, [ids.Sinkor]]);
+  });
+  for (const [first, last, gender, phone] of [
+    ["Esther", "Kollie", "female", "+231770005501"],
+    ["Hawa", "Sirleaf", "female", "+231770005502"],
+    ["Prince", "Zeon", "male", "+231880005503"],
+  ])
+    await sql.unsafe(
+      `insert into ${s}.members (branch_id, number, code, first_name, last_name, gender, phone, joined_on, created_at)
+       values ($1, ${s}.new_member_number(), ${s}.new_member_code(), $2, $3, $4, $5, '2021-02-07', now() - interval '1 year')`,
+      [ids.Sinkor ?? null, first ?? null, last ?? null, gender ?? null, phone ?? null],
+    );
+  await sql.unsafe(
+    `insert into ${s}.services (branch_id, name, service_date, starts_at, is_main)
+     select $1, 'Sunday service', v.service_date, '09:00', true from ${s}.services v
+     where v.is_main and v.branch_id = $2`,
+    [ids.Sinkor ?? null, ids.main ?? null],
+  );
+  await sql.unsafe(
+    `insert into ${s}.attendance (service_id, member_id, checked_in_at, method)
+     select v.id, m.id, v.service_date + time '08:50', 'scan' from ${s}.services v
+     join ${s}.members m on m.branch_id = v.branch_id where v.branch_id = $1 and v.is_main`,
+    [ids.Sinkor ?? null],
+  );
+  await asUser(staff.treasurer ?? "", async (run) => {
+    const type = `(select id from ${s}.giving_types where name = $3)`;
+    const sunday = `(select max(service_date) from ${s}.services where branch_id = $1 and is_main)`;
+    const [day] = await run(`select ${s}.open_day($1, ${sunday}) as id`, [ids.Sinkor]);
+    await run(
+      `select ${s}.submit_count($1, jsonb_build_array(jsonb_build_object('type',
+         (select id from ${s}.giving_types where name = 'Offering'), 'currency', 'USD', 'amount', 8000)))`,
+      [day?.id],
+    );
+    for (const [who, currency, amount, reference] of [
+      ["Esther", "USD", 4_000, "SK-2001"],
+      ["Hawa", "LRD", 500_000, "SK-2002"],
+    ] as const)
+      await run(
+        `select ${s}.add_gift(gen_random_uuid(), $1, ${sunday},
+           (select id from ${s}.members where first_name = $2 and branch_id = $1), null, ${type},
+           $4, $5, 'bank', $6, true)`,
+        [ids.Sinkor, who, "Tithes", currency, amount, reference],
+      );
+  });
+  const ask = `select ${s}.ask_move((select id from ${s}.members where first_name = $1 and last_name = $2), $3, false)`;
+  await asUser(users.secretary.id, async (run) => {
+    await run(ask, ["James", "Pewee", ids.Sinkor]);
+  });
+  await asUser(staff.secretary ?? "", async (run) => {
+    await run(ask, ["Hawa", "Sirleaf", ids.Gbarnga]);
   });
 }

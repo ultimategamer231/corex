@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**21 major** and **92 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty and Corex Church.
+**21 major** and **98 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty and Corex Church.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -265,6 +265,12 @@ Read these only if something in the demo looks odd.
 90. **Only the card and the Bible open without internet** on a member's phone. Giving and events are never stored there, and closing the page removes the card.
 91. **A member can write down mobile money or a bank payment, not cash.** Cash is counted at church. At most ten can wait for the treasurer at the same time.
 92. **A member's page shows giving of this year and last year.** An older statement comes from the treasurer.
+93. **A member who moves leaves departments and coming events behind.** Attendance, certificates and their family go along. Gifts and pledges stay with the branch that received them, and the member still sees everything on their own page.
+94. **The family goes along only when somebody ticks it,** and the other branch accepts each person. A person who works in both branches can ask and accept.
+95. **"All branches" shows one week, Monday to Sunday.** So a church that meets on Saturday and mobile money sent during the week are both counted. Only closed and checked money is in the totals.
+96. **The chosen branch is remembered in the browser** for every page and report. It only narrows what is shown; the database still decides what somebody may see.
+97. **A branch can be closed only when nobody and no money is left waiting in it.** Its records stay, it can open again, and it no longer counts in the plan. The main branch cannot be closed.
+98. **A giving statement says when the member also gave in another branch** that is not on it. It does not say where or how much.
 
 ---
 
@@ -285,4 +291,4 @@ These wait in [your to-do list](owner-todo.md) and do not stop other work.
 What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
 
 - **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124. M-16: D127.
-- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137.

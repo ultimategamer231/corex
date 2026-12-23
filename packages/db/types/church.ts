@@ -1700,6 +1700,75 @@ export type Database = {
           },
         ];
       };
+      member_moves: {
+        Row: {
+          answered_at: string | null;
+          answered_by: string | null;
+          asked_at: string;
+          asked_by: string | null;
+          from_branch: string;
+          id: string;
+          member_id: string;
+          moved_on: string | null;
+          status: string;
+          to_branch: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answered_at?: string | null;
+          answered_by?: string | null;
+          asked_at?: string;
+          asked_by?: string | null;
+          from_branch: string;
+          id?: string;
+          member_id: string;
+          moved_on?: string | null;
+          status?: string;
+          to_branch: string;
+        };
+        Update: {
+          answered_at?: string | null;
+          answered_by?: string | null;
+          asked_at?: string;
+          asked_by?: string | null;
+          from_branch?: string;
+          id?: string;
+          member_id?: string;
+          moved_on?: string | null;
+          status?: string;
+          to_branch?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "member_moves_from_branch_fkey";
+            columns: ["from_branch"];
+            isOneToOne: false;
+            referencedRelation: "branches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "member_moves_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "member_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "member_moves_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "member_moves_to_branch_fkey";
+            columns: ["to_branch"];
+            isOneToOne: false;
+            referencedRelation: "branches";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       member_phones: {
         Row: {
           created_at: string;
@@ -1760,6 +1829,7 @@ export type Database = {
           address: string | null;
           birth_date: string | null;
           branch_id: string;
+          branch_since: string | null;
           code: string;
           created_at: string;
           created_by: string | null;
@@ -1782,6 +1852,7 @@ export type Database = {
           address?: string | null;
           birth_date?: string | null;
           branch_id: string;
+          branch_since?: string | null;
           code: string;
           created_at?: string;
           created_by?: string | null;
@@ -1803,6 +1874,7 @@ export type Database = {
           address?: string | null;
           birth_date?: string | null;
           branch_id?: string;
+          branch_since?: string | null;
           code?: string;
           created_at?: string;
           created_by?: string | null;
@@ -2504,6 +2576,7 @@ export type Database = {
         Args: { p_answer: string; p_event: string; p_member: string };
         Returns: undefined;
       };
+      answer_move: { Args: { p_accept: boolean; p_move: string }; Returns: undefined };
       ask_correction: {
         Args: {
           p_amount: number;
@@ -2533,8 +2606,40 @@ export type Database = {
         };
         Returns: string;
       };
+      ask_move: { Args: { p_family: boolean; p_member: string; p_to: string }; Returns: number };
       audit_row_visible: { Args: { p_table_name: string }; Returns: boolean };
       billing_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
+      branch_months: {
+        Args: { p_from: string; p_until: string };
+        Returns: {
+          branch_id: string;
+          days: number;
+          is_main: boolean;
+          lrd_minor: number;
+          month: string;
+          name: string;
+          people: number;
+          usd_minor: number;
+        }[];
+      };
+      branch_totals: {
+        Args: { p_from: string; p_until: string };
+        Returns: {
+          branch_id: string;
+          closed_days: number;
+          days: number;
+          is_main: boolean;
+          last_day: string;
+          last_people: number;
+          lrd_minor: number;
+          members: number;
+          name: string;
+          open_days: number;
+          pastors: string;
+          people: number;
+          usd_minor: number;
+        }[];
+      };
       campaign_list: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2558,6 +2663,7 @@ export type Database = {
       cancel_event: { Args: { p_cancel: boolean; p_event: string }; Returns: undefined };
       cancel_expense: { Args: { p_expense: string; p_reason: string }; Returns: undefined };
       cancel_gift: { Args: { p_gift: string; p_reason: string }; Returns: undefined };
+      cancel_move: { Args: { p_move: string }; Returns: undefined };
       cancel_pledge: { Args: { p_pledge: string; p_reason: string }; Returns: undefined };
       cancel_service: { Args: { p_service: string }; Returns: undefined };
       certificate_by_code: {
@@ -2613,6 +2719,13 @@ export type Database = {
       check_in: {
         Args: { p_at: string; p_member: string; p_method: string; p_service: string };
         Returns: string;
+      };
+      church_branches: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          name: string;
+        }[];
       };
       church_welcome: { Args: Record<PropertyKey, never>; Returns: Json };
       close_broadcast: { Args: { p_id: string }; Returns: undefined };
@@ -2915,6 +3028,12 @@ export type Database = {
           user_id: string;
         }[];
       };
+      gave_elsewhere: {
+        Args: { p_branch: string; p_from: string; p_until: string };
+        Returns: {
+          member_id: string;
+        }[];
+      };
       gift_list: {
         Args: {
           p_branch?: string;
@@ -3040,6 +3159,7 @@ export type Database = {
         Args: { p_answer: string; p_event: string; p_hash: string };
         Returns: boolean;
       };
+      member_branch_on: { Args: { p_member: string; p_on: string }; Returns: string };
       member_close_phone: { Args: { p_hash: string; p_phone: string }; Returns: boolean };
       member_event_rows: {
         Args: { p_member: string };
@@ -3056,6 +3176,7 @@ export type Database = {
         }[];
       };
       member_giving: { Args: { p_from: string; p_hash: string; p_until: string }; Returns: Json };
+      member_history: { Args: { p_member: string }; Returns: Json };
       member_home: { Args: { p_hash: string }; Returns: Json };
       member_name: {
         Args: { p_member: string };
@@ -3173,6 +3294,26 @@ export type Database = {
         }[];
       };
       move_contact: { Args: { p_contact: string; p_stage: string }; Returns: undefined };
+      move_list: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          answered_on: string;
+          asked_by: string;
+          asked_on: string;
+          can_answer: boolean;
+          can_cancel: boolean;
+          can_open: boolean;
+          from_branch: string;
+          from_name: string;
+          id: string;
+          member_id: string;
+          name: string;
+          number: string;
+          status: string;
+          to_branch: string;
+          to_name: string;
+        }[];
+      };
       my_branches: { Args: Record<PropertyKey, never>; Returns: string[] };
       my_departments: { Args: Record<PropertyKey, never>; Returns: string[] };
       new_card: { Args: { p_member: string }; Returns: string };
@@ -3522,6 +3663,7 @@ export type Database = {
           address: string | null;
           birth_date: string | null;
           branch_id: string;
+          branch_since: string | null;
           code: string;
           created_at: string;
           created_by: string | null;
@@ -3785,6 +3927,7 @@ export type Database = {
       };
       sees_givers: { Args: Record<PropertyKey, never>; Returns: boolean };
       sees_giving: { Args: Record<PropertyKey, never>; Returns: boolean };
+      set_branch_active: { Args: { p_active: boolean; p_branch: string }; Returns: undefined };
       set_department_head: {
         Args: { p_department: string; p_on: boolean; p_user: string };
         Returns: undefined;
@@ -3816,6 +3959,27 @@ export type Database = {
       undo_check_in: { Args: { p_member: string; p_service: string }; Returns: undefined };
       void_invoice: { Args: { p_invoice_id: string; p_reason: string }; Returns: undefined };
       void_payment: { Args: { p_payment_id: string; p_reason: string }; Returns: string };
+      waiting_move: {
+        Args: { p_move: string };
+        Returns: {
+          answered_at: string | null;
+          answered_by: string | null;
+          asked_at: string;
+          asked_by: string | null;
+          from_branch: string;
+          id: string;
+          member_id: string;
+          moved_on: string | null;
+          status: string;
+          to_branch: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "member_moves";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       withdraw_expense: { Args: { p_expense: string }; Returns: undefined };
     };
     Enums: {

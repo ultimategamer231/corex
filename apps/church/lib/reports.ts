@@ -12,10 +12,13 @@ import { memberState, type MemberRow } from "./members";
 import { plusDays } from "./souls";
 import { monthTitle } from "./spending";
 import { COLUMNS, periodWords, type StatementLine, statements, statementTable } from "./statements";
-import type { ChurchDb } from "./supabase";
+import type { ChurchDb, Database } from "./supabase";
 
-/** Who may open a report: `givers` see names with money, `totals` see money, `office` people. */
-type Access = { givers: boolean; totals: boolean; office: boolean };
+/**
+ * Who may open a report: `givers` see names with money, `totals` see money, `office` people,
+ * `several` work in more than one branch.
+ */
+type Access = { givers: boolean; totals: boolean; office: boolean; several: boolean };
 
 export const REPORTS = {
   statements: { label: "Giving statements", detail: "One page for each member", for: "givers" },
@@ -24,6 +27,7 @@ export const REPORTS = {
   attendance: { label: "Attendance", detail: "By service and department", for: "office" },
   membership: { label: "Membership", detail: "New, active, away", for: "office" },
   souls: { label: "Soul-winning", detail: "Met, visited, joined", for: "office" },
+  branches: { label: "Branches", detail: "Beside each other", for: "several" },
 } as const satisfies Record<string, { label: string; detail: string; for: keyof Access }>;
 export type ReportKind = keyof typeof REPORTS;
 
@@ -39,6 +43,7 @@ export const PARTS = {
     away: "Not seen in six weeks",
     left: "Left or passed away",
   },
+  branches: { together: "Together", months: "By month" },
 } as const;
 
 export type ReportParams = { report?: string; part?: string; from?: string; to?: string };
@@ -90,7 +95,16 @@ const args = (branches: Branches, period: Period) => ({
   p_until: period.to,
 });
 
-export function buildReport(request: ReportRequest, context: Context): Promise<ReportTable> {
+/** With several branches, every report says which ones it is about. */
+export async function buildReport(request: ReportRequest, context: Context): Promise<ReportTable> {
+  const table = await build(request, context);
+  const { several, current } = context.branches;
+  if (!several || request.kind === "branches") return table;
+  const about = current?.name ?? "all branches";
+  return { ...table, subtitle: table.subtitle ? `${table.subtitle}, ${about}` : about };
+}
+
+function build(request: ReportRequest, context: Context): Promise<ReportTable> {
   switch (request.kind) {
     case "statements":
       return readStatements(request.period, context).then((list) =>
@@ -108,6 +122,8 @@ export function buildReport(request: ReportRequest, context: Context): Promise<R
       return membersReport(request, context);
     case "souls":
       return soulsReport(request.period, context);
+    case "branches":
+      return branchesReport(request, context);
   }
 }
 
@@ -385,5 +401,89 @@ async function soulsReport(period: Period, { db, branches }: Context): Promise<R
     ],
     rows: list.map((m) => row(monthTitle(m.month.slice(0, 7)), [m])),
     total: row("Total", list),
+  };
+}
+
+type BranchLine = Pick<
+  Database["church"]["Functions"]["branch_months"]["Returns"][number],
+  "name" | "days" | "people"
+> & {
+  /** Null for somebody who does not see giving. */
+  lrd_minor: number | null;
+  usd_minor: number | null;
+};
+
+/** How many came on a usual day with a main service. */
+export const usually = ({ days, people }: { days: number; people: number }): number =>
+  days > 0 ? Math.round(people / days) : 0;
+
+/** Always every branch: that is what it compares. */
+async function branchesReport(
+  { part, period }: ReportRequest,
+  { db }: Context,
+): Promise<ReportTable> {
+  const args = { p_from: period.from, p_until: period.to };
+  const money = (lines: BranchLine[]): Cell[] => {
+    const [first] = lines;
+    if (!first || first.lrd_minor === null) return [];
+    const total = { LRD: "lrd_minor", USD: "usd_minor" } as const;
+    return COLUMNS.map((currency) => {
+      const minor = add(lines.map((l) => l[total[currency]] ?? 0));
+      return minor === 0 ? "" : { minor, currency };
+    });
+  };
+  const columns = (lines: BranchLine[]) =>
+    lines[0] && lines[0].lrd_minor !== null
+      ? COLUMNS.map((c) => ({ label: CURRENCY_NAME[c], numeric: true }))
+      : [];
+  const services = { label: "Services", numeric: true };
+  const usual = { label: "Usually came", numeric: true };
+  if (part === "months") {
+    const list = await selectAll((from, to) =>
+      db
+        .rpc("branch_months", args)
+        .order("month")
+        .order("is_main", { ascending: false })
+        .order("name")
+        .order("branch_id")
+        .range(from, to),
+    );
+    return {
+      slug: "branches-by-month",
+      title: "Branches by month",
+      subtitle: periodWords(period),
+      columns: [{ label: "Month" }, { label: "Branch" }, services, usual, ...columns(list)],
+      rows: list.map((b) => [
+        monthTitle(b.month.slice(0, 7)),
+        b.name,
+        b.days,
+        usually(b),
+        ...money([b]),
+      ]),
+      total: ["Total", "", "", "", ...money(list)],
+    };
+  }
+  const list = await selectAll((from, to) =>
+    db
+      .rpc("branch_totals", args)
+      .order("is_main", { ascending: false })
+      .order("name")
+      .order("branch_id")
+      .range(from, to),
+  );
+  const members = add(list.map((b) => b.members));
+  return {
+    slug: "branches",
+    title: "Branches",
+    subtitle: periodWords(period),
+    columns: [
+      { label: "Branch" },
+      { label: "Members today", numeric: true },
+      services,
+      usual,
+      ...columns(list),
+    ],
+    rows: list.map((b) => [b.name, b.members, b.days, usually(b), ...money([b])]),
+    total: ["Total", members, "", "", ...money(list)],
   };
 }

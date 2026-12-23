@@ -15,6 +15,7 @@ import {
   FileDown,
   FileText,
   Files,
+  GitCompareArrows,
   HandCoins,
   Scale,
   Sprout,
@@ -42,7 +43,7 @@ import {
   usesDates,
 } from "@/lib/reports";
 import type { Pledge } from "@/lib/spending";
-import { memberStatement, periodStatements } from "@/lib/statement-data";
+import { gaveElsewhere, memberStatement, periodStatements } from "@/lib/statement-data";
 import { amountsOf, notesFor, periodWords } from "@/lib/statements";
 
 export const metadata: Metadata = { title: "Reports" };
@@ -54,6 +55,7 @@ const ICON: Record<ReportKind, React.ReactNode> = {
   attendance: <CalendarCheck />,
   membership: <Users />,
   souls: <Sprout />,
+  branches: <GitCompareArrows />,
 };
 /** Longer lists are for the PDF and Excel. */
 const ON_SCREEN = 100;
@@ -285,12 +287,13 @@ async function OneStatement({
   query: string;
   treasurer: string | null;
 }) {
-  const [statement, pledges, org] = await Promise.all([
+  const [statement, pledges, org, elsewhere] = await Promise.all([
     memberStatement(id, period, context),
     selectAll((from, to) =>
       context.db.rpc("pledge_list", { p_member: id }).order("id").range(from, to),
     ).then((r) => r as Pledge[]),
     letterhead(),
+    gaveElsewhere(period, context),
   ]);
   if (!statement) notFound();
   return (
@@ -312,7 +315,7 @@ async function OneStatement({
         address={org.address ?? null}
         period={periodWords(period)}
         statement={statement}
-        notes={notesFor(pledges, period, context.today)}
+        notes={notesFor(pledges, period, context.today, elsewhere.has(id))}
         treasurer={treasurer}
         made={date(context.today)}
       />

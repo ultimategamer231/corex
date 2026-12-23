@@ -27,6 +27,7 @@ import {
   saveBranch,
   saveChurch,
   saveGivingType,
+  setBranchActive,
   setGivingNames,
   setStaffBranches,
   setStaffStatus,
@@ -391,16 +392,17 @@ async function Giving({ session: { supabase } }: { session: Session }) {
 }
 
 async function Branches({ session: { supabase } }: { session: Session }) {
-  const [branches, plan] = await Promise.all([
+  const [all, plan] = await Promise.all([
     supabase
       .from("branches")
-      .select("id, name, address, is_main")
-      .eq("active", true)
+      .select("id, name, address, is_main, active")
       .order("is_main", { ascending: false })
       .order("name")
       .then(rows),
     supabase.from("plan").select("max_branches").maybeSingle().then(rows),
   ]);
+  const branches = all.filter((b) => b.active);
+  const closed = all.filter((b) => !b.active);
   const room = branches.length < (plan?.max_branches ?? 1);
   const fields = (b?: { name: string; address: string | null }) => (
     <>
@@ -424,23 +426,68 @@ async function Branches({ session: { supabase } }: { session: Session }) {
               </p>
               <p className="text-[15px] text-muted">{b.address ?? "No address yet"}</p>
             </div>
-            <FormDialog
-              trigger={
-                <>
-                  Edit<span className="sr-only"> {b.name}</span>
-                </>
-              }
-              size="sm"
-              title={`Edit ${b.name}`}
-              description="The name is shown wherever branches are."
-              action={saveBranch}
-            >
-              <input type="hidden" name="id" value={b.id} />
-              {fields(b)}
-            </FormDialog>
+            <div className="flex flex-wrap gap-2">
+              {b.is_main ? null : (
+                <ConfirmAction
+                  action={setBranchActive}
+                  fields={{ id: b.id, active: "no" }}
+                  triggerLabel={
+                    <>
+                      Close<span className="sr-only"> {b.name}</span>
+                    </>
+                  }
+                  title={`Close ${b.name}?`}
+                  description="First move its members to another branch and finish its money. Its records stay in the reports of all branches, and it no longer counts in your plan."
+                  confirmLabel="Close the branch"
+                />
+              )}
+              <FormDialog
+                trigger={
+                  <>
+                    Edit<span className="sr-only"> {b.name}</span>
+                  </>
+                }
+                size="sm"
+                title={`Edit ${b.name}`}
+                description="The name is shown wherever branches are."
+                action={saveBranch}
+              >
+                <input type="hidden" name="id" value={b.id} />
+                {fields(b)}
+              </FormDialog>
+            </div>
           </li>
         ))}
       </ul>
+      {closed.length > 0 ? (
+        <section aria-labelledby="closed-branches">
+          <h2 id="closed-branches" className="mb-2 text-lg font-bold">
+            Closed branches
+          </h2>
+          <ul className="flex flex-col divide-y divide-border-subtle rounded-xl border border-border bg-background px-5">
+            {closed.map((b) => (
+              <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <p className="min-w-0 font-semibold break-words">{b.name}</p>
+                {room ? (
+                  <ConfirmAction
+                    action={setBranchActive}
+                    fields={{ id: b.id, active: "yes" }}
+                    triggerLabel={
+                      <>
+                        Open again<span className="sr-only">: {b.name}</span>
+                      </>
+                    }
+                    title={`Open ${b.name} again?`}
+                    description="It counts in your plan again, and members can move there."
+                    confirmLabel="Open the branch"
+                    variant="primary"
+                  />
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {room ? (
         <div>
           <FormDialog

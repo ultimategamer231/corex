@@ -14,7 +14,7 @@ import { statementAccess } from "@/lib/report-access";
 import { readReportRequest } from "@/lib/reports";
 import type { Pledge } from "@/lib/spending";
 import { amountsOf, COLUMNS, notesFor, periodWords } from "@/lib/statements";
-import { memberStatement, periodStatements } from "@/lib/statement-data";
+import { gaveElsewhere, memberStatement, periodStatements } from "@/lib/statement-data";
 
 export const maxDuration = 60;
 
@@ -49,12 +49,15 @@ export async function GET(request: NextRequest) {
       `These are ${list.length.toLocaleString("en-US")} pages. Choose one branch or a shorter period: 1,000 fit in one file.`,
       400,
     );
-  const pledges = (await selectAll((from, to) =>
-    access.supabase
-      .rpc("pledge_list", one ? { p_member: one } : {})
-      .order("id")
-      .range(from, to),
-  )) as Pledge[];
+  const [pledges, elsewhere] = await Promise.all([
+    selectAll((from, to) =>
+      access.supabase
+        .rpc("pledge_list", one ? { p_member: one } : {})
+        .order("id")
+        .range(from, to),
+    ).then((r) => r as Pledge[]),
+    gaveElsewhere(wanted.period, context),
+  ]);
   const pdf = await renderStatementsPdf({
     org,
     timezone: settings.timezone,
@@ -69,6 +72,7 @@ export async function GET(request: NextRequest) {
         pledges.filter((p) => p.member_id === s.id),
         wanted.period,
         today,
+        elsewhere.has(s.id),
       ),
     })),
     signer: { name: access.treasurer ? access.member.displayName : null, detail: "Treasurer" },

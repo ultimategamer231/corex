@@ -54,3 +54,7 @@ export function roleLabel(roles: readonly string[]): string {
       .join(", ") || "Member"
   );
 }
+
+/** The head pastor has every branch; somebody else with several may not. */
+export const allBranches = (roles: readonly string[]) =>
+  hasAnyRole(roles, HEAD) ? "All branches" : "All my branches";

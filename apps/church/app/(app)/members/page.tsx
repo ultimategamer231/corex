@@ -10,12 +10,12 @@ import { PageHeader } from "@corex/ui/components/page-header";
 import { PAGE_SIZE, pageFrom, Pagination } from "@corex/ui/components/pagination";
 import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import { cn } from "@corex/ui/lib/utils";
-import { FileUp, QrCode, Search, Smartphone, UserPlus, Users } from "lucide-react";
+import { ArrowLeftRight, FileUp, QrCode, Search, Smartphone, UserPlus, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MemberNames } from "@/components/member-names";
 import { StateBadge } from "@/components/state-badge";
-import { getBranches } from "@/lib/branches";
+import { churchBranches, getBranches } from "@/lib/branches";
 import { shortDay } from "@/lib/door";
 import {
   isShow,
@@ -45,9 +45,10 @@ const linkTo = (params: { q?: string; show?: Show; page?: number }, path = "/mem
 export default async function MembersPage({ searchParams }: { searchParams: Promise<Params> }) {
   const { supabase, member } = await requireRoles(COUNTERS);
   if (!memberHas(member, OFFICE)) return <MemberNames search={(await searchParams).q} />;
-  const [settings, branches, params] = await Promise.all([
+  const [settings, branches, everywhere, params] = await Promise.all([
     getSettings(),
     getBranches(),
+    churchBranches(),
     searchParams,
   ]);
   const search = typeof params.q === "string" ? params.q : "";
@@ -97,6 +98,12 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
               <Smartphone aria-hidden="true" />
               Their own pages
             </Link>
+            {everywhere.length > 1 ? (
+              <Link href="/members/moves" className={buttonVariants({ variant: "secondary" })}>
+                <ArrowLeftRight aria-hidden="true" />
+                Moving
+              </Link>
+            ) : null}
             <Link href="/members/new" className={buttonVariants({ variant: "accent" })}>
               <UserPlus aria-hidden="true" />
               Add a member

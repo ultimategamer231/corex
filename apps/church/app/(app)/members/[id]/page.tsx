@@ -22,11 +22,12 @@ import { FormField } from "@/components/action-form";
 import { FormDialog } from "@/components/form-dialog";
 import { MemberPagePanel, type PhoneRow } from "@/components/member-page-parts";
 import { MemberPicker } from "@/components/member-picker";
+import { MoveDialog, TakeBack, WaitingFor } from "@/components/moves";
 import { Panel } from "@/components/panel";
 import { PrivateNote } from "@/components/private-note";
 import { SendPage } from "@/components/send-page";
 import { StateBadge } from "@/components/state-badge";
-import { getBranches } from "@/lib/branches";
+import { churchBranches, getBranches } from "@/lib/branches";
 import { cardLink } from "@/lib/cards";
 import { kindOf, KINDS } from "@/lib/certificates";
 import { demoInstance } from "@/lib/demo";
@@ -44,6 +45,7 @@ import {
   STATUS,
 } from "@/lib/members";
 import { givingAccess } from "@/lib/giving-access";
+import type { History } from "@/lib/moves";
 import { getSettings } from "@/lib/org";
 import { HEAD, OFFICE } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
@@ -78,12 +80,14 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
     access,
     papers,
     phones,
+    everywhere,
+    moving,
   ] = await Promise.all([
     getSettings(),
     getBranches(),
     supabase
       .from("members")
-      .select("id, branch_id, code, address, family_id, family_role, no_messages")
+      .select("id, branch_id, branch_since, code, address, family_id, family_role, no_messages")
       .eq("id", id)
       .is("erased_at", null)
       .maybeSingle()
@@ -120,6 +124,8 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
       .rpc("member_phone_list", { p_member: id })
       .then(rows)
       .then((r) => r as PhoneRow[]),
+    churchBranches(),
+    supabase.rpc("move_list").eq("member_id", id).eq("status", "waiting").maybeSingle().then(rows),
   ]);
   if (!row || !listed) notFound();
   const member = listed as MemberRow;
@@ -127,7 +133,7 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
     ? await Promise.all([
         supabase
           .from("members")
-          .select("id, first_name, last_name, number, gender, family_role")
+          .select("id, branch_id, first_name, last_name, number, gender, family_role")
           .eq("family_id", row.family_id)
           .neq("id", id)
           .order("birth_date", { nullsFirst: false })
@@ -169,6 +175,10 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
             ),
         ).map((a) => a.service_id),
   );
+  // Only somebody who moved brings a history from other branches.
+  const history = row.branch_since
+    ? (rows(await supabase.rpc("member_history", { p_member: id })) as unknown as History)
+    : null;
   const today = todayIso(settings.timezone);
   const link = cardLink(address, row.code);
   const own = { member: id };
@@ -459,11 +469,31 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
               </ul>
             )}
           </Panel>
+          {history ? <Before history={history} /> : null}
           <Panel title="Changes">
             <p className="text-[15px] text-ink-soft">
               Somebody who left stays on record and can come back.
             </p>
+            {moving ? (
+              <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px]">
+                <span>Wants to move, asked {date(moving.asked_on)}.</span>
+                <WaitingFor branch={moving.to_name} />
+                {moving.can_cancel ? <TakeBack move={moving} /> : null}
+              </p>
+            ) : null}
             <div className="mt-3 flex flex-wrap gap-2">
+              {member.status === "active" && !moving && everywhere.length > 1 ? (
+                <MoveDialog
+                  member={{
+                    id,
+                    firstName: member.first_name,
+                    hasFamily: relatives.some((r) => r.branch_id === row.branch_id),
+                  }}
+                  to={everywhere.filter((b) => b.id !== row.branch_id)}
+                  trigger="Move to another branch"
+                  size="sm"
+                />
+              ) : null}
               <FormDialog
                 trigger="Change the status"
                 size="sm"
@@ -605,6 +635,42 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
         </div>
       </div>
     </>
+  );
+}
+
+/** What they bring along from the branches they were in before (CHU-20). */
+function Before({ history }: { history: History }) {
+  return (
+    <Panel title="In other branches">
+      <ul className="-my-1 flex flex-col divide-y divide-border-subtle text-[15px]">
+        {history.moves.map((m) => (
+          <li key={m.id} className="py-3">
+            <p className="font-semibold">
+              Moved from {m.from} to {m.to}
+            </p>
+            <p className="text-sm text-ink-soft">{date(m.on)}</p>
+          </li>
+        ))}
+        {history.services.map((s) => (
+          <li key={s.branch} className="py-3">
+            <p className="font-semibold">
+              {s.times} {s.times === 1 ? "service" : "services"} in {s.branch}
+            </p>
+            <p className="text-sm text-ink-soft">The last on {date(s.last)}</p>
+          </li>
+        ))}
+        {history.certificates.map((c) => (
+          <li key={c.id} className="py-3">
+            <p className="font-semibold">
+              {KINDS[kindOf(c.kind)].label}, {c.branch}
+            </p>
+            <p className="text-sm text-ink-soft">
+              {c.number}, {date(c.held_on)}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </Panel>
   );
 }
 

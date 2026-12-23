@@ -45,3 +45,26 @@ test("branches are ordered from Corex", async ({ page }) => {
   await expect(page.getByText(/Ask Corex to add one/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Add a branch" })).toHaveCount(0);
 });
+
+test("a church with one branch never sees the word outside its settings (CHU-19)", async ({
+  page,
+}) => {
+  await signInAs(page, "admin");
+  for (const path of [
+    "/",
+    "/members",
+    "/members?q=Grace",
+    "/attendance",
+    "/reports",
+    "/expenses",
+  ]) {
+    await open(page, path);
+    await expect(page.getByRole("main")).not.toContainText(/branch/i);
+  }
+  await page.goto("/members?q=Grace");
+  await page.getByRole("link", { name: "Grace Toe" }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Grace Toe" })).toBeVisible();
+  await expect(page.getByRole("main")).not.toContainText(/branch/i);
+  await page.goto("/members/moves");
+  await expect(page.getByRole("heading", { name: "Moving to another branch" })).toHaveCount(0);
+});
