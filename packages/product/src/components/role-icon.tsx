@@ -2,9 +2,11 @@ import {
   BookOpen,
   CalendarCheck,
   ClipboardList,
+  ConciergeBell,
   GraduationCap,
   HeartPulse,
   ShieldCheck,
+  Smartphone,
   Stethoscope,
   User,
   Users,
@@ -13,6 +15,8 @@ import {
 import type * as React from "react";
 
 const ICONS: Record<string, React.ReactElement> = {
+  guest: <Smartphone />,
+  waiter: <ConciergeBell />,
   admin: <ShieldCheck />,
   owner: <ShieldCheck />,
   principal: <GraduationCap />,

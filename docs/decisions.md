@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**12 major** and **19 minor** decisions, all from the School demo work and the release that follows it.
+**15 major** and **27 minor** decisions, from the School demo work, the release that followed it, and Corex Loyalty.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -92,6 +92,26 @@
 - **Why:** they still need their own password and code, it gives no extra rights, and it shows as a phone in Settings.
 - **To change it:** medium. It needs Google's device check.
 
+### Corex Loyalty
+
+#### M-13. Guests have no account and no password
+
+- **Decision:** the card belongs to the phone that joined. A phone number alone never opens a card. For a new phone, a waiter shows a code that works once, for ten minutes.
+- **Why:** nobody wants another password for a restaurant. A number alone would let anyone open someone else's card.
+- **To change it:** medium. A code by SMS would work too, but every message costs money.
+
+#### M-14. Only the owner changes the stamp card and the settings
+
+- **Decision:** managers see guests, ratings and reports, and can cancel stamps. Waiters add stamps, give rewards and see only their own stamps of the day.
+- **Why:** a discount is money. The person who pays for it should set it.
+- **To change it:** small.
+
+#### M-15. Joining gives no stamp
+
+- **Decision:** the first stamp comes when the waiter adds it, with the first bill.
+- **Why:** otherwise a new number would be worth a free stamp each time.
+- **To change it:** small.
+
 ---
 
 ## Minor decisions
@@ -129,6 +149,17 @@ Read these only if something in the demo looks odd.
 18. **Rejected payments:** families see them, with the reason, for 30 days.
 19. **Downloads:** the app keeps no PDF, spreadsheet or other download for offline use, because computers are shared.
 
+### Corex Loyalty
+
+20. **Reading the code:** the camera check runs on the waiter's phone. No picture is sent anywhere.
+21. **The guest's QR code** opens the right page from any phone camera too, not only inside Corex.
+22. **The guest's screen** updates by itself a few seconds after the waiter adds a stamp.
+23. **No internet:** stamps wait on the waiter's phone and are accepted up to two days late. Rewards need internet, so that none is used twice.
+24. **New businesses** start with your card: 50% on the 5th visit, 90% on the 10th.
+25. **Bills** are entered in the business's main currency.
+26. **Joining is limited** to 60 new cards in 15 minutes from one network, because all guests share the Wi-Fi.
+27. **Guests without a smartphone** can be added by a waiter and found by phone number.
+
 One more note from the security audit: six moderate warnings about building tools were left to the weekly updates. They cannot be reached through the apps ([audit](audits/school-upgrade.md)).
 
 ---
@@ -149,5 +180,5 @@ These wait in [your to-do list](owner-todo.md) and do not stop other work.
 
 What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
 
-- **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123.
-- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117.
+- **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 27: D124.

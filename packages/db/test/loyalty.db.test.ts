@@ -591,7 +591,7 @@ describe("public pages", () => {
     const [row] = await asUser(sql, users.owner, (tx) =>
       tx.unsafe<{ v: Record<string, unknown> }[]>(`select ${s}.dashboard() as v`),
     );
-    expect(row?.v).toMatchObject({ days: expect.any(Array), rewards_month: expect.any(Array) });
-    expect((row?.v.days as unknown[]).length).toBe(7);
+    expect(row?.v.days).toHaveLength(7);
+    expect(Array.isArray(row?.v.rewards_month)).toBe(true);
   });
 });

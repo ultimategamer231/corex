@@ -1283,3 +1283,13 @@ select {{schema}}.enable_audit('{{schema}}.cards');
 select {{schema}}.enable_audit('{{schema}}.rewards');
 select {{schema}}.enable_audit('{{schema}}.visits');
 select {{schema}}.enable_audit('{{schema}}.menu_items');
+
+-- A card to start with, so stamps work from the first day; the owner changes it in the app.
+with card as (
+  insert into {{schema}}.programs (card_size, birthday_item, referral_item)
+  values (10, 'Free dessert', 'Free drink')
+  returning id
+)
+insert into {{schema}}.program_rewards (program_id, visit_no, kind, percent)
+select card.id, r.visit_no, 'percent', r.percent
+from card, (values (5, 50), (10, 90)) as r (visit_no, percent);

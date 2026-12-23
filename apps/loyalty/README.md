@@ -1,0 +1,43 @@
+# Corex Loyalty (`apps/loyalty`)
+
+Next.js app for the Corex Loyalty system: a digital stamp card for restaurants, bars, cafes, salons, shops and other businesses. Guests join by scanning a QR code on the table and need no app, account or password. Staff scan the guest's code with their phone's camera, add the stamp and give the reward. Roles: Owner, Manager, Waiter (the word follows the kind of business). Plan and rules: `docs/loyalty-plan.md`.
+
+## Run
+
+```bash
+pnpm db:local:start
+pnpm db:fixture --schema dev_loyalty --product loyalty   # sample restaurant, one sign-in per role
+node scripts/school-env.mjs --app loyalty --schema dev_loyalty
+pnpm --filter @corex/loyalty dev                         # http://localhost:3010
+```
+
+Sign in as `owner@dev-loyalty.corex.test`, `manager@…` or `waiter@…` with `Test@2026pass`. A guest starts at `/t/table01`.
+
+## How it fits together
+
+- `app/(guest)`: the guest's pages (`/t/<table>`, `/r/<friend's code>`, `/me`, `/link/<token>`, `/stop/<token>`). No sign-in. A random secret in an httpOnly cookie opens the card; the database stores only its hash. All reads go through `lib/guest.ts` and functions only the server may call.
+- `app/(app)`: the staff's pages, signed in, with the shared shell and offline saving. Rules (one stamp a day, rewards used once, cancelling) are database functions in `packages/db/loyalty/migrations`.
+- `components/scanner.tsx`: the camera. `jsqr` reads the code in the browser because iPhones have no built-in reader for websites. The picture never leaves the device.
+- The guest's QR code holds `https://<app>/stamp?code=MK-7K24`, so a phone's own camera app also opens the right page.
+- Camera use needs `https` (or `localhost`) and is allowed only on staff pages (`next.config.ts`).
+
+## Test
+
+```bash
+pnpm --filter @corex/loyalty lint
+pnpm --filter @corex/loyalty typecheck
+pnpm --filter @corex/loyalty test
+pnpm --filter @corex/loyalty build
+pnpm test:e2e --project=loyalty                          # from the repo root, after a build
+```
+
+`e2e/loyalty/scan.spec.ts` films the guest's real screen and feeds it to the waiter's camera, so the whole path from QR code to stamp is tested.
+
+## Deploy (Vercel)
+
+Each client and each demo is its own Vercel project created from this monorepo:
+
+- Root Directory: `apps/loyalty`
+- Framework preset: Next.js (install and build commands are detected; pnpm runs from the repo root)
+- Environment variables: see `.env.example`. `SUPABASE_SERVICE_ROLE_KEY` is required.
+- `vercel.json` skips builds when nothing in this app or its packages changed (`turbo-ignore`).

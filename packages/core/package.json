@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./phone": "./src/phone.ts",
     "./money": "./src/money.ts",
     "./billing": "./src/billing.ts",
     "./auth": "./src/auth.ts",
