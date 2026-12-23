@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**21 major** and **86 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty and Corex Church.
+**21 major** and **92 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty and Corex Church.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -259,6 +259,12 @@ Read these only if something in the demo looks odd.
 84. **The words on certificates are standard:** "was baptized in the name of the Father, and of the Son, and of the Holy Ghost". A church that says it another way tells us, and we change it.
 85. **A pledge is on a giving statement only when the statement runs up to today,** because what is left is as of today. Payments still being checked are never on it.
 86. **The secretary has the reports about people, the treasurer the reports about money,** pastors both. Giving statements name who gave, so pastors see them only when the church opened the names.
+87. **The treasurer opens giving with six numbers** that only the member's phone shows, read out or shown in person. So nobody can open it on a phone of their own by asking.
+88. **A member's page opens on at most three phones.** A fourth one closes the oldest. The member sees all of them and can close a lost one; the office can too, and sees only the kind of phone.
+89. **A link is sent to one person at a time,** from the member's record or from "Their own pages" on the Members page, which lists everybody without a page. A new link stops the one before it.
+90. **Only the card and the Bible open without internet** on a member's phone. Giving and events are never stored there, and closing the page removes the card.
+91. **A member can write down mobile money or a bank payment, not cash.** Cash is counted at church. At most ten can wait for the treasurer at the same time.
+92. **A member's page shows giving of this year and last year.** An older statement comes from the treasurer.
 
 ---
 
@@ -279,4 +285,4 @@ These wait in [your to-do list](owner-todo.md) and do not stop other work.
 What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
 
 - **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124. M-16: D127.
-- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136.

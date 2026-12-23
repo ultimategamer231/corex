@@ -26,6 +26,7 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "secretary", path: "/members?show=away", heading: "Members" },
   { role: "secretary", path: "/members", heading: "Members" },
   { role: "secretary", path: "/members?show=excused", heading: "Members" },
+  { role: "secretary", path: "/members/pages", heading: "Members' own pages" },
   { role: "secretary", path: "/members/new", heading: "Add a member" },
   { role: "secretary", path: "/members/import", heading: "Import from Excel" },
   { role: "secretary", path: "/departments", heading: "Departments" },

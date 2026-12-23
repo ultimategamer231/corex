@@ -173,6 +173,7 @@ export function GiftRow({
             own ? null : gift.type,
             methodWord(gift.method),
             gift.reference ? `number ${gift.reference}` : null,
+            gift.from_member ? "written by the member" : null,
             day,
           ]
             .filter(Boolean)

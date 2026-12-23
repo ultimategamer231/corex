@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { CorrectGift, GiftBadge, GiftRow } from "@/components/giving-parts";
+import { MemberGivingPhones, type PhoneRow } from "@/components/member-page-parts";
 import { Panel } from "@/components/panel";
 import { shortDay } from "@/lib/door";
 import { amounts, type Gift } from "@/lib/giving";
@@ -22,7 +23,7 @@ export default async function MemberGivingPage({ params }: { params: Promise<{ i
   const { supabase } = access;
   const id = z.uuid().safeParse((await params).id).data;
   if (!id) notFound();
-  const [settings, member, list, promised] = await Promise.all([
+  const [settings, member, list, promised, phones] = await Promise.all([
     getSettings(),
     supabase.rpc("member_name", { p_member: id }).then((r) => rows(r).at(0)),
     selectAll((from, to) =>
@@ -38,6 +39,12 @@ export default async function MemberGivingPage({ params }: { params: Promise<{ i
       .order("campaign")
       .order("id")
       .then(rows),
+    access.treasurer
+      ? supabase
+          .rpc("member_phone_list", { p_member: id })
+          .then(rows)
+          .then((r) => r as PhoneRow[])
+      : null,
   ]);
   if (!member) notFound();
   const gifts = list as Gift[];
@@ -55,6 +62,11 @@ export default async function MemberGivingPage({ params }: { params: Promise<{ i
           <p className="mt-1 text-[15px] text-ink-soft">{member.number}</p>
         </div>
       </header>
+      {phones ? (
+        <div className="mb-5 max-w-4xl">
+          <MemberGivingPhones id={id} name={member.name} phones={phones} />
+        </div>
+      ) : null}
       {promised.length > 0 ? (
         <div className="mb-5 max-w-4xl">
           <Panel title="Pledges">

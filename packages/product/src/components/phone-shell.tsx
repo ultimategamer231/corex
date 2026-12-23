@@ -3,42 +3,53 @@
 import { CorexMark } from "@corex/ui/brand";
 import { cn } from "@corex/ui/lib/utils";
 import { SkipLink } from "@corex/ui/shell";
-import { ArrowLeft, Stamp } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type * as React from "react";
 
-/** The guest's places after the card itself, in order. */
-export type GuestPlace = { href: string; label: string; icon: React.ReactNode };
+export type PhonePlace = { href: string; label: string; icon: React.ReactNode };
 
-/** The guest's pages: the business's name on top, and up to four places at the bottom. */
-export function GuestShell({
+/**
+ * Pages for people without a sign-in, made for their phone: the business's name on top and
+ * up to five places at the bottom. The first place is their own page.
+ */
+export function PhoneShell({
   orgName,
   corexBrand,
-  nav,
+  places,
+  back,
+  wide = [],
+  corner,
   banner,
   children,
 }: {
   orgName: string;
   corexBrand: boolean;
-  /** Null before the guest has a card. */
-  nav: GuestPlace[] | null;
+  /** Empty before the person has a page. */
+  places: PhonePlace[];
+  /** Words of the arrow to the first place, shown on every other page. */
+  back?: string;
+  /** Places that use the whole width of a computer. */
+  wide?: string[];
+  /** Right of the name. */
+  corner?: React.ReactNode;
   banner?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const items = nav ? [{ href: "/me", label: "My card", icon: <Stamp /> }, ...nav] : [];
-  const inside = nav !== null && pathname !== "/me";
+  const home = places[0]?.href;
+  const width = wide.includes(pathname) ? "max-w-7xl" : "max-w-lg";
   return (
     <div className="flex min-h-dvh flex-col bg-surface">
       <SkipLink />
       {banner}
       <header className="border-b border-border-subtle bg-background">
-        <div className="mx-auto flex min-h-16 w-full max-w-lg items-center gap-3 px-4">
-          {inside ? (
+        <div className={cn("mx-auto flex min-h-16 w-full items-center gap-3 px-4", width)}>
+          {back && home && pathname !== home ? (
             <Link
-              href="/me"
-              aria-label="Back to my card"
+              href={home}
+              aria-label={back}
               className="-ml-2.5 inline-flex size-11 items-center justify-center rounded-lg text-ink hover:bg-surface-muted"
             >
               <ArrowLeft aria-hidden="true" className="size-[22px]" />
@@ -56,25 +67,27 @@ export function GuestShell({
           <p className="min-w-0 flex-1 font-display text-[17px] leading-tight font-bold">
             {orgName}
           </p>
+          {corner}
         </div>
       </header>
       <main
         id="main"
         tabIndex={-1}
         className={cn(
-          "mx-auto flex w-full max-w-lg flex-1 flex-col gap-4 px-4 pt-5 outline-none",
-          items.length > 1 ? "pb-[calc(6rem+env(safe-area-inset-bottom))]" : "pb-8",
+          "mx-auto flex w-full flex-1 flex-col gap-4 px-4 pt-5 outline-none",
+          width,
+          places.length > 1 ? "pb-[calc(6rem+env(safe-area-inset-bottom))]" : "pb-8",
         )}
       >
         {children}
       </main>
-      {items.length > 1 ? (
+      {places.length > 1 ? (
         <nav
           aria-label="Main"
           className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background pb-[env(safe-area-inset-bottom)]"
         >
           <ul className="mx-auto flex w-full max-w-lg">
-            {items.map((item) => {
+            {places.map((item) => {
               const active = pathname === item.href;
               return (
                 <li key={item.href} className="flex flex-1">

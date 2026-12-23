@@ -58,7 +58,14 @@ export function periodWords({ from, to }: Period): string {
 }
 
 /** Under the table. A promise is as it stands today, so only on a statement up to today. */
-export function notesFor(pledges: Pledge[], period: Period, today: string): string[] {
+export function notesFor(
+  pledges: Pick<
+    Pledge,
+    "campaign" | "finished" | "currency" | "promised" | "paid" | "left_minor"
+  >[],
+  period: Period,
+  today: string,
+): string[] {
   return [
     ...(period.to >= today
       ? pledges

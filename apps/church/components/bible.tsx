@@ -27,6 +27,7 @@ import {
   searchBible,
 } from "@/lib/bible";
 import { getAll, getBook, isKept } from "@/lib/bible-text";
+import { keepPage, MY_PAGES } from "@/lib/keep-page";
 import { BigScreen } from "./big-screen";
 
 const START: Passage = { book: 19, chapter: 100 };
@@ -91,6 +92,12 @@ export function Bible({
   useEffect(() => {
     void isKept().then(setKept);
   }, []);
+  // The words are on the device; the page that shows them must be too.
+  useEffect(() => {
+    if (!kept) return;
+    if (window.location.pathname.startsWith("/my/")) void keepPage(MY_PAGES, "/my/bible", true);
+    else void keepPage("bible-page", "/bible");
+  }, [kept]);
   useEffect(() => {
     if (!book) return;
     let current = true;

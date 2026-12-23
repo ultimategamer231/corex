@@ -1654,6 +1654,107 @@ export type Database = {
         };
         Relationships: [];
       };
+      member_links: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          expires_at: string;
+          id: string;
+          member_id: string;
+          token_hash: string;
+          used_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          expires_at: string;
+          id?: string;
+          member_id: string;
+          token_hash: string;
+          used_at?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          expires_at?: string;
+          id?: string;
+          member_id?: string;
+          token_hash?: string;
+          used_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "member_links_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "member_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "member_links_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      member_phones: {
+        Row: {
+          created_at: string;
+          giving_at: string | null;
+          giving_by: string | null;
+          giving_code: string;
+          id: string;
+          label: string;
+          member_id: string;
+          revoked_at: string | null;
+          seen_on: string | null;
+          token_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          giving_at?: string | null;
+          giving_by?: string | null;
+          giving_code: string;
+          id?: string;
+          label: string;
+          member_id: string;
+          revoked_at?: string | null;
+          seen_on?: string | null;
+          token_hash: string;
+        };
+        Update: {
+          created_at?: string;
+          giving_at?: string | null;
+          giving_by?: string | null;
+          giving_code?: string;
+          id?: string;
+          label?: string;
+          member_id?: string;
+          revoked_at?: string | null;
+          seen_on?: string | null;
+          token_hash?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "member_phones_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "member_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "member_phones_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       members: {
         Row: {
           address: string | null;
@@ -2042,6 +2143,25 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      public_limits: {
+        Row: {
+          hits: number;
+          key: string;
+          window_start: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          hits?: number;
+          key: string;
+          window_start?: string;
+        };
+        Update: {
+          hits?: number;
+          key?: string;
+          window_start?: string;
+        };
+        Relationships: [];
       };
       receipts: {
         Row: {
@@ -2494,9 +2614,12 @@ export type Database = {
         Args: { p_at: string; p_member: string; p_method: string; p_service: string };
         Returns: string;
       };
+      church_welcome: { Args: Record<PropertyKey, never>; Returns: Json };
       close_broadcast: { Args: { p_id: string }; Returns: undefined };
       close_day: { Args: { p_day: string }; Returns: undefined };
       close_department: { Args: { p_department: string }; Returns: undefined };
+      close_member_giving: { Args: { p_phone: string }; Returns: undefined };
+      close_member_phone: { Args: { p_phone: string }; Returns: undefined };
       contact_history: {
         Args: { p_contact: string };
         Returns: {
@@ -2581,6 +2704,7 @@ export type Database = {
         }[];
       };
       count_state: { Args: { p_day: string }; Returns: Json };
+      create_member_link: { Args: { p_member: string; p_token_hash: string }; Returns: boolean };
       current_counts: {
         Args: { p_day: string };
         Returns: {
@@ -2912,6 +3036,27 @@ export type Database = {
       log_view: { Args: { p_record_id: string; p_table_name: string }; Returns: undefined };
       may_follow: { Args: { p_branch: string; p_user: string }; Returns: boolean };
       may_send: { Args: { p_kind: string }; Returns: boolean };
+      member_answer: {
+        Args: { p_answer: string; p_event: string; p_hash: string };
+        Returns: boolean;
+      };
+      member_close_phone: { Args: { p_hash: string; p_phone: string }; Returns: boolean };
+      member_event_rows: {
+        Args: { p_member: string };
+        Returns: {
+          answer: string;
+          cancelled: boolean;
+          event_date: string;
+          id: string;
+          name: string;
+          part: string;
+          place: string;
+          reading: string;
+          starts_at: string;
+        }[];
+      };
+      member_giving: { Args: { p_from: string; p_hash: string; p_until: string }; Returns: Json };
+      member_home: { Args: { p_hash: string }; Returns: Json };
       member_name: {
         Args: { p_member: string };
         Returns: {
@@ -2927,6 +3072,47 @@ export type Database = {
           id: string;
           last_name: string;
           number: string;
+        }[];
+      };
+      member_open_link: {
+        Args: { p_before?: string; p_hash: string; p_label: string; p_link_hash: string };
+        Returns: boolean;
+      };
+      member_phone_list: {
+        Args: { p_member: string };
+        Returns: {
+          giving_by: string;
+          giving_open: boolean;
+          id: string;
+          label: string;
+          opened_on: string;
+          seen_on: string;
+        }[];
+      };
+      member_pledges: { Args: { p_member: string }; Returns: Json };
+      member_sent_money: {
+        Args: {
+          p_amount: number;
+          p_currency: string;
+          p_hash: string;
+          p_id: string;
+          p_method: string;
+          p_on: string;
+          p_reference: string;
+          p_type: string;
+        };
+        Returns: undefined;
+      };
+      members_without_page: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          branch_id: string;
+          id: string;
+          name: string;
+          number: string;
+          phone: string;
+          sent_on: string;
+          sorted: string;
         }[];
       };
       message_failed: { Args: { p_message: string }; Returns: undefined };
@@ -2991,11 +3177,13 @@ export type Database = {
       my_departments: { Args: Record<PropertyKey, never>; Returns: string[] };
       new_card: { Args: { p_member: string }; Returns: string };
       new_certificate_number: { Args: { p_kind: string }; Returns: string };
+      new_giving_code: { Args: Record<PropertyKey, never>; Returns: string };
       new_member_code: { Args: Record<PropertyKey, never>; Returns: string };
       new_member_number: { Args: Record<PropertyKey, never>; Returns: string };
       next_document_number: { Args: { p_kind: string }; Returns: number };
       no_message_count: { Args: { p_branch?: string }; Returns: number };
       open_day: { Args: { p_branch: string; p_on: string }; Returns: string };
+      open_member_giving: { Args: { p_code: string; p_member: string }; Returns: undefined };
       pay_expense: {
         Args: {
           p_amount: number;
@@ -3012,6 +3200,27 @@ export type Database = {
           people: number;
           services: string;
         }[];
+      };
+      phone_of: {
+        Args: { p_hash: string };
+        Returns: {
+          created_at: string;
+          giving_at: string | null;
+          giving_by: string | null;
+          giving_code: string;
+          id: string;
+          label: string;
+          member_id: string;
+          revoked_at: string | null;
+          seen_on: string | null;
+          token_hash: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "member_phones";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       plain_reference: { Args: { p_reference: string }; Returns: string };
       pledge_list: {
@@ -3042,6 +3251,22 @@ export type Database = {
           paid: number;
           promised: number;
         }[];
+      };
+      pledge_rows: {
+        Args: { p_member: string };
+        Returns: {
+          campaign_id: string;
+          currency: string;
+          id: string;
+          last_payment: string;
+          member_id: string;
+          paid: number;
+          promised: number;
+        }[];
+      };
+      public_limit_hit: {
+        Args: { p_key: string; p_limit: number; p_window_seconds: number };
+        Returns: boolean;
       };
       put_message_back: { Args: { p_message: string }; Returns: undefined };
       receipt_list: {

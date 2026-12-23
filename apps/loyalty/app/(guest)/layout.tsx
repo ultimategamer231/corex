@@ -1,11 +1,11 @@
 import { DEMO_TOURS } from "@corex/core/demo-tours";
 import { GuestDemoBar } from "@corex/product/components/demo-bar";
+import { type PhonePlace, PhoneShell } from "@corex/product/components/phone-shell";
 import { quoteUrl } from "@corex/product/demo";
-import { ScrollText, Star, UserPlus, Utensils } from "lucide-react";
+import { ScrollText, Stamp, Star, UserPlus, Utensils } from "lucide-react";
 import type { Metadata } from "next";
 import type * as React from "react";
 import { enterDemo } from "@/app/(auth)/actions";
-import { type GuestPlace, GuestShell } from "@/components/guest-shell";
 import { demoInstance } from "@/lib/demo";
 import { framed } from "@/lib/framed";
 import { getGuest, getGuestMenu, getWelcome } from "@/lib/guest";
@@ -26,7 +26,8 @@ export default async function GuestLayout({ children }: { children: React.ReactN
     getGuest(),
     getGuestMenu(),
   ]);
-  const places: GuestPlace[] = [
+  const places: PhonePlace[] = [
+    { href: "/me", label: "My card", icon: <Stamp /> },
     ...(menu.length > 0
       ? [
           {
@@ -41,10 +42,11 @@ export default async function GuestLayout({ children }: { children: React.ReactN
   ];
   const demo = demoInstance();
   return (
-    <GuestShell
+    <PhoneShell
       orgName={orgName}
       corexBrand={Boolean(demo)}
-      nav={guest ? places : null}
+      places={guest ? places : []}
+      back="Back to my card"
       banner={
         demo && !(await framed()) ? (
           <GuestDemoBar
@@ -61,6 +63,6 @@ export default async function GuestLayout({ children }: { children: React.ReactN
       }
     >
       {children}
-    </GuestShell>
+    </PhoneShell>
   );
 }

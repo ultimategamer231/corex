@@ -20,13 +20,16 @@ import type * as React from "react";
 import { z } from "zod";
 import { FormField } from "@/components/action-form";
 import { FormDialog } from "@/components/form-dialog";
+import { MemberPagePanel, type PhoneRow } from "@/components/member-page-parts";
 import { MemberPicker } from "@/components/member-picker";
 import { Panel } from "@/components/panel";
 import { PrivateNote } from "@/components/private-note";
+import { SendPage } from "@/components/send-page";
 import { StateBadge } from "@/components/state-badge";
 import { getBranches } from "@/lib/branches";
 import { cardLink } from "@/lib/cards";
 import { kindOf, KINDS } from "@/lib/certificates";
+import { demoInstance } from "@/lib/demo";
 import { longDay, shortDay } from "@/lib/door";
 import {
   age,
@@ -63,46 +66,61 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
   const { supabase, member: me } = await requireRoles(OFFICE);
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const [settings, branches, row, listed, excuses, places, departments, address, access, papers] =
-    await Promise.all([
-      getSettings(),
-      getBranches(),
-      supabase
-        .from("members")
-        .select("id, branch_id, code, address, family_id, family_role, no_messages")
-        .eq("id", id)
-        .is("erased_at", null)
-        .maybeSingle()
-        .then(rows),
-      supabase.from("member_list").select("*").eq("id", id).maybeSingle().then(rows),
-      supabase
-        .from("excuses")
-        .select("id, reason, note, from_date, until_date")
-        .eq("member_id", id)
-        .order("from_date", { ascending: false })
-        .order("created_at", { ascending: false })
-        .limit(5)
-        .then(rows),
-      supabase
-        .from("department_members")
-        .select("department_id, part")
-        .eq("member_id", id)
-        .then(rows),
-      supabase
-        .from("departments")
-        .select("id, name, branch_id")
-        .eq("active", true)
-        .order("name")
-        .then(rows),
-      appAddress(),
-      givingAccess(),
-      supabase
-        .rpc("certificate_list", { p_member: id })
-        .neq("status", "cancelled")
-        .order("held_on", { ascending: false })
-        .order("id")
-        .then(rows),
-    ]);
+  const [
+    settings,
+    branches,
+    row,
+    listed,
+    excuses,
+    places,
+    departments,
+    address,
+    access,
+    papers,
+    phones,
+  ] = await Promise.all([
+    getSettings(),
+    getBranches(),
+    supabase
+      .from("members")
+      .select("id, branch_id, code, address, family_id, family_role, no_messages")
+      .eq("id", id)
+      .is("erased_at", null)
+      .maybeSingle()
+      .then(rows),
+    supabase.from("member_list").select("*").eq("id", id).maybeSingle().then(rows),
+    supabase
+      .from("excuses")
+      .select("id, reason, note, from_date, until_date")
+      .eq("member_id", id)
+      .order("from_date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(5)
+      .then(rows),
+    supabase
+      .from("department_members")
+      .select("department_id, part")
+      .eq("member_id", id)
+      .then(rows),
+    supabase
+      .from("departments")
+      .select("id, name, branch_id")
+      .eq("active", true)
+      .order("name")
+      .then(rows),
+    appAddress(),
+    givingAccess(),
+    supabase
+      .rpc("certificate_list", { p_member: id })
+      .neq("status", "cancelled")
+      .order("held_on", { ascending: false })
+      .order("id")
+      .then(rows),
+    supabase
+      .rpc("member_phone_list", { p_member: id })
+      .then(rows)
+      .then((r) => r as PhoneRow[]),
+  ]);
   if (!row || !listed) notFound();
   const member = listed as MemberRow;
   const [relatives, children] = row.family_id
@@ -494,6 +512,11 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
               />
             </div>
           </Card>
+          {member.status === "active" ? (
+            <MemberPagePanel phones={phones}>
+              <SendPage id={id} name={member.name} demo={Boolean(demoInstance())} />
+            </MemberPagePanel>
+          ) : null}
           <Panel title="Contact">
             <dl className="flex flex-col divide-y divide-border-subtle text-[15px]">
               <Line label="Phone">

@@ -25,6 +25,7 @@ Sign in as `admin@dev-church.corex.test`, `secretary@…`, `treasurer@…`, `ush
 - Bible: `public/kjv` (one file for each book, checked by a checksum in `lib/bible.test.ts`), `lib/bible.ts` (names, passages, search), `lib/bible-text.ts` (fetching and keeping it on the device, in a cache that signing out leaves alone).
 - Certificates: `lib/certificates.ts` has the words; the PDF is in `packages/pdf`. `/certificate/[code]` is public: whoever holds the paper can check it.
 - Reports: `lib/reports.ts` builds one table for the screen, the PDF and Excel. `lib/statements.ts` and `/reports/statements/pdf` make giving statements.
+- The member's page: `app/(member)`, with `lib/my.ts` for everything a phone may ask (service role, by the hash of the phone's secret, never by a number or name). `app/(app)/members/page-actions.ts` makes the links and opens giving. `public/my-sw.js` is its own small service worker: it keeps the card and the Bible, nothing else.
 
 ## More branches
 

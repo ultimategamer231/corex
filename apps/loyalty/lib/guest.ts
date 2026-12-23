@@ -2,10 +2,9 @@
 // scripts cannot read, and the database stores only its hash (LOY-08). These functions run
 // with the service role, so this file calls the database's guest_* functions and nothing
 // else; every one of them takes the hash and answers for that one guest.
-import { createHmac } from "node:crypto";
 import type { Currency } from "@corex/core/money";
 import { secretHash } from "@corex/product/device-secret";
-import { cookies, headers } from "next/headers";
+import { limitKey, phoneCookie } from "@corex/product/phone-cookie";
 import { connection } from "next/server";
 import { cache } from "react";
 import type { Snapshot, Step } from "./card";
@@ -13,9 +12,7 @@ import type { MenuItem } from "./menu";
 import { type Options, readOptions } from "./options";
 import { getAdminSupabase } from "./supabase";
 
-const COOKIE = "corex_guest";
-/** The longest a browser keeps a cookie; renewed while the card is in use. */
-const COOKIE_DAYS = 400;
+const cookie = phoneCookie("corex_guest");
 
 export type Welcome = {
   orgName: string;
@@ -91,10 +88,9 @@ export async function countLiveAnswer(limit: number): Promise<boolean> {
 }
 
 /** The hash of this phone's secret, or null when it has none. */
-export async function deviceHash(): Promise<string | null> {
-  const secret = (await cookies()).get(COOKIE)?.value;
-  return secret ? secretHash(secret) : null;
-}
+export const deviceHash = cookie.hash;
+/** Keeps the secret on this phone. Only in server actions and route handlers. */
+export const rememberDevice = cookie.remember;
 
 /** This phone's guest, or null. `version` changes when the card does. */
 export const getGuest = cache(async (): Promise<(Snapshot & { version: string }) | null> => {
@@ -105,26 +101,15 @@ export const getGuest = cache(async (): Promise<(Snapshot & { version: string })
   );
 });
 
-/** Keeps the secret on this phone. Only in server actions and route handlers. */
-export async function rememberDevice(secret: string): Promise<void> {
-  (await cookies()).set(COOKIE, secret, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: COOKIE_DAYS * 86_400,
-  });
-}
-
 export async function forgetDevice(): Promise<void> {
   const hash = await deviceHash();
   if (hash) answer(await database().rpc("guest_forget_device", { p_token_hash: hash }));
-  (await cookies()).delete(COOKIE);
+  await cookie.forget();
 }
 
 /** Changes when the card does; also renews the cookie of a card that is in use. */
 export async function cardVersion(): Promise<string | null> {
-  const secret = (await cookies()).get(COOKIE)?.value;
+  const secret = await cookie.secret();
   if (!secret) return null;
   const version = answer<string | null>(
     await database().rpc("guest_version", { p_token_hash: secretHash(secret) }),
@@ -139,13 +124,8 @@ export async function cardVersion(): Promise<string | null> {
  * people. Only a keyed hash of the address is stored. `who` counts one guest instead.
  */
 export async function withinLimit(what: string, limit: number, who?: string): Promise<boolean> {
-  const forwarded = (await headers()).get("x-forwarded-for");
-  const ip = who ?? (forwarded?.split(",")[0]?.trim() || "unknown");
-  const key = createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY ?? "")
-    .update(`${what}:${ip}`)
-    .digest("hex");
   const { data, error } = await database().rpc("guest_limit_hit", {
-    p_key: key,
+    p_key: await limitKey(what, who),
     p_limit: limit,
     p_window_seconds: 900,
   });

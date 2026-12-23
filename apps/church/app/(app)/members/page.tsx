@@ -10,7 +10,7 @@ import { PageHeader } from "@corex/ui/components/page-header";
 import { PAGE_SIZE, pageFrom, Pagination } from "@corex/ui/components/pagination";
 import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import { cn } from "@corex/ui/lib/utils";
-import { FileUp, QrCode, Search, UserPlus, Users } from "lucide-react";
+import { FileUp, QrCode, Search, Smartphone, UserPlus, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MemberNames } from "@/components/member-names";
@@ -93,6 +93,10 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
                 Print cards
               </a>
             ) : null}
+            <Link href="/members/pages" className={buttonVariants({ variant: "secondary" })}>
+              <Smartphone aria-hidden="true" />
+              Their own pages
+            </Link>
             <Link href="/members/new" className={buttonVariants({ variant: "accent" })}>
               <UserPlus aria-hidden="true" />
               Add a member

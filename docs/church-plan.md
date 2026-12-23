@@ -95,7 +95,7 @@ Each block ends with tests, a check for faults and a push. The database rules co
 - [x] **C5. Pledges and expenses:** pledge campaigns, what is left, asking for and approving expenses, receipts as photos
 - [x] **C6. Church life:** soul-winning, events with answers, messages by WhatsApp and optional SMS
 - [x] **C7. Bible, certificates and reports:** reading and search, big screen, certificates as PDF, giving statements, all reports as PDF and Excel
-- [ ] **C8. The member's page:** card, events, Bible, giving and pledges, "I sent mobile money"
+- [x] **C8. The member's page:** card, events, Bible, giving and pledges, "I sent mobile money"
 - [ ] **C9. Branches:** the branch switcher, all branches together, moving a member, a church with three branches in the tests
 - [ ] **C10. The demo:** Corex Community Church with 486 sample members, one-click roles, guided tours, nightly reset
 - [ ] **C11. Website and Corex Admin:** product page, prices, quote form, client records. Church moves from "on request" to a real product.
