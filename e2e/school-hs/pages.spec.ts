@@ -14,7 +14,7 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "registrar", path: "/academics/sections", heading: "Sections" },
   { role: "registrar", path: "/academics/marking-periods", heading: "Marking periods" },
   { role: "registrar", path: "/promotions", heading: "Promotions" },
-  { role: "registrar", path: "/students/new", heading: "Admit a student" },
+  { role: "registrar", path: "/admissions/new", heading: "Admit a student" },
   { role: "teacher", path: "/", heading: HOME },
   { role: "teacher", path: "/grades", heading: "Grades" },
   { role: "teacher", path: "/attendance", heading: "Attendance" },

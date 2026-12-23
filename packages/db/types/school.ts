@@ -152,6 +152,13 @@ export type Database = {
             foreignKeyName: "assessment_scores_student_id_fkey";
             columns: ["student_id"];
             isOneToOne: false;
+            referencedRelation: "student_directory";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "assessment_scores_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
             referencedRelation: "students";
             referencedColumns: ["id"];
           },
@@ -229,6 +236,13 @@ export type Database = {
           student_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "attendance_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "student_directory";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "attendance_student_id_fkey";
             columns: ["student_id"];
@@ -436,6 +450,13 @@ export type Database = {
             columns: ["offering_id"];
             isOneToOne: false;
             referencedRelation: "course_offerings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "course_registrations_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "student_directory";
             referencedColumns: ["id"];
           },
           {
@@ -654,6 +675,13 @@ export type Database = {
             columns: ["offering_id"];
             isOneToOne: false;
             referencedRelation: "course_offerings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "final_grades_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "student_directory";
             referencedColumns: ["id"];
           },
           {
@@ -1107,6 +1135,13 @@ export type Database = {
             foreignKeyName: "period_scores_student_id_fkey";
             columns: ["student_id"];
             isOneToOne: false;
+            referencedRelation: "student_directory";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "period_scores_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
             referencedRelation: "students";
             referencedColumns: ["id"];
           },
@@ -1151,6 +1186,13 @@ export type Database = {
             columns: ["start_term_id"];
             isOneToOne: false;
             referencedRelation: "terms";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "program_enrollments_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "student_directory";
             referencedColumns: ["id"];
           },
           {
@@ -1282,6 +1324,13 @@ export type Database = {
             foreignKeyName: "promotions_student_id_fkey";
             columns: ["student_id"];
             isOneToOne: false;
+            referencedRelation: "student_directory";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "promotions_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
             referencedRelation: "students";
             referencedColumns: ["id"];
           },
@@ -1347,6 +1396,13 @@ export type Database = {
           written_by?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "report_remarks_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "student_directory";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "report_remarks_student_id_fkey";
             columns: ["student_id"];
@@ -1549,7 +1605,21 @@ export type Database = {
             foreignKeyName: "student_guardians_guardian_id_fkey";
             columns: ["guardian_id"];
             isOneToOne: false;
+            referencedRelation: "guardian_directory";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "student_guardians_guardian_id_fkey";
+            columns: ["guardian_id"];
+            isOneToOne: false;
             referencedRelation: "guardians";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "student_guardians_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "student_directory";
             referencedColumns: ["id"];
           },
           {
@@ -1608,6 +1678,13 @@ export type Database = {
             foreignKeyName: "student_papers_student_id_fkey";
             columns: ["student_id"];
             isOneToOne: false;
+            referencedRelation: "student_directory";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "student_papers_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
             referencedRelation: "students";
             referencedColumns: ["id"];
           },
@@ -1649,6 +1726,13 @@ export type Database = {
             columns: ["section_id"];
             isOneToOne: false;
             referencedRelation: "sections";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "student_placements_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "student_directory";
             referencedColumns: ["id"];
           },
           {
@@ -1796,6 +1880,13 @@ export type Database = {
             columns: ["invoice_id"];
             isOneToOne: true;
             referencedRelation: "invoices";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "term_invoices_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "student_directory";
             referencedColumns: ["id"];
           },
           {
@@ -1974,6 +2065,23 @@ export type Database = {
           },
         ];
       };
+      guardian_directory: {
+        Row: {
+          child_count: number | null;
+          children: Json | null;
+          email: string | null;
+          first_name: string;
+          has_sign_in: boolean | null;
+          id: string;
+          last_name: string;
+          phone: string | null;
+          relationship: string | null;
+          search_text: string | null;
+          whatsapp: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       invoice_balances: {
         Row: {
           currency: string;
@@ -2026,6 +2134,36 @@ export type Database = {
         };
         ComputedFields: never;
         Relationships: [];
+      };
+      student_directory: {
+        Row: {
+          attendance_rate: number | null;
+          balances: Json | null;
+          class: string | null;
+          date_of_birth: string | null;
+          first_name: string;
+          guardian: Json | null;
+          id: string;
+          last_name: string;
+          level_order: number | null;
+          middle_name: string | null;
+          owes: boolean | null;
+          search_text: string | null;
+          section_id: string | null;
+          sex: string | null;
+          status: string;
+          student_number: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "student_placements_section_id_fkey";
+            columns: ["section_id"];
+            isOneToOne: false;
+            referencedRelation: "sections";
+            referencedColumns: ["id"];
+          },
+        ];
       };
     };
     Functions: {
@@ -2265,6 +2403,14 @@ export type Database = {
       };
       school_rule: { Args: { p_name: string }; Returns: boolean };
       school_today: { Args: Record<PropertyKey, never>; Returns: string };
+      staff_directory: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          display_name: string;
+          roles: string[];
+          user_id: string;
+        }[];
+      };
       student_rank: {
         Args: { p_student_id: string; p_term_id: string };
         Returns: {

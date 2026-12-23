@@ -89,7 +89,7 @@ export async function HighSchoolHome({ db, member }: Props) {
       </Link>
     ),
     has(["registrar"]) && (
-      <Link key="admit" className={buttonVariants({ variant: "accent" })} href="/students/new">
+      <Link key="admit" className={buttonVariants({ variant: "accent" })} href="/admissions/new">
         <UserPlus aria-hidden="true" />
         Admit a student
       </Link>

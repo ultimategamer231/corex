@@ -144,9 +144,10 @@ export async function issueTerm(ctx: SeedContext, t: Term): Promise<Invoice[]> {
      from ${s}.term_invoices ti
      join ${s}.invoices i on i.id = ti.invoice_id
      join ${s}.invoice_lines l on l.invoice_id = i.id
+     join ${s}.students st on st.id = ti.student_id
      where ti.term_id = $1
-     group by i.id, i.currency, ti.student_id
-     order by ti.student_id, i.currency`,
+     group by i.id, i.currency, ti.student_id, st.student_number
+     order by st.student_number, i.currency`,
     [t.id],
   );
   await tx.unsafe(

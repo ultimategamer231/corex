@@ -6,7 +6,8 @@ import { z } from "zod";
 import { ActionError, must, optionalText, requiredText, runAction, uuid } from "@/lib/action";
 import type { FormState } from "@corex/product/form-state";
 import { personName } from "@corex/product/format";
-import { edition } from "@/lib/edition";
+import { PAPER_KEYS } from "@/lib/admission";
+import { requireEdition } from "@/lib/edition";
 import { REGISTRAR } from "@/lib/roles";
 import type { SchoolDb } from "@/lib/supabase";
 import { createMemberUser } from "@/lib/action";
@@ -37,18 +38,10 @@ const personFields = {
   address: optionalText,
 };
 
-const optionalId = z
-  .string()
-  .optional()
-  .transform((v) => (v ? v : null))
-  .refine((v) => v === null || z.uuid().safeParse(v).success, "Choose an option");
-
 const admissionSchema = z.object({
   ...personFields,
-  // College: program and start term. High School: section.
-  program_id: optionalId,
-  start_term_id: optionalId,
-  section_id: optionalId,
+  program_id: uuid("a program"),
+  start_term_id: uuid("the start term"),
   guardian_first_name: optionalText,
   guardian_last_name: optionalText,
   guardian_relationship: optionalText,
@@ -57,10 +50,11 @@ const admissionSchema = z.object({
 });
 
 /**
- * Admission: student, optional guardian, then enrollment: a program (College) or a
- * section placement (High School) (SPEC.md 7.5).
+ * College admission: student, optional guardian and program (SPEC.md 7.5). The High
+ * School admits in steps (../admissions/actions.ts).
  */
 export async function admitStudent(_previous: FormState, formData: FormData): Promise<FormState> {
+  requireEdition("college");
   let newId = "";
   const result = await runAction(
     formData,
@@ -84,20 +78,6 @@ export async function admitStudent(_previous: FormState, formData: FormData): Pr
           data: { duplicates: duplicates.map((s) => s.student_number).join(", ") },
         };
       }
-      const college = edition() === "college";
-      if (college && (!d.program_id || !d.start_term_id)) {
-        const fieldErrors: Record<string, string> = {};
-        if (!d.program_id) fieldErrors.program_id = "Choose a program";
-        if (!d.start_term_id) fieldErrors.start_term_id = "Choose the start term";
-        return { status: "error", message: "Please check the highlighted fields.", fieldErrors };
-      }
-      if (!college && !d.section_id) {
-        return {
-          status: "error",
-          message: "Please check the highlighted fields.",
-          fieldErrors: { section_id: "Choose a class" },
-        };
-      }
       if ((d.guardian_first_name === null) !== (d.guardian_last_name === null)) {
         return {
           status: "error",
@@ -115,12 +95,8 @@ export async function admitStudent(_previous: FormState, formData: FormData): Pr
           p_phone: d.phone ?? undefined,
           p_email: d.email ?? undefined,
           p_address: d.address ?? undefined,
-          ...(college
-            ? {
-                p_program_id: d.program_id ?? undefined,
-                p_start_term_id: d.start_term_id ?? undefined,
-              }
-            : { p_section_id: d.section_id ?? undefined }),
+          p_program_id: d.program_id,
+          p_start_term_id: d.start_term_id,
           p_guardian_first_name: d.guardian_first_name ?? undefined,
           p_guardian_last_name: d.guardian_last_name ?? undefined,
           p_guardian_relationship: d.guardian_relationship ?? undefined,
@@ -154,12 +130,106 @@ export async function updateStudent(_previous: FormState, formData: FormData): P
   );
 }
 
+const phoneText = z
+  .string()
+  .optional()
+  .transform((v) => (v && v.trim() ? v.trim() : null))
+  .refine((v) => v === null || /^[+\d][\d\s()-]{5,30}$/.test(v), "Enter a valid phone number");
+
+const recordSchema = updateSchema.extend({
+  phone: phoneText,
+  nationality: optionalText,
+  previous_school: optionalText,
+  previous_grade: optionalText,
+  emergency_name: optionalText,
+  emergency_relationship: optionalText,
+  emergency_phone: phoneText,
+});
+
+/** The High School's student details, with the previous school and emergency contact. */
+export async function updateStudentRecord(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  return runAction(
+    formData,
+    { roles: REGISTRAR, schema: recordSchema, revalidate: ["/students"] },
+    async (d, { supabase }) => {
+      const { id, ...fields } = d;
+      must(await supabase.from("students").update(fields).eq("id", id));
+      return "Student details saved.";
+    },
+  );
+}
+
+const papersSchema = z.object({
+  student_id: uuid(),
+  papers: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .transform((v) => PAPER_KEYS.filter((p) => [v].flat().includes(p))),
+});
+
+/** Ticks which papers the school has received; a paper that stays keeps its date. */
+export async function savePapers(_previous: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    { roles: REGISTRAR, schema: papersSchema, revalidate: ["/students"] },
+    async (d, { supabase }) => {
+      const gone = PAPER_KEYS.filter((p) => !d.papers.includes(p));
+      must(
+        await supabase
+          .from("student_papers")
+          .delete()
+          .eq("student_id", d.student_id)
+          .in("paper", gone),
+      );
+      if (d.papers.length > 0)
+        must(
+          await supabase.from("student_papers").upsert(
+            d.papers.map((paper) => ({ student_id: d.student_id, paper })),
+            { onConflict: "student_id,paper", ignoreDuplicates: true },
+          ),
+        );
+      return "Papers saved.";
+    },
+  );
+}
+
+const guardianFields = {
+  first_name: requiredText("the first name", 80),
+  last_name: requiredText("the last name", 80),
+  relationship: optionalText,
+  phone: phoneText,
+  whatsapp: phoneText,
+  email: optionalEmail,
+};
+const guardianUpdateSchema = z.object({ guardian_id: uuid(), ...guardianFields });
+
+/** Corrects a guardian's details, for all their children at once. */
+export async function updateGuardian(_previous: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    {
+      roles: REGISTRAR,
+      schema: guardianUpdateSchema,
+      revalidate: ["/students", "/guardians"],
+    },
+    async (d, { supabase }) => {
+      const { guardian_id, ...fields } = d;
+      must(await supabase.from("guardians").update(fields).eq("id", guardian_id));
+      return "Guardian saved.";
+    },
+  );
+}
+
 const guardianSchema = z.object({
   student_id: uuid(),
   first_name: requiredText("the first name", 80),
   last_name: requiredText("the last name", 80),
   relationship: optionalText,
   phone: optionalText,
+  whatsapp: phoneText,
   email: optionalEmail,
 });
 

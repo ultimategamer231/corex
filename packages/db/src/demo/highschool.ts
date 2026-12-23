@@ -221,6 +221,7 @@ export async function seedHighSchool(ctx: SeedContext): Promise<void> {
 
   const { sections, classSubjects } = await classes(ctx, yearId);
   const students = await people(ctx, yearId, sections);
+  await admissions(ctx, sections);
   const averages = await grades(ctx, { students, classSubjects, periods, semester1 });
   await attendance(ctx, students, sections, [semester1, semester2]);
   await remarks(ctx, students, averages, semester1);
@@ -487,6 +488,65 @@ async function people(ctx: SeedContext, yearId: string, sections: Section[]): Pr
     ),
   );
   return students;
+}
+
+/** Two admissions the Registrar has started, so the page shows how that looks. */
+async function admissions(ctx: SeedContext, sections: Section[]): Promise<void> {
+  const born = (years: number, monthDay: string) =>
+    `${Number(day().slice(0, 4)) - years}-${monthDay}`;
+  const grade4 = sections.find((s) => s.level.grade === 4 && s.name === "B");
+  await insert(ctx, "admission_drafts", [
+    {
+      data: {
+        student: {
+          first_name: "Patience",
+          last_name: "Gbarnga",
+          sex: "female",
+          date_of_birth: born(9, "03-14"),
+          address: "Paynesville",
+          nationality: "Liberian",
+          previous_school: "Sunrise Elementary",
+          previous_grade: "Grade 3",
+          emergency_name: "Ruth Tokpa",
+          emergency_relationship: "Grandmother",
+          emergency_phone: "0555 218 447",
+        },
+        guardians: [
+          {
+            first_name: "Hawa",
+            last_name: "Gbarnga",
+            relationship: "Mother",
+            phone: "0777 304 118",
+          },
+          {
+            first_name: "Peter",
+            last_name: "Gbarnga",
+            relationship: "Father",
+            phone: "0886 071 532",
+          },
+        ],
+        section_id: grade4?.id,
+        papers: ["birth_certificate"],
+      },
+      step: 4,
+      created_by: userId(ctx, "registrar"),
+    },
+    {
+      data: {
+        student: {
+          first_name: "Emmanuel",
+          last_name: "Kpadeh",
+          sex: "male",
+          date_of_birth: born(4, "08-02"),
+          nationality: "Liberian",
+        },
+        guardians: [],
+        papers: [],
+      },
+      step: 2,
+      created_by: userId(ctx, "registrar"),
+    },
+  ]);
 }
 
 /** Returns each student's average for Semester 1. */

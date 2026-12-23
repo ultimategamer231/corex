@@ -64,7 +64,7 @@ export async function InvoiceTable({
           <thead>
             <tr>
               <Th>Invoice</Th>
-              <Th>Student</Th>
+              {studentId ? null : <Th>Student</Th>}
               <Th>Issued</Th>
               <Th>Status</Th>
               <Th className="text-right">Total</Th>
@@ -85,7 +85,7 @@ export async function InvoiceTable({
                       {invoiceLabel(i.number)}
                     </Link>
                   </Td>
-                  <Td>{s ? personName(s) : "-"}</Td>
+                  {studentId ? null : <Td>{s ? personName(s) : "-"}</Td>}
                   <Td className="whitespace-nowrap">{date(i.issue_date, settings.timezone)}</Td>
                   <Td>
                     <StatusBadge status={i.status} />

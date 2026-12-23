@@ -65,6 +65,11 @@ describe("app navigation", () => {
 
   it("puts at most four items in the mobile bottom bar", () => {
     expect(navFor(["super_admin"], "college").filter((i) => i.primary)).toHaveLength(4);
+    expect(
+      navFor(["principal"], "highschool")
+        .filter((i) => i.primary)
+        .map((i) => i.label),
+    ).toEqual(["Dashboard", "Students", "Grades", "Fees"]);
   });
 });
 

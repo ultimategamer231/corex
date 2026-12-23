@@ -11,13 +11,49 @@ let studentPath = "";
 
 test("the Registrar admits a student into Grade 11 A", async ({ page }) => {
   await signInAs(page, "registrar");
-  await open(page, "/students/new");
-  const person = page.getByRole("group", { name: "Student" });
-  await person.getByRole("textbox", { name: "First name" }).fill(student.first);
-  await person.getByRole("textbox", { name: "Last name" }).fill(student.last);
-  await page
-    .getByRole("combobox", { name: "Grade and section" })
-    .selectOption({ label: "Grade 11 A" });
+  // The old address leads to the steps.
+  await page.goto("/students/new");
+  await page.waitForURL(/\/admissions\/new$/);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Next: guardians" }).click();
+  await expect(page.getByText("Enter the first name")).toBeVisible();
+  await page.getByRole("textbox", { name: "First name" }).fill(student.first);
+  await page.getByRole("textbox", { name: "Last name" }).fill(student.last);
+  await page.getByRole("combobox", { name: "Girl or boy" }).selectOption("female");
+  await page.getByLabel("Date of birth").fill("2010-05-04");
+  await page.getByRole("button", { name: "Next: guardians" }).click();
+  await page.waitForURL(/step=guardians$/);
+
+  const main = page.getByRole("region", { name: "Main guardian" });
+  await main.getByRole("textbox", { name: "First name" }).fill("Hawa");
+  await main.getByRole("textbox", { name: "Last name" }).fill(student.last);
+  await main.getByRole("textbox", { name: "Phone" }).fill("0777 304 118");
+  await page.getByRole("button", { name: "Add another guardian" }).click();
+  const second = page.getByRole("region", { name: "Second guardian" });
+  await second.getByRole("textbox", { name: "First name" }).fill("Peter");
+  await second.getByRole("textbox", { name: "Last name" }).fill(student.last);
+  // Stop here and come back, as on a busy morning.
+  await page.getByRole("button", { name: "Save and close" }).click();
+  await page.waitForURL(/\/admissions$/);
+  await page.getByRole("link", { name: `Continue with ${student.first} ${student.last}` }).click();
+  await expect(
+    page
+      .getByRole("region", { name: "Second guardian" })
+      .getByRole("textbox", { name: "First name" }),
+  ).toHaveValue("Peter");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Next: class" }).click();
+  await page.waitForURL(/step=class$/);
+  const chooser = page.getByRole("combobox", { name: "Class" });
+  await chooser.selectOption({
+    label: (await chooser.getByRole("option", { name: /^Grade 11 A / }).innerText()).trim(),
+  });
+  await page.getByRole("button", { name: "Next: papers" }).click();
+  await page.waitForURL(/step=papers$/);
+  await page.getByRole("checkbox", { name: "Birth certificate" }).check();
+  await page.getByRole("button", { name: "Next: review" }).click();
+  await page.waitForURL(/step=review$/);
+  await expect(page.getByRole("region", { name: "Guardians" })).toContainText("Hawa");
   await page.getByRole("button", { name: "Admit student" }).click();
   await expect(page.getByText(/Student admitted with number SC-\d{4}-\d{4}/)).toBeVisible();
   await expect(page.getByText("Grade 11 A").first()).toBeVisible();
@@ -70,7 +106,7 @@ test("the Registrar approves and locks them", async ({ page }) => {
 test("the Registrar prints the new student's report card", async ({ page }) => {
   await signInAs(page, "registrar");
   await open(page, studentPath);
-  const href = await page.getByRole("link", { name: "Report card PDF" }).getAttribute("href");
+  const href = await page.getByRole("link", { name: "Report card" }).getAttribute("href");
   const response = await page.request.get(href ?? "");
   expect(response.status()).toBe(200);
   expect(response.headers()["content-type"]).toBe("application/pdf");

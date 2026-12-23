@@ -25,6 +25,12 @@ const collegeStudents = stop(
   "Every student in one place",
   "Search by name or number. Open a student to see their program, grades, attendance and fees together.",
 );
+const schoolStudents = stop(
+  "/students",
+  "A student's full record",
+  "Every student in one place",
+  "Search by name, or pick a class. Open a student to see their parents, grades and attendance, and write to the parent on WhatsApp.",
+);
 const feesPage = stop(
   "/fees",
   "Fees and payments",
@@ -153,7 +159,7 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "Start here every morning",
         "Students, attendance and fees, on one page.",
       ),
-      collegeStudents,
+      schoolStudents,
       stop(
         "/fees",
         "Fees, to look at",
@@ -181,7 +187,7 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "Nothing goes out without you",
         "Teachers submit their grades here. Approve them and families see them at once, or send them back with a reason.",
       ),
-      collegeStudents,
+      schoolStudents,
       stop(
         "/fees",
         "Fees, to look at",
@@ -202,7 +208,13 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "Start here every morning",
         "How many students you have, and what needs your attention.",
       ),
-      collegeStudents,
+      schoolStudents,
+      stop(
+        "/admissions",
+        "Admitting a student",
+        "A new student in five short steps",
+        "Stop halfway and finish tomorrow. If a brother or sister is already here, pick the parent instead of typing again.",
+      ),
       stop(
         "/academics",
         "Classes and subjects",

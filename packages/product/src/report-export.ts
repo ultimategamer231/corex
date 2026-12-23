@@ -24,7 +24,10 @@ export async function reportResponse(options: Options): Promise<Response> {
       { status: 403, headers: { "Content-Type": "text/plain; charset=utf-8" } },
     );
   }
-  const name = `${table.slug}-${params.from ?? ""}-${params.to ?? ""}`.replace(/[^\w.-]/g, "_");
+  const name = [table.slug, params.from, params.to]
+    .filter(Boolean)
+    .join("-")
+    .replace(/[^\w.-]/g, "_");
   if (params.format === "xlsx") {
     return new Response(new Uint8Array(buildXlsx(toSheet(table, org.orgName))), {
       headers: {

@@ -277,6 +277,20 @@ describe("high school demo seed", () => {
     expect(await count(`${h}.calendar_events where starts_on >= current_date`)).toBeGreaterThan(5);
   });
 
+  it("is the same on every run, money and marks included", async () => {
+    const sums = () =>
+      sql.unsafe(
+        `select s.student_number, s.last_name,
+           (select sum(balance_minor)::text from ${h}.student_balances b where b.student_id = s.id) as owed,
+           (select sum(p.score)::text from ${h}.period_scores p where p.student_id = s.id) as marks,
+           (select count(*)::text from ${h}.attendance a where a.student_id = s.id and a.status = 'present') as present
+         from ${h}.students s order by s.student_number`,
+      );
+    const before = [...(await sums())];
+    await resetDemo(sql, admin, "highschool", { exposeLocally: true });
+    expect([...(await sums())]).toEqual(before);
+  }, 60_000);
+
   it("logs changes again after the rebuild", async () => {
     expect(
       await count(
@@ -374,6 +388,72 @@ describe("high school demo seed", () => {
       .catch((error: unknown) => {
         if (error !== undo) throw error;
       });
+  });
+
+  it("lists students, guardians and staff, with only what each role may see", async () => {
+    const as = async <T extends object>(slug: string, query: string, params: unknown[] = []) => {
+      const { id } = await one<{ id: string }>(`select id from auth.users where email = $1`, [
+        DEMOS.highschool.accounts.find((a) => a.slug === slug)?.email,
+      ]);
+      return [...(await asUser(sql, id, (tx) => tx.unsafe<T[]>(query, params as never[])))];
+    };
+    type Row = {
+      class: string;
+      guardian: { name: string } | null;
+      attendance_rate: number | null;
+      balances: Record<string, number> | null;
+      owes: boolean;
+    };
+    const kebeh = `select class, guardian, attendance_rate, balances, owes from ${h}.student_directory
+      where search_text like '%kebeh%' and search_text like '%doe%' and class = 'Grade 11 A'`;
+    const [principal] = await as<Row>("principal", kebeh);
+    expect(principal?.guardian?.name).toBe("Comfort Doe");
+    expect(principal?.attendance_rate).toBeGreaterThan(50);
+    const due = await sql.unsafe<{ currency: string; n: string }[]>(
+      `select b.currency, b.balance_minor::text as n from ${h}.student_balances b
+       join ${h}.student_directory d on d.id = b.student_id
+       where d.search_text like '%kebeh%doe%' and d.class = 'Grade 11 A' and b.balance_minor > 0`,
+    );
+    expect(principal?.owes).toBe(due.length > 0);
+    expect(principal?.balances ?? {}).toEqual(
+      Object.fromEntries(due.map((d) => [d.currency, Number(d.n)])),
+    );
+    // The Registrar sees no money, the Finance Admin no attendance.
+    expect((await as<Row>("registrar", kebeh))[0]).toMatchObject({ balances: null, owes: false });
+    expect((await as<Row>("bursar", kebeh))[0]).toMatchObject({ attendance_rate: null });
+
+    const n = (table: string) => `select count(*)::integer as n from ${h}.${table}`;
+    expect(await as("registrar", n("student_directory"))).toEqual([{ n: 1008 }]);
+    expect(await as("bursar", `${n("student_directory")} where owes`)).toEqual([
+      {
+        n: await count(
+          `(select distinct student_id from ${h}.student_balances where balance_minor > 0) d`,
+        ),
+      },
+    ]);
+    expect(await as("parent", n("student_directory"))).toEqual([{ n: 2 }]);
+
+    // A phone is found however it is written; brothers and sisters are together.
+    const comfort = await as<{ child_count: number; children: { name: string }[] }>(
+      "registrar",
+      `select child_count, children from ${h}.guardian_directory where search_text like '%770111222%'`,
+    );
+    expect(comfort).toHaveLength(1);
+    expect(comfort[0]?.child_count).toBe(2);
+    expect(comfort[0]?.children).toHaveLength(2);
+    expect(await as("registrar", n("guardian_directory"))).toEqual([
+      { n: await count(`${h}.guardians`) },
+    ]);
+    expect(await as("parent", n("guardian_directory"))).toEqual([{ n: 1 }]);
+    expect(await as("teacher", n("guardian_directory"))).toEqual([{ n: 0 }]);
+
+    const staff = `select display_name, roles from ${h}.staff_directory()`;
+    expect(await as("registrar", staff)).toHaveLength(
+      await count(
+        `(select distinct user_id from ${h}.memberships where role not in ('student', 'parent')) m`,
+      ),
+    );
+    for (const slug of ["bursar", "teacher", "parent"]) expect(await as(slug, staff)).toEqual([]);
   });
 
   it("lets visitors finish the work left for them, but not change published records", async () => {

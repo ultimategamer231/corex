@@ -33,7 +33,7 @@ export function Panel({
         {link ? (
           <Link
             href={link.href}
-            className="-my-2 inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark"
+            className="-my-2 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-end text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark"
           >
             {link.label}
           </Link>

@@ -12,6 +12,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { personName } from "@corex/product/format";
 import { StatusBadge } from "@/components/status-badge";
+import { StudentList } from "@/components/student-list";
+import { edition } from "@/lib/edition";
 import { OFFICE, REGISTRAR } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 
@@ -19,7 +21,7 @@ export const metadata: Metadata = { title: "Students" };
 
 const STATUSES = ["active", "withdrawn", "graduated", "suspended"] as const;
 
-type Props = { searchParams: Promise<{ q?: string; status?: string; page?: string }> };
+type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
 /** Characters that would change a PostgREST filter are removed from the search text. */
 function cleanSearch(q: string | undefined): string {
@@ -30,8 +32,10 @@ function cleanSearch(q: string | undefined): string {
 }
 
 export default async function StudentsPage({ searchParams }: Props) {
-  const { supabase, member } = await requireRoles(OFFICE);
+  const session = await requireRoles(OFFICE);
+  const { supabase, member } = session;
   const params = await searchParams;
+  if (edition() === "highschool") return <StudentList {...session} params={params} />;
   const q = cleanSearch(params.q);
   const status = STATUSES.find((s) => s === params.status);
   const page = pageFrom(params.page);
@@ -48,8 +52,11 @@ export default async function StudentsPage({ searchParams }: Props) {
     .order("first_name")
     .order("id")
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
-  if (q)
-    query = query.or(`first_name.ilike.*${q}*,last_name.ilike.*${q}*,student_number.ilike.*${q}*`);
+  // Every word must be in a name or the number, so "Kebeh Doe" finds Kebeh Doe.
+  for (const w of q.split(/\s+/).filter(Boolean).slice(0, 5))
+    query = query.or(
+      `first_name.ilike.*${w}*,middle_name.ilike.*${w}*,last_name.ilike.*${w}*,student_number.ilike.*${w}*`,
+    );
   if (status) query = query.eq("status", status);
   const { data, count, error } = await query;
   if (error) throw new Error(error.message);

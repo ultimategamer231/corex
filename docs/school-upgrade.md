@@ -11,7 +11,7 @@ every step. Last updated: 23 December 2026.
 | 2. Owner's decisions                      | Done (23 December 2026)     |
 | 3. Mock-ups, computer and phone           | Done (23 December 2026)     |
 | 4. Detailed plan, block by block          | Approved (23 December 2026) |
-| 5. Build                                  | S1 to S4 done, S5 next      |
+| 5. Build                                  | S1 to S5 done, S6 next      |
 | 6. Security audit and fixes               | After the build             |
 
 The plan is in `docs/school-upgrade-plan.md`. A ticked item below is built and tested on the
@@ -64,11 +64,11 @@ The demos now allow 40 sign-ins and role changes per internet address every 15 m
 
 ## Part B: the School itself (High School edition)
 
-- [ ] **Student profile:** a header with the key facts, then tabs for Overview, Guardians,
+- [x] **Student profile:** a header with the key facts, then tabs for Overview, Guardians,
       Academics, Attendance, Fees, Documents and Activity.
-- [ ] **Admission:** steps with a final review, several guardians, an emergency contact and
+- [x] **Admission:** steps with a final review, several guardians, an emergency contact and
       the previous school.
-- [ ] **Student list:** filters for class, gender and balance, sorting and export. The empty
+- [x] **Student list:** filters for class, gender and balance, sorting and export. The empty
       "Program" column becomes "Class".
 - [ ] **Dashboard:** cards that open the matching page, an attendance trend, recent activity
       and upcoming dates.
@@ -80,7 +80,7 @@ The demos now allow 40 sign-ins and role changes per internet address every 15 m
 - [x] **Principal** role and the **Finance Admin** name.
 - [ ] **Parent and student home:** simpler than the staff layout, with a child switcher,
       grades, balance and announcements.
-- [ ] **WhatsApp message** button, with a preview only in the demo.
+- [x] **WhatsApp message** button, with a preview only in the demo.
 - [ ] **Reports:** more of them, with export to Excel (CSV).
 - [ ] **Student ID card** to print.
 - [ ] **Activity history** screen for the Admin.

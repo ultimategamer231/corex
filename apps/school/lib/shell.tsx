@@ -4,12 +4,15 @@ import {
   BookOpen,
   CalendarCheck,
   ClipboardCheck,
+  Contact,
   FileBarChart,
   GraduationCap,
+  IdCardLanyard,
   LayoutDashboard,
   ListChecks,
   Megaphone,
   Settings,
+  UserPlus,
   Users,
   Wallet,
 } from "lucide-react";
@@ -19,6 +22,8 @@ import { GRADES_OFFICE, hasAnyRole, MONEY, OFFICE, REGISTRAR, type Role, TEACHIN
 type NavEntry = ShellNavItem & {
   roles: readonly Role[] | "all";
   editions?: readonly Edition[];
+  /** Not in the bottom bar on phones; it is under More. */
+  more?: boolean;
   /** The High School's own word for it. */
   highSchoolLabel?: string;
 };
@@ -33,6 +38,32 @@ const ENTRIES: NavEntry[] = [
     roles: "all",
   },
   { href: "/students", group: "People", label: "Students", icon: <Users />, roles: OFFICE },
+  {
+    href: "/admissions",
+    group: "People",
+    label: "Admissions",
+    icon: <UserPlus />,
+    roles: REGISTRAR,
+    editions: ["highschool"],
+  },
+  {
+    href: "/guardians",
+    group: "People",
+    label: "Guardians",
+    icon: <Contact />,
+    more: true,
+    roles: GRADES_OFFICE,
+    editions: ["highschool"],
+  },
+  {
+    href: "/staff",
+    group: "People",
+    label: "Staff",
+    icon: <IdCardLanyard />,
+    more: true,
+    roles: GRADES_OFFICE,
+    editions: ["highschool"],
+  },
   {
     href: "/planning",
     group: "People",
@@ -112,24 +143,31 @@ const ENTRIES: NavEntry[] = [
 /** Counts beside menu entries, by address: what waits there for this member. */
 export type Waiting = Record<string, ShellNavItem["waiting"]>;
 
-/** Navigation for the member's roles; the first four are in the mobile bottom bar. */
+/** Navigation for the member's roles; the first four not marked `more` are in the phone's bottom bar. */
 export function navFor(
   roles: readonly string[],
   edition: Edition,
   waiting: Waiting = {},
 ): ShellNavItem[] {
-  return ENTRIES.filter(
+  const mine = ENTRIES.filter(
     (e) =>
       (e.roles === "all" || hasAnyRole(roles, e.roles)) &&
       (!e.editions || e.editions.includes(edition)),
-  ).map(({ roles: _roles, editions: _editions, highSchoolLabel, ...item }, i, all) => ({
-    ...item,
-    label: (edition === "highschool" && highSchoolLabel) || item.label,
-    // Short menus (students, parents, teachers) stay a plain list.
-    group: all.length > 6 ? item.group : undefined,
-    primary: i < 4,
-    waiting: waiting[item.href],
-  }));
+  );
+  const bar = mine
+    .filter((e) => !e.more)
+    .slice(0, 4)
+    .map((e) => e.href);
+  return mine.map(
+    ({ roles: _roles, editions: _editions, more: _more, highSchoolLabel, ...item }) => ({
+      ...item,
+      label: (edition === "highschool" && highSchoolLabel) || item.label,
+      // Short menus (students, parents, teachers) stay a plain list.
+      group: mine.length > 6 ? item.group : undefined,
+      primary: bar.includes(item.href),
+      waiting: waiting[item.href],
+    }),
+  );
 }
 
 export const allNavHrefs = ENTRIES.map((e) => e.href);
