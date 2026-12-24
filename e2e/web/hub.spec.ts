@@ -147,6 +147,10 @@ test("the website's menu fits on one line at every width, with and without Our w
   for (const width of [1024, 1100, 1279, 1280, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/pricing");
+    // Some computers draw letters a little wider than the test's browser, GitHub's among them.
+    await page.addStyleTag({
+      content: "header a, header button { letter-spacing: 0.55px !important; }",
+    });
     for (const withWork of [false, true]) {
       // "Our work" shows once a project is published. This is the menu it then has.
       if (withWork)
@@ -362,8 +366,10 @@ test("a draft, a guess and an ended link give nothing", async ({ page }) => {
 
 test("only the Download button uses up a personal link", async ({ page }) => {
   const path = `/hub/order/${link("ready", "button")}`;
-  // WhatsApp and people open the page as often as they like.
-  for (let i = 0; i < 3; i++) await page.goto(path);
+  // WhatsApp and people open the page as often as they like. One visit is in the browser: on
+  // a second one it can count finished requests as open, and "networkidle" never comes.
+  for (let i = 0; i < 3; i++) expect((await page.request.get(path)).status()).toBe(200);
+  await page.goto(path, { waitUntil: "networkidle" });
   await expect(page.getByText(/^5 downloads left/)).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   await expect(page.locator('meta[name="referrer"]')).toHaveAttribute("content", "no-referrer");
@@ -374,7 +380,6 @@ test("only the Download button uses up a personal link", async ({ page }) => {
       headers: { "Content-Disposition": 'attachment; filename="multi-currency-cashbook.xlsx"' },
     }),
   );
-  await page.waitForLoadState("networkidle");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download" }).click();
   expect((await download).suggestedFilename()).toBe("multi-currency-cashbook.xlsx");
