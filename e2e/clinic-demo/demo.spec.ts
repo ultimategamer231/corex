@@ -105,12 +105,56 @@ test("settings, features and users are read-only, long exports are refused", asy
   await expect(page.getByRole("link", { name: "Download Excel" })).toHaveCount(0);
 });
 
+test("the consultation is paid first, then a doctor is asked (CLN-14)", async ({ page }) => {
+  test.setTimeout(90_000);
+  const last = `Payfirst${Date.now().toString(36)}`;
+  await logInAs(page, "Receptionist");
+  await open(page, "/patients/new");
+  const form = page.getByRole("form", { name: "Register patient" });
+  await form.getByRole("textbox", { name: "First name" }).fill("Peter");
+  await form.getByRole("textbox", { name: "Last name" }).fill(last);
+  await form.getByRole("combobox", { name: "Sex" }).selectOption("male");
+  await form.getByRole("combobox", { name: "Allergies" }).selectOption("no");
+  await form.getByRole("button", { name: "Register patient" }).click();
+  await page.getByRole("link", { name: "Add to queue" }).click();
+  await page.getByRole("button", { name: `Add Peter ${last} to the queue` }).click();
+  const row = page.getByRole("row", { name: new RegExp(last) });
+  await expect(row).toContainText("Pay first");
+  await expect(row).toContainText("Consultation US$15.00 not paid");
+
+  await page.context().clearCookies();
+  await logInAs(page, "Cashier");
+  await open(page, "/billing");
+  await page.getByRole("link", { name: new RegExp(`Make the bill for Peter ${last}`) }).click();
+  await page.waitForLoadState("networkidle");
+  await expectNoSeriousA11yViolations(page);
+  await page.getByRole("button", { name: "Make the bill" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /^Bill No\. / })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  const pay = page.getByRole("form", { name: "Record a payment" });
+  await pay.getByRole("textbox", { name: /Amount/ }).fill("15");
+  await pay.getByRole("button", { name: "Record payment" }).click();
+  await expect(page.getByRole("row", { name: /^Balance due/ })).toContainText("US$0.00");
+
+  await page.context().clearCookies();
+  await logInAs(page, "Receptionist");
+  await open(page, "/queue");
+  await expect(row).toContainText("Waiting");
+  await row.getByRole("link", { name: "Send" }).click();
+  await page.waitForLoadState("networkidle");
+  const panel = page.getByRole("region", { name: `Send Peter ${last} to a doctor` });
+  await panel.getByRole("radio", { name: /Martha Tamba/ }).check();
+  await panel.getByRole("button", { name: "Send to Dr. Tamba" }).click();
+  await expect(row).toContainText("Waiting for an answer");
+});
+
 const screens: { role: string; path: string; heading: string | RegExp }[] = [
   { role: "Admin", path: "/", heading: HOME },
   { role: "Admin", path: "/reports", heading: "Reports" },
   { role: "Receptionist", path: "/appointments", heading: "Appointments" },
   { role: "Receptionist", path: "/queue", heading: "Front desk" },
   { role: "Doctor", path: "/", heading: HOME },
+  { role: "Doctor", path: "/my-patients", heading: "My patients" },
   { role: "Cashier", path: "/billing", heading: "Billing" },
 ];
 

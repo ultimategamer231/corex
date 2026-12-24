@@ -143,6 +143,134 @@ export type Database = {
         };
         Relationships: [];
       };
+      charges: {
+        Row: {
+          cancel_reason: string | null;
+          cancelled_at: string | null;
+          cancelled_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          description: string;
+          done_at: string | null;
+          encounter_id: string | null;
+          id: string;
+          invoice_id: string | null;
+          patient_id: string;
+          quantity: number;
+          queue_entry_id: string | null;
+          service_id: string | null;
+          source: string;
+          unit_price_minor: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancel_reason?: string | null;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          currency: string;
+          description: string;
+          done_at?: string | null;
+          encounter_id?: string | null;
+          id?: string;
+          invoice_id?: string | null;
+          patient_id: string;
+          quantity?: number;
+          queue_entry_id?: string | null;
+          service_id?: string | null;
+          source: string;
+          unit_price_minor: number;
+        };
+        Update: {
+          cancel_reason?: string | null;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          description?: string;
+          done_at?: string | null;
+          encounter_id?: string | null;
+          id?: string;
+          invoice_id?: string | null;
+          patient_id?: string;
+          quantity?: number;
+          queue_entry_id?: string | null;
+          service_id?: string | null;
+          source?: string;
+          unit_price_minor?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "charges_encounter_id_fkey";
+            columns: ["encounter_id"];
+            isOneToOne: false;
+            referencedRelation: "encounters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "charges_invoice_id_fkey";
+            columns: ["invoice_id"];
+            isOneToOne: false;
+            referencedRelation: "invoice_balances";
+            referencedColumns: ["invoice_id"];
+          },
+          {
+            foreignKeyName: "charges_invoice_id_fkey";
+            columns: ["invoice_id"];
+            isOneToOne: false;
+            referencedRelation: "invoices";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "charges_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "charges_queue_entry_id_fkey";
+            columns: ["queue_entry_id"];
+            isOneToOne: false;
+            referencedRelation: "queue_entries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "charges_service_id_fkey";
+            columns: ["service_id"];
+            isOneToOne: false;
+            referencedRelation: "services";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      clinic_rules: {
+        Row: {
+          consultation_service_id: string | null;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          consultation_service_id?: string | null;
+          id?: string;
+        };
+        Update: {
+          consultation_service_id?: string | null;
+          id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "clinic_rules_consultation_service_id_fkey";
+            columns: ["consultation_service_id"];
+            isOneToOne: false;
+            referencedRelation: "services";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       clinical_notes: {
         Row: {
           assessment: string | null;
@@ -206,6 +334,51 @@ export type Database = {
             columns: ["supersedes_id"];
             isOneToOne: true;
             referencedRelation: "clinical_notes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      doctor_requests: {
+        Row: {
+          answer: string;
+          answered_at: string | null;
+          asked_at: string;
+          asked_by: string | null;
+          doctor_id: string;
+          id: string;
+          note: string | null;
+          queue_entry_id: string;
+          source: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answer?: string;
+          answered_at?: string | null;
+          asked_at?: string;
+          asked_by?: string | null;
+          doctor_id: string;
+          id?: string;
+          note?: string | null;
+          queue_entry_id: string;
+          source: string;
+        };
+        Update: {
+          answer?: string;
+          answered_at?: string | null;
+          asked_at?: string;
+          asked_by?: string | null;
+          doctor_id?: string;
+          id?: string;
+          note?: string | null;
+          queue_entry_id?: string;
+          source?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "doctor_requests_queue_entry_id_fkey";
+            columns: ["queue_entry_id"];
+            isOneToOne: false;
+            referencedRelation: "queue_entries";
             referencedColumns: ["id"];
           },
         ];
@@ -609,29 +782,41 @@ export type Database = {
           appointment_id: string | null;
           arrived_at: string;
           created_by: string | null;
+          emergency_at: string | null;
+          emergency_by: string | null;
           encounter_id: string | null;
           id: string;
           patient_id: string;
+          referral_id: string | null;
           status: string;
+          vitals_at: string | null;
         };
         ComputedFields: never;
         Insert: {
           appointment_id?: string | null;
           arrived_at?: string;
           created_by?: string | null;
+          emergency_at?: string | null;
+          emergency_by?: string | null;
           encounter_id?: string | null;
           id?: string;
           patient_id: string;
+          referral_id?: string | null;
           status?: string;
+          vitals_at?: string | null;
         };
         Update: {
           appointment_id?: string | null;
           arrived_at?: string;
           created_by?: string | null;
+          emergency_at?: string | null;
+          emergency_by?: string | null;
           encounter_id?: string | null;
           id?: string;
           patient_id?: string;
+          referral_id?: string | null;
           status?: string;
+          vitals_at?: string | null;
         };
         Relationships: [
           {
@@ -653,6 +838,13 @@ export type Database = {
             columns: ["patient_id"];
             isOneToOne: false;
             referencedRelation: "patients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "queue_entries_referral_id_fkey";
+            columns: ["referral_id"];
+            isOneToOne: false;
+            referencedRelation: "referrals";
             referencedColumns: ["id"];
           },
         ];
@@ -683,6 +875,55 @@ export type Database = {
             columns: ["payment_id"];
             isOneToOne: true;
             referencedRelation: "payments";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      referrals: {
+        Row: {
+          created_at: string;
+          encounter_id: string;
+          from_doctor: string;
+          id: string;
+          letter: string;
+          patient_id: string;
+          to_doctor: string | null;
+          to_place: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          encounter_id: string;
+          from_doctor?: string;
+          id?: string;
+          letter: string;
+          patient_id: string;
+          to_doctor?: string | null;
+          to_place?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          encounter_id?: string;
+          from_doctor?: string;
+          id?: string;
+          letter?: string;
+          patient_id?: string;
+          to_doctor?: string | null;
+          to_place?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "referrals_encounter_id_fkey";
+            columns: ["encounter_id"];
+            isOneToOne: false;
+            referencedRelation: "encounters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "referrals_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patients";
             referencedColumns: ["id"];
           },
         ];
@@ -851,8 +1092,18 @@ export type Database = {
       };
     };
     Functions: {
+      add_walk_in: { Args: { p_emergency?: boolean; p_patient_id: string }; Returns: string };
       amend_note: { Args: { p_note_id: string }; Returns: string };
+      answer_request: {
+        Args: { p_accept: boolean; p_note?: string; p_request_id: string };
+        Returns: undefined;
+      };
       audit_row_visible: { Args: { p_table_name: string }; Returns: boolean };
+      bill_charges: {
+        Args: { p_charge_ids: string[]; p_payer_name?: string; p_payer_type?: string };
+        Returns: string;
+      };
+      bill_settled: { Args: { p_invoice_id: string }; Returns: boolean };
       billing_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
       can_bill: { Args: Record<PropertyKey, never>; Returns: boolean };
       check_in: { Args: { p_appointment_id: string }; Returns: string };
@@ -865,6 +1116,16 @@ export type Database = {
       };
       close_encounter: { Args: { p_encounter_id: string }; Returns: undefined };
       current_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
+      doctors_load: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          display_name: string;
+          in_visit: number;
+          minutes: number;
+          user_id: string;
+          waiting: number;
+        }[];
+      };
       enable_audit: { Args: { target: unknown }; Returns: undefined };
       feature_list: {
         Args: Record<PropertyKey, never>;
@@ -874,9 +1135,12 @@ export type Database = {
           starts_on: boolean;
         }[];
       };
+      feature_missing: { Args: { p_id: string }; Returns: string };
       feature_on: { Args: { p_id: string }; Returns: boolean };
       feature_open_work: { Args: { p_id: string }; Returns: string };
+      fee_due: { Args: { p_queue_entry_id: string }; Returns: boolean };
       has_role: { Args: { roles: string[] }; Returns: boolean };
+      is_active_doctor: { Args: { p_user: string }; Returns: boolean };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_clinical: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_clinician: { Args: Record<PropertyKey, never>; Returns: boolean };
@@ -887,6 +1151,15 @@ export type Database = {
       log_view: { Args: { p_record_id: string; p_table_name: string }; Returns: undefined };
       next_document_number: { Args: { p_kind: string }; Returns: number };
       phone_key: { Args: { p_phone: string }; Returns: string };
+      queue_fees: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          amount_minor: number;
+          billed: boolean;
+          currency: string;
+          queue_entry_id: string;
+        }[];
+      };
       record_payment: {
         Args: {
           p_amount_minor: number;
@@ -904,9 +1177,16 @@ export type Database = {
           receipt_number: number;
         }[];
       };
+      refer_patient: {
+        Args: { p_doctor_id?: string; p_encounter_id: string; p_letter: string; p_place?: string };
+        Returns: string;
+      };
       refresh_invoice_status: { Args: { p_invoice_id: string }; Returns: string };
       require_billing_role: { Args: Record<PropertyKey, never>; Returns: undefined };
       sees_patient_list: { Args: Record<PropertyKey, never>; Returns: boolean };
+      send_to_doctor: { Args: { p_doctor_id: string; p_queue_entry_id: string }; Returns: string };
+      set_consultation_service: { Args: { p_service_id: string }; Returns: undefined };
+      set_emergency: { Args: { p_on: boolean; p_queue_entry_id: string }; Returns: undefined };
       set_feature: { Args: { p_id: string; p_on: boolean }; Returns: undefined };
       sign_note: { Args: { p_note_id: string }; Returns: string };
       start_encounter: { Args: { p_queue_entry_id: string }; Returns: string };

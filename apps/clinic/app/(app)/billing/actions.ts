@@ -63,6 +63,43 @@ export async function createBill(_p: FormState, formData: FormData): Promise<For
   return result;
 }
 
+const chargesSchema = z
+  .object({
+    charge_ids: z
+      .union([z.string(), z.array(z.string())], { error: "Choose what goes on the bill" })
+      .transform((v) => (Array.isArray(v) ? v : [v]))
+      .pipe(z.array(z.uuid()).min(1).max(200)),
+    payer_type: z.enum(["self", "insurance", "company"], { error: "Choose who pays" }),
+    payer_name: optionalText,
+  })
+  .refine((d) => d.payer_type === "self" || d.payer_name, {
+    path: ["payer_name"],
+    message: "Enter the insurer or company",
+  });
+
+/** One bill from what was ordered for a patient, ready to be paid (CLN-32). */
+export async function billCharges(_p: FormState, formData: FormData): Promise<FormState> {
+  let id: string | null = null;
+  const result = await runAction(
+    formData,
+    {
+      ...opts(chargesSchema),
+      revalidate: ["/billing", "/patients", "/queue", "/my-patients", "/"],
+    },
+    async (d, { supabase }) => {
+      id = must(
+        await supabase.rpc("bill_charges", {
+          p_charge_ids: d.charge_ids,
+          p_payer_type: d.payer_type,
+          p_payer_name: d.payer_name ?? undefined,
+        }),
+      );
+    },
+  );
+  if (id && result.status === "success") redirect(`/billing/${id}`);
+  return result;
+}
+
 const lineSchema = z.object({
   invoice_id: uuid(),
   service_id: uuid("a service"),

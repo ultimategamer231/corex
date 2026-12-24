@@ -180,23 +180,33 @@ export function Camera({
   );
 }
 
-/** The scan button beside the code field. */
+/** The scan button beside the code field, or with its words where it stands alone. */
 export function ScanButton({
   texts,
   read,
   onCode,
+  wide = false,
 }: {
   texts: ScanTexts;
   read: (text: string) => Scanned;
   onCode: (code: string) => void;
+  /** Shows the title on the button. */
+  wide?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="secondary" aria-label={texts.title} className="size-13 px-0">
-          <ScanLine aria-hidden="true" className="size-6" />
-        </Button>
+        {wide ? (
+          <Button variant="secondary">
+            <ScanLine aria-hidden="true" />
+            {texts.title}
+          </Button>
+        ) : (
+          <Button variant="secondary" aria-label={texts.title} className="size-13 px-0">
+            <ScanLine aria-hidden="true" className="size-6" />
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="max-w-md">
         <DialogTitle className="pr-10 text-xl font-bold">{texts.title}</DialogTitle>

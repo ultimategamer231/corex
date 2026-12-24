@@ -13,6 +13,7 @@ import { AllergyBanner } from "@/components/patient-picker";
 import { Section } from "@corex/product/components/section";
 import { VitalsTable } from "@/components/vitals-table";
 import { ageText, appointmentStatus, loadClinicians, SEX } from "@/lib/clinic";
+import { getFeatures } from "@/lib/feature-state";
 import { maxAttachmentBytes } from "@/lib/files";
 import { date, personName, todayIso } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
@@ -37,7 +38,7 @@ export default async function PatientPage({ params, searchParams }: Props) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const { registered } = await searchParams;
-  const settings = await getSettings();
+  const [settings, features] = await Promise.all([getSettings(), getFeatures()]);
   const tz = settings.timezone;
   const today = todayIso(tz);
   const clinical = memberHas(member, CLINICAL);
@@ -156,7 +157,7 @@ export default async function PatientPage({ params, searchParams }: Props) {
                 </Link>
                 <Link
                   className={buttonVariants({ variant: "secondary", size: "sm" })}
-                  href={`/queue?patient=${id}`}
+                  href={`/queue?patient=${id}#walk-in`}
                 >
                   Add to queue
                 </Link>
@@ -166,6 +167,17 @@ export default async function PatientPage({ params, searchParams }: Props) {
                 >
                   Edit details
                 </Link>
+                {features.on.has("patient_cards") ? (
+                  <a
+                    className={buttonVariants({ variant: "secondary", size: "sm" })}
+                    href={`/patients/${id}/card`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Patient card
+                    <span className="sr-only"> (opens a new tab)</span>
+                  </a>
+                ) : null}
               </>
             ) : null}
             {billing ? (

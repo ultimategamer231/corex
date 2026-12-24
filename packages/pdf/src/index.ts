@@ -17,6 +17,8 @@ import { BillingDocument, type BillingDocData } from "./corex-billing";
 import { IdCardDocument, type IdCardPdfData } from "./id-card";
 import { InvoiceDocument, type InvoicePdfData } from "./invoice";
 import { MemberCardsDocument, type MemberCardsPdfData } from "./member-cards";
+import { PatientCardDocument, type PatientCardPdfData } from "./patient-card";
+import { ReferralDocument, type ReferralPdfData } from "./referral";
 import { ReportCardDocument, type ReportCardPdfData } from "./report-card";
 import { ReceiptDocument, type ReceiptPdfData } from "./receipt";
 import { StatementsDocument, type StatementsPdfData } from "./statement";
@@ -44,6 +46,8 @@ export { IdCardDocument, type IdCardPdfData } from "./id-card";
 export { InvoiceDocument, type InvoicePdfData } from "./invoice";
 export { Letterhead, type LetterheadData } from "./letterhead";
 export { MemberCardsDocument, type MemberCardsPdfData } from "./member-cards";
+export { PatientCardDocument, type PatientCardPdfData } from "./patient-card";
+export { ReferralDocument, type ReferralPdfData } from "./referral";
 export { ReceiptDocument, type ReceiptPdfData } from "./receipt";
 export { ReportCardDocument, type ReportCardPdfData } from "./report-card";
 export { StatementsDocument, type StatementsPdfData } from "./statement";
@@ -115,4 +119,14 @@ export function renderBillingPdf(data: BillingDocData): Promise<Buffer> {
   // renders these, so the setting does not reach the product apps' PDFs.
   Font.registerHyphenationCallback((word) => [word]);
   return renderToBuffer(BillingDocument({ data }) as ReactElement<DocumentProps>);
+}
+
+/** Renders one patient card, front and back. */
+export function renderPatientCardPdf(data: PatientCardPdfData): Promise<Buffer> {
+  return renderToBuffer(PatientCardDocument({ data }) as ReactElement<DocumentProps>);
+}
+
+/** Renders a doctor's referral letter. */
+export function renderReferralPdf(data: ReferralPdfData): Promise<Buffer> {
+  return renderToBuffer(ReferralDocument({ data }) as ReactElement<DocumentProps>);
 }

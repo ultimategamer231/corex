@@ -4,9 +4,11 @@ import {
   renderCertificatePdf,
   renderGradeReportPdf,
   renderInvoicePdf,
+  renderPatientCardPdf,
   renderPayslipPdf,
   renderIdCardsPdf,
   renderReceiptPdf,
+  renderReferralPdf,
   renderReportPdf,
   renderReportCardPdf,
   renderMemberCardsPdf,
@@ -503,6 +505,38 @@ describe("member cards", () => {
     const content = await text(pdf);
     expect(content).toContain("Grace Toe 11");
     expect(content).toContain("CCC-0010");
+  });
+});
+
+describe("hospital papers", () => {
+  it("prints a patient card with nothing about their health", async () => {
+    const pdf = await renderPatientCardPdf({
+      org: { orgName: "Corex Medical Center", address: "Mechlin Street, Monrovia", phone: "0770" },
+      name: "Kebeh Kamara",
+      number: "PT-2026-00318",
+      dateOfBirth: "1992-06-11",
+      qr: { size: 2, path: "M0 0h1v1h-1z" },
+    });
+    expect((await getDocumentProxy(new Uint8Array(pdf))).numPages).toBe(1);
+    const content = (await text(pdf)).replace(/\s+/g, " ");
+    for (const part of ["Kebeh Kamara", "PT-2026-00318", "please return it to", "Mechlin Street"])
+      expect(content).toContain(part);
+  });
+
+  it("prints a referral letter with the allergies", async () => {
+    const pdf = await renderReferralPdf({
+      org,
+      timezone: "Africa/Monrovia",
+      writtenAt: "2026-12-24T10:00:00Z",
+      to: "County hospital, surgery",
+      patient: { name: "Kebeh Kamara", detail: "PT-2026-00318, female", allergies: "Penicillin" },
+      letter: "Please look at the hernia.",
+      doctor: "Dr. Martha Tamba",
+      generatedAt,
+    });
+    const content = (await text(pdf)).replace(/\s+/g, " ");
+    for (const part of ["County hospital", "Allergies: Penicillin", "hernia", "Dr. Martha Tamba"])
+      expect(content).toContain(part);
   });
 });
 

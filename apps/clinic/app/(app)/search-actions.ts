@@ -3,6 +3,7 @@
 import type { SearchHit } from "@corex/ui/shell";
 import { personName } from "@corex/product/format";
 import { getFeatures } from "@/lib/feature-state";
+import { cardNumber } from "@/lib/front-desk";
 import { searchPatients, searchTerm } from "@/lib/patients";
 import { rows } from "@corex/product/queries";
 import { hasAnyRole, PATIENT_LIST } from "@/lib/roles";
@@ -34,4 +35,18 @@ export async function searchAll(text: string): Promise<SearchHit[]> {
     })),
     ...pages,
   ];
+}
+
+/** The patient with the number on a scanned card, or null. */
+export async function findByCard(text: string): Promise<string | null> {
+  const number = cardNumber(text);
+  const { supabase, member } = await getSession();
+  if (!number || !hasAnyRole(member.roles, PATIENT_LIST)) return null;
+  const found = await supabase
+    .from("patients")
+    .select("id")
+    .eq("patient_number", number)
+    .maybeSingle()
+    .then(rows);
+  return found?.id ?? null;
 }

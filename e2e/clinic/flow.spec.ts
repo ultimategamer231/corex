@@ -82,11 +82,11 @@ test("the Receptionist books, a clash is refused, and the patient is checked in"
 test("the Nurse records intake vitals", async ({ page }) => {
   await signInAs(page, "nurse");
   await open(page, "/queue");
-  await page
-    .getByRole("listitem")
-    .filter({ hasText: "Esther Flomo" })
-    .getByRole("link", { name: "Take vitals" })
-    .click();
+  // Checked in for an appointment, so the patient belongs to that doctor.
+  const row = page.getByRole("row", { name: /Esther Flomo/ });
+  await expect(row).toContainText("Dr. Dolo");
+  await expect(row).toContainText("Accepted");
+  await row.getByRole("link", { name: "Esther Flomo" }).click();
   await expect(page.getByRole("note")).toContainText("Allergies: Sulfa drugs");
   await page.waitForLoadState("networkidle");
   const form = page.getByRole("form", { name: "Record vitals" });
@@ -101,10 +101,13 @@ test("the Nurse records intake vitals", async ({ page }) => {
 
 test("the Clinician opens the visit, signs a note and corrects it", async ({ page }) => {
   await signInAs(page, "clinician");
-  await open(page, "/queue");
-  await page
-    .getByRole("listitem")
-    .filter({ hasText: "Esther Flomo" })
+  await open(page, "/my-patients");
+  const next = page.getByRole("region", { name: "Waiting for you" });
+  await expect(next.getByRole("listitem").filter({ hasText: "Esther Flomo" })).toContainText(
+    "Seen by nurse",
+  );
+  await next
+    .getByRole("form", { name: "Start visit for Esther Flomo" })
     .getByRole("button", { name: "Start visit" })
     .click();
   await expect(page.getByRole("heading", { level: 1, name: "Visit: Esther Flomo" })).toBeVisible();

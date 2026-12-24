@@ -76,11 +76,14 @@ test("vitals recorded offline at intake sync to the patient", async ({ page, con
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await page.getByRole("link", { name: /^Choose Kebeh Kamara$/ }).click();
   await page.getByRole("button", { name: /to the queue$/ }).click();
-  await expect(page.getByText(/Added to the queue|already in the queue/)).toBeVisible();
+  await expect(
+    page
+      .getByRole("heading", { name: "Send Kebeh Kamara to a doctor" })
+      .or(page.getByText(/already in the queue/)),
+  ).toBeVisible();
   await page
-    .getByRole("listitem")
-    .filter({ hasText: "Kebeh Kamara" })
-    .getByRole("link", { name: "Take vitals" })
+    .getByRole("region", { name: "Patients in the queue" })
+    .getByRole("link", { name: "Kebeh Kamara", exact: true })
     .first()
     .click();
   await page.waitForLoadState("networkidle");

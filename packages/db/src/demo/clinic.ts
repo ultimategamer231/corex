@@ -296,7 +296,7 @@ export async function seedClinic(ctx: SeedContext): Promise<void> {
     },
   ]);
   // The reset emptied this table: every feature is in the demo, except SMS, which needs an
-  // account of its own.
+  // account of its own. The consultation fee comes first only for today's queue, below.
   await ctx.tx.unsafe(
     `insert into ${ctx.schema}.features (id, enabled, needs, bought)
      select id, starts_on, needs, id <> 'sms_messages' from ${ctx.schema}.feature_list()`,
@@ -308,6 +308,10 @@ export async function seedClinic(ctx: SeedContext): Promise<void> {
     ctx,
     "services",
     SERVICES.map(([code, name, price, currency]) => ({ code, name, price_minor: price, currency })),
+  );
+  await ctx.tx.unsafe(
+    `insert into ${ctx.schema}.clinic_rules (consultation_service_id)
+     select id from ${ctx.schema}.services where code = 'CONS'`,
   );
 
   // Patients, registered on their first visit over the eighteen months.
@@ -501,11 +505,18 @@ export async function seedClinic(ctx: SeedContext): Promise<void> {
   await insert(ctx, "vitals", vitals);
   await insert(ctx, "clinical_notes", notes);
 
-  // Today's queue: two checked in for appointments, one walk-in, two with the nurse.
-  const waiting = todays.slice(5, 10);
+  // From today the consultation is paid first: joining the queue adds the charge.
+  await ctx.tx.unsafe(
+    `update ${ctx.schema}.features set enabled = true where id = 'consultation_fee_first'`,
+  );
+
+  // Today's queue: two checked in for appointments, a walk-in, two with the nurse, and
+  // somebody who has not paid the consultation yet.
+  const waiting = todays.slice(5, 11);
   const todayQueue: Row[] = [];
   const todayAppointments: Row[] = [];
   const intake: Row[] = [];
+  const requests: Row[] = [];
   waiting.forEach((p, i) => {
     const arrived = at(today, 9 * 60 + i * 12);
     const appointmentId = i < 2 ? randomUUID() : null;
@@ -523,9 +534,10 @@ export async function seedClinic(ctx: SeedContext): Promise<void> {
         created_at: iso(addMinutes(arrived, -5 * 24 * 60)),
       });
     }
-    const status = i >= 3 ? "with_nurse" : "waiting";
+    const status = i === 3 || i === 4 ? "with_nurse" : "waiting";
+    const entryId = randomUUID();
     todayQueue.push({
-      id: randomUUID(),
+      id: entryId,
       patient_id: p.id,
       appointment_id: appointmentId,
       arrived_at: iso(arrived),
@@ -533,6 +545,17 @@ export async function seedClinic(ctx: SeedContext): Promise<void> {
       encounter_id: null,
       created_by: reception,
     });
+    // Booked patients belong to their doctor; the first walk-in waits for an answer.
+    if (i < 3)
+      requests.push({
+        queue_entry_id: entryId,
+        doctor_id: (i < 2 ? clinicians[i + 1] : clinicians[0]) ?? "",
+        source: i < 2 ? "appointment" : "desk",
+        answer: i < 2 ? "accepted" : "waiting",
+        asked_by: reception,
+        asked_at: iso(arrived),
+        answered_at: i < 2 ? iso(arrived) : null,
+      });
     // The nurse has taken intake vitals for the first patient with her.
     if (i === 3) {
       const v: Visit = {
@@ -578,9 +601,29 @@ export async function seedClinic(ctx: SeedContext): Promise<void> {
   }
   await insert(ctx, "appointments", todayAppointments);
   await insert(ctx, "queue_entries", todayQueue);
+  await insert(ctx, "doctor_requests", requests);
   await insert(ctx, "vitals", intake);
 
   await seedBills(ctx, visits, services, today);
+  // Everybody in the queue has paid the consultation, except the last one.
+  await ctx.tx.unsafe(`
+    do $$
+    declare
+      due record;
+      v_invoice uuid;
+    begin
+      for due in
+        select c.id, c.unit_price_minor, c.currency, q.arrived_at
+        from ${ctx.schema}.charges c join ${ctx.schema}.queue_entries q on q.id = c.queue_entry_id
+        where q.arrived_at < (select max(arrived_at) from ${ctx.schema}.queue_entries)
+        order by q.arrived_at
+      loop
+        v_invoice := ${ctx.schema}.bill_charges(array[due.id]);
+        perform ${ctx.schema}.record_payment(gen_random_uuid(), v_invoice, due.unit_price_minor,
+          due.currency, 'cash', null, due.arrived_at + interval '4 minutes');
+      end loop;
+    end;
+    $$`);
 }
 
 function addMinutes(d: Date, minutes: number): Date {

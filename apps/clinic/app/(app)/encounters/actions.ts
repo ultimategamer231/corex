@@ -1,11 +1,19 @@
 "use server";
 
 import { z } from "zod";
-import { ActionError, found, must, optionalText, runAction, uuid } from "@/lib/action";
+import {
+  ActionError,
+  found,
+  must,
+  optionalText,
+  requiredText,
+  runAction,
+  uuid,
+} from "@/lib/action";
 import type { FormState } from "@corex/product/form-state";
 import { CLINICIAN } from "@/lib/roles";
 
-const revalidate = ["/encounters", "/patients", "/queue", "/"];
+const revalidate = ["/encounters", "/patients", "/queue", "/my-patients", "/"];
 
 const noteSchema = z.object({
   encounter_id: uuid(),
@@ -48,6 +56,50 @@ export async function saveNote(_p: FormState, formData: FormData): Promise<FormS
         must(await supabase.from("clinical_notes").insert({ encounter_id, ...content }));
       }
       return "Draft saved.";
+    },
+  );
+}
+
+const referralSchema = z
+  .object({
+    encounter_id: uuid(),
+    doctor_id: z
+      .union([z.uuid(), z.literal("")])
+      .optional()
+      .transform((v) => v || null),
+    place: optionalText.pipe(z.string().max(200, "Use at most 200 characters").nullable()),
+    letter: requiredText("why you refer the patient", 4000),
+  })
+  .refine((d) => d.doctor_id || d.place, {
+    path: ["place"],
+    message: "Choose a doctor here, or write the department or hospital",
+  })
+  .refine((d) => !(d.doctor_id && d.place), {
+    path: ["place"],
+    message: "Leave this empty when you chose a doctor here",
+  });
+
+/** Sends the patient to a colleague, who answers like for any patient, or writes a letter. */
+export async function referPatient(_p: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    {
+      roles: CLINICIAN,
+      schema: referralSchema,
+      revalidate: [...revalidate, "/my-patients"],
+    },
+    async (d, { supabase }) => {
+      must(
+        await supabase.rpc("refer_patient", {
+          p_encounter_id: d.encounter_id,
+          p_letter: d.letter,
+          p_doctor_id: d.doctor_id ?? undefined,
+          p_place: d.place ?? undefined,
+        }),
+      );
+      return d.doctor_id
+        ? "Referred. The patient is on your colleague's list."
+        : "The letter is ready to print.";
     },
   );
 }

@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**26 major** and **117 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church and the hospital and clinic upgrade.
+**26 major** and **125 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church and the hospital and clinic upgrade.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -325,6 +325,14 @@ Read these only if something in the demo looks odd.
 115.  **The Lab and Pharmacist roles can be given only while their feature is on.** A center without a lab never sees the word.
 116.  **In the demo, visitors can look at Settings but not change them.** Before, the page was almost empty there. Now they see every feature they could choose.
 117.  **A closed visit takes corrections, never a new note.** A new note there would look as if it had been written during the visit.
+118.  **A booked patient goes straight to the doctor they booked,** without asking again. The doctor can still hand the patient back.
+119.  **A doctor can take a patient from a colleague's list,** after a question on the screen. Sick doctors and busy days happen, and the change is kept in the activity log.
+120.  **The consultation fee comes from your price list,** at the price of the day the patient arrives. Changing the price later does not change what is already owed.
+121.  **An insurance or company bill does not hold the patient.** They pay later, so the patient goes to the doctor once the bill is made.
+122.  **A patient who leaves without being seen owes no fee.** If they paid already, the money is given back as a refund (next block).
+123.  **A referral inside the center has no second consultation fee.** It is the same visit.
+124.  **The front desk sees that a fee is not paid, and how much. It does not see the list of what was ordered,** because a test's name can say why somebody came.
+125.  **"About 45 minutes" comes from how long that doctor's own visits took in the last 60 days.** A new doctor starts at 15 minutes for each patient.
 
 ---
 
@@ -345,4 +353,4 @@ These wait in [your to-do list](owner-todo.md) and do not stop other work.
 What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
 
 - **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124. M-16: D127. M-22 to M-26: D142.
-- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144.

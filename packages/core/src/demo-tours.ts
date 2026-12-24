@@ -330,10 +330,10 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "Your appointments and who is waiting.",
       ),
       stop(
-        "/queue",
-        "Who is waiting",
-        "Call the next patient",
-        "The queue moves as reception, the nurse and you work through it.",
+        "/my-patients",
+        "Your patients",
+        "Reception sends, you decide",
+        "Accept a patient or say that you cannot. Then start the visit with whoever is next.",
       ),
       stop(
         "/patients",
@@ -383,9 +383,9 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
       ),
       stop(
         "/queue",
-        "The waiting queue",
-        "Everyone knows who is next",
-        "Add patients as they arrive. The nurse and the doctor see the same list.",
+        "The front desk",
+        "Send patients to the right doctor",
+        "Add patients as they arrive, see how busy each doctor is and send. Emergencies never wait for payment.",
       ),
     ],
     cashier: [

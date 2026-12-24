@@ -25,6 +25,8 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "receptionist", path: "/appointments", heading: "Appointments" },
   { role: "receptionist", path: "/appointments/new?q=Kamara", heading: "Book appointment" },
   { role: "receptionist", path: "/queue", heading: "Front desk" },
+  { role: "receptionist", path: "/queue?q=Kamara", heading: "Front desk" },
+  { role: "clinician", path: "/my-patients", heading: "My patients" },
   { role: "cashier", path: "/billing", heading: "Billing" },
   { role: "cashier", path: "/billing/new", heading: "New bill" },
 ];
@@ -76,7 +78,7 @@ test("roles without access get 404 for other sections", async ({ page }) => {
   }
   await page.context().clearCookies();
   await signInAs(page, "receptionist");
-  for (const path of ["/billing", "/reports", "/settings"]) {
+  for (const path of ["/billing", "/reports", "/settings", "/my-patients"]) {
     expect((await page.goto(path))?.status()).toBe(404);
   }
   await page.context().clearCookies();

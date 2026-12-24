@@ -205,7 +205,7 @@ describe("workflow guards on direct API calls", () => {
           entry.id,
         ]),
       ),
-    ).rejects.toThrow(/clinician opens and closes the visit/);
+    ).rejects.toThrow(/doctor opens and closes the visit/);
     await asUser(sql, users.receptionist, (tx) =>
       tx.unsafe(`update ${s}.queue_entries set status = 'with_nurse' where id = $1`, [entry.id]),
     );
@@ -216,7 +216,7 @@ describe("workflow guards on direct API calls", () => {
       asUser(sql, users.receptionist, (tx) =>
         tx.unsafe(`update ${s}.queue_entries set status = 'waiting' where id = $1`, [entry.id]),
       ),
-    ).rejects.toThrow(/clinician opens and closes the visit/);
+    ).rejects.toThrow(/doctor opens and closes the visit/);
   });
 });
 

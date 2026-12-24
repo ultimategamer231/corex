@@ -6,10 +6,11 @@ import {
   ListOrdered,
   Receipt,
   Settings,
+  Stethoscope,
   Users,
 } from "lucide-react";
 import type { FeatureId } from "./features";
-import { ADMIN, BILLING, FRONT_DESK, hasAnyRole, REPORTS, type Role } from "./roles";
+import { ADMIN, BILLING, CLINICIAN, FRONT_DESK, hasAnyRole, REPORTS, type Role } from "./roles";
 
 type Entry = ShellNavItem & {
   roles: readonly Role[] | "all";
@@ -25,6 +26,13 @@ const ENTRIES: Entry[] = [
     icon: <LayoutDashboard />,
     exact: true,
     roles: "all",
+  },
+  {
+    href: "/my-patients",
+    group: "Patients",
+    label: "My patients",
+    icon: <Stethoscope />,
+    roles: CLINICIAN,
   },
   {
     href: "/queue",

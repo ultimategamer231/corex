@@ -11,6 +11,9 @@ import { Receipt } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Section } from "@corex/product/components/section";
+import { AutoRefresh } from "@/components/auto-refresh";
+import { groupCharges, loadOpenCharges } from "@/lib/charges";
+import { getFeatures } from "@/lib/feature-state";
 import { balances, patientNames } from "@/lib/bills";
 import { dayBounds, PAYERS, shiftDay } from "@/lib/clinic";
 import { date, money, personName, todayIso } from "@corex/product/format";
@@ -45,7 +48,7 @@ export default async function BillingPage({ searchParams }: Props) {
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (status) query = query.eq("status", status);
   const since = dayBounds(shiftDay(todayIso(tz), -7), tz).start;
-  const [result, recent] = await Promise.all([
+  const [result, recent, openCharges, features] = await Promise.all([
     query,
     supabase
       .from("encounters")
@@ -56,7 +59,10 @@ export default async function BillingPage({ searchParams }: Props) {
       .order("opened_at", { ascending: false })
       .limit(100)
       .then(rows),
+    loadOpenCharges(supabase),
+    getFeatures(),
   ]);
+  const toPay = groupCharges(openCharges, features.on.has("consultation_fee_first"));
   const bills = rows(result);
   const billed = recent.length
     ? rows(
@@ -70,7 +76,20 @@ export default async function BillingPage({ searchParams }: Props) {
           .neq("status", "void"),
       )
     : [];
-  const billedIds = new Set(billed.map((b) => b.encounter_id));
+  // A visit whose services are charged is on the first list, or on a bill already.
+  const charged = recent.length
+    ? rows(
+        await supabase
+          .from("charges")
+          .select("encounter_id")
+          .in(
+            "encounter_id",
+            recent.map((e) => e.id),
+          )
+          .is("cancelled_at", null),
+      )
+    : [];
+  const billedIds = new Set([...billed, ...charged].map((b) => b.encounter_id));
   const toBill = recent.filter((e) => !billedIds.has(e.id));
   const [names, totals] = await Promise.all([
     patientNames(
@@ -94,7 +113,47 @@ export default async function BillingPage({ searchParams }: Props) {
           </Link>
         }
       />
+      <AutoRefresh />
       <div className="flex flex-col gap-10">
+        {toPay.length ? (
+          <Section title="Waiting to pay" id="to-pay" description="Ordered, and on no bill yet.">
+            <ul className="flex max-w-3xl flex-col divide-y divide-border rounded-xl border border-border bg-background px-4">
+              {toPay.map((g) => (
+                <li
+                  key={`${g.patientId} ${g.currency}`}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3"
+                >
+                  <div className="min-w-0">
+                    <p className="font-semibold">
+                      {g.patient}
+                      {g.waiting ? (
+                        <Badge variant="warning" className="ml-2">
+                          Waiting now
+                        </Badge>
+                      ) : null}
+                    </p>
+                    <p className="text-sm text-muted">
+                      {g.items.length === 1
+                        ? g.items[0]?.description
+                        : `${g.items.length} services`}
+                      , {money(g.total, g.currency)}
+                    </p>
+                  </div>
+                  <Link
+                    className={buttonVariants({
+                      variant: g.waiting ? "primary" : "secondary",
+                      size: "sm",
+                    })}
+                    href={`/billing/charges?patient=${g.patientId}&currency=${g.currency}`}
+                  >
+                    Make the bill
+                    <span className="sr-only"> for {g.patient}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        ) : null}
         <Section
           title="Visits to bill"
           id="to-bill"

@@ -10,6 +10,7 @@ export default withSerwist(
       // Patient attachments up to 10 MB travel in the form (CLN-06, lib/files.ts).
       experimental: { serverActions: { bodySizeLimit: "11mb" } },
     },
-    { supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL },
+    // The front desk scans patient cards with the phone's or computer's camera.
+    { supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL, camera: true },
   ),
 );

@@ -127,6 +127,23 @@ export async function switchFeature(_p: FormState, formData: FormData): Promise<
   );
 }
 
+/** The service patients pay before seeing the doctor, from the price list. */
+export async function setConsultationFee(_p: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    {
+      roles: ADMIN,
+      schema: z.object({ service_id: uuid("a service") }),
+      revalidate: ["/"],
+      demoBlocked: true,
+    },
+    async (d, { supabase }) => {
+      must(await supabase.rpc("set_consultation_service", { p_service_id: d.service_id }));
+      return "Saved. New patients in the queue are charged this price.";
+    },
+  );
+}
+
 const userSchema = z.object({
   email: z.email("Enter a valid email address").transform((v) => v.toLowerCase()),
   display_name: requiredText("the name", 120),

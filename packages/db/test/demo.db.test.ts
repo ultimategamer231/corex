@@ -582,6 +582,10 @@ describe("clinic demo seed", () => {
       ),
     ).toBeGreaterThan(0);
     expect(await count(`${k}.queue_entries where status <> 'done'`)).toBeGreaterThan(3);
+    // One patient still has to pay the consultation; one waits for a doctor's answer.
+    expect(await count(`${k}.charges where invoice_id is null`)).toBe(1);
+    expect(await count(`${k}.charges where invoice_id is not null`)).toBe(5);
+    expect(await count(`${k}.doctor_requests where answer = 'waiting'`)).toBe(1);
     expect(await count(`${k}.services`)).toBeGreaterThan(8);
     const states = await sql.unsafe<{ status: string }[]>(
       `select distinct status from ${k}.invoices`,

@@ -2,6 +2,7 @@ import { Button } from "@corex/ui/components/button";
 import { Input } from "@corex/ui/components/input";
 import { Label } from "@corex/ui/components/label";
 import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
+import { cn } from "@corex/ui/lib/utils";
 import Link from "next/link";
 import { date, personName } from "@corex/product/format";
 import { searchPatients } from "@/lib/patients";
@@ -19,6 +20,8 @@ export async function PatientPicker({
   keep = {},
   timezone,
   canRegister = true,
+  compact = false,
+  anchor,
 }: {
   db: ClinicDb;
   basePath: string;
@@ -27,17 +30,25 @@ export async function PatientPicker({
   timezone: string;
   /** Front desk staff can register a patient who is not found. */
   canRegister?: boolean;
+  /** A short list for a narrow column. */
+  compact?: boolean;
+  /** Where on the page the results are, so a phone stays there. */
+  anchor?: string;
 }) {
   const results = q?.trim() ? rows(await searchPatients(db, q, 10)) : [];
   const hrefFor = (id: string) =>
-    `${basePath}?${new URLSearchParams({ ...keep, patient: id }).toString()}`;
+    `${basePath}?${new URLSearchParams({ ...keep, patient: id }).toString()}${anchor ? `#${anchor}` : ""}`;
   return (
     <div className="flex flex-col gap-4">
-      <form className="flex flex-wrap items-end gap-3" aria-label="Find a patient">
+      <form
+        className="flex flex-wrap items-end gap-3"
+        aria-label="Find a patient"
+        action={anchor ? `${basePath}#${anchor}` : undefined}
+      >
         {Object.entries(keep).map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />
         ))}
-        <div className="flex w-80 max-w-full flex-col gap-1.5">
+        <div className={cn("flex max-w-full flex-col gap-1.5", compact ? "w-56 flex-1" : "w-80")}>
           <Label htmlFor="patient-q">Find a patient</Label>
           <Input
             id="patient-q"
@@ -66,6 +77,22 @@ export async function PatientPicker({
             ) : null}
             .
           </p>
+        ) : compact ? (
+          <ul aria-label="Matching patients" className="flex flex-col divide-y divide-border">
+            {results.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 py-1.5">
+                <Link
+                  className="inline-flex min-h-11 items-center font-semibold text-primary underline"
+                  href={hrefFor(p.id)}
+                >
+                  Choose {personName(p)}
+                </Link>
+                <span className="text-sm text-muted">
+                  {[p.patient_number, p.phone].filter(Boolean).join(", ")}
+                </span>
+              </li>
+            ))}
+          </ul>
         ) : (
           <TableScroll label="Matching patients">
             <Table>

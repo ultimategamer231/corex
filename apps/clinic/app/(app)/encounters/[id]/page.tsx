@@ -2,6 +2,8 @@ import { Alert } from "@corex/ui/components/alert";
 import { Badge } from "@corex/ui/components/badge";
 import { buttonVariants } from "@corex/ui/components/button";
 import { PageHeader } from "@corex/ui/components/page-header";
+import { Input } from "@corex/ui/components/input";
+import { Select } from "@corex/ui/components/select";
 import { Textarea } from "@corex/ui/components/textarea";
 import { formatDateTime } from "@corex/core/dates";
 import type { Metadata } from "next";
@@ -21,7 +23,7 @@ import { getSettings } from "@/lib/org";
 import { rows } from "@corex/product/queries";
 import { CLINICAL, CLINICIAN } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
-import { amendNote, closeVisit, deleteDraft, saveNote, signNote } from "../actions";
+import { amendNote, closeVisit, deleteDraft, referPatient, saveNote, signNote } from "../actions";
 
 export const metadata: Metadata = { title: "Visit" };
 
@@ -68,7 +70,7 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
   if (logged.error) throw new Error(logged.error.message);
 
   const isClinician = memberHas(member, CLINICIAN);
-  const [vitals, notes, clinicians] = await Promise.all([
+  const [vitals, notes, clinicians, referrals] = await Promise.all([
     supabase
       .from("vitals")
       .select(
@@ -88,6 +90,14 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
           .then((r) => rows(r) as Note[])
       : Promise.resolve([] as Note[]),
     loadClinicians(supabase),
+    isClinician
+      ? supabase
+          .from("referrals")
+          .select("id, from_doctor, to_doctor, to_place, letter, created_at")
+          .eq("encounter_id", id)
+          .order("created_at")
+          .then(rows)
+      : Promise.resolve([]),
   ]);
   const name = new Map(clinicians.map((c) => [c.id, c.name]));
   const supersededBy = new Map(
@@ -240,6 +250,80 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
                     </li>
                   ))}
                 </ol>
+              </details>
+            ) : null}
+          </Section>
+        ) : null}
+
+        {isClinician && (open || referrals.length) ? (
+          <Section
+            title="Referrals"
+            id="referrals"
+            description="To a colleague here, or a letter to another department or hospital."
+          >
+            {referrals.map((r) => (
+              <article
+                key={r.id}
+                className="flex max-w-3xl flex-col gap-2 rounded-xl border border-border bg-background p-5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-bold">
+                    To {r.to_doctor ? (name.get(r.to_doctor) ?? "a former doctor") : r.to_place}
+                  </h3>
+                  {r.to_place ? (
+                    <a
+                      className={buttonVariants({ variant: "secondary", size: "sm" })}
+                      href={`/encounters/${id}/referrals/${r.id}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Print the letter
+                      <span className="sr-only"> (opens a new tab)</span>
+                    </a>
+                  ) : null}
+                </div>
+                <p className="whitespace-pre-line">{r.letter}</p>
+                <p className="text-sm text-muted">
+                  {name.get(r.from_doctor) ?? "Former doctor"}, {formatDateTime(r.created_at, tz)}
+                </p>
+              </article>
+            ))}
+            {open ? (
+              <details className="max-w-3xl rounded-xl border border-border bg-background px-5 py-2">
+                <summary className="min-h-11 cursor-pointer content-center font-semibold text-primary">
+                  Refer this patient
+                </summary>
+                <ActionForm action={referPatient} aria-label="Refer this patient" className="py-3">
+                  <input type="hidden" name="encounter_id" value={id} />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <FormField name="doctor_id" label="Doctor here">
+                      <Select defaultValue="">
+                        <option value="">Nobody here</option>
+                        {clinicians
+                          .filter((c) => c.id !== member.userId)
+                          .map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.name}
+                            </option>
+                          ))}
+                      </Select>
+                    </FormField>
+                    <FormField name="place" label="Or another department or hospital">
+                      <Input autoComplete="off" />
+                    </FormField>
+                  </div>
+                  <FormField
+                    name="letter"
+                    label="Letter"
+                    hint="What you found, what was done and what you ask for."
+                    required
+                  >
+                    <Textarea rows={5} />
+                  </FormField>
+                  <div>
+                    <SubmitButton variant="secondary">Refer</SubmitButton>
+                  </div>
+                </ActionForm>
               </details>
             ) : null}
           </Section>

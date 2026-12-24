@@ -45,6 +45,7 @@ import { requireRoles, type Session } from "@/lib/session";
 import {
   addService,
   createUser,
+  setConsultationFee,
   saveSettings,
   setMembershipStatus,
   setServiceActive,
@@ -94,7 +95,7 @@ export default async function SettingsPage({
       {open === "center" ? (
         <Center />
       ) : open === "features" ? (
-        <Features demo={demo} />
+        <Features session={session} demo={demo} />
       ) : open === "prices" ? (
         <Prices session={session} />
       ) : (
@@ -151,8 +152,17 @@ const ICONS: Record<FeatureId, React.ReactElement> = {
   product_sales: <ShoppingBag />,
 };
 
-async function Features({ demo }: { demo: boolean }) {
-  const { states } = await getFeatures();
+async function Features({ session: { supabase }, demo }: { session: Session; demo: boolean }) {
+  const [{ states }, services, rules] = await Promise.all([
+    getFeatures(),
+    supabase
+      .from("services")
+      .select("id, name, price_minor, currency")
+      .eq("active", true)
+      .order("name")
+      .then(rows),
+    supabase.from("clinic_rules").select("consultation_service_id").maybeSingle().then(rows),
+  ]);
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 xl:grid-cols-2">
@@ -194,6 +204,41 @@ async function Features({ demo }: { demo: boolean }) {
             </ul>
           </Panel>
         ))}
+        {states.consultation_fee_first === "ask" ? null : (
+          <Panel
+            id="consultation-fee"
+            title="Consultation fee"
+            caption="What a patient pays before seeing the doctor, while Consultation fee first is on."
+          >
+            {services.length === 0 ? (
+              <p className="text-muted">Add the consultation to the price list first.</p>
+            ) : (
+              <ActionForm
+                action={setConsultationFee}
+                resetOnSuccess={false}
+                aria-label="Consultation fee"
+              >
+                <FormField name="service_id" label="Service from the price list" required>
+                  <Select defaultValue={rules?.consultation_service_id ?? ""} disabled={demo}>
+                    <option value="" disabled>
+                      Choose a service
+                    </option>
+                    {services.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}, {money(s.price_minor, s.currency)}
+                      </option>
+                    ))}
+                  </Select>
+                </FormField>
+                {demo ? null : (
+                  <div>
+                    <SubmitButton variant="secondary">Save the fee</SubmitButton>
+                  </div>
+                )}
+              </ActionForm>
+            )}
+          </Panel>
+        )}
         <Panel id="features-included" title="Always included">
           <ul className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
             {ALWAYS_INCLUDED.map((name) => (

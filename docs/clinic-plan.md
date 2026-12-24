@@ -134,7 +134,7 @@ Rules CLN-01 to CLN-08 stay as they are. Each new rule gets a test with its numb
 Each block ends with tests, a check for faults and a push. The database rules come first in each block, then the screens.
 
 - [x] **H1. Foundation:** the feature switches, the Lab and Pharmacist roles, the new menu and look, the missing "correct a note" button, the name inside the app
-- [ ] **H2. Front desk:** send to a doctor, accept or say no, how busy each doctor is, referrals, emergencies, consultation fee first, patient cards and scanning
+- [x] **H2. Front desk:** send to a doctor, accept or say no, how busy each doctor is, referrals, emergencies, consultation fee first, patient cards and scanning
 - [ ] **H3. Money:** refunds with approval, payment in several ways, discounts, product sales, the "paid but not done" warning
 - [ ] **H4. Lab:** the test list with normal values, asking, results, corrections, printing
 - [ ] **H5. Prescriptions and treatment plans:** medicines as a list, the printed prescription, plans with sessions, paying in parts
