@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**26 major** and **177 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church and the hospital and clinic upgrade.
+**26 major** and **186 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church and the hospital and clinic upgrade.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -385,6 +385,15 @@ Read these only if something in the demo looks odd.
 175.  **Money paid when a patient gets a bed counts at once,** because the cashier has it in the hand. It has its own printed receipt and comes off the bill later.
 176.  **The cashier can make a bill during the stay.** New nights then go on the next bill.
 177.  **A ward or a bed with a patient cannot be closed,** and the wards cannot be switched off while somebody is in a bed or waits for one.
+178.  **The nurse or the doctor chooses the hours of each medicine.** The system only suggests them, so nothing is on the chart that a person did not decide.
+179.  **A dose can be ticked from one hour before its time.** One given outside the times goes on the chart too, and the same medicine cannot be ticked so twice within five minutes.
+180.  **Vital signs in a ward are due every 6 hours** until the doctor chooses something else.
+181.  **Somebody of the next shift says "I have read this".** The person who wrote the hand-over cannot do that for them.
+182.  **The nurse reads results, medicines and ward notes only while the patient is in the bed.** After that only the doctors do.
+183.  **The doctor writes the medicines for home apart from those of the ward,** and only they are on the paper the patient takes along.
+184.  **The summary for the patient is final once it is signed.** A correction is a new paper that says what was wrong in the first.
+185.  **An unsigned summary or an open bill never keeps a patient in bed.** The page shows what is still open, and does not block.
+186.  **When a patient has died, the appointments still to come are cancelled and no reminder goes out.** Only a doctor writes it down or takes a mistake back. In the public demo this is switched off on the patient record.
 
 ---
 

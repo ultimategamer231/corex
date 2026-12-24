@@ -1,6 +1,8 @@
 // The wards of the Hospital & Clinic demo (docs/clinic-plan.md, H7): four wards with 24 beds,
-// fifteen patients in them, two who wait for a bed, and stays that ended in the last weeks.
+// fifteen patients in them, two who wait for a bed, and stays that ended in the last weeks; with
+// their medicine charts, vital signs, notes and summaries (H8).
 import { randomUUID } from "node:crypto";
+import { type Care, CARE, HOME } from "./clinic-ward-care.ts";
 import { addDays, day, insert, type Row, type SeedContext, userId } from "./seed.ts";
 
 const WARDS = [
@@ -26,6 +28,8 @@ type StaySeed = {
   deposit?: number;
   /** The bill is made and paid already. */
   paid?: boolean;
+  /** Only somebody of an age to have a baby. */
+  young?: boolean;
 };
 
 const NOW: StaySeed[] = [
@@ -43,6 +47,7 @@ const NOW: StaySeed[] = [
     bed: "W4",
     day: 1,
     reason: "High blood pressure in pregnancy, to watch closely",
+    young: true,
     temperature: 36.9,
   },
   {
@@ -50,6 +55,7 @@ const NOW: StaySeed[] = [
     bed: "W5",
     day: 5,
     reason: "Recovering after a cesarean section",
+    young: true,
     temperature: 36.7,
     leaving: true,
   },
@@ -132,7 +138,7 @@ const PAST: [Key, number, number, string][] = [
   ["W", 38, 2, "Typhoid fever"],
 ];
 
-type Who = { id: string; sex: string; child: boolean };
+type Who = { id: string; sex: string; child: boolean; young: boolean; allergies: string | null };
 
 export async function seedWards(ctx: SeedContext): Promise<void> {
   const { tx, schema: s, random: r } = ctx;
@@ -183,7 +189,9 @@ export async function seedWards(ctx: SeedContext): Promise<void> {
   // Patients with nothing else going on: no visit today, no appointment, no plan.
   const free = r.shuffle(
     await tx.unsafe<Who[]>(
-      `select p.id, p.sex, p.date_of_birth > current_date - interval '13 years' as child
+      `select p.id, p.sex, p.date_of_birth > current_date - interval '13 years' as child,
+         p.date_of_birth > current_date - interval '40 years' as young,
+         case when p.has_allergies then coalesce(p.allergy_notes, 'Allergies on record') end as allergies
        from ${s}.patients p
        where p.possible_duplicate_of is null and p.created_at < current_date - 60
          and not exists (select 1 from ${s}.patients d where d.possible_duplicate_of = p.id)
@@ -199,11 +207,15 @@ export async function seedWards(ctx: SeedContext): Promise<void> {
        order by p.patient_number`,
     ),
   );
-  const next = (ward: Key): Who => {
-    const i = free.findIndex((p) =>
-      ward === "C"
-        ? p.child
-        : !p.child && (ward === "P" || p.sex === (ward === "W" ? "female" : "male")),
+  const next = (ward: Key, young = false): Who => {
+    const i = free.findIndex(
+      (p) =>
+        // Nobody gets a medicine here that does not go with an allergy on record.
+        !p.allergies &&
+        (!young || p.young) &&
+        (ward === "C"
+          ? p.child
+          : !p.child && (ward === "P" || p.sex === (ward === "W" ? "female" : "male"))),
     );
     const [found] = i < 0 ? [] : free.splice(i, 1);
     if (!found) throw new Error(`The demo has no patient left for ward ${ward}.`);
@@ -218,12 +230,19 @@ export async function seedWards(ctx: SeedContext): Promise<void> {
   const stays: Row[] = [];
   const deposits: Row[] = [];
   const settle: { id: string; at: string }[] = [];
+  const medicines: Row[] = [];
+  const times: Row[] = [];
+  const orders: Row[] = [];
+  const wardNotes: Row[] = [];
+  const summaries: Row[] = [];
+  const now = Date.now();
   const visit = (
     who: Who,
     doctor: string,
     opened: string,
     closed: string | null,
     seed: { reason: string; temperature: number },
+    every = 24,
   ) => {
     const id = randomUUID();
     encounters.push({
@@ -234,26 +253,39 @@ export async function seedWards(ctx: SeedContext): Promise<void> {
       opened_at: opened,
       closed_at: closed,
     });
-    vitals.push({
-      id: randomUUID(),
-      encounter_id: id,
-      patient_id: who.id,
-      temperature_c: seed.temperature,
-      pulse_bpm: who.child ? r.int(96, 128) : r.int(72, 104),
-      bp_systolic: who.child ? null : r.int(108, 142),
-      bp_diastolic: who.child ? null : r.int(68, 92),
-      resp_rate: who.child ? r.int(24, 34) : r.int(15, 22),
-      spo2: r.int(94, 99),
-      recorded_by: nurse,
-      recorded_at: opened,
-    });
+    // Every six hours since the patient came: the fever goes down day by day.
+    const end = closed ? Date.parse(closed) : now - 40 * 60_000;
+    const checks = Math.max(0, Math.floor((end - Date.parse(opened)) / 21_600_000));
+    for (let n = 0; n <= checks; n += 1) {
+      const start = seed.temperature > 37.2 && checks > 1 ? 1.4 : 0;
+      const wave = n > 0 && n < checks ? r.int(-2, 2) / 10 : 0;
+      vitals.push({
+        id: randomUUID(),
+        encounter_id: id,
+        patient_id: who.id,
+        temperature_c: Number(
+          (seed.temperature + start * (1 - n / Math.max(1, checks)) + wave).toFixed(1),
+        ),
+        pulse_bpm: who.child ? r.int(96, 128) : r.int(72, 104),
+        bp_systolic: who.child ? null : r.int(108, 142),
+        bp_diastolic: who.child ? null : r.int(68, 92),
+        resp_rate: who.child ? r.int(24, 34) : r.int(15, 22),
+        spo2: r.int(94, 99),
+        recorded_by: nurse,
+        // The last one just now, so the next is not late when the demo opens.
+        recorded_at:
+          n === checks && n > 0
+            ? new Date(end).toISOString()
+            : new Date(Date.parse(opened) + n * 21_600_000).toISOString(),
+      });
+    }
     notes.push({
       id: randomUUID(),
       encounter_id: id,
       complaints: seed.reason,
       examination: "Examined on arrival. Needs to stay in the ward.",
       assessment: seed.reason,
-      plan: "Admit. Vital signs four times a day. Review every morning.",
+      plan: `Admit. Vital signs every ${every} hours. Review every morning.`,
       author_id: doctor,
       version: 1,
       signed_at: opened,
@@ -263,16 +295,41 @@ export async function seedWards(ctx: SeedContext): Promise<void> {
     return id;
   };
 
+  const medicine = (
+    id: string,
+    encounter: string,
+    who: Who,
+    doctor: string,
+    at: string,
+    m: { medicine: string; dose: string; how_often: string; days?: number; note?: string },
+    home: boolean,
+  ): Row => ({
+    id,
+    encounter_id: encounter,
+    patient_id: who.id,
+    doctor_id: doctor,
+    medicine: m.medicine,
+    dose: m.dose,
+    how_often: m.how_often,
+    days: m.days ?? null,
+    note: m.note ?? null,
+    for_home: home,
+    created_at: at,
+  });
+
   NOW.forEach((seed, i) => {
-    const who = next(seed.ward);
+    const who = next(seed.ward, seed.young);
+    const care: Care | undefined = seed.bed ? CARE[seed.bed] : undefined;
     const doctor = doctors[i % 3] ?? "";
     const date = addDays(today, 1 - seed.day);
     const opened = at(date, 7 * 60 + 40 + (i % 5) * 7);
     const id = randomUUID();
+    const every = care?.every ?? 24;
+    const encounter = visit(who, doctor, opened, null, seed, every);
     admissions.push({
       id,
       patient_id: who.id,
-      encounter_id: visit(who, doctor, opened, null, seed),
+      encounter_id: encounter,
       doctor_id: doctor,
       ward_id: wards.get(seed.ward) ?? "",
       status: seed.bed ? "in" : "waiting",
@@ -285,8 +342,43 @@ export async function seedWards(ctx: SeedContext): Promise<void> {
       left_at: null,
       left_by: null,
     });
-    details.push({ id, reason: seed.reason });
+    details.push({ id, reason: seed.reason, vitals_every: every });
     if (!seed.bed) return;
+    for (const m of care?.medicines ?? []) {
+      const item = randomUUID();
+      medicines.push(medicine(item, encounter, who, doctor, opened, m, false));
+      if (m.times) times.push({ item_id: item, times: m.times, from_at: opened, set_by: nurse });
+    }
+    for (const m of care?.home ?? [])
+      medicines.push(medicine(randomUUID(), encounter, who, doctor, at(today, 480), m, true));
+    for (const [body, done] of care?.orders ?? [])
+      orders.push({
+        admission_id: id,
+        body,
+        asked_by: doctor,
+        asked_at: opened,
+        done_at: done ? at(today, 6 * 60 + 40) : null,
+        done_by: done ? nurse : null,
+      });
+    for (const [n, [body, handover]] of (care?.notes ?? []).entries())
+      wardNotes.push({
+        admission_id: id,
+        body,
+        handover,
+        // The doctor on duty at night hands over, so the nurse of the demo can read it.
+        written_by: handover ? doctor : nurse,
+        written_at: new Date(now - (95 + n * 410) * 60_000).toISOString(),
+      });
+    if (care?.summary)
+      summaries.push({
+        admission_id: id,
+        ...care.summary,
+        come_back_on: addDays(today, 7),
+        come_back_to: doctor,
+        written_by: doctor,
+        written_at: at(today, 8 * 60),
+        signed_at: care.signed ? at(today, 8 * 60) : null,
+      });
     const moved = seed.before ? at(addDays(today, -1), 15 * 60) : null;
     if (seed.before)
       stays.push({
@@ -327,10 +419,11 @@ export async function seedWards(ctx: SeedContext): Promise<void> {
     const opened = at(addDays(today, -ago - nights), 9 * 60 + i * 11);
     const left = at(addDays(today, -ago), 11 * 60 + i * 9);
     const id = randomUUID();
+    const encounter = visit(who, doctor, opened, left, { reason, temperature: 36.9 });
     admissions.push({
       id,
       patient_id: who.id,
-      encounter_id: visit(who, doctor, opened, left, { reason, temperature: 37.9 }),
+      encounter_id: encounter,
       doctor_id: doctor,
       ward_id: wards.get(ward) ?? "",
       status: "left",
@@ -343,7 +436,21 @@ export async function seedWards(ctx: SeedContext): Promise<void> {
       left_at: left,
       left_by: nurse,
     });
-    details.push({ id, reason });
+    details.push({ id, reason, vitals_every: 24 });
+    const [what, done, home] = HOME[i] ?? [];
+    for (const m of home ?? [])
+      medicines.push(medicine(randomUUID(), encounter, who, doctor, left, m, true));
+    summaries.push({
+      admission_id: id,
+      what_it_was: what ?? reason,
+      what_was_done: done ?? "Watched and treated in the ward.",
+      at_home: "Rest, eat well and drink a lot of clean water. Come back at once with a new fever.",
+      come_back_on: addDays(today, 7 - ago),
+      come_back_to: doctor,
+      written_by: doctor,
+      written_at: left,
+      signed_at: left,
+    });
     stays.push({
       admission_id: id,
       // Beds that are free now, each with a history.
@@ -363,6 +470,24 @@ export async function seedWards(ctx: SeedContext): Promise<void> {
   await insert(ctx, "admission_details", details);
   await insert(ctx, "bed_stays", stays);
   await insert(ctx, "deposits", deposits);
+  await insert(ctx, "prescription_items", medicines);
+  await insert(ctx, "medicine_times", times);
+  await insert(ctx, "ward_orders", orders);
+  await insert(ctx, "ward_notes", wardNotes);
+  await insert(ctx, "stay_summaries", summaries);
+  // Every hour that has passed is ticked, a few minutes later; one dose was not given.
+  await tx.unsafe(
+    `insert into ${s}.medicine_doses (id, admission_id, item_id, due_at, given, reason, ticked_by, ticked_at)
+     select gen_random_uuid(), h.admission_id, h.item_id, h.due_at, not h.missed,
+       case when h.missed then 'Vomiting. Told the doctor.' end, $1,
+       least(h.due_at + (3 + extract(day from h.due_at)::int % 7) * interval '1 minute', now())
+     from (select c.*, x.medicine like 'Paracetamol%' and row_number() over
+             (partition by c.item_id order by c.due_at) = 2 as missed
+           from ${s}.chart_hours(array(select id from ${s}.admissions where status = 'in')) c
+           join ${s}.prescription_items x on x.id = c.item_id) h
+     where h.due_at <= now()`,
+    [nurse],
+  );
 
   await tx.unsafe(`select ${s}.count_all_nights()`);
   // The nights of the stays that ended.

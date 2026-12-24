@@ -19,6 +19,7 @@ import {
   Clock,
   Lock,
   LogOut,
+  Pill,
   SprayCan,
 } from "lucide-react";
 import type { Metadata } from "next";
@@ -29,7 +30,7 @@ import { BedSelect } from "@/components/bed-select";
 import { ageText, loadClinicians, shortName, timeOf } from "@/lib/clinic";
 import { requireFeature } from "@/lib/feature-state";
 import { getSettings } from "@/lib/org";
-import { ADMIN, FRONT_DESK, WARDS_VIEW } from "@/lib/roles";
+import { ADMIN, CLINICAL, FRONT_DESK, WARDS_VIEW } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 import {
   type Bed,
@@ -43,6 +44,7 @@ import {
   waitText,
   type Ward,
 } from "@/lib/wards";
+import { loadDue, nextToDo, whenText } from "@/lib/ward-care";
 import { giveBed, movePatient, setBedClean } from "./actions";
 
 export const metadata: Metadata = { title: "Wards and beds" };
@@ -59,12 +61,15 @@ export default async function WardsPage({ searchParams }: Props) {
   const { timezone: tz } = await getSettings();
   const today = todayIso(tz);
   await refreshNights(supabase);
-  const [params, wards, stays, clinicians] = await Promise.all([
+  const clinical = memberHas(member, CLINICAL);
+  const [params, wards, stays, clinicians, dues] = await Promise.all([
     searchParams,
     loadWards(supabase),
     openStays(supabase),
     loadClinicians(supabase),
+    clinical ? loadDue(supabase) : [],
   ]);
+  const now = new Date();
   const desk = memberHas(member, FRONT_DESK);
   const doctors = new Map(clinicians.map((c) => [c.id, shortName(c.name)]));
   const waiting = stays.filter((s) => s.status === "waiting");
@@ -74,6 +79,24 @@ export default async function WardsPage({ searchParams }: Props) {
     ? rows(await supabase.rpc("open_bills", { p_patient_ids: leaving.map((s) => s.patient_id) }))
         .length
     : 0;
+  const todo = new Map(
+    dues.flatMap((d) => {
+      const next = nextToDo(d, now);
+      return next ? [[d.admission_id, next] as const] : [];
+    }),
+  );
+  const doses = dues.reduce((n, d) => n + d.doses_due, 0);
+  const nextDose = dues
+    .map((d) => d.next_dose_at as string | null)
+    .filter((at) => at !== null)
+    .sort((a, b) => Date.parse(a) - Date.parse(b))[0];
+  // The longest wait first; what has no time comes last.
+  const list = inBed
+    .flatMap((s) => {
+      const next = todo.get(s.id);
+      return next ? [{ stay: s, next }] : [];
+    })
+    .sort((a, b) => (a.next.at ?? "9").localeCompare(b.next.at ?? "9"));
   const byBed = new Map(inBed.map((s) => [s.bed?.id, s]));
   const beds = wards.flatMap((w) => w.beds);
   const cleaning = beds.filter((b) => b.cleaning_since && !byBed.has(b.id)).length;
@@ -146,18 +169,29 @@ export default async function WardsPage({ searchParams }: Props) {
               value={waiting.length}
               detail={waiting[0] ? `Longest: ${waitText(waiting[0].asked_at)}` : "Nobody"}
             />
-            <Stat
-              icon={<LogOut />}
-              label="Going home"
-              value={leaving.length}
-              detail={
-                leaving.length === 0
-                  ? "Nobody yet"
-                  : open
-                    ? `${count(open, "bill")} still open`
-                    : "All bills are paid"
-              }
-            />
+            {clinical ? (
+              <Stat
+                icon={<Pill />}
+                label="Medicines due"
+                value={doses}
+                detail={
+                  nextDose ? `Next at ${whenText(nextDose, today, tz)}` : "No more on the chart"
+                }
+              />
+            ) : (
+              <Stat
+                icon={<LogOut />}
+                label="Going home"
+                value={leaving.length}
+                detail={
+                  leaving.length === 0
+                    ? "Nobody yet"
+                    : open
+                      ? `${count(open, "bill")} still open`
+                      : "All bills are paid"
+                }
+              />
+            )}
           </div>
 
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
@@ -177,6 +211,8 @@ export default async function WardsPage({ searchParams }: Props) {
                             <BedCard
                               bed={b}
                               stay={byBed.get(b.id)}
+                              todo={todo.get(byBed.get(b.id)?.id ?? "")?.text}
+                              watched={clinical}
                               desk={desk}
                               doctors={doctors}
                               today={today}
@@ -191,6 +227,39 @@ export default async function WardsPage({ searchParams }: Props) {
             </div>
 
             <div className="order-1 flex min-w-0 flex-col gap-6 xl:order-2">
+              {clinical ? (
+                <Panel
+                  id="next"
+                  title="Next to do"
+                  caption={list.length ? count(list.length, "patient") : undefined}
+                >
+                  {list.length === 0 ? (
+                    <p className="text-muted">Everything is done for now.</p>
+                  ) : (
+                    <ul className="-my-3 flex flex-col divide-y divide-border">
+                      {list.slice(0, 8).map(({ stay: s, next }) => (
+                        <li key={s.id} className="py-2">
+                          <Link
+                            className="-my-1 inline-flex min-h-11 items-center font-semibold text-primary underline"
+                            href={`/wards/${s.id}`}
+                          >
+                            {s.bed?.name}, {name(s)}
+                          </Link>
+                          <p className="text-sm text-ink-soft">
+                            {next.text}
+                            {next.at ? `, since ${whenText(next.at, today, tz)}` : ""}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {list.length > 8 ? (
+                    <p className="text-sm text-muted">
+                      And {count(list.length - 8, "more patient")} on the beds below.
+                    </p>
+                  ) : null}
+                </Panel>
+              ) : null}
               <Panel
                 id="waiting"
                 title="Waiting for a bed"
@@ -294,6 +363,8 @@ function WardLine({ ward, byBed }: { ward: Ward; byBed: Map<string | undefined, 
 function BedCard({
   bed,
   stay,
+  todo,
+  watched,
   desk,
   doctors,
   today,
@@ -301,6 +372,9 @@ function BedCard({
 }: {
   bed: Bed;
   stay: Stay | undefined;
+  /** What waits for this patient; only for doctors and nurses. */
+  todo: string | undefined;
+  watched: boolean;
   desk: boolean;
   doctors: Map<string, string>;
   today: string;
@@ -337,12 +411,25 @@ function BedCard({
           Day {stay.admitted_at ? dayOfStay(stay.admitted_at, today, timezone) : 1},{" "}
           {child || (doctors.get(stay.doctor_id) ?? "former doctor")}
         </p>
-        {badge ? (
-          <p className="mt-auto pt-2">
-            <Badge variant="info" className="[&_svg]:size-3.5">
-              <LogOut aria-hidden="true" />
-              {badge}
-            </Badge>
+        {badge || watched ? (
+          <p className="mt-auto flex flex-wrap gap-1.5 pt-2">
+            {badge ? (
+              <Badge variant="info" className="[&_svg]:size-3.5">
+                <LogOut aria-hidden="true" />
+                {badge}
+              </Badge>
+            ) : null}
+            {todo ? (
+              <Badge variant="warning" className="whitespace-normal [&_svg]:size-3.5">
+                <Clock aria-hidden="true" />
+                {todo}
+              </Badge>
+            ) : watched && !badge ? (
+              <Badge variant="brand" className="[&_svg]:size-3.5">
+                <Check aria-hidden="true" />
+                Steady
+              </Badge>
+            ) : null}
           </p>
         ) : null}
       </div>

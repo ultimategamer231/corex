@@ -1,6 +1,7 @@
 // Wards and beds (docs/clinic-plan.md, H7): the Admin sets up a ward, a doctor asks for a bed
 // (its reason is private, CLN-01), the front desk gives it (CLN-23), the cashier takes a deposit and bills the night
-// (CLN-24), and the bed is cleaned after the patient has left (CLN-25).
+// (CLN-24), and the bed is cleaned after the patient has left (CLN-25). In between the care (H8):
+// medicines ticked by time (CLN-22), vital signs, hand-over and the summary for the patient.
 import { expect, type Page, test } from "@playwright/test";
 import {
   expectNoHorizontalOverflow,
@@ -194,16 +195,186 @@ test("the Cashier takes a deposit and prints the receipt", async ({ page }) => {
   expect((await page.goto(`/deposits/new?stay=${stayUrl.split("/").pop()}`))?.status()).toBe(404);
 });
 
+/** Fills the only reason of the open dialog and confirms. */
+async function answer(page: Page, label: string, text: string, button: string) {
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel(label).fill(text);
+  await dialog.getByRole("button", { name: button, exact: true }).click();
+  await expect(dialog).toBeHidden();
+}
+
+test("the Doctor prescribes for the ward and for home, and asks the ward for something", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await signInAs(page, "clinician");
+  await open(page, visitUrl);
+  const section = page.getByRole("region", { name: "Prescription" });
+  const form = section.getByRole("form", { name: "Add a medicine" });
+  for (const [medicine, often, target] of [
+    ["Artesunate 60 mg", "Morning and evening", "The ward"],
+    ["Paracetamol 500 mg", "Only when needed", "The ward"],
+    ["Coartem 20/120", "Morning and evening", "Taking home"],
+  ] as const) {
+    await form.getByLabel(/Medicine and strength/).fill(medicine);
+    await form.getByRole("textbox", { name: "How much" }).fill("1 dose");
+    await form.getByLabel(/How often/).fill(often);
+    await form.getByRole("combobox", { name: "For" }).selectOption({ label: target });
+    await form.getByRole("button", { name: "Add the medicine" }).click();
+    await expect(section.getByText(medicine).first()).toBeVisible();
+    // The form empties itself after saving.
+    await expect(form.getByLabel(/Medicine and strength/)).toHaveValue("");
+  }
+  await fits(page);
+
+  await open(page, stayUrl);
+  await expect(page.getByRole("heading", { level: 1, name: patient })).toBeVisible();
+  const medicines = page.getByRole("region", { name: "Medicines today" });
+  await expect(medicines.getByText("No times yet")).toHaveCount(2);
+  await expect(medicines.getByText("Coartem 20/120")).toHaveCount(0);
+  const orders = page.getByRole("region", { name: "What the doctor asked for" });
+  await orders
+    .getByRole("textbox", { name: "Ask the ward for something" })
+    .fill("Weigh the patient every morning");
+  await orders.getByRole("button", { name: "Ask the ward" }).click();
+  await expect(orders.getByRole("listitem")).toContainText("Weigh the patient every morning");
+  await orders.getByRole("combobox", { name: "Vital signs" }).selectOption("4");
+  await orders.getByRole("button", { name: "Save how often" }).click();
+  await expect(page.getByRole("region", { name: "Vital signs" })).toContainText("Every 4 hours");
+  await fits(page);
+});
+
+test("the Nurse chooses the times, ticks the doses and corrects one (CLN-22)", async ({ page }) => {
+  test.setTimeout(90_000);
+  await signInAs(page, "nurse");
+  await open(page, "/wards");
+  await expect(page.getByRole("region", { name: "Next to do" })).toContainText(patient);
+  await open(page, stayUrl);
+  // In half an hour: a dose may be ticked up to an hour early.
+  const at = new Date(Date.now() + 30 * 60_000).toISOString().slice(11, 16);
+  const medicines = page.getByRole("region", { name: "Medicines today" });
+  const times = page.getByRole("form", { name: "Times for Artesunate 60 mg" });
+  await expect(times.getByRole("textbox")).toHaveValue("08:00, 20:00");
+  await times.getByRole("textbox").fill("25:00");
+  await times.getByRole("button").click();
+  await expect(times.getByText(/like 08:00/)).toBeVisible();
+  await times.getByRole("textbox").fill(at);
+  await times.getByRole("button").click();
+  const doses = medicines.getByRole("list", { name: "Doses of today" });
+  await expect(doses).toContainText(at);
+  const needed = page.getByRole("form", { name: "Times for Paracetamol 500 mg" });
+  await needed.getByRole("textbox").fill("");
+  await needed.getByRole("button").click();
+  await expect(medicines.getByText("No times yet")).toHaveCount(0);
+  await fits(page);
+
+  await doses.getByRole("button", { name: /^Not given/ }).click();
+  await answer(page, "Why", "Vomiting", "Save");
+  await expect(doses).toContainText("Vomiting");
+  await expect(doses).toContainText("Not given");
+  await doses.getByRole("button", { name: /^Correct/ }).click();
+  await answer(page, "What was wrong", "Took it after all", "It was given");
+  await expect(doses).toContainText("Corrected: Took it after all");
+  await expect(doses.getByRole("listitem")).toHaveCount(1);
+
+  await medicines.getByRole("button", { name: /^Given now.*Paracetamol/ }).click();
+  await answer(page, "Why now", "Headache", "Yes, given now");
+  await expect(doses.getByRole("listitem")).toHaveCount(2);
+  await expect(doses).toContainText("outside the times");
+  await fits(page);
+});
+
+test("vital signs, the doctor's order and the hand-over between two people", async ({ page }) => {
+  test.setTimeout(90_000);
+  await signInAs(page, "nurse");
+  await open(page, stayUrl);
+  await page.getByRole("link", { name: "Record vital signs" }).click();
+  await page.waitForLoadState("networkidle");
+  const vitals = page.getByRole("region", { name: "Vital signs" });
+  await vitals.getByLabel(/Temperature/).fill("38.4");
+  await vitals.getByLabel(/Pulse/).fill("88");
+  await vitals.getByRole("button", { name: /^Save/ }).click();
+  await expect(vitals.getByText("38.4").first()).toBeVisible();
+  await expect(vitals).toContainText("On time");
+
+  const orders = page.getByRole("region", { name: "What the doctor asked for" });
+  await expect(orders.getByRole("form", { name: "Ask the ward" })).toHaveCount(0);
+  await orders.getByRole("button", { name: /^Done/ }).click();
+  await expect(orders).toContainText("Done by");
+
+  const notes = page.getByRole("region", { name: "Ward notes" });
+  await notes.getByRole("textbox", { name: "How is the patient?" }).fill("Slept well");
+  await notes.getByRole("button", { name: "Save the note" }).click();
+  await expect(notes.getByRole("listitem")).toHaveCount(1);
+  await expect(notes.getByRole("textbox", { name: "How is the patient?" })).toHaveValue("");
+  await expect(page.getByText("From the last shift")).toHaveCount(0);
+  await notes.getByRole("textbox", { name: "How is the patient?" }).fill("Drip ends at four");
+  await notes.getByRole("button", { name: "Hand over to the next shift" }).click();
+  await expect(page.getByText("From the last shift")).toBeVisible();
+  // Who wrote it cannot say that it was read.
+  await expect(page.getByRole("button", { name: "I have read this" })).toHaveCount(0);
+  await fits(page);
+
+  await as(page, "clinician");
+  await open(page, stayUrl);
+  await page.getByRole("button", { name: "I have read this" }).click();
+  await expect(page.getByText("From the last shift")).toHaveCount(0);
+  await expect(notes).toContainText("Read by");
+
+  // Reception sees the bed, and nothing of all this.
+  await as(page, "receptionist");
+  await open(page, stayUrl);
+  for (const text of ["Artesunate", "38.4", "Drip ends", "Weigh the patient"])
+    await expect(page.getByText(text)).toHaveCount(0);
+  const id = stayUrl.split("/").pop() ?? "";
+  expect((await page.request.get(`/wards/${id}/against-advice`)).status()).toBe(404);
+});
+
+test("the Doctor writes the summary, signs it and corrects it", async ({ page }) => {
+  test.setTimeout(90_000);
+  await signInAs(page, "clinician");
+  await open(page, `${stayUrl}?tab=home`);
+  const id = stayUrl.split("/").pop() ?? "";
+  const form = page.getByRole("form", { name: "Summary for the patient" });
+  await form.getByRole("textbox", { name: "What it was" }).fill("Malaria");
+  await form.getByRole("button", { name: "Save as a draft" }).click();
+  const before = page.getByRole("region", { name: "Before leaving" });
+  await expect(before).toContainText("Still a draft");
+  await expect(before).toContainText("Coartem 20/120");
+  expect((await page.request.get(`/wards/${id}/summary`)).status()).toBe(404);
+  // Nothing half-finished is signed.
+  await form.getByRole("textbox", { name: "What was done" }).fill("");
+  await form.getByRole("button", { name: "Sign the summary" }).click();
+  await expect(form.getByRole("textbox", { name: "What was done" })).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await form.getByRole("textbox", { name: "What was done" }).fill("Medicine by drip");
+  await fits(page);
+  await form.getByRole("button", { name: "Sign the summary" }).click();
+  await expect(page.getByText(/^Signed by/)).toBeVisible();
+  for (const paper of ["summary", "against-advice"]) {
+    const pdf = await page.request.get(`/wards/${id}/${paper}`);
+    expect(pdf.headers()["content-type"], paper).toBe("application/pdf");
+  }
+  await page.getByText("Correct this summary").click();
+  await form.getByRole("textbox", { name: "What was wrong in the signed one" }).fill("Test result");
+  await form.getByRole("textbox", { name: "What it was" }).fill("Typhoid fever");
+  await form.getByRole("button", { name: "Sign the summary" }).click();
+  await expect(page.getByText(/Version 2, corrected: Test result/)).toBeVisible();
+  await fits(page);
+});
+
 test("the Doctor lets the patient go, the bed is emptied and the night is billed (CLN-24, CLN-25)", async ({
   page,
 }) => {
   test.setTimeout(90_000);
   await signInAs(page, "nurse");
-  await open(page, stayUrl);
+  await open(page, `${stayUrl}?tab=home`);
   // A nurse only writes down that somebody walks out.
   await expect(page.getByRole("radio")).toHaveCount(1);
   await as(page, "clinician");
-  await open(page, stayUrl);
+  await open(page, `${stayUrl}?tab=home`);
   await page.getByRole("radio", { name: "Going home" }).check();
   await page
     .getByRole("form", { name: "How is the patient leaving?" })
@@ -241,6 +412,29 @@ test("the Doctor lets the patient go, the bed is emptied and the night is billed
   await expect(page.getByRole("region", { name: "Stays in a ward" })).toContainText("Went home");
   await open(page, visitUrl);
   await expect(page.getByRole("button", { name: "Close visit" })).toBeVisible();
+  // The care of a stay that is over can only be read.
+  await open(page, `${stayUrl}?tab=care`);
+  await expect(page.getByRole("region", { name: "Medicines" })).toContainText("Took it after all");
+  await expect(page.getByRole("button", { name: /^(Given|Not given|Correct)/ })).toHaveCount(0);
+  await fits(page);
+});
+
+test("a Doctor writes down that a patient has died, and takes a mistake back", async ({ page }) => {
+  await signInAs(page, "clinician");
+  await open(page, patientUrl);
+  await page.getByText("The patient has died").first().click();
+  const form = page.getByRole("form", { name: "The patient has died" });
+  await form.getByLabel("Day").fill(new Date().toISOString().slice(0, 10));
+  await form.getByRole("button", { name: "Write it down" }).click();
+  await expect(page.getByText(/^Died on /)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Book appointment" })).toHaveCount(0);
+  await fits(page);
+  await confirm(page, "This was a mistake", "Take it back");
+  await expect(page.getByText(/^Died on /)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Book appointment" })).toBeVisible();
+  await as(page, "receptionist");
+  await open(page, patientUrl);
+  await expect(page.getByText("The patient has died")).toHaveCount(0);
 });
 
 test("the Admin closes the ward again", async ({ page }) => {

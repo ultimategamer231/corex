@@ -28,15 +28,18 @@ export type Database = {
         Row: {
           id: string;
           reason: string;
+          vitals_every: number | null;
         };
         ComputedFields: never;
         Insert: {
           id: string;
           reason: string;
+          vitals_every?: number | null;
         };
         Update: {
           id?: string;
           reason?: string;
+          vitals_every?: number | null;
         };
         Relationships: [
           {
@@ -1351,6 +1354,104 @@ export type Database = {
           },
         ];
       };
+      medicine_doses: {
+        Row: {
+          admission_id: string;
+          correction_reason: string | null;
+          corrects: string | null;
+          due_at: string | null;
+          given: boolean;
+          id: string;
+          item_id: string;
+          reason: string | null;
+          ticked_at: string;
+          ticked_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          admission_id: string;
+          correction_reason?: string | null;
+          corrects?: string | null;
+          due_at?: string | null;
+          given: boolean;
+          id: string;
+          item_id: string;
+          reason?: string | null;
+          ticked_at?: string;
+          ticked_by?: string | null;
+        };
+        Update: {
+          admission_id?: string;
+          correction_reason?: string | null;
+          corrects?: string | null;
+          due_at?: string | null;
+          given?: boolean;
+          id?: string;
+          item_id?: string;
+          reason?: string | null;
+          ticked_at?: string;
+          ticked_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "medicine_doses_admission_id_fkey";
+            columns: ["admission_id"];
+            isOneToOne: false;
+            referencedRelation: "admissions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "medicine_doses_corrects_fkey";
+            columns: ["corrects"];
+            isOneToOne: true;
+            referencedRelation: "medicine_doses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "medicine_doses_item_id_fkey";
+            columns: ["item_id"];
+            isOneToOne: false;
+            referencedRelation: "prescription_items";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      medicine_times: {
+        Row: {
+          from_at: string;
+          id: string;
+          item_id: string;
+          set_by: string | null;
+          times: string[];
+          until_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          from_at?: string;
+          id?: string;
+          item_id: string;
+          set_by?: string | null;
+          times: string[];
+          until_at?: string | null;
+        };
+        Update: {
+          from_at?: string;
+          id?: string;
+          item_id?: string;
+          set_by?: string | null;
+          times?: string[];
+          until_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "medicine_times_item_id_fkey";
+            columns: ["item_id"];
+            isOneToOne: false;
+            referencedRelation: "prescription_items";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       memberships: {
         Row: {
           created_at: string;
@@ -1437,6 +1538,7 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           date_of_birth: string | null;
+          died_on: string | null;
           first_name: string;
           has_allergies: boolean;
           id: string;
@@ -1456,6 +1558,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           date_of_birth?: string | null;
+          died_on?: string | null;
           first_name: string;
           has_allergies?: boolean;
           id: string;
@@ -1474,6 +1577,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           date_of_birth?: string | null;
+          died_on?: string | null;
           first_name?: string;
           has_allergies?: boolean;
           id?: string;
@@ -1733,6 +1837,7 @@ export type Database = {
           doctor_id: string;
           dose: string;
           encounter_id: string;
+          for_home: boolean;
           how_often: string;
           id: string;
           medicine: string;
@@ -1750,6 +1855,7 @@ export type Database = {
           doctor_id?: string;
           dose: string;
           encounter_id: string;
+          for_home?: boolean;
           how_often: string;
           id?: string;
           medicine: string;
@@ -1766,6 +1872,7 @@ export type Database = {
           doctor_id?: string;
           dose?: string;
           encounter_id?: string;
+          for_home?: boolean;
           how_often?: string;
           id?: string;
           medicine?: string;
@@ -2189,6 +2296,60 @@ export type Database = {
         };
         Relationships: [];
       };
+      stay_summaries: {
+        Row: {
+          admission_id: string;
+          at_home: string | null;
+          come_back_on: string | null;
+          come_back_to: string | null;
+          correction_reason: string | null;
+          id: string;
+          signed_at: string | null;
+          version: number;
+          what_it_was: string | null;
+          what_was_done: string | null;
+          written_at: string;
+          written_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          admission_id: string;
+          at_home?: string | null;
+          come_back_on?: string | null;
+          come_back_to?: string | null;
+          correction_reason?: string | null;
+          id?: string;
+          signed_at?: string | null;
+          version?: number;
+          what_it_was?: string | null;
+          what_was_done?: string | null;
+          written_at?: string;
+          written_by?: string;
+        };
+        Update: {
+          admission_id?: string;
+          at_home?: string | null;
+          come_back_on?: string | null;
+          come_back_to?: string | null;
+          correction_reason?: string | null;
+          id?: string;
+          signed_at?: string | null;
+          version?: number;
+          what_it_was?: string | null;
+          what_was_done?: string | null;
+          written_at?: string;
+          written_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stay_summaries_admission_id_fkey";
+            columns: ["admission_id"];
+            isOneToOne: false;
+            referencedRelation: "admissions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       treatment_plans: {
         Row: {
           answered_at: string | null;
@@ -2322,6 +2483,87 @@ export type Database = {
             columns: ["patient_id"];
             isOneToOne: false;
             referencedRelation: "patients";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ward_notes: {
+        Row: {
+          admission_id: string;
+          body: string;
+          handover: boolean;
+          id: string;
+          read_at: string | null;
+          read_by: string | null;
+          written_at: string;
+          written_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          admission_id: string;
+          body: string;
+          handover?: boolean;
+          id?: string;
+          read_at?: string | null;
+          read_by?: string | null;
+          written_at?: string;
+          written_by?: string;
+        };
+        Update: {
+          admission_id?: string;
+          body?: string;
+          handover?: boolean;
+          id?: string;
+          read_at?: string | null;
+          read_by?: string | null;
+          written_at?: string;
+          written_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ward_notes_admission_id_fkey";
+            columns: ["admission_id"];
+            isOneToOne: false;
+            referencedRelation: "admissions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ward_orders: {
+        Row: {
+          admission_id: string;
+          asked_at: string;
+          asked_by: string;
+          body: string;
+          done_at: string | null;
+          done_by: string | null;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          admission_id: string;
+          asked_at?: string;
+          asked_by?: string;
+          body: string;
+          done_at?: string | null;
+          done_by?: string | null;
+          id?: string;
+        };
+        Update: {
+          admission_id?: string;
+          asked_at?: string;
+          asked_by?: string;
+          body?: string;
+          done_at?: string | null;
+          done_by?: string | null;
+          id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ward_orders_admission_id_fkey";
+            columns: ["admission_id"];
+            isOneToOne: false;
+            referencedRelation: "admissions";
             referencedColumns: ["id"];
           },
         ];
@@ -2499,6 +2741,7 @@ export type Database = {
         };
         Returns: string;
       };
+      ask_ward: { Args: { p_admission_id: string; p_body: string }; Returns: string };
       audit_row_visible: { Args: { p_table_name: string }; Returns: boolean };
       bill_charges: {
         Args: { p_charge_ids: string[]; p_payer_name?: string; p_payer_type?: string };
@@ -2566,6 +2809,14 @@ export type Database = {
         Args: { p_queue_entry_id?: string; p_session_id: string };
         Returns: undefined;
       };
+      chart_hours: {
+        Args: { p_admission_ids: string[] };
+        Returns: {
+          admission_id: string;
+          due_at: string;
+          item_id: string;
+        }[];
+      };
       check_deposit: {
         Args: { p_amount_minor?: number; p_deposit_id: string; p_found: boolean; p_note?: string };
         Returns: undefined;
@@ -2580,6 +2831,16 @@ export type Database = {
       };
       close_encounter: {
         Args: { p_confirmed?: boolean; p_encounter_id: string };
+        Returns: undefined;
+      };
+      correct_dose: {
+        Args: {
+          p_dose_id: string;
+          p_given: boolean;
+          p_id: string;
+          p_reason?: string;
+          p_why: string;
+        };
         Returns: undefined;
       };
       count_all_nights: { Args: Record<PropertyKey, never>; Returns: undefined };
@@ -2628,6 +2889,7 @@ export type Database = {
       is_front_desk: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_lab: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_member: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_nurse: { Args: Record<PropertyKey, never>; Returns: boolean };
       issue_invoice: { Args: { p_invoice_id: string }; Returns: number };
       lab_list: {
         Args: {
@@ -2695,7 +2957,21 @@ export type Database = {
       };
       log_view: { Args: { p_record_id: string; p_table_name: string }; Returns: undefined };
       make_plan: { Args: { p_encounter_id: string; p_items: Json }; Returns: string };
+      mark_died: { Args: { p_on: string; p_patient_id: string }; Returns: undefined };
       mark_result_read: { Args: { p_result_id: string }; Returns: undefined };
+      medicine_chart: {
+        Args: { p_admission_id: string };
+        Returns: {
+          correction_reason: string;
+          dose_id: string;
+          due_at: string;
+          given: boolean;
+          item_id: string;
+          reason: string;
+          ticked_at: string;
+          ticked_by_name: string;
+        }[];
+      };
       medicine_names: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2768,6 +3044,7 @@ export type Database = {
         Args: { p_encounter_id: string; p_quantity?: number; p_service_id: string };
         Returns: string;
       };
+      patients_in_bed: { Args: Record<PropertyKey, never>; Returns: string[] };
       phone_key: { Args: { p_phone: string }; Returns: string };
       plain_reference: { Args: { p_reference: string }; Returns: string };
       plan_balance: { Args: { p_plan_id: string }; Returns: Record<string, unknown> };
@@ -2792,6 +3069,7 @@ export type Database = {
           p_days?: number;
           p_dose: string;
           p_encounter_id: string;
+          p_for_home?: boolean;
           p_how_often: string;
           p_medicine: string;
           p_note?: string;
@@ -2807,6 +3085,7 @@ export type Database = {
           queue_entry_id: string;
         }[];
       };
+      read_handover: { Args: { p_note_id: string }; Returns: undefined };
       receipt_of: {
         Args: { p_payment_id: string };
         Returns: {
@@ -2869,7 +3148,22 @@ export type Database = {
       require_front_desk: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_ward_setup: { Args: Record<PropertyKey, never>; Returns: undefined };
       return_deposit: { Args: { p_deposit_id: string; p_reason: string }; Returns: number };
+      save_summary: {
+        Args: {
+          p_admission_id: string;
+          p_at_home: string;
+          p_come_back_on?: string;
+          p_come_back_to?: string;
+          p_sign: boolean;
+          p_what_it_was: string;
+          p_what_was_done: string;
+          p_why?: string;
+        };
+        Returns: string;
+      };
       sees_patient_list: { Args: Record<PropertyKey, never>; Returns: boolean };
+      sees_result: { Args: { p_request_id: string }; Returns: boolean };
+      sees_result_file: { Args: { p_result_id: string }; Returns: boolean };
       sees_results: { Args: Record<PropertyKey, never>; Returns: boolean };
       sell_products: { Args: { p_items: Json; p_patient_id: string }; Returns: string };
       send_lab_result: {
@@ -2914,19 +3208,31 @@ export type Database = {
       set_charge_done: { Args: { p_charge_id: string; p_done: boolean }; Returns: undefined };
       set_consultation_service: { Args: { p_service_id: string }; Returns: undefined };
       set_day_stay: { Args: { p_night: boolean }; Returns: undefined };
+      set_died: { Args: { p_on?: string; p_patient_id: string }; Returns: undefined };
       set_emergency: { Args: { p_on: boolean; p_queue_entry_id: string }; Returns: undefined };
       set_feature: { Args: { p_id: string; p_on: boolean }; Returns: undefined };
       set_lab_fields: { Args: { p_fields: Json; p_service_id: string }; Returns: undefined };
+      set_medicine_times: {
+        Args: { p_admission_id: string; p_item_id: string; p_times: string[] };
+        Returns: undefined;
+      };
       set_plan_product_given: { Args: { p_given: boolean; p_item_id: string }; Returns: undefined };
       set_sample_taken: { Args: { p_request_id: string; p_taken: boolean }; Returns: undefined };
       set_session_done: { Args: { p_done: boolean; p_session_id: string }; Returns: undefined };
+      set_stay_doctor: {
+        Args: { p_admission_id: string; p_doctor_id: string };
+        Returns: undefined;
+      };
+      set_vitals_every: { Args: { p_admission_id: string; p_hours: number }; Returns: undefined };
       set_ward: {
         Args: { p_active?: boolean; p_id: string; p_name: string; p_night_service_id?: string };
         Returns: string;
       };
+      set_ward_order_done: { Args: { p_done: boolean; p_order_id: string }; Returns: undefined };
       settle_plan: { Args: { p_plan_id: string }; Returns: undefined };
       sign_note: { Args: { p_note_id: string }; Returns: string };
       start_encounter: { Args: { p_queue_entry_id: string }; Returns: string };
+      stays_to_read: { Args: Record<PropertyKey, never>; Returns: string[] };
       stop_medicine: { Args: { p_item_id: string; p_reason: string }; Returns: undefined };
       stop_plan: { Args: { p_plan_id: string; p_reason: string }; Returns: undefined };
       take_bed: {
@@ -2962,6 +3268,17 @@ export type Database = {
         };
         Returns: undefined;
       };
+      tick_dose: {
+        Args: {
+          p_admission_id: string;
+          p_due_at?: string;
+          p_given: boolean;
+          p_id: string;
+          p_item_id: string;
+          p_reason?: string;
+        };
+        Returns: undefined;
+      };
       use_deposit: {
         Args: { p_deposit_id: string; p_invoice_id: string; p_payment_id: string };
         Returns: {
@@ -2986,7 +3303,59 @@ export type Database = {
       };
       void_invoice: { Args: { p_invoice_id: string; p_reason: string }; Returns: undefined };
       void_payment: { Args: { p_payment_id: string; p_reason: string }; Returns: string };
+      ward_due: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          admission_id: string;
+          doses_due: number;
+          first_due_at: string;
+          handover: boolean;
+          next_dose_at: string;
+          no_times: number;
+          orders_open: number;
+          vitals_due_at: string;
+        }[];
+      };
+      ward_names: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          name: string;
+          user_id: string;
+        }[];
+      };
+      ward_stay: {
+        Args: { p_admission_id: string };
+        Returns: {
+          admitted_at: string | null;
+          asked_at: string;
+          cancel_reason: string | null;
+          cancelled_at: string | null;
+          cancelled_by: string | null;
+          doctor_id: string;
+          encounter_id: string;
+          id: string;
+          leaving: string | null;
+          leaving_at: string | null;
+          leaving_by: string | null;
+          left_at: string | null;
+          left_by: string | null;
+          nights_counted_to: string | null;
+          patient_id: string;
+          status: string;
+          ward_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "admissions";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       withdraw_refund: { Args: { p_refund_id: string }; Returns: undefined };
+      write_ward_note: {
+        Args: { p_admission_id: string; p_body: string; p_handover?: boolean };
+        Returns: string;
+      };
     };
     Enums: {
       [_ in never]: never;

@@ -140,7 +140,7 @@ Each block ends with tests, a check for faults and a push. The database rules co
 - [x] **H5. Prescriptions and treatment plans:** medicines as a list, the printed prescription, plans with sessions, paying in parts
 - [x] **H6. Online booking:** the patient's pages, deposits, temporary records, WhatsApp and SMS reminders
 - [x] **H7. Wards:** wards and beds, admitting, the bed board, moving, cleaning, nights on the bill, deposits
-- [ ] **H8. Ward care:** the medicine chart, vital signs on time, ward notes, handing over, going home, referral letter
+- [x] **H8. Ward care:** the medicine chart, vital signs on time, ward notes, handing over, going home, the summary for the patient, the form for leaving against advice
 - [ ] **H9. Pharmacy stock:** medicines, deliveries, dates, giving out, ward rounds, counting, what to order
 - [ ] **H10. Dashboards and reports:** one for each role, by day, week and month; all reports as PDF and Excel
 - [ ] **H11. The demo:** 24 beds with patients, lab, pharmacy, plans and bookings in the sample data; eight people to try; tours

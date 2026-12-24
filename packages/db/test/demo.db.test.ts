@@ -609,6 +609,22 @@ describe("clinic demo seed", () => {
       ),
     ).toBe(0);
     expect(await count(`${k}.deposits where admission_id is not null`)).toBe(3);
+    // Every hour that has passed is ticked, and only C2 waits for its times (CLN-22).
+    expect(
+      await count(
+        `${k}.chart_hours(array(select id from ${k}.admissions where status = 'in')) h
+         where h.due_at <= now() - interval '10 minutes' and not exists
+           (select 1 from ${k}.medicine_doses d where d.item_id = h.item_id and d.due_at = h.due_at)`,
+      ),
+    ).toBe(0);
+    expect(await count(`${k}.medicine_doses where ticked_at > now()`)).toBe(0);
+    expect(
+      await count(
+        `${k}.vitals v join ${k}.admissions a on a.encounter_id = v.encounter_id where v.recorded_at > now()`,
+      ),
+    ).toBe(0);
+    expect(await count(`${k}.stay_summaries where signed_at is null`)).toBe(1);
+    expect(await count(`${k}.stay_summaries where signed_at is not null`)).toBe(9);
     // Medicines as a list in the last months, before that a text in the note; nobody gets
     // what they are allergic to (CLN-28).
     expect(await count(`${k}.prescription_items`)).toBeGreaterThan(300);
@@ -769,6 +785,32 @@ describe("clinic demo seed", () => {
       `select phone from ${k}.patients where phone is not null order by id limit 1`,
     );
     expect((await book(phone.replaceAll(" ", ""))).phone).toBe(phone.replaceAll(" ", ""));
+  });
+
+  it("lets a visitor tick a dose and sign the summary, and shows the nurse a calm board", async () => {
+    const nurse = await as("nurse");
+    const doctor = await as("doctor");
+    const due = await asUser(sql, nurse, (tx) =>
+      tx.unsafe<{ doses_due: number; no_times: number; late: boolean }[]>(
+        `select doses_due, no_times, vitals_due_at <= now() as late from ${k}.ward_due()`,
+      ),
+    );
+    expect(due).toHaveLength(15);
+    expect(due.filter((d) => d.late || d.no_times > 0)).toHaveLength(1);
+    await asUser(sql, nurse, (tx) =>
+      tx.unsafe(
+        `select ${k}.tick_dose(gen_random_uuid(), a.id, x.id, true, null, 'Pain')
+         from ${k}.prescription_items x join ${k}.admissions a on a.encounter_id = x.encounter_id
+         where a.status = 'in' and x.medicine like 'Ibuprofen%' and not x.for_home`,
+      ),
+    );
+    await asUser(sql, doctor, (tx) =>
+      tx.unsafe(
+        `select ${k}.save_summary(admission_id, what_it_was, what_was_done, at_home, true, come_back_on)
+         from ${k}.stay_summaries where signed_at is null`,
+      ),
+    );
+    expect(await count(`${k}.stay_summaries where signed_at is null`)).toBe(0);
   });
 
   it("lets a visitor give a bed and mark one clean, but not change the wards", async () => {

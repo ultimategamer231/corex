@@ -9,7 +9,7 @@ What we want to achieve, what the owner decided, and where we stand. Last update
 3. Mock-ups: 14 screens approved (24 December 2026). Five more made after that: bed board, a patient in the ward, going home, pharmacy, choosing the features.
 4. Name on the website: Hospital & Clinic Management (M-22).
 5. Detailed plan: [clinic-plan.md](clinic-plan.md), blocks H1 to H13.
-6. Build: blocks H1 to H7 done (24 December 2026), H8 is next. The security audit comes last (H13).
+6. Build: blocks H1 to H8 done (24 December 2026), H9 is next. The security audit comes last (H13).
 
 This work is on its own branch, `claude/hospital`, and is not part of the 24 December release.
 

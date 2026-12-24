@@ -184,6 +184,7 @@ const screens: { role: string; path: string; heading: string | RegExp }[] = [
   { role: "Receptionist", path: "/plans?tab=running", heading: "Treatment plans" },
   { role: "Receptionist", path: "/wards", heading: "Wards and beds" },
   { role: "Doctor", path: "/wards", heading: "Wards and beds" },
+  { role: "Nurse", path: "/wards", heading: "Wards and beds" },
   { role: "Admin", path: "/settings?tab=wards", heading: "Settings" },
   { role: "Lab", path: "/", heading: HOME },
   { role: "Lab", path: "/lab", heading: "Lab tests" },
@@ -294,4 +295,29 @@ test("reception gives a waiting patient a bed, and the Admin cannot change the w
   await open(page, "/settings?tab=wards");
   await expect(page.getByRole("region", { name: "Women's ward" })).toContainText("8 beds");
   await expect(page.getByRole("form", { name: "Add a ward" })).toHaveCount(0);
+});
+
+test("the ward shows its patients with charts, notes and a summary to sign", async ({ page }) => {
+  test.setTimeout(60_000);
+  await logInAs(page, "Nurse");
+  await open(page, "/wards");
+  const todo = page.getByRole("region", { name: "Next to do" });
+  await todo.getByRole("link", { name: /^W1, / }).click();
+  await expect(page.getByRole("region", { name: "Medicines today" })).toContainText(
+    "Artesunate injection",
+  );
+  const stay = new URL(page.url()).pathname;
+  for (const tab of ["care", "home", "bed"]) {
+    await open(page, `${stay}?tab=${tab}`);
+    for (const width of [390, 1440]) {
+      await setWidth(page, width);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expectNoSeriousA11yViolations(page);
+      await expectNoHorizontalOverflow(page);
+      await expectTouchTargets(page);
+    }
+  }
+  await open(page, stay);
+  await page.getByRole("button", { name: "I have read this" }).click();
+  await expect(page.getByText("From the last shift")).toHaveCount(0);
 });

@@ -124,6 +124,10 @@ const medicineSchema = z.object({
     .string()
     .optional()
     .transform((v) => v === "on"),
+  for_home: z
+    .string()
+    .optional()
+    .transform((v) => v === "yes"),
 });
 
 /** One medicine; with an allergy on record the database wants the tick every time (CLN-28). */
@@ -141,9 +145,10 @@ export async function prescribe(_p: FormState, formData: FormData): Promise<Form
           p_days: d.days ?? undefined,
           p_note: d.note ?? undefined,
           p_allergies_seen: d.allergies_seen,
+          p_for_home: d.for_home,
         }),
       );
-      return "Added to the prescription.";
+      return d.for_home ? "Added for home." : "Added to the prescription.";
     },
   );
 }

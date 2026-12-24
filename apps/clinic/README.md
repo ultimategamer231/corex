@@ -29,6 +29,12 @@ Patients book at `/book` without a sign-in. The page opens when the client bough
 
 The Admin sets up wards, beds and the price of a night in Settings, Wards and beds (a night is a price list entry of the kind "Night in a ward"). Nights are added when the board or Billing opens (`refresh_nights`), unique for each stay and date, so no timer is needed (CLN-24). The reason for a stay is in `admission_details`, which only doctors and nurses can read (CLN-01).
 
+The care of a patient in a bed (migration `0010_ward_care`) is on the page of the stay, `/wards/<id>`, in three tabs for doctors and nurses: Care, Going home and The bed. Everybody else gets the bed only.
+
+- **Medicines:** `medicine_times` holds the hours a person chose, `medicine_chart()` works out the doses, and `medicine_doses` holds the ticks. A tick is never changed; a correction is a new row (CLN-22). The page makes the id of a tick, so a second press is the same tick.
+- **What is due** (`ward_due()`): doses, vital signs, a hand-over nobody has read, medicines without hours. The board shows it as "Next to do".
+- **Papers:** `/wards/<id>/summary` (the signed summary with the medicines for home) and `/wards/<id>/against-advice` (a form to sign by hand), from `packages/pdf/src/stay-papers.tsx`.
+
 ## Text messages (SMS), optional
 
 Without SMS, reception sends reminders from Appointments, Reminders through WhatsApp. To connect a client's SMS account, set `APP_URL`, `CRON_SECRET`, `SMS_PROVIDER` and the values of the provider (see `.env.example`; the same as in [Corex Loyalty](../loyalty/README.md)) on the client's Vercel project and redeploy, and add `sms_messages` with `pnpm clinic:features`. Vercel calls `/api/texts` at 09:20 UTC and it reminds the patients of the next day. The public demo never sends anything.

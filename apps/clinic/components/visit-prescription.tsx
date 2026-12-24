@@ -2,6 +2,7 @@ import { ConfirmAction } from "@corex/product/components/confirm-action";
 import { Section } from "@corex/product/components/section";
 import { buttonVariants } from "@corex/ui/components/button";
 import { Input } from "@corex/ui/components/input";
+import { Select } from "@corex/ui/components/select";
 import { Printer } from "lucide-react";
 import { prescribe, stopMedicine } from "@/app/(app)/encounters/actions";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
@@ -28,6 +29,7 @@ export function VisitPrescription({
   medicines,
   names,
   open,
+  stay,
   allergies,
 }: {
   encounterId: string;
@@ -35,18 +37,24 @@ export function VisitPrescription({
   /** Names written before, to choose from while typing. */
   names: string[];
   open: boolean;
+  /** The patient is or was in a ward: medicines there and for home are two lists. */
+  stay: boolean;
   allergies: { has: boolean; notes: string | null };
 }) {
   const shown = medicines.filter((m) => !m.stopped_at);
+  const groups = [
+    { home: false, title: "In the ward", list: shown.filter((m) => !m.for_home) },
+    { home: true, title: "To take home", list: shown.filter((m) => m.for_home) },
+  ].filter((g) => g.list.length);
   return (
     <Section title="Prescription" id="prescription">
       <div className="flex flex-col gap-4 rounded-xl border border-border bg-background p-5">
-        {shown.length === 0 ? (
-          <p className="text-muted">No medicine in this visit.</p>
-        ) : (
-          <>
+        {shown.length === 0 ? <p className="text-muted">No medicine in this visit.</p> : null}
+        {groups.map((g) => (
+          <div key={g.title} className="flex flex-col gap-3">
+            {stay || g.home ? <h3 className="font-bold">{g.title}</h3> : null}
             <ul className="-mt-3 flex flex-col divide-y divide-border">
-              {shown.map((m) => (
+              {g.list.map((m) => (
                 <li key={m.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
                   <div className="min-w-0 flex-1 basis-48">
                     <p className="font-semibold">{m.medicine}</p>
@@ -75,16 +83,16 @@ export function VisitPrescription({
                 size: "sm",
                 className: "self-start",
               })}
-              href={`/encounters/${encounterId}/prescription`}
+              href={`/encounters/${encounterId}/prescription${g.home ? "?home=1" : ""}`}
               target="_blank"
               rel="noreferrer"
             >
               <Printer aria-hidden="true" />
-              Print the prescription
+              {g.home ? "Print the medicines for home" : "Print the prescription"}
               <span className="sr-only"> (opens a new tab)</span>
             </a>
-          </>
-        )}
+          </div>
+        ))}
         {open ? (
           <ActionForm
             action={prescribe}
@@ -125,6 +133,18 @@ export function VisitPrescription({
                 <option key={n} value={n} />
               ))}
             </datalist>
+            {stay ? (
+              <FormField
+                name="for_home"
+                label="For"
+                hint="In the ward it goes on the chart, and the nurse chooses the times."
+              >
+                <Select defaultValue="no">
+                  <option value="no">The ward</option>
+                  <option value="yes">Taking home</option>
+                </Select>
+              </FormField>
+            ) : null}
             {allergies.has ? (
               <label className="flex min-h-11 cursor-pointer items-center gap-3 self-start">
                 <input

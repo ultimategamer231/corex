@@ -11,10 +11,12 @@ import { CLINICIAN } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 
 /** The medicines of a visit on the center's paper, for any pharmacy. */
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { supabase } = await requireRoles(CLINICIAN);
   const { id } = await params;
   if (!isUuid(id)) notFound();
+  // After a stay in the ward: only what the patient takes home.
+  const home = new URL(request.url).searchParams.get("home") === "1";
   const [visit, medicines] = await Promise.all([
     supabase
       .from("encounters")
@@ -28,6 +30,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       .from("prescription_items")
       .select(MEDICINE_COLUMNS)
       .eq("encounter_id", id)
+      .eq("for_home", home)
       .is("stopped_at", null)
       .order("created_at")
       .order("id")

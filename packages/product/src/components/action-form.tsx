@@ -115,6 +115,10 @@ export function ActionForm({
           event.preventDefault();
           const form = event.currentTarget;
           const data = new FormData(form);
+          // Which button, in a form that has two ("Save draft" and "Sign").
+          const { submitter } = event.nativeEvent as SubmitEvent;
+          if (submitter instanceof HTMLButtonElement && submitter.name)
+            data.set(submitter.name, submitter.value);
           if (offline && device && !navigator.onLine) {
             void saveOnDevice(form, data, offline);
             return;

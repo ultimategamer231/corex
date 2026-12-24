@@ -2,11 +2,11 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { ActionError, must, runAction, uuid } from "@/lib/action";
+import { ActionError, isoDate, must, runAction, uuid } from "@/lib/action";
 import { patientDetails as details, patientRow } from "@/lib/schemas";
 import { uploadFile } from "@/lib/files";
 import type { FormState } from "@corex/product/form-state";
-import { CLINICAL, FRONT_DESK } from "@/lib/roles";
+import { CLINICAL, CLINICIAN, FRONT_DESK } from "@/lib/roles";
 
 /**
  * Registers a patient. The id comes from the form so a retry never registers the
@@ -80,6 +80,27 @@ export async function attachFile(_p: FormState, formData: FormData): Promise<For
         throw new ActionError("Choose a file to attach.");
       await uploadFile(supabase, file, d.patient_id);
       return `${file.name} attached.`;
+    },
+  );
+}
+
+/** Outside a ward, or to take a mistake back. Appointments that were to come are cancelled. */
+export async function setDied(_p: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    {
+      roles: CLINICIAN,
+      schema: z.object({
+        id: uuid(),
+        died_on: z.union([z.literal("none").transform(() => null), isoDate("the day")]),
+      }),
+      revalidate: ["/patients", "/appointments", "/queue"],
+      // Every visitor of a demo sees the same sample patients.
+      demoBlocked: true,
+    },
+    async (d, { supabase }) => {
+      must(await supabase.rpc("set_died", { p_patient_id: d.id, p_on: d.died_on ?? undefined }));
+      return d.died_on ? "Written down. Appointments to come are cancelled." : "Taken back.";
     },
   );
 }

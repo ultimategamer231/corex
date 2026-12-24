@@ -27,7 +27,7 @@ export const ROLE_LABEL: Record<Role, string> = {
 export const ROLE_DETAIL: Record<Role, string> = {
   admin: "Settings, users and reports. Sees no medical notes.",
   clinician: "Visits, notes and everything medical. Takes no money.",
-  nurse: "Vital signs and the queue. Does not see the doctor's notes.",
+  nurse: "Vital signs, the queue and the care in the wards. Does not see the doctor's notes.",
   receptionist: "Patients, appointments and the queue.",
   lab: "Tests that were asked for, and their results.",
   pharmacist: "Prescriptions to give out, and the medicine stock.",

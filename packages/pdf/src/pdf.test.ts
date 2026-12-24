@@ -17,6 +17,8 @@ import {
   renderStatementsPdf,
   renderTableCodesPdf,
   renderTranscriptPdf,
+  renderAgainstAdvicePdf,
+  renderStaySummaryPdf,
   renderTreatmentPlanPdf,
 } from "./index";
 
@@ -761,5 +763,55 @@ describe("prescription and treatment plan PDFs", () => {
       "Patient or family",
     ])
       expect(content).toContain(part);
+  });
+});
+
+describe("papers of a stay in a ward", () => {
+  const patient = { name: "Garmai Sackie", detail: "PT-2026-00274", allergies: "Groundnuts" };
+
+  it("prints the summary with the medicines, the day to come back and the correction", async () => {
+    const pdf = await renderStaySummaryPdf({
+      org,
+      timezone: "Africa/Monrovia",
+      patient,
+      ward: "Women's ward",
+      cameAt: "2026-12-22T10:00:00Z",
+      leftAt: null,
+      whatItWas: "Severe malaria",
+      whatWasDone: "Medicine by drip for two days",
+      atHome: "Rest and drink a lot",
+      medicines: [{ name: "Coartem 20/120", use: "4 tablets, morning and evening, 3 days" }],
+      comeBack: "2 January 2027, Dr. Martha Tamba",
+      doctor: "Dr. Martha Tamba",
+      signedAt: "2026-12-24T10:00:00Z",
+      correction: "The wrong medicine",
+      generatedAt,
+    });
+    const content = (await text(pdf)).replace(/\s+/g, " ");
+    for (const part of [
+      "Allergies: Groundnuts",
+      "Women's ward, from",
+      "Severe malaria",
+      "Coartem 20/120",
+      "Rest and drink a lot",
+      "2 January 2027",
+      "replaces an earlier one: The wrong medicine",
+    ])
+      expect(content).toContain(part);
+  });
+
+  it("prints a form to sign for leaving against advice, without the reason of the stay", async () => {
+    const pdf = await renderAgainstAdvicePdf({
+      org,
+      timezone: "Africa/Monrovia",
+      patient,
+      ward: "Women's ward",
+      doctor: "Dr. Martha Tamba",
+      generatedAt,
+    });
+    const content = (await text(pdf)).replace(/\s+/g, " ");
+    for (const part of ["Garmai Sackie", "advises me to stay", "Witness"])
+      expect(content).toContain(part);
+    expect(content).not.toContain("Groundnuts");
   });
 });

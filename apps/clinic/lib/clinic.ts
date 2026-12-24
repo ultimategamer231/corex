@@ -152,7 +152,7 @@ export async function loadClinicians(db: ClinicDb): Promise<{ id: string; name: 
 }
 
 export const PATIENT_COLUMNS =
-  "id, patient_number, first_name, middle_name, last_name, sex, date_of_birth, phone, has_allergies, allergy_notes, possible_duplicate_of";
+  "id, patient_number, first_name, middle_name, last_name, sex, date_of_birth, phone, has_allergies, allergy_notes, possible_duplicate_of, died_on";
 
 /** What to call somebody in a greeting: "Dr. Tamba" for a doctor, else the first name. */
 export function shortName(displayName: string): string {

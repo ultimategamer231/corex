@@ -10,6 +10,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { AllergyBanner } from "@/components/patient-picker";
+import { ConfirmAction } from "@corex/product/components/confirm-action";
 import { Section } from "@corex/product/components/section";
 import { VitalsTable } from "@/components/vitals-table";
 import { ageText, appointmentStatus, loadClinicians, SEX } from "@/lib/clinic";
@@ -27,7 +28,7 @@ import { leavingText, staysOf } from "@/lib/wards";
 import { rows } from "@corex/product/queries";
 import { BILLING, CLINICAL, CLINICIAN, FRONT_DESK, PATIENT_LIST, WARDS_VIEW } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
-import { attachFile } from "../actions";
+import { attachFile, setDied } from "../actions";
 
 export const metadata: Metadata = { title: "Patient" };
 
@@ -54,7 +55,7 @@ export default async function PatientPage({ params, searchParams }: Props) {
   const patient = await supabase
     .from("patients")
     .select(
-      "id, patient_number, first_name, middle_name, last_name, sex, date_of_birth, phone, address, next_of_kin_name, next_of_kin_phone, has_allergies, allergy_notes, possible_duplicate_of, created_at",
+      "id, patient_number, first_name, middle_name, last_name, sex, date_of_birth, phone, address, next_of_kin_name, next_of_kin_phone, has_allergies, allergy_notes, possible_duplicate_of, died_on, created_at",
     )
     .eq("id", id)
     .maybeSingle()
@@ -178,18 +179,22 @@ export default async function PatientPage({ params, searchParams }: Props) {
           <div className="flex flex-wrap gap-2">
             {frontDesk ? (
               <>
-                <Link
-                  className={buttonVariants({ variant: "accent", size: "sm" })}
-                  href={`/appointments/new?patient=${id}`}
-                >
-                  Book appointment
-                </Link>
-                <Link
-                  className={buttonVariants({ variant: "secondary", size: "sm" })}
-                  href={`/queue?patient=${id}#walk-in`}
-                >
-                  Add to queue
-                </Link>
+                {patient.died_on ? null : (
+                  <>
+                    <Link
+                      className={buttonVariants({ variant: "accent", size: "sm" })}
+                      href={`/appointments/new?patient=${id}`}
+                    >
+                      Book appointment
+                    </Link>
+                    <Link
+                      className={buttonVariants({ variant: "secondary", size: "sm" })}
+                      href={`/queue?patient=${id}#walk-in`}
+                    >
+                      Add to queue
+                    </Link>
+                  </>
+                )}
                 <Link
                   className={buttonVariants({ variant: "secondary", size: "sm" })}
                   href={`/patients/${id}/edit`}
@@ -225,6 +230,11 @@ export default async function PatientPage({ params, searchParams }: Props) {
           {registered ? (
             <Alert tone="success">Patient registered as {patient.patient_number}.</Alert>
           ) : null}
+          {patient.died_on ? (
+            <Alert tone="info" role="note">
+              Died on {date(patient.died_on, "UTC")}. No appointment or reminder is made any more.
+            </Alert>
+          ) : null}
           {duplicate ? (
             <Alert tone="warning">
               Possible duplicate of{" "}
@@ -253,6 +263,41 @@ export default async function PatientPage({ params, searchParams }: Props) {
               </div>
             ))}
           </dl>
+          {clinician && patient.died_on ? (
+            <div className="mt-3">
+              <ConfirmAction
+                action={setDied}
+                fields={{ id, died_on: "none" }}
+                triggerLabel="This was a mistake"
+                title={`${name} has not died?`}
+                description="Appointments can be made again. The ones that were cancelled stay cancelled."
+                confirmLabel="Take it back"
+                variant="primary"
+              />
+            </div>
+          ) : clinician && !stays.some((s) => s.status === "waiting" || s.status === "in") ? (
+            <details className="mt-3 max-w-3xl">
+              <summary className="min-h-11 cursor-pointer content-center font-semibold text-primary">
+                The patient has died
+              </summary>
+              <ActionForm action={setDied} aria-label="The patient has died" className="py-2">
+                <input type="hidden" name="id" value={id} />
+                <FormField
+                  name="died_on"
+                  label="Day"
+                  hint="Appointments that are still to come are cancelled, and no reminder goes out."
+                  required
+                >
+                  <Input type="date" max={today} className="max-w-xs" />
+                </FormField>
+                <div>
+                  <SubmitButton size="sm" variant="secondary">
+                    Write it down
+                  </SubmitButton>
+                </div>
+              </ActionForm>
+            </details>
+          ) : null}
         </Section>
 
         <Section title="Visits" id="visits" description="Most recent first.">

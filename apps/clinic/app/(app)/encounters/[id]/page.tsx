@@ -321,6 +321,7 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
               medicines={medicines}
               names={names}
               open={open}
+              stay={stays.length > 0}
               allergies={{ has: p.has_allergies, notes: p.allergy_notes }}
             />
           ) : null}
