@@ -6,12 +6,14 @@ import type { ShellOrg } from "./types";
 
 type TopBarProps = {
   org: ShellOrg;
+  /** A control beside the name, from md up, for example a choice of branch. */
+  beside?: React.ReactNode;
   /** Right-hand content: status badge, user menu. */
   children?: React.ReactNode;
 };
 
 /** Top bar with the organization's name and logo (both from settings, CORE-01). */
-export function TopBar({ org, children }: TopBarProps) {
+export function TopBar({ org, beside, children }: TopBarProps) {
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border-subtle bg-background px-4 md:px-6">
       <div className="flex min-w-0 items-center gap-2.5">
@@ -42,6 +44,7 @@ export function TopBar({ org, children }: TopBarProps) {
         <p className="line-clamp-3 font-display text-[13px] leading-[1.2] font-bold text-ink md:line-clamp-1 md:text-base">
           {org.name}
         </p>
+        {beside ? <div className="hidden shrink-0 md:block">{beside}</div> : null}
       </div>
       <div className="flex shrink-0 items-center gap-2 md:gap-4">{children}</div>
     </header>

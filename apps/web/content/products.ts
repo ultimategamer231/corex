@@ -1,8 +1,8 @@
-// The three ready-built systems (SPEC.md 6.1-6.3). Copy from the website mockup.
+// The ready-built systems (SPEC.md 6.1-6.3; Customer Loyalty: docs/loyalty.md; Church: docs/church.md).
 import type { Shot } from "@/components/product-shot";
 import type { PriceRow } from "./pricing";
 
-export type ProductSlug = "school" | "clinic" | "finance";
+export type ProductSlug = "school" | "clinic" | "finance" | "loyalty" | "church";
 export type PreviewKind = ProductSlug;
 
 export type Demo = {
@@ -13,6 +13,11 @@ export type Demo = {
   button: string;
   /** Who a visitor can choose to be (SPEC.md 11.2). */
   roles: string[];
+  /**
+   * The demo is built but not online yet: pages offer a demonstration with this text
+   * instead of a link. Remove it once the address answers.
+   */
+  soon?: string;
 };
 
 export type Product = {
@@ -30,6 +35,12 @@ export type Product = {
   problemText: string;
   modules: { title: string; items: string[] }[];
   note?: string;
+  /** Features a client adds to what is always included. */
+  choices?: {
+    title: string;
+    lead: string;
+    groups: { title: string; items: { name: string; text: string }[] }[];
+  };
   editions?: { feature: string; college: string; highSchool: string }[];
   roles: { role: string; can: string }[];
   callout?: string;
@@ -248,28 +259,28 @@ export const products: Record<ProductSlug, Product> = {
   },
   clinic: {
     slug: "clinic",
-    name: "Clinic Management",
-    audience: "For outpatient clinics and medical centers",
-    badges: ["Outpatient clinics", "Medical centers"],
+    name: "Hospital & Clinic Management",
+    audience: "For hospitals, medical centers and clinics",
+    badges: ["Hospitals", "Medical centers", "Clinics"],
     tagline:
-      "Patient records, appointments and billing for outpatient clinics and medical centers.",
+      "Patients, visits, lab, wards, pharmacy and billing for hospitals, medical centers and clinics. You choose the features you need.",
     cardFeatures: [
-      "Patient records and visit history",
-      "Appointments and walk-in queue",
-      "Billing, receipts and daily cash report",
+      "Front desk, visits and patient records",
+      "Lab, wards and pharmacy, if you need them",
+      "Bills, receipts and refunds with approval",
     ],
     catalog: {
       description:
-        "Register patients, run appointments and the walk-in queue, record vitals and clinical notes, and bill each visit. Clinical notes are visible only to clinical staff.",
+        "Register patients, send them to the right doctor, ask for lab tests, give beds and medicines, and bill it all in one place. A small clinic starts with the basics and adds a feature when it needs one.",
       highlights: [
-        "Full visit history on one patient screen",
-        "Every view of a patient record is logged",
-        "Daily cash report and revenue by service",
+        "Choose features: lab, wards, pharmacy, online booking",
+        "Doctors’ notes stay with doctors",
+        "Two people for every refund",
       ],
     },
     problemTitle: "Find any patient’s history in seconds",
     problemText:
-      "Paper cards get lost and visits go unbilled. Clinic Management puts registration, visits, vitals, notes and billing in one system, and keeps clinical notes away from staff who do not need them.",
+      "Paper cards get lost, tests are paid for and never done, and visits go unbilled. Hospital & Clinic Management follows the patient from the front desk to the doctor, the lab, the bed and the cashier, and shows each person only what they need.",
     modules: [
       {
         title: "Patients",
@@ -280,19 +291,27 @@ export const products: Record<ProductSlug, Product> = {
         ],
       },
       {
-        title: "Appointments and queue",
+        title: "Front desk",
         items: [
-          "Day calendar for each doctor",
-          "Double booking blocked",
-          "Walk-in queue from arrival to doctor",
+          "See how busy each doctor is, then send the patient",
+          "Emergencies go first and never wait for payment",
+          "Day calendar with double booking blocked",
         ],
       },
       {
         title: "Visits",
         items: [
-          "Nurses record vitals, even offline",
-          "Doctors write and sign clinical notes",
-          "Corrections saved as new versions",
+          "Nurses record vital signs, even offline",
+          "Doctors write and sign notes and print prescriptions",
+          "Referrals to another doctor or department",
+        ],
+      },
+      {
+        title: "Billing",
+        items: [
+          "Cash and mobile money together on one receipt",
+          "A warning when something is paid and not done",
+          "Refunds asked by the cashier, approved by the Admin",
         ],
       },
       {
@@ -300,92 +319,151 @@ export const products: Record<ProductSlug, Product> = {
         items: [
           "Attach scans and lab results as PDF or image",
           "Opened through links that expire",
-          "Access follows clinical permissions",
+          "Seen only by the staff who may see them",
         ],
       },
       {
-        title: "Billing",
+        title: "Dashboards and reports",
         items: [
-          "Price list of your services",
-          "Invoices per visit, part payments and receipts",
-          "Self, insurance or company as payer",
-        ],
-      },
-      {
-        title: "Reports",
-        items: [
-          "Daily cash report",
-          "Revenue by service",
-          "Visits by period, exported to PDF and Excel",
+          "By day, week and month",
+          "Cash, services, unpaid bills, doctors and visits",
+          "Who did what and when, for the Admin",
         ],
       },
     ],
+    choices: {
+      title: "Choose your features",
+      lead: "Everything above is always included. Add what your hospital or clinic needs now, and the rest later. Your Admin can switch a feature you have off and on again.",
+      groups: [
+        {
+          title: "Patients",
+          items: [
+            { name: "Online booking", text: "Patients book from a phone, without an account" },
+            { name: "Booking deposit", text: "A mobile money payment holds the time" },
+            { name: "Patient cards", text: "A printed card with a code to scan" },
+            { name: "WhatsApp reminders", text: "Sent the day before an appointment" },
+            { name: "SMS messages", text: "For phones without WhatsApp" },
+          ],
+        },
+        {
+          title: "Care",
+          items: [
+            { name: "Lab tests", text: "The doctor asks, the lab answers with normal values" },
+            { name: "Wards and beds", text: "Bed board, medicine chart, notes and going home" },
+            { name: "Pharmacy stock", text: "Deliveries, dates, giving out and what to order" },
+            {
+              name: "Treatment plans",
+              text: "Dental, physiotherapy and other care over many visits",
+            },
+          ],
+        },
+        {
+          title: "Money",
+          items: [
+            {
+              name: "Consultation fee first",
+              text: "Paid before the doctor, never in an emergency",
+            },
+            { name: "Product sales", text: "Sell without a visit, with a receipt" },
+          ],
+        },
+      ],
+    },
     roles: [
       {
         role: "Admin",
-        can: "Settings, users, service price list and reports. No access to clinical notes.",
+        can: "Sees the money, the reports and who did what, approves refunds and manages staff. No access to doctors’ notes.",
       },
-      { role: "Doctor", can: "Opens visits, writes and signs notes, sees full patient history." },
-      { role: "Nurse", can: "Records vitals and intake; sees vitals and allergies." },
-      { role: "Receptionist", can: "Registers patients, books appointments and runs the queue." },
-      { role: "Cashier", can: "Invoices, payments, receipts and balances." },
+      {
+        role: "Doctor",
+        can: "Opens visits, writes notes, asks for tests, prescribes and admits patients.",
+      },
+      { role: "Nurse", can: "Records vital signs and looks after patients in the wards." },
+      {
+        role: "Receptionist",
+        can: "Registers patients, books appointments and sends patients to doctors.",
+      },
+      { role: "Lab", can: "Sees the tests doctors ask for and sends the results." },
+      { role: "Pharmacist", can: "Gives out medicines and looks after the stock." },
+      { role: "Cashier", can: "Bills, payments, receipts and balances." },
+      { role: "Patient", can: "Books a visit from a phone and sees that booking only." },
     ],
     callout:
-      "Clinical notes are visible only to doctors, and vitals only to doctors and nurses. Every time a patient record is opened, the system records who opened it and when.",
+      "Notes are visible only to doctors, and results only to doctors and the lab. Nurses see what they need for patients in a bed. Every time a patient record is opened, the system records who opened it and when.",
     shots: {
       desktop: {
-        src: "/screens/clinic-today.webp",
-        alt: "The Today page in the Clinic demo: patients seen, appointments, the queue and visits per day.",
+        src: "/screens/clinic-dashboard.webp",
+        alt: "The Admin’s dashboard in the demo: patients seen, the queue, online bookings, money received, visits per day and what needs an answer.",
       },
-      phone: { src: "/screens/clinic-today-phone.webp", alt: "The same page on a phone." },
+      phone: {
+        src: "/screens/clinic-booking-phone.webp",
+        alt: "Booking a visit on a phone: a patient chooses what they need.",
+      },
     },
     screens: [
       {
-        title: "Today",
-        description: "Patients seen, appointments, the queue and visits over the last week.",
+        title: "Front desk",
+        description: "Who is waiting, how busy each doctor is, and who goes where.",
         image: {
-          src: "/screens/clinic-today.webp",
-          alt: "The Today page with patients seen, appointments, the queue and a chart of visits per day.",
+          src: "/screens/clinic-front-desk.webp",
+          alt: "The front desk with waiting patients and the number of patients of each doctor.",
         },
       },
       {
-        title: "Walk-in queue",
-        description: "Each patient from arrival, to the nurse, to the doctor.",
+        title: "Wards and beds",
+        description: "Every bed, who is in it and what is next to do.",
         image: {
-          src: "/screens/clinic-queue.webp",
-          alt: "The queue with each patient's arrival time and status, and a Send to nurse button.",
+          src: "/screens/clinic-wards.webp",
+          alt: "The bed board with free beds, taken beds and beds being cleaned in each ward.",
         },
       },
       {
-        title: "Billing",
-        description: "Bills from visit services, part payments and receipts.",
+        title: "Pharmacy",
+        description: "What the doctor wrote, what is paid and what is left on the shelf.",
         image: {
-          src: "/screens/clinic-billing.webp",
-          alt: "The Billing page with visits still to bill and the list of bills in USD and LRD.",
+          src: "/screens/clinic-pharmacy.webp",
+          alt: "The pharmacy counter with patients waiting for medicines and their prescriptions.",
         },
       },
     ],
     demos: [
       {
-        title: "Clinic demo",
+        title: "Hospital & Clinic demo",
         subdomain: "demo-clinic",
-        button: "Try the Clinic demo",
-        roles: ["Admin", "Doctor", "Nurse", "Receptionist", "Cashier"],
+        button: "Try the Hospital & Clinic demo",
+        roles: [
+          "Admin",
+          "Doctor",
+          "Nurse",
+          "Receptionist",
+          "Lab",
+          "Pharmacist",
+          "Cashier",
+          "Patient",
+        ],
       },
     ],
     priceIds: ["clinic"],
     faqs: [
       {
+        q: "We are a small clinic. Do we have to take everything?",
+        a: "No. You start with patients, visits and billing and choose the features you want. Staff see only what you have, so the menu stays short.",
+      },
+      {
+        q: "Can we add wards, a lab or a pharmacy later?",
+        a: "Yes. We switch the feature on and your records stay as they are.",
+      },
+      {
+        q: "Does the system check doses or whether medicines fit together?",
+        a: "No. It shows allergies before every medicine step, but it gives no medical advice. The doctor decides.",
+      },
+      {
         q: "Is patient data stored on staff phones?",
-        a: "Only registrations and vitals entered offline, until they sync. Doctors’ notes are never stored on the device.",
+        a: "Only registrations and vital signs entered offline, until they sync. Doctors’ notes are never stored on the device.",
       },
       {
         q: "Can we bill insurance companies?",
         a: "You can mark a visit as insurance- or company-paid and track the balance. Claim submission is not included.",
-      },
-      {
-        q: "Does it include pharmacy stock or lab orders?",
-        a: "Not in this version. We can build them on request.",
       },
       { q: "Are the demo patients real?", a: "No. Every patient in the demo is fictional." },
     ],
@@ -520,6 +598,312 @@ export const products: Record<ProductSlug, Product> = {
       },
     ],
   },
+  loyalty: {
+    slug: "loyalty",
+    name: "Customer Loyalty",
+    audience: "For restaurants, bars and shops",
+    badges: ["Restaurants and bars", "Other businesses"],
+    tagline:
+      "A stamp card on your guests’ phones. They scan the code on the table, collect a stamp each visit and come back for the reward.",
+    cardFeatures: [
+      "Stamp cards guests open with a scan, no app",
+      "Rewards your staff check in seconds",
+      "WhatsApp messages that bring guests back",
+    ],
+    catalog: {
+      description:
+        "Guests scan the code on the table and have a stamp card, with no app to install and no password. Staff scan the card when the guest pays, and you see who comes back.",
+      highlights: [
+        "You decide the rewards, for example half price on the 5th visit",
+        "A limit on every discount, so a large bill never costs you too much",
+        "A menu assistant that answers guests’ questions",
+      ],
+    },
+    problemTitle: "Give first-time guests a reason to come back",
+    problemText:
+      "Paper cards get lost, and nobody knows who the regulars are. Customer Loyalty puts the card on the guest’s phone, reminds them when a reward is close, and shows you every stamp and every discount.",
+    modules: [
+      {
+        title: "Joining",
+        items: [
+          "A QR code for each table, ready to print",
+          "A name is enough: no app and no password",
+          "Bring-a-friend rewards",
+        ],
+      },
+      {
+        title: "Stamp card and rewards",
+        items: [
+          "Your own rewards, for example 50% off visit 5 and 90% off visit 10",
+          "A highest discount and a smallest bill",
+          "Birthday treats",
+        ],
+      },
+      {
+        title: "At the counter",
+        items: [
+          "Staff scan the guest’s code with any phone",
+          "The discount is worked out for them",
+          "Each reward works once, and one stamp a day",
+        ],
+      },
+      {
+        title: "Messages",
+        items: [
+          "WhatsApp messages ready to send with one press",
+          "Text messages through your own SMS provider, if you want them",
+          "Only to guests who said yes, and at most one a week",
+        ],
+      },
+      {
+        title: "Menu and assistant",
+        items: [
+          "Your menu with prices, diets and allergens",
+          "Guests ask, and get answers from your menu only",
+          "Staff mark a dish as sold out with one press",
+        ],
+      },
+      {
+        title: "Ratings and reports",
+        items: [
+          "A rating after each visit",
+          "Who comes back, and which day is busiest",
+          "Discounts given against sales, exported to Excel and PDF",
+        ],
+      },
+    ],
+    note: "It works beside the till you have today. It does not take payments, orders or table bookings.",
+    roles: [
+      { role: "Owner", can: "Everything: rewards, limits, staff, reports and settings." },
+      { role: "Manager", can: "Guests, messages, ratings, the menu and reports." },
+      { role: "Waiter", can: "Adds stamps and gives rewards. Cannot list or export guests." },
+      { role: "Guest", can: "Sees their own card, asks about the menu and rates a visit." },
+    ],
+    callout:
+      "A phone number alone never opens a guest’s card. Every stamp and every discount shows who gave it and when.",
+    shots: {
+      desktop: {
+        src: "/screens/loyalty-dashboard.webp",
+        alt: "The owner's dashboard in the Loyalty demo: guests, how many came back, stamps this week and the average rating.",
+      },
+      phone: {
+        src: "/screens/loyalty-card-phone.webp",
+        alt: "A guest's stamp card on a phone, with the code to show the waiter.",
+      },
+    },
+    screens: [
+      {
+        title: "Give a reward",
+        description: "Scan the code, enter the bill, and the discount is worked out.",
+        image: {
+          src: "/screens/loyalty-reward.webp",
+          alt: "The Give a reward page with a guest's 50% off reward, the bill and what the guest pays.",
+        },
+      },
+      {
+        title: "Messages",
+        description: "Guests close to a reward, with a WhatsApp message ready to send.",
+        image: {
+          src: "/screens/loyalty-messages.webp",
+          alt: "The Messages page with a list of guests to write to and a button to open WhatsApp.",
+        },
+      },
+      {
+        title: "Stamp card",
+        description: "Set your own rewards, the highest discount and the smallest bill.",
+        image: {
+          src: "/screens/loyalty-program.webp",
+          alt: "The Stamp card page where the owner sets the reward for each visit.",
+        },
+      },
+    ],
+    demos: [
+      {
+        title: "Loyalty demo",
+        subdomain: "demo-loyalty",
+        button: "Try the Loyalty demo",
+        roles: ["Guest", "Waiter", "Owner"],
+        soon: "We bring the demo to you. Scan the code as a guest, then see it as the waiter and the owner.",
+      },
+    ],
+    priceIds: ["loyalty"],
+    faqs: [
+      {
+        q: "Do guests need to install an app?",
+        a: "No. They scan the code with their phone’s camera and the card opens in the browser.",
+      },
+      {
+        q: "Can we choose our own rewards?",
+        a: "Yes. You choose the visits, the discounts, the highest amount and how long a reward lasts. Cards already started keep the rewards they began with.",
+      },
+      {
+        q: "What stops people from cheating?",
+        a: "Only staff can add a stamp, one a day for each guest, and a reward code works once. You also see which member of staff gave each one.",
+      },
+      {
+        q: "What do messages cost?",
+        a: "Messages you send from your own WhatsApp cost nothing extra. For text messages you connect your own SMS provider and pay them directly.",
+      },
+      {
+        q: "We are not a restaurant. Can we use it?",
+        a: "Yes. It also suits cafés, salons, shops, hotels and garages. You choose the words and the rewards.",
+      },
+    ],
+  },
+  church: {
+    slug: "church",
+    name: "Church Management",
+    audience: "For churches and their branches",
+    badges: ["Churches", "Ministries with branches"],
+    tagline:
+      "Members, attendance, giving, pledges and follow-up in one place, with a page on each member’s phone.",
+    cardFeatures: [
+      "Check-in at the door, also without internet",
+      "Offerings counted by two people, in USD and LRD",
+      "A page for each member with their own giving",
+    ],
+    catalog: {
+      description:
+        "Know who came, who is missing and who needs a visit. Offerings are counted by two people, every dollar spent is approved, and each member sees their own giving on their phone.",
+      highlights: [
+        "Ushers check people in by name or QR code",
+        "Pledges that show what was promised, paid and left",
+        "One church or many branches, each with its own records",
+      ],
+    },
+    problemTitle: "Look after people, and account for every offering",
+    problemText:
+      "Names sit in one notebook, the offering in another, and a member can be away for a month before anybody notices. Church Management keeps both together, shows who has been away, and gives your treasurer records the whole church can trust.",
+    modules: [
+      {
+        title: "Members and departments",
+        items: [
+          "Families, departments and baptism records",
+          "Your list moved in from Excel",
+          "Printed member cards with a QR code",
+        ],
+      },
+      {
+        title: "At the door",
+        items: [
+          "Check-in by name or QR code, also offline",
+          "Guests welcomed and written down",
+          "Who has been away, with a list to call",
+        ],
+      },
+      {
+        title: "Offerings and giving",
+        items: [
+          "Two people count, and Corex compares them",
+          "Tithes, offerings and mobile money, in USD and LRD",
+          "A yearly giving statement for each member",
+        ],
+      },
+      {
+        title: "Pledges and expenses",
+        items: [
+          "Campaigns with what was promised, paid and left",
+          "Expenses with receipts, approved before they are paid",
+          "Nobody can approve money they asked for",
+        ],
+      },
+      {
+        title: "Soul-winning, events and messages",
+        items: [
+          "Follow-up from the first visit to baptism",
+          "Events with a list of who is coming",
+          "WhatsApp messages ready to send, and SMS if you want it",
+        ],
+      },
+      {
+        title: "Certificates, Bible and reports",
+        items: [
+          "Baptism, child dedication and marriage certificates",
+          "The King James Bible with search",
+          "Reports exported to Excel and PDF",
+        ],
+      },
+    ],
+    note: "It records money your church receives. It does not take payments itself: members give by cash, bank or mobile money as they do today.",
+    roles: [
+      { role: "Pastor", can: "Everything the church does, approvals, reports and settings." },
+      { role: "Treasurer", can: "Offerings, giving, pledges, expenses and statements." },
+      { role: "Secretary", can: "Members, attendance, events, messages and certificates." },
+      { role: "Usher", can: "Checks people in and welcomes guests. Nothing else." },
+      { role: "Department head", can: "Their own department and the people given to them." },
+      { role: "Member", can: "Their own card, giving, pledges and events, on their phone." },
+    ],
+    callout:
+      "Giving is private. Pastors see totals and not who gave what, unless the church decides otherwise. A closed offering is never changed: a correction is added with a reason.",
+    shots: {
+      desktop: {
+        src: "/screens/church-dashboard.webp",
+        alt: "The pastor's dashboard in the Church demo: members, attendance on Sundays, people in follow-up and what is waiting for approval.",
+      },
+      phone: {
+        src: "/screens/church-member-phone.webp",
+        alt: "A member's own page on a phone, with their card and QR code.",
+      },
+    },
+    screens: [
+      {
+        title: "Giving",
+        description: "Each Sunday’s offering, counted by two people and closed.",
+        image: {
+          src: "/screens/church-giving.webp",
+          alt: "The Giving page with offerings by Sunday in US and Liberian dollars.",
+        },
+      },
+      {
+        title: "Soul-winning",
+        description: "Everybody in follow-up, from the first visit to baptism.",
+        image: {
+          src: "/screens/church-follow-up.webp",
+          alt: "The Soul-winning board with people grouped by how far their follow-up has come.",
+        },
+      },
+      {
+        title: "Pledges",
+        description: "What was promised for the new roof, what was paid and what is left.",
+        image: {
+          src: "/screens/church-pledges.webp",
+          alt: "The Pledges page with a campaign, the amount promised, paid and left.",
+        },
+      },
+    ],
+    demos: [
+      {
+        title: "Church demo",
+        subdomain: "demo-church",
+        button: "Try the Church demo",
+        roles: ["Pastor", "Secretary", "Treasurer", "Usher", "Department head", "Member"],
+        soon: "We bring the demo to you. Check people in as an usher, then see it as the pastor, the treasurer and a member.",
+      },
+    ],
+    priceIds: ["church"],
+    faqs: [
+      {
+        q: "Can everybody see what a member gives?",
+        a: "No. The treasurer and the member see it. Pastors see totals only, unless the church decides that they may see names. Ushers and department heads see no giving at all.",
+      },
+      {
+        q: "We have more than one branch. Does it work for us?",
+        a: "Yes. Each branch sees its own members and money, and the head pastor and head treasurer see every branch. A member who moves keeps their history.",
+      },
+      {
+        q: "Do members need to install an app?",
+        a: "No. The church sends each member a private link, and their page opens in the browser of their phone. Members without a smartphone can use a printed card.",
+      },
+      {
+        q: "What if there is no internet on Sunday?",
+        a: "Ushers can keep checking people in. The names are saved on the phone and sent when the connection is back.",
+      },
+      {
+        q: "Can members give through the system?",
+        a: "Not directly. A member can tell the treasurer about a mobile money or bank payment, and it counts after the treasurer has found it in the account.",
+      },
+    ],
+  },
 };
 
-export const productOrder: ProductSlug[] = ["school", "clinic", "finance"];
+export const productOrder: ProductSlug[] = ["school", "clinic", "finance", "loyalty", "church"];

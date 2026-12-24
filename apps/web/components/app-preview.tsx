@@ -93,6 +93,53 @@ const data: Record<
       ["INV-0131 · Harper Hardware", "Part paid", "gray"],
     ],
   },
+  loyalty: {
+    org: "Sample Restaurant",
+    page: "Dashboard",
+    period: "This week",
+    nav: ["Dashboard", "Guests", "Messages", "Ratings", "Menu", "Reports"],
+    kpis: [
+      ["Guests", "247"],
+      ["Came back", "69%"],
+      ["Stamps this week", "87"],
+    ],
+    chartTitle: "Stamps by day",
+    legend: ["Stamps"],
+    bars: [[52], [34], [58], [40], [47], [83], [66]],
+    rowsTitle: "One visit from a reward",
+    rows: [
+      ["Decontee Kpadeh · 9 of 10", "90% off next", "orange"],
+      ["Momo Harris · 4 of 10", "50% off next", "teal"],
+      ["Richard Doe · 4 of 10", "50% off next", "teal"],
+    ],
+  },
+  church: {
+    org: "Sample Church",
+    page: "Dashboard",
+    period: "This month",
+    nav: ["Dashboard", "Members", "Attendance", "Giving", "Events", "Reports"],
+    kpis: [
+      ["Members", "486"],
+      ["Sunday", "312"],
+      ["Follow-up", "15"],
+    ],
+    chartTitle: "Sunday attendance",
+    legend: ["Members", "Guests"],
+    bars: [
+      [66, 12],
+      [72, 18],
+      [61, 10],
+      [78, 22],
+      [70, 14],
+      [83, 20],
+    ],
+    rowsTitle: "Waiting for you",
+    rows: [
+      ["Mobile money to check", "4 payments", "orange"],
+      ["Sound system repair", "To approve", "orange"],
+      ["Sunday offering", "Counted by two", "teal"],
+    ],
+  },
 };
 
 export function AppPreview({
@@ -124,7 +171,7 @@ export function AppPreview({
             </span>
             <span className="truncate text-[13px] font-bold">{d.org}</span>
           </div>
-          <span className="rounded-full bg-warning-subtle px-2 py-0.5 text-[11px] font-bold whitespace-nowrap text-warning">
+          <span className="hidden rounded-full bg-warning-subtle px-2 py-0.5 text-[11px] font-bold whitespace-nowrap text-warning @[260px]:inline">
             Sample data
           </span>
         </div>
@@ -144,16 +191,17 @@ export function AppPreview({
               ))}
             </div>
           ) : null}
-          <div className="flex min-w-0 flex-1 flex-col gap-3 bg-surface p-3.5">
+          <div className="@container flex min-w-0 flex-1 flex-col gap-3 bg-surface p-3.5">
             <div className="flex items-baseline justify-between gap-2">
               <div className="font-display text-[15px] font-bold">{d.page}</div>
               <div className="text-[11.5px] whitespace-nowrap text-muted">{d.period}</div>
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            {/* Two figures where three would be cut off. */}
+            <div className="grid grid-cols-2 gap-2 @[340px]:grid-cols-3">
               {d.kpis.map(([label, value]) => (
                 <div
                   key={label}
-                  className="flex min-w-0 flex-col gap-0.5 rounded-[9px] border border-border-subtle bg-background px-2.5 py-2"
+                  className="flex min-w-0 flex-col gap-0.5 rounded-[9px] border border-border-subtle bg-background px-2.5 py-2 last:hidden @[340px]:last:flex"
                 >
                   <div className="truncate text-[11px] font-medium text-muted">{label}</div>
                   <div

@@ -2,8 +2,10 @@
 export const productOptions = [
   { value: "school-college", label: "School Management: College / University" },
   { value: "school-highschool", label: "School Management: High School" },
-  { value: "clinic", label: "Clinic Management" },
+  { value: "clinic", label: "Hospital & Clinic Management" },
   { value: "finance", label: "Financial Management" },
+  { value: "loyalty", label: "Customer Loyalty" },
+  { value: "church", label: "Church Management" },
   { value: "on-request", label: "A system built on request" },
   { value: "website", label: "Website" },
   { value: "ai-automation", label: "AI Automation" },

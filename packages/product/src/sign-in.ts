@@ -23,6 +23,8 @@ type Options = {
   getAdminSupabase: () => unknown;
   /** The public demo this instance is, or null. */
   demoInstance: () => DemoInstance | null;
+  /** Demos whose guests have no sign-in: gives this browser a guest and returns its page. */
+  openGuest?: () => Promise<string>;
   /** What the member belongs to, in messages: "school" or "organization". */
   place: string;
   /** Port of the local development server, for reset links when APP_URL is not set. */
@@ -127,6 +129,12 @@ export function createSignIn(options: Options) {
     const account = demo ? demoAccount(demo, slug) : null;
     if (!demo || !account) return { status: "error", message: "This role is not available." };
     if (!(await demoLoginAllowed())) return TOO_MANY;
+    if (account.guest) {
+      if (!options.openGuest) return { status: "error", message: "This role is not available." };
+      const page = await options.openGuest();
+      after(() => reportDemoVisit(demo.name, account.role));
+      redirect(page);
+    }
     return enter(demo, {
       email: account.email,
       password: DEMO_PASSWORD,

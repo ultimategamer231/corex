@@ -2,13 +2,15 @@
 // website mockup until BUSINESS.md confirms them (PROGRESS.md open question).
 
 export type PriceRow = {
-  id: "finance" | "school-highschool" | "clinic" | "school-college";
+  id: "finance" | "school-highschool" | "clinic" | "school-college" | "loyalty" | "church";
   name: string;
   /** Short label on a product page's price table. */
   productLabel: string;
   managedFirstYear: number;
   managedRenewal: number;
   handover: number;
+  /** Other ways to pay and extras, shown under the price table. */
+  more?: { title: string; items: { name: string; price: string }[] };
 };
 
 export const prices: PriceRow[] = [
@@ -30,11 +32,21 @@ export const prices: PriceRow[] = [
   },
   {
     id: "clinic",
-    name: "Clinic Management",
-    productLabel: "Clinic Management",
+    name: "Hospital & Clinic Management",
+    productLabel: "Hospital & Clinic Management",
     managedFirstYear: 2500,
     managedRenewal: 600,
     handover: 3500,
+    // The price above is for what is always included; the owner has not set the features' prices.
+    more: {
+      title: "Hospital & Clinic Management: features you choose",
+      items: [
+        {
+          name: "Lab, wards, pharmacy, online booking and the other features you want",
+          price: "In your quote",
+        },
+      ],
+    },
   },
   {
     id: "school-college",
@@ -43,6 +55,48 @@ export const prices: PriceRow[] = [
     managedFirstYear: 3000,
     managedRenewal: 750,
     handover: 4000,
+  },
+  // Approved by the owner on 2026-12-23 (docs/loyalty.md).
+  {
+    id: "loyalty",
+    name: "Customer Loyalty",
+    productLabel: "Customer Loyalty",
+    managedFirstYear: 600,
+    managedRenewal: 450,
+    handover: 1500,
+    more: {
+      title: "Customer Loyalty: pay by the month, and extras",
+      items: [
+        { name: "Managed, paid by the month", price: "$45 a month, plus $150 setup" },
+        {
+          name: "Maintenance after a Handover, if you want it",
+          price: "$300 a year or $30 a month",
+        },
+        { name: "Each extra branch", price: "$20 a month" },
+        { name: "Connecting your SMS provider", price: "$100 once" },
+      ],
+    },
+  },
+  // Approved by the owner on 2026-12-23 (docs/church.md).
+  {
+    id: "church",
+    name: "Church Management",
+    productLabel: "Church Management",
+    managedFirstYear: 950,
+    managedRenewal: 450,
+    handover: 2200,
+    more: {
+      title: "Church Management: pay by the month, and extras",
+      items: [
+        { name: "Managed, paid by the month", price: "$70 a month, plus $200 setup" },
+        {
+          name: "Maintenance after a Handover, if you want it",
+          price: "$400 a year or $40 a month",
+        },
+        { name: "Each extra branch", price: "$200 a year or $20 a month" },
+        { name: "Connecting your SMS provider", price: "$100 once" },
+      ],
+    },
   },
 ];
 

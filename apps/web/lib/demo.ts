@@ -1,5 +1,6 @@
 import type { DemoChoice } from "@/components/try-demo";
-import { type Demo, productOrder, products } from "@/content/products";
+import { type Demo, type Product, productOrder, products } from "@/content/products";
+import { whatsappLink } from "./contact";
 
 /** Root domain for demo subdomains (SPEC.md 11.1): corexlr.com unless set (owner, 2026-11-11). */
 export function rootDomain(env: Record<string, string | undefined> = process.env): string {
@@ -28,10 +29,25 @@ export function demoUrl(
   return `https://${demoHost(demo, env)}/login`;
 }
 
+/** What a demo's button does: open it, or ask for a demonstration while it is not online. */
+export function demoLink(
+  product: Pick<Product, "name">,
+  demo: Demo,
+  label: string = demo.button,
+): { href: string; label: string } {
+  if (!demo.soon) return { href: demoUrl(demo), label };
+  return {
+    href: whatsappLink(`Hello Corex, I would like a demonstration of ${product.name}.`),
+    label: "Ask for a demonstration",
+  };
+}
+
 /** The systems offered by "Try a live demo", each with its main demo. */
 export function demoChoices(env?: Record<string, string | undefined>): DemoChoice[] {
-  return productOrder.map((slug) => {
-    const { name, audience, demos } = products[slug];
-    return { slug, name, audience, href: demoUrl(demos[0], env) };
-  });
+  return productOrder
+    .filter((slug) => !products[slug].demos[0].soon)
+    .map((slug) => {
+      const { name, audience, demos } = products[slug];
+      return { slug, name, audience, href: demoUrl(demos[0], env) };
+    });
 }

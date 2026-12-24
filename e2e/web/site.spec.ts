@@ -15,6 +15,8 @@ const routes = [
   { path: "/software/school", name: "school" },
   { path: "/software/clinic", name: "clinic" },
   { path: "/software/finance", name: "finance" },
+  { path: "/software/loyalty", name: "loyalty" },
+  { path: "/software/church", name: "church" },
   { path: "/software/on-request", name: "on-request" },
   { path: "/services/ai-automation", name: "ai-automation" },
   { path: "/services/it-consultancy", name: "it-consultancy" },
@@ -137,6 +139,66 @@ test("demo buttons go straight to a demo's sign-in page", async ({ page }) => {
   }
 });
 
+test("Customer Loyalty shows its prices, and asks for a demonstration until its demo is online", async ({
+  page,
+}) => {
+  await page.goto("/software/loyalty");
+  const row = page.getByRole("row", { name: /Customer Loyalty/ });
+  await expect(row).toContainText("$600");
+  await expect(row).toContainText("$450");
+  await expect(row).toContainText("$1,500");
+  await expect(page.getByText("$45 a month, plus $150 setup")).toBeVisible();
+  const ask = page.getByRole("link", { name: "Ask for a demonstration" });
+  await expect(ask).toHaveCount(2);
+  await expect(ask.first()).toHaveAttribute("href", /^https:\/\/wa\.me\//);
+  await expect(page.locator('a[href*="demo-loyalty"]')).toHaveCount(0);
+});
+
+test("Church Management is a system of its own, with its prices and a demonstration to ask for", async ({
+  page,
+}) => {
+  await page.goto("/software/church");
+  const row = page.getByRole("row", { name: /Church Management/ });
+  for (const price of ["$950", "$450", "$2,200"]) await expect(row).toContainText(price);
+  await expect(page.getByText("$70 a month, plus $200 setup")).toBeVisible();
+  await expect(page.getByText("$400 a year or $40 a month")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ask for a demonstration" })).toHaveCount(2);
+  await expect(page.locator('a[href*="demo-church"]')).toHaveCount(0);
+  await page.goto("/software/on-request");
+  await expect(page.getByRole("heading", { name: "Church Management" })).toHaveCount(0);
+  await page.goto("/contact?product=church");
+  await expect(page.locator("#f-product")).toHaveValue("church");
+});
+
+test("the home page shows three systems, and the rest without leaving it", async ({
+  page,
+}, testInfo) => {
+  for (const width of [390, 768, 1440]) {
+    await setWidth(page, width);
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    const church = page.getByRole("heading", { level: 3, name: "Church Management" });
+    await expect(
+      page.getByRole("heading", { level: 3, name: "Financial Management" }),
+    ).toBeVisible();
+    await expect(church).toBeHidden();
+    const more = page.getByRole("button", {
+      name: "Show 2 more: Customer Loyalty and Church Management",
+    });
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+    await more.click();
+    await expect(church).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+    const fewer = page.getByRole("button", { name: "Show fewer systems" });
+    await expect(fewer).toBeFocused();
+    await expectNoSeriousA11yViolations(page);
+    await expectTouchTargets(page);
+    await saveScreenshot(page, testInfo, `systems-${width}`);
+    await fewer.click();
+    await expect(church).toBeHidden();
+  }
+});
+
 test("Try a live demo lets a visitor choose a system", async ({ page }, testInfo) => {
   for (const width of [390, 1440]) {
     await setWidth(page, width);
@@ -205,12 +267,12 @@ test("the phone menu keeps Software and Services closed until tapped", async ({ 
   await page.goto("/");
   await page.getByRole("button", { name: "Menu" }).click();
   const menu = page.getByRole("navigation", { name: "Main" });
-  await expect(menu.getByRole("link", { name: "Clinic Management" })).toBeHidden();
+  await expect(menu.getByRole("link", { name: "Hospital & Clinic Management" })).toBeHidden();
   await menu.getByRole("button", { name: "Software" }).click();
-  await expect(menu.getByRole("link", { name: "Clinic Management" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Hospital & Clinic Management" })).toBeVisible();
   // Opening Services closes Software: one group at a time.
   await menu.getByRole("button", { name: "Services" }).click();
-  await expect(menu.getByRole("link", { name: "Clinic Management" })).toBeHidden();
+  await expect(menu.getByRole("link", { name: "Hospital & Clinic Management" })).toBeHidden();
   await expect(menu.getByRole("link", { name: "IT Consultancy" })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 });
@@ -220,10 +282,10 @@ test("desktop menus open when the mouse points at them", async ({ page }) => {
   await page.goto("/");
   const nav = page.getByRole("banner").getByRole("navigation", { name: "Main" });
   await nav.getByRole("button", { name: "Software" }).hover();
-  await expect(page.getByRole("menuitem", { name: /Clinic Management/ })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: /Hospital & Clinic Management/ })).toBeVisible();
   await nav.getByRole("button", { name: "Services" }).hover();
   await expect(page.getByRole("menuitem", { name: /IT Consultancy/ })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: /Clinic Management/ })).toBeHidden();
+  await expect(page.getByRole("menuitem", { name: /Hospital & Clinic Management/ })).toBeHidden();
 });
 
 test("the hero fits a 13 inch laptop screen without scrolling", async ({ page }) => {

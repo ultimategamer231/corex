@@ -25,11 +25,11 @@ describe("report exports (FIN-08)", () => {
     table.rows.forEach((row, r) =>
       row.forEach((cell, c) => {
         const exported = sheet.rows[r]?.[c];
-        if (typeof cell === "string") expect(exported).toBe(cell);
+        if (typeof cell !== "object") expect(exported).toBe(cell);
         else expect(exported).toEqual({ value: cell.minor / 100, currency: cell.currency });
       }),
     );
-    expect(sheet.total).toEqual([
+    expect(sheet.totals?.[0]).toEqual([
       "Total",
       { value: 2000.5, currency: "USD" },
       { value: 1449.99, currency: "USD" },
@@ -37,10 +37,17 @@ describe("report exports (FIN-08)", () => {
     expect(table.total?.map(formatCell)).toEqual(["Total", "US$2,000.50", "US$1,449.99"]);
   });
 
+  it("keeps counts as numbers for Excel", () => {
+    expect(formatCell(1204)).toBe("1,204");
+    expect(toSheet({ ...table, rows: [["Sunday", 1204]] }, "Sample").rows).toEqual([
+      ["Sunday", 1204],
+    ]);
+  });
+
   it("totals add up to the rows", () => {
     const sum = (i: number) =>
       table.rows.reduce(
-        (s, r) => s + (typeof r[i] === "string" ? 0 : (r[i] as { minor: number }).minor),
+        (s, r) => s + (typeof r[i] !== "object" ? 0 : (r[i] as { minor: number }).minor),
         0,
       );
     expect(sum(1)).toBe(200_050);

@@ -14,11 +14,11 @@ export function SlotFields({
 }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <FormField name="clinician_id" label="Clinician" required>
+      <FormField name="clinician_id" label="Doctor" required>
         <Select
           defaultValue={defaults.clinician_id ?? (clinicians.length === 1 ? clinicians[0]?.id : "")}
         >
-          <option value="">Choose a clinician</option>
+          <option value="">Choose a doctor</option>
           {clinicians.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}

@@ -5,30 +5,80 @@ import { Input } from "@corex/ui/components/input";
 import { Label } from "@corex/ui/components/label";
 import { PageHeader } from "@corex/ui/components/page-header";
 import { Select } from "@corex/ui/components/select";
+import { TabLinks } from "@corex/ui/components/tab-links";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ConfirmAction } from "@corex/product/components/confirm-action";
 import { Section } from "@corex/product/components/section";
+import { bookingNo } from "@/lib/booking";
+import { bookingsWaiting, remindersOn } from "@/lib/bookings";
+import { getFeatures } from "@/lib/feature-state";
 import { appointmentStatus, dayBounds, loadClinicians, shiftDay, timeOf } from "@/lib/clinic";
 import { date, personName, todayIso } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
 import { getSettings } from "@/lib/org";
 import { rows } from "@corex/product/queries";
-import { FRONT_DESK } from "@/lib/roles";
-import { getSession, memberHas } from "@/lib/session";
+import { FRONT_DESK, PATIENT_LIST } from "@/lib/roles";
+import { memberHas, requireRoles } from "@/lib/session";
 import { cancelAppointment, checkIn, markNoShow } from "./actions";
+import { OnlineTab, RemindersTab } from "./lists";
 
 export const metadata: Metadata = { title: "Appointments" };
 
-type Props = { searchParams: Promise<{ date?: string; clinician?: string; booked?: string }> };
+type Props = {
+  searchParams: Promise<{ date?: string; clinician?: string; booked?: string; tab?: string }>;
+};
 
 export default async function AppointmentsPage({ searchParams }: Props) {
-  const { supabase, member } = await getSession();
+  const session = await requireRoles(PATIENT_LIST);
+  const { supabase, member } = session;
   const frontDesk = memberHas(member, FRONT_DESK);
   const settings = await getSettings();
   const tz = settings.timezone;
   const today = todayIso(tz);
   const params = await searchParams;
+  const [online, reminders, { on }] = await Promise.all([
+    bookingsWaiting(),
+    remindersOn(),
+    getFeatures(),
+  ]);
+  const tabs = frontDesk
+    ? [
+        { id: "", label: "By day" },
+        ...(online || on.has("online_booking")
+          ? [{ id: "online", label: online ? `Booked online (${online})` : "Booked online" }]
+          : []),
+        ...(reminders ? [{ id: "reminders", label: "Reminders" }] : []),
+      ]
+    : [];
+  const tab = tabs.find((t) => t.id === params.tab)?.id ?? "";
+  const tabLinks =
+    tabs.length > 1 ? (
+      <TabLinks
+        label="Appointments"
+        className="mb-6"
+        tabs={tabs.map((t) => ({
+          href: t.id ? `/appointments?tab=${t.id}` : "/appointments",
+          label: t.label,
+          active: t.id === tab,
+        }))}
+      />
+    ) : null;
+  if (tab)
+    return (
+      <>
+        <PageHeader
+          title="Appointments"
+          description={
+            tab === "online"
+              ? "People who booked on their phone. Check who each one is before the visit."
+              : "Everybody who comes tomorrow. The message is written for you."
+          }
+        />
+        {tabLinks}
+        {tab === "online" ? <OnlineTab session={session} /> : <RemindersTab session={session} />}
+      </>
+    );
   const day = params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : today;
   const only = isUuid(params.clinician) ? params.clinician : undefined;
   const bounds = dayBounds(day, tz);
@@ -36,7 +86,7 @@ export default async function AppointmentsPage({ searchParams }: Props) {
   let query = supabase
     .from("appointments")
     .select(
-      "id, starts_at, duration_minutes, clinician_id, reason, status, cancel_reason, patients(id, patient_number, first_name, middle_name, last_name, has_allergies)",
+      "id, starts_at, duration_minutes, clinician_id, reason, status, cancel_reason, bookings(number, full_name), patients(id, patient_number, first_name, middle_name, last_name, has_allergies)",
     )
     .gte("starts_at", bounds.start)
     .lt("starts_at", bounds.end)
@@ -68,6 +118,7 @@ export default async function AppointmentsPage({ searchParams }: Props) {
           ) : null
         }
       />
+      {tabLinks}
       {params.booked ? (
         <Alert tone="success" className="mb-5">
           Appointment booked.
@@ -100,9 +151,9 @@ export default async function AppointmentsPage({ searchParams }: Props) {
             <Input id="date" name="date" type="date" defaultValue={day} />
           </div>
           <div className="flex w-56 max-w-full flex-col gap-1.5">
-            <Label htmlFor="clinician">Clinician</Label>
+            <Label htmlFor="clinician">Doctor</Label>
             <Select id="clinician" name="clinician" defaultValue={only ?? ""}>
-              <option value="">All clinicians</option>
+              <option value="">All doctors</option>
               {clinicians.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -166,6 +217,13 @@ export default async function AppointmentsPage({ searchParams }: Props) {
                               </Badge>
                             ) : null}
                           </p>
+                        ) : a.bookings ? (
+                          <p className="flex min-h-11 flex-wrap items-center gap-x-2">
+                            <span className="font-semibold">{a.bookings.full_name}</span>
+                            <span className="text-sm text-muted">
+                              Booked online, {bookingNo(a.bookings.number)}
+                            </span>
+                          </p>
                         ) : null}
                         {a.reason ? <p className="text-[15px] text-ink-soft">{a.reason}</p> : null}
                         {a.cancel_reason ? (
@@ -173,16 +231,25 @@ export default async function AppointmentsPage({ searchParams }: Props) {
                         ) : null}
                         {frontDesk && a.status === "booked" ? (
                           <div className="flex flex-wrap gap-2">
-                            <ConfirmAction
-                              action={checkIn}
-                              fields={{ id: a.id }}
-                              triggerLabel="Check in"
-                              triggerVariant="primary"
-                              title="Check in this patient?"
-                              description="They join the queue for their clinician."
-                              confirmLabel="Check in"
-                              variant="primary"
-                            />
+                            {p ? (
+                              <ConfirmAction
+                                action={checkIn}
+                                fields={{ id: a.id }}
+                                triggerLabel="Check in"
+                                triggerVariant="primary"
+                                title="Check in this patient?"
+                                description="They join the queue for their doctor."
+                                confirmLabel="Check in"
+                                variant="primary"
+                              />
+                            ) : (
+                              <Link
+                                className={buttonVariants({ size: "sm" })}
+                                href={`/appointments/${a.id}#who`}
+                              >
+                                Check who this is
+                              </Link>
+                            )}
                             <Link
                               className={buttonVariants({ variant: "secondary", size: "sm" })}
                               href={`/appointments/${a.id}`}

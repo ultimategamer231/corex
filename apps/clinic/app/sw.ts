@@ -1,9 +1,10 @@
 /// <reference lib="webworker" />
 // Service worker (SPEC.md 10.2): caches the app shell and static assets, keeps the
-// pages last opened online for use offline, and shows /~offline for any other page.
+// few pages that work offline, and shows /~offline for any other page.
 import { withoutDocuments } from "@corex/core/offline/worker";
 import { defaultCache } from "@serwist/turbopack/worker";
 import { NetworkOnly, type PrecacheEntry, Serwist, type SerwistGlobalConfig } from "serwist";
+import { neverStored } from "../lib/offline-pages";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -15,13 +16,10 @@ declare const self: ServiceWorkerGlobalScope;
 
 /** Requests that always go to the network and are never kept on the device. */
 const NEVER_STORED: ((options: { url: URL; sameOrigin: boolean }) => boolean)[] = [
-  // PDFs and exports carry personal data; files are served from storage on another origin.
-  ({ url: { pathname } }) => pathname.endsWith("/pdf") || pathname.endsWith("/export"),
+  // Files are served from storage on another origin.
   ({ sameOrigin }) => !sameOrigin,
-  // Clinical notes are never stored on the device (SPEC.md 10.1): visits, and patient
-  // records, which show the latest assessment and attachments to clinicians.
-  ({ url: { pathname } }) =>
-    pathname.startsWith("/encounters/") || /^\/patients\/[0-9a-f-]{36}(\/|$)/i.test(pathname),
+  // Medical and money pages, downloads, and what patients book (lib/offline-pages.ts).
+  ({ url: { pathname } }) => neverStored(pathname),
 ];
 
 const serwist = new Serwist({

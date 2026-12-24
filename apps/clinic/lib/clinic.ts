@@ -15,7 +15,7 @@ export const APPOINTMENT_STATUS = {
 export const QUEUE_STATUS = {
   waiting: { label: "Waiting", variant: "warning" },
   with_nurse: { label: "With nurse", variant: "info" },
-  with_clinician: { label: "With clinician", variant: "brand" },
+  with_clinician: { label: "With doctor", variant: "brand" },
   done: { label: "Done", variant: "neutral" },
 } as const;
 
@@ -27,6 +27,12 @@ export const METHODS = {
   bank: "Bank transfer",
   other: "Other",
 } as const;
+export const METHOD_IDS = Object.keys(METHODS) as [
+  keyof typeof METHODS,
+  ...(keyof typeof METHODS)[],
+];
+/** Ways of paying on one receipt. */
+export const MAX_WAYS = 4;
 
 export function appointmentStatus(status: string) {
   return APPOINTMENT_STATUS[status as keyof typeof APPOINTMENT_STATUS] ?? APPOINTMENT_STATUS.booked;
@@ -114,6 +120,18 @@ export function toMinor(input: string, currency: string): number {
   return Number(parseMajor(input.replace(/,/g, ""), currency).amountMinor);
 }
 
+/** What is typed so far, in the smallest unit; anything unfinished counts as nothing. */
+export function typedMinor(input: string, currency: string): number {
+  try {
+    return Math.max(0, toMinor(input, currency));
+  } catch {
+    return 0;
+  }
+}
+
+/** An amount as people type it: "15.00". */
+export const majorText = (minor: number) => (minor / 100).toFixed(2);
+
 /** Form field: an amount greater than zero, kept as typed for conversion per currency. */
 export const amountText = z
   .string({ error: "Enter the amount" })
@@ -134,4 +152,11 @@ export async function loadClinicians(db: ClinicDb): Promise<{ id: string; name: 
 }
 
 export const PATIENT_COLUMNS =
-  "id, patient_number, first_name, middle_name, last_name, sex, date_of_birth, phone, has_allergies, allergy_notes, possible_duplicate_of";
+  "id, patient_number, first_name, middle_name, last_name, sex, date_of_birth, phone, has_allergies, allergy_notes, possible_duplicate_of, died_on";
+
+/** What to call somebody in a greeting: "Dr. Tamba" for a doctor, else the first name. */
+export function shortName(displayName: string): string {
+  const words = displayName.trim().split(/\s+/);
+  const title = /^(Dr|Prof)\.?$/i.test(words[0] ?? "") && words.length > 1;
+  return title ? `${words[0]} ${words.at(-1)}` : (words[0] ?? "");
+}

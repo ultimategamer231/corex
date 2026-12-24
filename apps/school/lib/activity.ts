@@ -1,5 +1,6 @@
 // The activity history in words: `activity_log` (packages/db/school/migrations/0012_activity.sql)
 // returns what changed, this file says it in a sentence.
+import type { Activity } from "@corex/product/activity";
 import { date, money } from "@corex/product/format";
 import { MARK_LABEL } from "./attendance";
 import { methodLabel } from "./payments";
@@ -20,19 +21,6 @@ export type Change = {
   class: string | null;
   subject: string | null;
   period: string | null;
-};
-
-export type Activity = {
-  /** As the database wrote it, to the microsecond: also the place to continue from. */
-  at: string;
-  who: string;
-  /** "submitted Grade 11 A Mathematics, Period 2 for approval" */
-  what: string;
-  /** The page of the record, where there is one. */
-  href: string | null;
-  reason: string | null;
-  /** What was different, for one changed record. */
-  details: { label: string; from: string; to: string }[];
 };
 
 /** What the page can be narrowed to, with the tables behind each. */
@@ -188,6 +176,8 @@ function studentText(c: Change): string {
   if (c.action === "delete") return `removed ${name}`;
   if (c.after?.status !== c.before?.status)
     return `marked ${name} as ${text(c.after?.status) ?? "changed"}`;
+  if (c.after?.photo_file_id !== c.before?.photo_file_id)
+    return `${c.after?.photo_file_id ? "saved a new photo of" : "removed the photo of"} ${name}`;
   return `changed the record of ${name}`;
 }
 

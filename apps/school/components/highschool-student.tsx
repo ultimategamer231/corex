@@ -1,4 +1,5 @@
 import { date, money, personName, todayIso } from "@corex/product/format";
+import { ConfirmAction } from "@corex/product/components/confirm-action";
 import { Alert } from "@corex/ui/components/alert";
 import { Badge } from "@corex/ui/components/badge";
 import { buttonVariants } from "@corex/ui/components/button";
@@ -25,14 +26,16 @@ import {
   createParentLogin,
   createStudentLogin,
   placeStudent,
+  removePhoto,
   savePapers,
   updateStudentRecord,
 } from "@/app/(app)/students/actions";
-import { ActivityList } from "@/components/activity-list";
+import { ActivityList } from "@corex/product/components/activity-list";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { type GuardianDetails, GuardianBoxes, GuardianEdit } from "@/components/guardian-edit";
 import { InvoiceTable } from "@/components/invoice-table";
 import { MessageParent } from "@/components/message-parent";
+import { PhotoForm } from "@/components/photo-form";
 import { StatusBadge } from "@/components/status-badge";
 import { TermGrades } from "@/components/term-grades";
 import { loadActivity } from "@/lib/activity";
@@ -173,7 +176,16 @@ export async function HighSchoolStudent({ supabase, member, id, params }: Props)
       </Link>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
-          <Initials name={`${student.first_name} ${student.last_name}`} size="lg" />
+          {student.photo_file_id ? (
+            // eslint-disable-next-line @next/next/no-img-element -- private, never optimized or kept
+            <img
+              src={`/students/${id}/photo?v=${student.photo_file_id}`}
+              alt={`${student.first_name} ${student.last_name}`}
+              className="h-20 w-16 shrink-0 rounded-2xl bg-tint object-cover md:h-25 md:w-20"
+            />
+          ) : (
+            <Initials name={`${student.first_name} ${student.last_name}`} size="lg" />
+          )}
           <div className="flex min-w-0 flex-col gap-1">
             <h1 className="text-2xl font-bold tracking-tight text-ink md:text-[28px]">
               {personName(student)}
@@ -211,6 +223,14 @@ export async function HighSchoolStudent({ supabase, member, id, params }: Props)
       {params.admitted ? (
         <Alert tone="success" className="mb-5">
           Student admitted with number {student.student_number}.
+          {has(REGISTRAR) ? (
+            <>
+              {" "}
+              <Link href={`/students/${id}?tab=details`} className="font-semibold underline">
+                Add a photo
+              </Link>
+            </>
+          ) : null}
         </Alert>
       ) : null}
 
@@ -385,6 +405,7 @@ export async function HighSchoolStudent({ supabase, member, id, params }: Props)
           student={student}
           edits={has(REGISTRAR)}
           signIns={has(["super_admin"]) && !demo}
+          demo={demo}
           tz={settings.timezone}
         />
       ) : null}
@@ -860,11 +881,13 @@ function Details({
   student,
   edits,
   signIns,
+  demo,
   tz,
 }: {
   student: StudentRow;
   edits: boolean;
   signIns: boolean;
+  demo: boolean;
   tz: string;
 }) {
   if (!edits)
@@ -891,6 +914,25 @@ function Details({
     );
   return (
     <div className="flex flex-col gap-4 md:gap-5">
+      <Panel id="photo" title="Photo" className="max-w-3xl">
+        <PhotoForm
+          studentId={student.id}
+          name={`${student.first_name} ${student.last_name}`}
+          demo={demo}
+        />
+        {student.photo_file_id ? (
+          <div>
+            <ConfirmAction
+              action={removePhoto}
+              fields={{ student_id: student.id }}
+              triggerLabel="Remove photo"
+              title="Remove this photo?"
+              description="The profile and the ID card go back to showing no photo."
+              confirmLabel="Remove photo"
+            />
+          </div>
+        ) : null}
+      </Panel>
       <Panel id="details" title="Details" className="max-w-3xl">
         <ActionForm
           action={updateStudentRecord}

@@ -3,8 +3,9 @@
 // cannot sync (OFF-03); signing out warns about waiting records and clears the device
 // (OFF-04).
 import { expect, type Page, test } from "@playwright/test";
+import { neverStored } from "../../apps/clinic/lib/offline-pages";
 import { outboxItems } from "../helpers";
-import { confirm, open, signInAs } from "./helpers";
+import { confirm, HOME, open, signInAs } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -76,11 +77,14 @@ test("vitals recorded offline at intake sync to the patient", async ({ page, con
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await page.getByRole("link", { name: /^Choose Kebeh Kamara$/ }).click();
   await page.getByRole("button", { name: /to the queue$/ }).click();
-  await expect(page.getByText(/Added to the queue|already in the queue/)).toBeVisible();
+  await expect(
+    page
+      .getByRole("heading", { name: "Send Kebeh Kamara to a doctor" })
+      .or(page.getByText(/already in the queue/)),
+  ).toBeVisible();
   await page
-    .getByRole("listitem")
-    .filter({ hasText: "Kebeh Kamara" })
-    .getByRole("link", { name: "Take vitals" })
+    .getByRole("region", { name: "Patients in the queue" })
+    .getByRole("link", { name: "Kebeh Kamara", exact: true })
     .first()
     .click();
   await page.waitForLoadState("networkidle");
@@ -102,7 +106,7 @@ test("vitals recorded offline at intake sync to the patient", async ({ page, con
 
 async function newSignIn(admin: Page): Promise<{ email: string; password: string }> {
   const email = `offline-${suffix}@e2e-clinic.corex.test`;
-  await open(admin, "/settings");
+  await open(admin, "/settings?tab=users");
   const form = admin.getByRole("form", { name: "Add a user" });
   await form.getByRole("textbox", { name: "Name" }).fill(`Offline Tester ${suffix}`);
   await form.getByRole("textbox", { name: "Email" }).fill(email);
@@ -128,13 +132,13 @@ test("a member suspended while offline cannot sync, and signing out clears the d
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: HOME })).toBeVisible();
   await open(page, "/patients/new");
   await context.setOffline(true);
   await registerOffline(page, "Kumba", `Suspended${suffix}`);
 
   // The Admin suspends the account while the device is offline.
-  await open(admin, "/settings");
+  await open(admin, "/settings?tab=users");
   await confirm(admin, `Suspend Offline Tester ${suffix}`, "Suspend");
   await expect(
     admin.getByRole("button", { name: `Restore Offline Tester ${suffix}` }),
@@ -169,7 +173,7 @@ test("a member suspended while offline cannot sync, and signing out clears the d
   await adminContext.close();
 });
 
-test("pages with clinical notes are never kept on the device (SPEC.md 10.1)", async ({ page }) => {
+test("medical pages are never kept on the device (SPEC.md 10.1)", async ({ page }) => {
   await signInAs(page, "clinician");
   // Wait until the service worker controls the page, so later pages go through it.
   await page.evaluate(async () => {
@@ -186,6 +190,7 @@ test("pages with clinical notes are never kept on the device (SPEC.md 10.1)", as
   const patientPath = new URL(page.url()).pathname;
   await open(page, "/queue");
   await open(page, patientPath);
+  for (const path of ["/", "/wards", "/lab", "/my-patients"]) await open(page, path);
 
   const cached = await page.evaluate(async () => {
     const urls: string[] = [];
@@ -196,9 +201,7 @@ test("pages with clinical notes are never kept on the device (SPEC.md 10.1)", as
     return urls;
   });
   expect(cached).toContain("/queue");
-  // The empty registration form may be kept; patient records and visits may not.
-  const clinical = cached.filter(
-    (u) => /^\/patients\/[0-9a-f-]{36}/.test(u) || u.startsWith("/encounters/"),
-  );
-  expect(clinical).toEqual([]);
+  // Only the front desk and the lists behind registering a patient may be kept.
+  const others = cached.filter((path) => neverStored(path));
+  expect(others).toEqual([]);
 });

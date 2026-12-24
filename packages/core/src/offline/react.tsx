@@ -3,10 +3,9 @@
 // Offline capture in the apps (SPEC.md 10.2): one outbox per signed-in user, synced on
 // reconnect, on focus and every minute while online, through a server action that
 // re-checks the member's access for each item.
-import Dexie from "dexie";
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type * as React from "react";
-import { Outbox, type OutboxItem, outboxName } from "./outbox";
+import { clearOutboxes, Outbox, type OutboxItem, outboxName } from "./outbox";
 import { encodeItem, type SyncResponse } from "./transport";
 
 /** A server action that stores one item and says whether it was new. */
@@ -136,20 +135,28 @@ export function OfflineProvider({
   return <OfflineContext value={value}>{children}</OfflineContext>;
 }
 
+/** A cache with this name in front holds nothing about anybody and stays on the device. */
+export const KEPT_CACHE = "corex-keep-";
+
 /** Removes pages the service worker cached, so the next user of the device cannot see them. */
 async function clearCachedPages(): Promise<void> {
   if (typeof caches === "undefined") return;
-  for (const key of await caches.keys()) await caches.delete(key);
+  for (const key of await caches.keys()) {
+    if (!key.startsWith(KEPT_CACHE)) await caches.delete(key);
+  }
 }
 
 /**
  * Deletes every local outbox of this app and the cached pages, for a session that
- * ended on its own (SPEC.md 10.2: session expiry clears the device).
+ * ended on its own (SPEC.md 10.2: session expiry clears the device). With `keepUnsent`,
+ * records that never reached the server stay for the person who made them, who sends them
+ * by signing in again; nobody else's session reads them. Returns how many stayed.
  */
-export async function clearOfflineData(app: string): Promise<void> {
-  const prefix = outboxName(app, "");
-  for (const name of await Dexie.getDatabaseNames()) {
-    if (name.startsWith(prefix)) await Dexie.delete(name);
-  }
+export async function clearOfflineData(
+  app: string,
+  { keepUnsent = false }: { keepUnsent?: boolean } = {},
+): Promise<number> {
+  const kept = await clearOutboxes(app, keepUnsent);
   await clearCachedPages();
+  return kept;
 }

@@ -7,7 +7,7 @@ import { Select } from "@corex/ui/components/select";
 import { History } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ActivityList } from "@/components/activity-list";
+import { ActivityList } from "@corex/product/components/activity-list";
 import { activityFilters, AREAS, loadActivity } from "@/lib/activity";
 import { requireEdition } from "@/lib/edition";
 import { addDays } from "@/lib/home";

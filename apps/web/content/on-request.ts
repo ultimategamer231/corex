@@ -6,11 +6,6 @@ export const onRequestSystems: { name: string; description: string }[] = [
       "Sales, inventory, receipts, expenses, debts, suppliers and profit reports, in USD and LRD.",
   },
   {
-    name: "Church Management",
-    description:
-      "Membership, attendance, contributions, departments, events and financial summaries.",
-  },
-  {
     name: "Pharmacy",
     description:
       "Stock, batch numbers, expiry alerts, supplier orders, sales and inventory reports.",

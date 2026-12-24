@@ -1,14 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { extractText, getDocumentProxy } from "unpdf";
 import {
+  renderCertificatePdf,
   renderGradeReportPdf,
   renderInvoicePdf,
+  renderPatientCardPdf,
   renderPayslipPdf,
   renderIdCardsPdf,
   renderReceiptPdf,
+  renderLabResultPdf,
+  renderPrescriptionPdf,
+  renderReferralPdf,
   renderReportPdf,
   renderReportCardPdf,
+  renderMemberCardsPdf,
+  renderStatementsPdf,
+  renderTableCodesPdf,
   renderTranscriptPdf,
+  renderAgainstAdvicePdf,
+  renderStaySummaryPdf,
+  renderTreatmentPlanPdf,
 } from "./index";
 
 const org = {
@@ -74,9 +85,85 @@ describe("receipt PDF (CORE-10)", () => {
     });
     expect(await text(pdf)).toContain("VOID: Wrong student");
   });
+
+  it("prints a receipt for a deposit, before there is a bill", async () => {
+    const pdf = await renderReceiptPdf({
+      org,
+      timezone: "Africa/Monrovia",
+      number: 1004,
+      invoiceNumber: null,
+      purpose: "Stay in a ward",
+      receivedFrom: "Jartu Kollie",
+      amount: { amountMinor: 5000n, currency: "USD" },
+      method: "cash",
+      receivedAt: "2026-10-23T14:05:00Z",
+      balanceAfter: null,
+      generatedAt,
+    });
+    const content = await text(pdf);
+    for (const expected of ["Deposit receipt", "DEP-001004", "US$50.00", "Stay in a ward"])
+      expect(content).toContain(expected);
+    expect(content).not.toMatch(/invoice|Balance/);
+  });
+
+  it("lists each way of paying on one receipt (CLN-33)", async () => {
+    const pdf = await renderReceiptPdf({
+      org,
+      timezone: "Africa/Monrovia",
+      number: 44,
+      invoiceNumber: 7,
+      receivedFrom: "Jartu Kollie",
+      amount: { amountMinor: 2500n, currency: "USD" },
+      method: "cash",
+      parts: [
+        { method: "cash", amount: { amountMinor: 1000n, currency: "USD" } },
+        {
+          method: "mobile_money",
+          amount: { amountMinor: 1500n, currency: "USD" },
+          reference: "OM-55210",
+        },
+      ],
+      receivedAt: "2026-10-23T14:05:00Z",
+      balanceAfter: { amountMinor: 0n, currency: "USD" },
+      generatedAt,
+    });
+    const content = await text(pdf);
+    for (const expected of ["US$25.00", "US$10.00", "US$15.00", "Mobile money, OM-55210"])
+      expect(content).toContain(expected);
+    expect(content).not.toContain("Payment method");
+  });
 });
 
 describe("invoice PDF", () => {
+  it("shows a discount as its own line (CLN-32)", async () => {
+    const pdf = await renderInvoicePdf({
+      org,
+      timezone: "Africa/Monrovia",
+      number: 8,
+      status: "issued",
+      issueDate: "2026-10-01",
+      billTo: { name: "Jartu Kollie" },
+      lines: [
+        {
+          description: "X-ray",
+          quantity: "1",
+          unit: { amountMinor: 1500n, currency: "USD" },
+          amount: { amountMinor: 1500n, currency: "USD" },
+        },
+      ],
+      reductions: [
+        { description: "Discount: staff family", amount: { amountMinor: 500n, currency: "USD" } },
+      ],
+      total: { amountMinor: 1000n, currency: "USD" },
+      paid: { amountMinor: 0n, currency: "USD" },
+      balance: { amountMinor: 1000n, currency: "USD" },
+      generatedAt,
+    });
+    const content = await text(pdf);
+    for (const expected of ["Discount: staff family", "-US$5.00", "US$10.00"])
+      expect(content).toContain(expected);
+  });
+
   it("renders lines, currency in headers and balance", async () => {
     const pdf = await renderInvoicePdf({
       org,
@@ -344,7 +431,7 @@ describe("finance PDFs", () => {
         subtitle: "2026-10-01 to 2026-10-31, in USD",
         columns: [{ label: "Month" }, { label: "Income", numeric: true }],
         rows: [["2026-10", "$1,200.00"]],
-        total: ["Total", "$1,200.00"],
+        totals: [["Total", "$1,200.00"]],
         generatedAt,
       }),
     );
@@ -465,5 +552,266 @@ describe("Corex invoice, receipt and quote (SPEC-ADMIN.md 9.4)", () => {
       }),
     );
     expect(quote).toContain("QUOTE");
+  });
+});
+
+describe("QR code stands", () => {
+  it("puts four on a page, each with its table", async () => {
+    const pdf = await renderTableCodesPdf({
+      orgName: "Corex Restaurant and Bar",
+      headline: "Eat with us, and the 5th visit is half price.",
+      codes: Array.from({ length: 5 }, (_, i) => ({
+        label: `Table ${i + 1}`,
+        qr: { size: 2, path: "M0 0h1v1h-1z" },
+      })),
+    });
+    expect((await getDocumentProxy(new Uint8Array(pdf))).numPages).toBe(2);
+    const content = await text(pdf);
+    expect(content).toContain("Table 5");
+    expect(content.replace(/\s+/g, " ")).toContain("the 5th visit is half price");
+  });
+});
+
+describe("member cards", () => {
+  it("puts ten on a page, each with its name and number", async () => {
+    const pdf = await renderMemberCardsPdf({
+      org: { orgName: "Corex Community Church", phone: "+231 77 000 0500" },
+      cards: Array.from({ length: 11 }, (_, i) => ({
+        name: `Grace Toe ${i + 1}`,
+        number: `CCC-${String(i + 1).padStart(4, "0")}`,
+        qr: { size: 2, path: "M0 0h1v1h-1z" },
+      })),
+    });
+    expect((await getDocumentProxy(new Uint8Array(pdf))).numPages).toBe(2);
+    const content = await text(pdf);
+    expect(content).toContain("Grace Toe 11");
+    expect(content).toContain("CCC-0010");
+  });
+});
+
+describe("hospital papers", () => {
+  it("prints a patient card with nothing about their health", async () => {
+    const pdf = await renderPatientCardPdf({
+      org: { orgName: "Corex Medical Center", address: "Mechlin Street, Monrovia", phone: "0770" },
+      name: "Kebeh Kamara",
+      number: "PT-2026-00318",
+      dateOfBirth: "1992-06-11",
+      qr: { size: 2, path: "M0 0h1v1h-1z" },
+    });
+    expect((await getDocumentProxy(new Uint8Array(pdf))).numPages).toBe(1);
+    const content = (await text(pdf)).replace(/\s+/g, " ");
+    for (const part of ["Kebeh Kamara", "PT-2026-00318", "please return it to", "Mechlin Street"])
+      expect(content).toContain(part);
+  });
+
+  it("prints a referral letter with the allergies", async () => {
+    const pdf = await renderReferralPdf({
+      org,
+      timezone: "Africa/Monrovia",
+      writtenAt: "2026-12-24T10:00:00Z",
+      to: "County hospital, surgery",
+      patient: { name: "Kebeh Kamara", detail: "PT-2026-00318, female", allergies: "Penicillin" },
+      letter: "Please look at the hernia.",
+      doctor: "Dr. Martha Tamba",
+      generatedAt,
+    });
+    const content = (await text(pdf)).replace(/\s+/g, " ");
+    for (const part of ["County hospital", "Allergies: Penicillin", "hernia", "Dr. Martha Tamba"])
+      expect(content).toContain(part);
+  });
+});
+
+describe("lab result PDF (CLN-17)", () => {
+  it("prints what was found next to the normal values, and says that it is a correction", async () => {
+    const pdf = await renderLabResultPdf({
+      org,
+      timezone: "Africa/Monrovia",
+      test: "Full blood count",
+      patient: { name: "Kebeh Kamara", detail: "PT-2026-00318, female, 34 years" },
+      doctor: "Dr. Martha Tamba",
+      askedAt: "2026-12-24T10:00:00Z",
+      sampleAt: "2026-12-24T10:10:00Z",
+      sentAt: "2026-12-24T11:00:00Z",
+      sentBy: "Samuel Kerkula",
+      rows: [
+        { name: "Hemoglobin", value: "10.8 g/dL", normal: "12 to 15.5", flag: "Low" },
+        { name: "White cells", value: "7.2 x10⁹/L", normal: "4 to 11", flag: null },
+      ],
+      note: "Repeat in a week.",
+      correction: { version: 2, reason: "Wrong tube" },
+      generatedAt,
+    });
+    const content = (await text(pdf)).replace(/\s+/g, " ");
+    for (const part of [
+      "10.8 g/dL",
+      "12 to 15.5",
+      "Low",
+      "x10^9/L",
+      "version 2",
+      "Wrong tube",
+      "Samuel Kerkula",
+      "Repeat in a week",
+    ])
+      expect(content).toContain(part);
+  });
+});
+
+describe("church papers", () => {
+  const qr = { size: 2, path: "M0 0h1v1h-1z" };
+  const certificate = {
+    church: "Corex Community Church",
+    title: "Certificate of Marriage",
+    name: "Moses Dennis and Comfort Johnson",
+    sentence: "were joined together in holy matrimony on 6 December 2026, by Pastor Emmanuel Sumo.",
+    number: "MAR-2026-0004",
+    qr,
+    signatures: [
+      { name: "Emmanuel Sumo", detail: "Pastor" },
+      { name: "Comfort Johnson", detail: "Church office" },
+    ],
+  };
+
+  it("puts a certificate on one page, also with the longest names", async () => {
+    const content = await text(await renderCertificatePdf(certificate));
+    for (const part of ["Certificate of Marriage", "MAR-2026-0004", "Church office"])
+      expect(content).toContain(part);
+    const long = await renderCertificatePdf({
+      ...certificate,
+      name: `${"Emmanuel Nyenswah-Kollie Garmondeh ".repeat(3)} and ${"Princess Kebbeh Sirleaf Doe ".repeat(4)}`,
+      sentence: `child of ${"Nyenswah Garmondeh ".repeat(8)}, was dedicated to the Lord on 6 December 2026 at ${"Paynesville Town Hall ".repeat(5)}, by ${"Pastor Emmanuel Sumo ".repeat(5)}`,
+      signatures: certificate.signatures.slice(0, 1),
+    });
+    expect((await getDocumentProxy(new Uint8Array(long))).numPages).toBe(1);
+  });
+
+  it("gives every member a statement of their own", async () => {
+    const member = (n: number) => ({
+      name: `Grace Toe ${n}`,
+      number: `CCC-${n}`,
+      rows: [{ type: "Tithes", amounts: ["none", "US$240.00"] }],
+      total: ["none", "US$240.00"],
+      notes: ["Payments still being checked are not included."],
+    });
+    const pdf = await renderStatementsPdf({
+      org,
+      timezone: "Africa/Monrovia",
+      period: "1 January to 23 December 2026",
+      columns: ["Liberian dollars", "US dollars"],
+      members: [member(1), member(2), member(3)],
+      signer: { name: "Moses Dennis", detail: "Treasurer" },
+      generatedAt,
+    });
+    expect((await getDocumentProxy(new Uint8Array(pdf))).numPages).toBe(3);
+    const content = await text(pdf);
+    for (const part of ["Giving statement", "Grace Toe 3", "Total given", "Moses Dennis"])
+      expect(content).toContain(part);
+  });
+});
+
+describe("prescription and treatment plan PDFs", () => {
+  it("prints every medicine with its use, and the allergies (CLN-28)", async () => {
+    const pdf = await renderPrescriptionPdf({
+      org,
+      timezone: "Africa/Monrovia",
+      writtenAt: "2026-12-24T10:00:00Z",
+      patient: { name: "Kebeh Kamara", detail: "PT-2026-00318, female", allergies: "Penicillin" },
+      medicines: [
+        { name: "Paracetamol 500 mg", use: "2 tablets, three times a day, 3 days" },
+        { name: "Zinc 20 mg", use: "1 tablet, once a day, 10 days", note: "With food" },
+      ],
+      doctor: "Dr. Martha Tamba",
+      generatedAt,
+    });
+    const content = (await text(pdf)).replace(/\s+/g, " ");
+    for (const part of [
+      "Allergies: Penicillin",
+      "Paracetamol 500 mg",
+      "2 tablets, three times a day, 3 days",
+      "With food",
+      "Dr. Martha Tamba",
+    ])
+      expect(content).toContain(part);
+  });
+
+  it("prints the offer with its total and what the patient signs (CLN-19)", async () => {
+    const pdf = await renderTreatmentPlanPdf({
+      org,
+      timezone: "Africa/Monrovia",
+      offeredAt: "2026-12-24T10:00:00Z",
+      patient: { name: "Boima Flomo", detail: "PT-2026-00301" },
+      doctor: "Dr. Martha Tamba",
+      rows: [
+        {
+          name: "Physiotherapy session",
+          note: "Lower back",
+          quantity: 6,
+          unit: "$20",
+          total: "$120",
+        },
+        { name: "Belt", quantity: 1, unit: "$12", total: "$12" },
+      ],
+      total: "$132",
+      payments: [{ when: "Payment 1, 24 December 2026", amount: "$40" }],
+      generatedAt,
+    });
+    const content = (await text(pdf)).replace(/\s+/g, " ");
+    for (const part of [
+      "Lower back",
+      "$132",
+      "Payment 1",
+      "Nothing is billed before the patient says yes",
+      "Patient or family",
+    ])
+      expect(content).toContain(part);
+  });
+});
+
+describe("papers of a stay in a ward", () => {
+  const patient = { name: "Garmai Sackie", detail: "PT-2026-00274", allergies: "Groundnuts" };
+
+  it("prints the summary with the medicines, the day to come back and the correction", async () => {
+    const pdf = await renderStaySummaryPdf({
+      org,
+      timezone: "Africa/Monrovia",
+      patient,
+      ward: "Women's ward",
+      cameAt: "2026-12-22T10:00:00Z",
+      leftAt: null,
+      whatItWas: "Severe malaria",
+      whatWasDone: "Medicine by drip for two days",
+      atHome: "Rest and drink a lot",
+      medicines: [{ name: "Coartem 20/120", use: "4 tablets, morning and evening, 3 days" }],
+      comeBack: "2 January 2027, Dr. Martha Tamba",
+      doctor: "Dr. Martha Tamba",
+      signedAt: "2026-12-24T10:00:00Z",
+      correction: "The wrong medicine",
+      generatedAt,
+    });
+    const content = (await text(pdf)).replace(/\s+/g, " ");
+    for (const part of [
+      "Allergies: Groundnuts",
+      "Women's ward, from",
+      "Severe malaria",
+      "Coartem 20/120",
+      "Rest and drink a lot",
+      "2 January 2027",
+      "replaces an earlier one: The wrong medicine",
+    ])
+      expect(content).toContain(part);
+  });
+
+  it("prints a form to sign for leaving against advice, without the reason of the stay", async () => {
+    const pdf = await renderAgainstAdvicePdf({
+      org,
+      timezone: "Africa/Monrovia",
+      patient,
+      ward: "Women's ward",
+      doctor: "Dr. Martha Tamba",
+      generatedAt,
+    });
+    const content = (await text(pdf)).replace(/\s+/g, " ");
+    for (const part of ["Garmai Sackie", "advises me to stay", "Witness"])
+      expect(content).toContain(part);
+    expect(content).not.toContain("Groundnuts");
   });
 });

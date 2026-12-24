@@ -32,6 +32,9 @@
     "admin:invite": "node packages/db/src/cli/admin-invite.ts",
     "admin:reset-authenticator": "node packages/db/src/cli/admin-reset-authenticator.ts",
     "admin:verify-log": "node packages/db/src/cli/admin-verify-log.ts",
+    "school:import": "node packages/db/src/cli/school-import.ts",
+    "clinic:features": "node packages/db/src/cli/clinic-features.ts",
+    "admin:schedule": "node packages/db/src/cli/admin-schedule.ts",
     "admin:seed": "node packages/db/src/cli/admin-seed.ts",
     "admin:unseed": "node packages/db/src/cli/admin-unseed.ts"
   },
@@ -41,6 +44,7 @@
     "@playwright/test": "1.63.0",
     "@types/node": "catalog:",
     "eslint": "9.39.5",
+    "jsqr": "1.4.0",
     "prettier": "3.9.10",
     "prettier-plugin-tailwindcss": "0.8.1",
     "supabase": "2.122.0",

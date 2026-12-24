@@ -1,6 +1,7 @@
 // School upgrade (docs/school-upgrade-plan.md): what each role can and cannot do once a
 // High School switches on the Principal's approval, the Finance Admin's money rules and
 // payments that wait for a check. SCH-02, SCH-03, SCH-06, CORE-06 and CORE-08.
+import { randomUUID } from "node:crypto";
 import type { TransactionSql } from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { migrateSchema } from "../src/migrations.ts";
@@ -269,6 +270,17 @@ describe("Y1: the Principal approves grades", () => {
         ids.p1,
       ]),
     ).rejects.toThrow(/cannot be changed/);
+  });
+
+  it("a published period keeps its weight; one without published grades may change", async () => {
+    const weight = (user: "admin" | "registrar", period: string, value: number) =>
+      as(user, `update ${s}.marking_periods set weight = $2 where id = $1`, [period, value]);
+    for (const user of ["admin", "registrar"] as const) {
+      await expect(weight(user, ids.p1, 5), user).rejects.toThrow(/published/);
+    }
+    await as("registrar", `update ${s}.marking_periods set name = name where id = $1`, [ids.p1]);
+    await weight("registrar", ids.p2, 2);
+    await weight("registrar", ids.p2, 1);
   });
 
   it("nobody approves a subject they teach, the Principal included", async () => {
@@ -672,6 +684,67 @@ describe("admissions", () => {
     expect(
       await count("principal", `${s}.memberships where user_id <> $1`, [users.principal]),
     ).toBe(0);
+  });
+});
+
+describe("student photos", () => {
+  const path = (student: string) => `students/${student}/${randomUUID()}.jpg`;
+  const setPhoto = (user: User, student: string, to: string | null) =>
+    as<{ old: string | null }>(user, `select ${s}.set_student_photo($1, $2, 1000) as old`, [
+      student,
+      to,
+    ]);
+  const photos = (user: User) =>
+    as<{ owner_id: string }>(
+      user,
+      `select owner_id from ${s}.files where owner_table = 'students'`,
+    );
+
+  it("only the Registrar and the Admin change them", async () => {
+    for (const user of ALL.filter((u) => u !== "registrar" && u !== "admin")) {
+      await expect(setPhoto(user, ids.kebeh, path(ids.kebeh)), user).rejects.toThrow(
+        /Only the Registrar/,
+      );
+    }
+    await expect(
+      as(
+        "registrar",
+        `insert into ${s}.files (bucket_path, owner_table, owner_id, mime_type, size_bytes)
+         values ('x', 'students', $1, 'image/jpeg', 1)`,
+        [ids.kebeh],
+      ),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  it("a new photo replaces the old record and hands back its path", async () => {
+    const [first, second] = [path(ids.kebeh), path(ids.kebeh)];
+    expect((await setPhoto("registrar", ids.kebeh, first))[0]?.old).toBeNull();
+    expect((await setPhoto("admin", ids.kebeh, second))[0]?.old).toBe(first);
+    expect(await photos("registrar")).toEqual([{ owner_id: ids.kebeh }]);
+  });
+
+  it("the office sees photos; teachers, students and families do not", async () => {
+    for (const user of ["admin", "registrar", "principal", "finance"] as const)
+      expect(await photos(user), user).toHaveLength(1);
+    for (const user of ["teacher", "student", "parent", "otherParent"] as const)
+      expect(await photos(user), user).toHaveLength(0);
+  });
+
+  it("refuses a path outside the student's own folder", async () => {
+    for (const bad of [
+      path(ids.sando),
+      `students/${ids.kebeh}/../${ids.sando}/${randomUUID()}.jpg`,
+      `students/${ids.kebeh}/${randomUUID()}.svg`,
+      `receipts/${randomUUID()}.jpg`,
+      "",
+    ])
+      await expect(setPhoto("registrar", ids.kebeh, bad), bad).rejects.toThrow(/folder/);
+  });
+
+  it("removing it leaves no record, and removing nothing is fine", async () => {
+    expect((await setPhoto("registrar", ids.kebeh, null))[0]?.old).toMatch(/^students\//);
+    expect(await photos("registrar")).toHaveLength(0);
+    expect((await setPhoto("registrar", ids.kebeh, null))[0]?.old).toBeNull();
   });
 });
 

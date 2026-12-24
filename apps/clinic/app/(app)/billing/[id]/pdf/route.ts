@@ -6,12 +6,12 @@ import { isUuid } from "@corex/product/ids";
 import { getSettings, letterhead } from "@/lib/org";
 import { pdfResponse, toMoney } from "@corex/product/pdf";
 import { rows } from "@corex/product/queries";
-import { BILLING } from "@/lib/roles";
+import { BILL_VIEW } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 
 /** Bill PDF with letterhead, number and generation time (CORE-10). */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { supabase } = await requireRoles(BILLING);
+  const { supabase } = await requireRoles(BILL_VIEW);
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const bill = await supabase
@@ -24,12 +24,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     .maybeSingle()
     .then(rows);
   if (!bill?.number || bill.status === "draft") notFound();
-  const [lines, balance, patient, settings] = await Promise.all([
+  const [lines, balance, patient, settings, reductions] = await Promise.all([
     supabase
       .from("invoice_lines")
-      .select("description, quantity, unit_amount_minor, amount_minor")
+      .select("id, description, quantity, unit_amount_minor, amount_minor")
       .eq("invoice_id", id)
       .order("created_at")
+      .order("id")
       .then(rows),
     supabase
       .from("invoice_balances")
@@ -44,6 +45,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       .maybeSingle()
       .then(rows),
     getSettings(),
+    supabase
+      .from("bill_reductions")
+      .select("kind, invoice_line_id, amount_minor")
+      .eq("invoice_id", id)
+      .order("created_at")
+      .then(rows),
   ]);
   const c = bill.currency;
   const total = Number(balance?.total_minor ?? 0);
@@ -68,6 +75,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       quantity: String(Number(l.quantity)),
       unit: toMoney(l.unit_amount_minor, c),
       amount: toMoney(l.amount_minor, c),
+    })),
+    reductions: reductions.map((r) => ({
+      description:
+        r.kind === "discount"
+          ? "Discount"
+          : `Not given: ${lines.find((l) => l.id === r.invoice_line_id)?.description ?? ""}`,
+      amount: toMoney(r.amount_minor, c),
     })),
     total: toMoney(total, c),
     paid: toMoney(paid, c),

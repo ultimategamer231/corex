@@ -5,7 +5,7 @@
 /** Published password of every demo account. */
 export const DEMO_PASSWORD = "Demo@2026";
 
-export type DemoName = "college" | "highschool" | "clinic" | "finance";
+export type DemoName = "college" | "highschool" | "clinic" | "finance" | "loyalty" | "church";
 
 export type DemoAccount = {
   /** Names the account when signing in or switching, and is the email's local part. */
@@ -19,6 +19,8 @@ export type DemoAccount = {
   name: string;
   /** One line on what this role can do, shown on the demo sign-in page. */
   summary?: string;
+  /** Somebody without a sign-in, a customer or a member: the app opens their own page. */
+  guest?: true;
 };
 
 export type DemoInstance = {
@@ -26,7 +28,7 @@ export type DemoInstance = {
   schema: string;
   /** The fictional organization, on every page, PDF and the demo sign-in page. */
   orgName: string;
-  product: "school" | "clinic" | "finance";
+  product: "school" | "clinic" | "finance" | "loyalty" | "church";
   /** Quote form product on the website (`/contact?product=`). */
   quoteProduct: string;
   /** Sign-ins published on the login page and the website. */
@@ -55,10 +57,22 @@ const SUMMARIES: Record<string, string> = {
   "clinic:doctor": "Opens visits, writes notes, diagnoses and prescriptions.",
   "clinic:nurse": "Records vital signs and prepares patients for the doctor.",
   "clinic:reception": "Registers patients, books appointments and runs the queue.",
+  "clinic:lab": "Sees the tests that doctors ask for and sends the results.",
+  "clinic:pharmacist": "Gives out medicines and looks after the stock.",
   "clinic:cashier": "Bills visits, takes payments and prints receipts.",
+  "clinic:patient": "Books a visit on their own phone, without an account.",
   "finance:owner": "Sees everything: balances, reports, payroll and settings.",
   "finance:accountant": "Records income and expenses, invoices customers, runs payroll.",
   "finance:staff": "Records day-to-day sales and expenses only.",
+  "loyalty:guest": "Opens the stamp card on a phone, asks about the menu, uses rewards.",
+  "loyalty:waiter": "Scans the guest's code, adds the stamp and gives the reward.",
+  "loyalty:owner": "Sees who comes back, sends messages and decides the rewards.",
+  "church:pastor": "Sees how the church is doing, approves spending, signs certificates.",
+  "church:secretary": "Keeps members, families, events, messages and certificates.",
+  "church:treasurer": "Records giving and pledges, checks mobile money, pays expenses.",
+  "church:usher": "Checks people in at the door, even without internet.",
+  "church:head": "Leads the choir: its members, its attendance, its visits.",
+  "church:member": "Their own card, giving, events and Bible, on their phone.",
 };
 
 const account = (
@@ -184,15 +198,21 @@ export const DEMOS: Record<DemoName, DemoInstance> = {
         "receptionist",
         "Mamie Cooper",
       ),
+      account("clinic.demo.corex.test", "lab", "Lab", "lab", "Samuel Kerkula"),
+      account("clinic.demo.corex.test", "pharmacist", "Pharmacist", "pharmacist", "Comfort Nyemah"),
       account("clinic.demo.corex.test", "cashier", "Cashier", "cashier", "Joseph Harris"),
+      {
+        ...account("clinic.demo.corex.test", "patient", "Patient", "patient", "On their own phone"),
+        guest: true,
+      },
     ],
     staff: [
       account("clinic.demo.corex.test", "doctor2", "Doctor", "clinician", "Dr. Francis Zayzay"),
       account("clinic.demo.corex.test", "doctor3", "Doctor", "clinician", "Dr. Weade Barclay"),
     ],
     pitch: {
-      headline: "Step into a working clinic.",
-      lead: "400 sample patients with visits, appointments and bills. Change anything you like. You can switch roles at any time.",
+      headline: "Step into a working medical center.",
+      lead: "400 sample patients, a lab, 24 beds, a pharmacy and the bills. Change anything you like. You can switch roles at any time.",
     },
   },
   finance: {
@@ -212,7 +232,64 @@ export const DEMOS: Record<DemoName, DemoInstance> = {
       lead: "A year of sample income, expenses, invoices and payroll. Change anything you like. You can switch roles at any time.",
     },
   },
+  loyalty: {
+    name: "loyalty",
+    schema: "demo_loyalty",
+    orgName: "Corex Restaurant and Bar",
+    product: "loyalty",
+    quoteProduct: "loyalty",
+    accounts: [
+      {
+        ...account("loyalty.demo.corex.test", "guest", "Guest", "guest", "On their own phone"),
+        guest: true,
+      },
+      account("loyalty.demo.corex.test", "waiter", "Waiter", "waiter", "Varney Dolo"),
+      account("loyalty.demo.corex.test", "owner", "Owner", "owner", "Satta Freeman"),
+    ],
+    staff: [
+      account("loyalty.demo.corex.test", "manager", "Manager", "manager", "Prince Gbowee"),
+      account("loyalty.demo.corex.test", "waiter2", "Waiter", "waiter", "Blessing Harris"),
+      account("loyalty.demo.corex.test", "waiter3", "Waiter", "waiter", "Emmanuel Kpadeh"),
+    ],
+    pitch: {
+      headline: "Turn a first visit into a tenth.",
+      lead: "Guests scan the table, collect stamps and come back for their reward. Try it as the guest, the waiter or the owner.",
+    },
+  },
+  church: {
+    name: "church",
+    schema: "demo_church",
+    orgName: "Corex Community Church",
+    product: "church",
+    quoteProduct: "church",
+    accounts: [
+      account("church.demo.corex.test", "pastor", "Pastor", "admin", "Emmanuel Sumo"),
+      account("church.demo.corex.test", "secretary", "Secretary", "secretary", "Comfort Johnson"),
+      account("church.demo.corex.test", "treasurer", "Treasurer", "treasurer", "Moses Dennis"),
+      account("church.demo.corex.test", "usher", "Usher", "usher", "Hawa Flomo"),
+      account("church.demo.corex.test", "head", "Department head", "dept_head", "Decontee Paye"),
+      {
+        ...account("church.demo.corex.test", "member", "Member", "member", "Grace Toe"),
+        guest: true,
+      },
+    ],
+    staff: [
+      account("church.demo.corex.test", "usher2", "Usher", "usher", "Boima Gray"),
+      account("church.demo.corex.test", "usher3", "Usher", "usher", "Satta Quaye"),
+      account("church.demo.corex.test", "head2", "Department head", "dept_head", "Varney Dolo"),
+      account("church.demo.corex.test", "head3", "Department head", "dept_head", "Oretha Cole"),
+    ],
+    pitch: {
+      headline: "Know every member by name.",
+      lead: "486 sample members with attendance, giving, visits and events. Change anything you like. You can switch roles at any time.",
+    },
+  },
 };
+
+/** Accounts with a sign-in: not Loyalty's guests, Church's members or the medical center's patients. */
+export function signInAccounts(demo: DemoInstance): DemoAccount[] {
+  return [...demo.accounts, ...demo.staff].filter((a) => !a.guest);
+}
 
 /** The published account a visitor asks for by slug, or null: staff accounts are never offered. */
 export function demoAccount(demo: DemoInstance, slug: unknown): DemoAccount | null {

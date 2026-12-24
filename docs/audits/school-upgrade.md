@@ -35,5 +35,5 @@ Checks after the fixes, all passing:
 
 - **The Admin holds the keys.** The Admin manages staff accounts and settings, so an Admin could give a colleague the Principal or Finance Admin role. This is recorded in the activity history, which nobody can change, but only the Admin can open it.
 - **Weights of marking periods.** The Registrar and Admin set them up. The pages cannot change a weight, but someone with technical knowledge could through the database's interface, which would change published averages. It would be recorded. This was so before the upgrade; closing it changes grading rules, so it needs the owner's yes.
-- **Packages.** `pnpm audit` lists six moderate advisories (`glob`, `minimatch`, `semver`), the same as on `main`. They are reached only by build tools that read our own files. The weekly updates handle them.
+- **Packages.** `pnpm audit` lists six moderate advisories (`glob`, `minimatch`, `semver`), the same as on `main`. They are reached only by build tools that read our own files. Fixed the same day in the Loyalty audit ([loyalty.md](loyalty.md)).
 - **Coverage.** The review read every new database file, every server action and download, and the shared sign-in code line by line. Page layout, sample data and texts were covered by tests, not line by line. The live projects at Supabase and Vercel were not part of it.

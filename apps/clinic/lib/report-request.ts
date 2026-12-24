@@ -1,15 +1,34 @@
 import { monthToDate, periodFrom } from "@corex/product/period";
-import { cashReport, REPORTS, type ReportKind, servicesReport, visitsReport } from "./reports";
 import type { Period, ReportTable } from "@corex/product/report-table";
+import {
+  cashReport,
+  doctorsReport,
+  labReport,
+  medicinesReport,
+  refundsReport,
+  type ReportKind,
+  servicesReport,
+  unpaidReport,
+  visitsReport,
+  wardsReport,
+} from "./reports";
 import type { ClinicDb } from "./supabase";
 
 export type ReportParams = { report?: string; from?: string; to?: string };
 
 export type ReportRequest = { kind: ReportKind; period: Period };
 
-/** The report and period asked for; the cash report defaults to today. */
-export function readReportRequest(params: ReportParams, today: string): ReportRequest {
-  const kind = (Object.keys(REPORTS) as ReportKind[]).find((k) => k === params.report) ?? "cash";
+/**
+ * The report and period asked for, out of the ones this person may see (`reportsFor`). Null
+ * without any. The cash report defaults to today.
+ */
+export function readReportRequest(
+  params: ReportParams,
+  today: string,
+  allowed: readonly ReportKind[],
+): ReportRequest | null {
+  const kind = allowed.find((k) => k === params.report) ?? allowed[0];
+  if (!kind) return null;
   const fallback = kind === "cash" ? { from: today, to: today } : monthToDate(today);
   return { kind, period: periodFrom(params, fallback) };
 }
@@ -29,7 +48,19 @@ export async function buildReport(
       return cashReport(db, r.period, timezone);
     case "services":
       return servicesReport(db, r.period);
+    case "unpaid":
+      return unpaidReport(db, timezone);
+    case "refunds":
+      return refundsReport(db, r.period, timezone);
     case "visits":
-      return visitsReport(db, r.period, timezone);
+      return visitsReport(db, r.period);
+    case "doctors":
+      return doctorsReport(db, r.period);
+    case "lab":
+      return labReport(db, r.period, timezone);
+    case "wards":
+      return wardsReport(db, r.period);
+    case "medicines":
+      return medicinesReport(db, r.period, timezone);
   }
 }

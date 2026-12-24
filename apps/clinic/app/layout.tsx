@@ -6,8 +6,8 @@ import type * as React from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Clinic Management", template: "%s | Clinic Management" },
-  description: "Clinic Management by Corex Digital Solutions.",
+  title: { default: "Hospital & Clinic Management", template: "%s | Hospital & Clinic Management" },
+  description: "Hospital & Clinic Management by Corex Digital Solutions.",
   robots: { index: false, follow: false },
 };
 

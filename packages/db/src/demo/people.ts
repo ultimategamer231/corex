@@ -154,12 +154,11 @@ export type Person = {
 export function person(random: Random, lastName?: string): Person {
   const sex: Sex = random.chance(0.5) ? "female" : "male";
   const names = sex === "female" ? FEMALE : MALE;
-  return {
-    firstName: random.pick(names),
-    middleName: random.chance(0.3) ? random.pick(names) : null,
-    lastName: lastName ?? random.pick(SURNAMES),
-    sex,
-  };
+  const firstName = random.pick(names);
+  const middle = random.chance(0.3) ? random.pick(names) : null;
+  // Dropped after the draw, so the rest of the sample school stays the same.
+  const middleName = middle === firstName ? null : middle;
+  return { firstName, middleName, lastName: lastName ?? random.pick(SURNAMES), sex };
 }
 
 /** Parent's first name for a guardian of the given sex. */

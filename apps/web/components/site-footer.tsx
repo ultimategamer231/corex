@@ -71,7 +71,8 @@ export function SiteFooter({ showWork }: { showWork: boolean }) {
               <CorexLogo tone="dark" />
             </Link>
             <p className="max-w-[320px] text-[15px] leading-relaxed text-on-dark">
-              Management software for schools, clinics, businesses and NGOs in Liberia.
+              Management software for schools, hospitals, clinics, churches, businesses and NGOs in
+              Liberia.
             </p>
             <div className="flex flex-wrap gap-2.5">
               <TryDemoDialog choices={demoChoices()} size="sm" />

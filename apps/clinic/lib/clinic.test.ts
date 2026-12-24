@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { ageText, dayBounds, shiftDay, timeOf, zonedInstant } from "./clinic";
+import { ageText, dayBounds, shiftDay, shortName, timeOf, zonedInstant } from "./clinic";
+
+it("greets a doctor by title and last name, others by first name", () => {
+  expect(shortName("Dr. Martha Tamba")).toBe("Dr. Tamba");
+  expect(shortName("Siah Gray")).toBe("Siah");
+  expect(shortName("Drew Cole")).toBe("Drew");
+});
 
 describe("clinic times", () => {
   it("reads wall-clock times in the organization's time zone", () => {

@@ -1,7 +1,8 @@
 // Public demos (SPEC.md 11.3-11.5): seed volumes, sample records protected from
 // visitors, settings and users locked, rate limits, demo passwords kept, and the
 // reset wiping visitors' records. Uses the real demo schema names on the local stack.
-import { DEMO_PASSWORD, DEMOS } from "@corex/core/demo";
+import { randomUUID } from "node:crypto";
+import { DEMO_PASSWORD, DEMOS, signInAccounts } from "@corex/core/demo";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resetDemo } from "../src/demo/reset.ts";
@@ -582,6 +583,110 @@ describe("clinic demo seed", () => {
       ),
     ).toBeGreaterThan(0);
     expect(await count(`${k}.queue_entries where status <> 'done'`)).toBeGreaterThan(3);
+    // To pay: a consultation and a test, and both for the emergency, who is seen first.
+    expect(
+      await count(
+        `${k}.charges where invoice_id is null and plan_id is null and cancelled_at is null
+           and source not in ('night', 'medicine')`,
+      ),
+    ).toBe(4);
+    // The wards: fifteen of 24 beds in use, two being cleaned, two patients waiting for a bed.
+    expect(await count(`${k}.beds`)).toBe(24);
+    expect(await count(`${k}.beds where cleaning_since is not null`)).toBe(2);
+    for (const [status, n] of [
+      ["in", 15],
+      ["waiting", 2],
+      ["left", 8],
+    ] as const)
+      expect(await count(`${k}.admissions where status = '${status}'`), status).toBe(n);
+    expect(await count(`${k}.admissions where leaving is not null and status = 'in'`)).toBe(2);
+    // Each night once, and the last one before today (CLN-24).
+    expect(
+      await count(
+        `${k}.admissions a where a.admitted_at is not null
+         and (select count(*) from ${k}.charges c where c.admission_id = a.id)
+             <> coalesce(a.left_at::date, current_date) - a.admitted_at::date`,
+      ),
+    ).toBe(0);
+    expect(await count(`${k}.deposits where admission_id is not null`)).toBe(3);
+    // Every hour that has passed is ticked, and only C2 waits for its times (CLN-22).
+    expect(
+      await count(
+        `${k}.chart_hours(array(select id from ${k}.admissions where status = 'in')) h
+         where h.due_at <= now() - interval '10 minutes' and not exists
+           (select 1 from ${k}.medicine_doses d where d.item_id = h.item_id and d.due_at = h.due_at)`,
+      ),
+    ).toBe(0);
+    expect(await count(`${k}.medicine_doses where ticked_at > now()`)).toBe(0);
+    expect(
+      await count(
+        `${k}.vitals v join ${k}.admissions a on a.encounter_id = v.encounter_id where v.recorded_at > now()`,
+      ),
+    ).toBe(0);
+    expect(await count(`${k}.stay_summaries where signed_at is null`)).toBe(1);
+    expect(await count(`${k}.stay_summaries where signed_at is not null`)).toBe(9);
+    // Medicines as a list in the last months, before that a text in the note; nobody gets
+    // what they are allergic to (CLN-28).
+    expect(await count(`${k}.prescription_items`)).toBeGreaterThan(300);
+    expect(
+      await count(
+        `${k}.prescription_items x join ${k}.patients p on p.id = x.patient_id
+         where p.has_allergies and (x.allergies_seen is null
+           or (p.allergy_notes = 'Penicillin' and x.medicine ilike '%amoxicillin%'))`,
+      ),
+    ).toBe(0);
+    // Treatment plans in every state, one with a late payment and two to come (CLN-19).
+    for (const [status, n] of [
+      ["offered", 1],
+      ["thinking", 1],
+      ["accepted", 3],
+      ["declined", 1],
+      ["finished", 1],
+    ] as const)
+      expect(await count(`${k}.treatment_plans where status = '${status}'`), status).toBe(n);
+    expect(await count(`${k}.charges where source = 'plan_part' and invoice_id is null`)).toBe(3);
+    expect(await count(`${k}.charges where invoice_id is null and due_on < current_date`)).toBe(1);
+    expect(await count(`${k}.plan_sessions where appointment_id is not null`)).toBe(1);
+    // The money page has something on every tab (CLN-30, CLN-32), and products wait.
+    for (const [status, n] of [
+      ["waiting", 2],
+      ["approved", 3],
+      ["refused", 1],
+    ] as const)
+      expect(await count(`${k}.refunds where status = '${status}'`), status).toBe(n);
+    expect(await count(`${k}.bill_reductions where kind = 'discount'`)).toBe(2);
+    expect(await count(`${k}.charges where source = 'product' and done_at is null`)).toBe(3);
+    // Nothing is paid beyond the bill.
+    expect(await count(`${k}.invoice_balances where paid_minor > total_minor`)).toBe(0);
+    expect(
+      await count(`${k}.charges where source = 'consultation' and invoice_id is not null`),
+    ).toBe(5);
+    expect(await count(`${k}.doctor_requests where answer = 'waiting'`)).toBe(1);
+    // The lab: five tests to do, one of them urgent, new results for the doctor, a correction.
+    expect(await count(`${k}.lab_requests where sent_at is null`)).toBe(5);
+    expect(await count(`${k}.lab_requests where urgent`)).toBe(1);
+    expect(await count(`${k}.lab_results`)).toBeGreaterThan(100);
+    expect(await count(`${k}.lab_results where read_at is null`)).toBeGreaterThan(0);
+    expect(await count(`${k}.lab_results where version = 2`)).toBe(1);
+    expect(
+      await count(
+        `${k}.lab_requests r join ${k}.charges c on c.id = r.charge_id where (r.sent_at is null) <> (c.done_at is null)`,
+      ),
+    ).toBe(0);
+    // The pharmacy: every batch is the sum of its changes, and nothing lies in the future.
+    expect(await count(`${k}.medicines`)).toBe(33);
+    expect(
+      await count(
+        `${k}.medicine_batches b where b.units_left <> (select coalesce(sum(m.quantity), 0) from ${k}.stock_moves m where m.batch_id = b.id)`,
+      ),
+    ).toBe(0);
+    expect(await count(`${k}.stock_moves where left_after < 0 or moved_at > now()`)).toBe(0);
+    expect(await count(`${k}.dispensings where kind = 'counter'`)).toBeGreaterThan(100);
+    expect(
+      await count(
+        `${k}.dispensings d join ${k}.charges c on c.id = d.charge_id where d.given_at is null and c.invoice_id is not null`,
+      ),
+    ).toBeGreaterThan(0);
     expect(await count(`${k}.services`)).toBeGreaterThan(8);
     const states = await sql.unsafe<{ status: string }[]>(
       `select distinct status from ${k}.invoices`,
@@ -595,11 +700,41 @@ describe("clinic demo seed", () => {
         `${k}.payments p left join ${k}.receipts r on r.payment_id = p.id where r.id is null`,
       ),
     ).toBe(0);
-    expect(await count(`${k}.audit_events`)).toBe(0);
-    expect(await count(`${k}.memberships`)).toBe(
-      DEMOS.clinic.accounts.length + DEMOS.clinic.staff.length,
-    );
+    // Made from the sample records, and nothing of it in the future.
+    expect(await count(`${k}.audit_events`)).toBeGreaterThan(100);
+    expect(await count(`${k}.audit_events where created_at > now()`)).toBe(0);
+    expect(await count(`${k}.memberships`)).toBe(signInAccounts(DEMOS.clinic).length);
   }, 120_000);
+
+  it("lets visitors count and add medicines, but not rename or reprice the sample ones", async () => {
+    const pharmacist = await as("pharmacist");
+    const owner = await as("admin");
+    const medicine = await one<{ id: string; batch: string; units: number }>(
+      `select m.id, b.id as batch, b.units_left as units from ${k}.medicines m
+       join ${k}.medicine_batches b on b.medicine_id = m.id where m.name = 'Zinc 20 mg'`,
+    );
+    const act = (user: string, query: string, values: string[]) =>
+      asUser(sql, user, (tx) => tx.unsafe(query, values));
+    const line = [{ batch_id: medicine.batch, was: medicine.units, counted: medicine.units - 1 }];
+    await act(
+      pharmacist,
+      `select ${k}.count_stock($1::text::uuid, $2::text::jsonb, 'One is broken')`,
+      [medicine.id, JSON.stringify(line)],
+    );
+    await expect(
+      act(owner, `select ${k}.set_medicine_price($1::text::uuid, 1, 'USD')`, [medicine.id]),
+    ).rejects.toThrow(/cannot change sample records/);
+    await expect(
+      act(pharmacist, `select ${k}.set_medicine('Other name', 'Tablet', 5, true, $1::text::uuid)`, [
+        medicine.id,
+      ]),
+    ).rejects.toThrow(/cannot change sample records/);
+    await act(owner, `select ${k}.set_medicine('My own medicine', 'Tablet', 5, true)`, []);
+    const own = await one<{ id: string }>(
+      `select id from ${k}.medicines where name = 'My own medicine'`,
+    );
+    await act(owner, `select ${k}.set_medicine_price($1::text::uuid, 1, 'USD')`, [own.id]);
+  });
 
   it("lets visitors register patients and take payments, but not change sample records", async () => {
     const reception = await as("reception");
@@ -632,6 +767,135 @@ describe("clinic demo seed", () => {
       asUser(sql, cashier, (tx) =>
         tx.unsafe(`select ${k}.void_payment($1, 'Mistake')`, [posted.id]),
       ),
+    ).rejects.toThrow(/the Admin decides/);
+    // The question can be asked, but a sample payment stays.
+    const [asked] = await asUser(sql, cashier, (tx) =>
+      tx.unsafe<{ id: string }[]>(`select ${k}.ask_payment_cancel($1, 'Mistake') as id`, [
+        posted.id,
+      ]),
+    );
+    const admin1 = await as("admin");
+    await expect(
+      asUser(sql, admin1, (tx) =>
+        tx.unsafe(`select ${k}.decide_refund($1, true)`, [asked?.id ?? ""]),
+      ),
     ).rejects.toThrow(/sample records/);
+  });
+
+  it("has every feature but SMS, and no visitor can switch one off", async () => {
+    expect(await count(`${k}.features where bought`)).toBe(10);
+    expect(await count(`${k}.features where not bought and id = 'sms_messages'`)).toBe(1);
+    await expect(
+      asUser(sql, await as("admin"), (tx) =>
+        tx.unsafe(`select ${k}.set_feature('consultation_fee_first', false)`),
+      ),
+    ).rejects.toThrow(/cannot change features in the demo/);
+  });
+
+  it("has online bookings in every state, and keeps no number or birth date a visitor types", async () => {
+    for (const [status, n] of [
+      ["waiting", 2],
+      ["confirmed", 3],
+      ["not_found", 1],
+    ] as const)
+      expect(
+        await count(`${k}.deposits where booking_id is not null and status = '${status}'`),
+        status,
+      ).toBe(n);
+    // One known patient waits for reception, one is on the record already.
+    expect(await count(`${k}.bookings where patient_id is null`)).toBe(5);
+
+    const book = async (phone: string) => {
+      const { at } = await one<{ at: string }>(
+        `select t ->> 'at' as at from jsonb_array_elements(${k}.online_times(null,
+           (${k}.online_times(null, null) -> 'days' ->> 3)::date) -> 'times') t
+         where (t ->> 'free')::boolean order by 1 desc limit 1`,
+      );
+      const { number } = await one<{ number: string }>(
+        `select ${k}.online_book($1, (select id from ${k}.services where code = 'CONS'), null,
+           $2, 'A Visitor', $3, '1990-01-01', 'REF 1') as number`,
+        [randomUUID().replaceAll("-", "").repeat(2), at, phone],
+      );
+      return one<{ phone: string; date_of_birth: string | null }>(
+        `select phone, date_of_birth from ${k}.bookings where number = $1`,
+        [number],
+      );
+    };
+    const typed = await book("+231770555121");
+    expect(typed.phone).toMatch(/^\+23100\d{8}$/);
+    expect(typed.date_of_birth).toBeNull();
+    // A sample patient's number stays, so reception finds the sample record.
+    const { phone } = await one<{ phone: string }>(
+      `select phone from ${k}.patients where phone is not null order by id limit 1`,
+    );
+    expect((await book(phone.replaceAll(" ", ""))).phone).toBe(phone.replaceAll(" ", ""));
+  });
+
+  it("lets a visitor tick a dose and sign the summary, and shows the nurse a calm board", async () => {
+    const nurse = await as("nurse");
+    const doctor = await as("doctor");
+    const due = await asUser(sql, nurse, (tx) =>
+      tx.unsafe<{ doses_due: number; no_times: number; late: boolean }[]>(
+        `select doses_due, no_times, vitals_due_at <= now() as late from ${k}.ward_due()`,
+      ),
+    );
+    expect(due).toHaveLength(15);
+    expect(due.filter((d) => d.late || d.no_times > 0)).toHaveLength(1);
+    await asUser(sql, nurse, (tx) =>
+      tx.unsafe(
+        `select ${k}.tick_dose(gen_random_uuid(), a.id, x.id, true, null, 'Pain')
+         from ${k}.prescription_items x join ${k}.admissions a on a.encounter_id = x.encounter_id
+         where a.status = 'in' and x.medicine like 'Ibuprofen%' and not x.for_home`,
+      ),
+    );
+    await asUser(sql, doctor, (tx) =>
+      tx.unsafe(
+        `select ${k}.save_summary(admission_id, what_it_was, what_was_done, at_home, true, come_back_on)
+         from ${k}.stay_summaries where signed_at is null`,
+      ),
+    );
+    expect(await count(`${k}.stay_summaries where signed_at is null`)).toBe(0);
+  });
+
+  it("lets a visitor give a bed and mark one clean, but not change the wards", async () => {
+    const reception = await as("reception");
+    const adminId = await as("admin");
+    await asUser(sql, reception, (tx) =>
+      tx.unsafe(
+        `select ${k}.give_bed((select id from ${k}.admissions where status = 'waiting' order by asked_at limit 1),
+           (select id from ${k}.beds where name = 'M6'))`,
+      ),
+    );
+    await asUser(sql, reception, (tx) =>
+      tx.unsafe(`select ${k}.set_bed_clean((select id from ${k}.beds where name = 'W6'), true)`),
+    );
+    for (const change of [
+      `select ${k}.set_ward(null, 'Mine')`,
+      `select ${k}.set_ward((select id from ${k}.wards order by name limit 1), 'Mine')`,
+      `select ${k}.add_beds((select id from ${k}.wards order by name limit 1), 'X', 1)`,
+      `select ${k}.set_bed((select id from ${k}.beds where name = 'W3'), 'Mine', true)`,
+    ])
+      await expect(
+        asUser(sql, adminId, (tx) => tx.unsafe(change)),
+        change,
+      ).rejects.toThrow(/cannot change the wards in the demo/);
+    await expect(
+      asUser(sql, adminId, (tx) => tx.unsafe(`select ${k}.set_day_stay(false)`)),
+    ).rejects.toThrow(/in the demo|sample/);
+  });
+
+  it("does not let a visitor change what the booking page offers", async () => {
+    const adminId = await as("admin");
+    for (const change of [
+      `select ${k}.set_booking_times('[{"day":1,"opens":"08:00","closes":"09:00"}]', 20, 14, 2, '')`,
+      `select ${k}.set_booking_deposit(100, 'USD', '0770 111 111')`,
+      `select ${k}.add_day_off(current_date + 3, null, 'Closed')`,
+      `update ${k}.services set online = false where code = 'CONS'`,
+      `insert into ${k}.services (name, code, price_minor, currency, online) values ('X', 'XX', 1, 'USD', true)`,
+    ])
+      await expect(
+        asUser(sql, adminId, (tx) => tx.unsafe(change)),
+        change,
+      ).rejects.toThrow(/in the demo/);
   });
 });

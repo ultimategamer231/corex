@@ -34,7 +34,7 @@ export function priceText(minor: number | null, currency: string): string {
   return minor === null ? "—" : money(minor, currency);
 }
 
-/** "Clinic Management, Managed: year 1 · US$2,500.00" for the invoice editor's picker. */
+/** "Hospital & Clinic Management, Managed: year 1 · US$2,500.00" for the invoice editor's picker. */
 export function priceOptions(items: PriceItem[]) {
   return items
     .filter((i) => i.active)

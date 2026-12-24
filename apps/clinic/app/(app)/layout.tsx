@@ -8,16 +8,18 @@ import { DemoBar } from "@corex/product/components/demo-bar";
 import { OfflineShell } from "@corex/product/components/offline-shell";
 import { quoteUrl } from "@corex/product/demo";
 import { demoInstance } from "@/lib/demo";
+import { getFeatures } from "@/lib/feature-state";
 import { getSettings } from "@/lib/org";
 import { roleLabel } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import { navFor } from "@/lib/shell";
+import { menuWaiting } from "@/lib/waiting";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { member } = await getSession();
   const settings = await getSettings();
   const demo = demoInstance();
-  const nav = navFor(member.roles);
+  const nav = navFor(member.roles, (await getFeatures()).on, await menuWaiting());
   const account = demo?.accounts.find((a) => member.roles.includes(a.role));
   return (
     <OfflineShell

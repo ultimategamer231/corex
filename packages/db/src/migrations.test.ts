@@ -41,3 +41,22 @@ describe("loadMigrations", () => {
     expect(demo.slice(0, plain.length)).toEqual(plain);
   });
 });
+
+describe("the API's rule about updates", () => {
+  it("never changes or deletes a whole table: the API refuses that, also inside a function", () => {
+    // Replaced in clinic/0008, because it could not work.
+    const replaced = "clinic/0004_front_desk: update {{schema}}.clinic_rules";
+    const found = (["school", "finance", "clinic", "loyalty", "church", "admin"] as const)
+      .flatMap((product) => loadMigrations(product, undefined, { demo: product !== "admin" }))
+      .flatMap(({ id, template }) =>
+        [
+          ...template
+            .replace(/--[^\n]*/g, "")
+            .matchAll(/\b((?:update|delete\s+from)\s+\{\{schema\}\}\.\w+)([^;]*);/gi),
+        ]
+          .filter(([, , rest]) => !/\bwhere\b/i.test(rest ?? ""))
+          .map(([, start]) => `${id}: ${start}`),
+      );
+    expect(found.filter((f) => f !== replaced)).toEqual([]);
+  });
+});

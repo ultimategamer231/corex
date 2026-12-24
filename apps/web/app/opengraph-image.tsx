@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { site } from "@/content/site";
 
 // The picture shown when a link to the website is shared (WhatsApp, Facebook, LinkedIn, X).
-export const alt = `${site.name}: software for schools, clinics and businesses in Liberia`;
+export const alt = `${site.name}: software for schools, hospitals, clinics, churches and businesses in Liberia`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -55,7 +55,8 @@ export default function OpengraphImage() {
           Software that makes your work simpler.
         </div>
         <div style={{ fontSize: 30, color: "#CFE3E1", marginTop: 24, lineHeight: 1.35 }}>
-          School, clinic and finance systems for Liberia. Try a live demo before you pay.
+          For schools, hospitals, clinics, churches and businesses in Liberia. Try a live demo
+          before you pay.
         </div>
       </div>
       <div style={{ display: "flex", fontSize: 26, color: "#CFE3E1" }}>

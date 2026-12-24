@@ -31,14 +31,14 @@ export const legalDocs: Record<LegalSlug, LegalDoc> = {
       {
         heading: "Who we are",
         body: [
-          `${site.name} ("Corex", "we", "us") is a software company based in ${site.address.city}, ${site.address.country}. We build, host and support the systems that schools, clinics, businesses, NGOs and other organizations use for their daily work.`,
+          `${site.name} ("Corex", "we", "us") is a software company based in ${site.address.city}, ${site.address.country}. We build, host and support the systems that schools, hospitals, clinics, businesses, NGOs and other organizations use for their daily work.`,
           `To reach us, ${contactLine}.`,
         ],
       },
       {
         heading: "Our services",
         body: [
-          "We offer ready-made systems with live demos (School, Clinic and Financial Management), custom software built around your work, websites, AI automation, IT consultancy, training, and data migration and hosting. Each system is offered on one of two plans:",
+          "We offer ready-made systems with live demos (School, Hospital & Clinic, Financial and Church Management, and Customer Loyalty), custom software built around your work, websites, AI automation, IT consultancy, training, and data migration and hosting. Each system is offered on one of two plans:",
           {
             list: [
               "Managed: we build, host and look after the system for a first-year fee, then a yearly renewal.",
@@ -244,8 +244,8 @@ export const legalDocs: Record<LegalSlug, LegalDoc> = {
       {
         heading: "Data in client systems",
         body: [
-          "Schools, clinics, businesses, NGOs and other organizations that use our software on the Managed plan own the data they put into it, such as student, patient, staff, member, borrower and financial records. Patient and other health records are treated as sensitive: access is limited to what support needs. They decide what is collected and why. Corex stores and processes that data only on their instructions, to run, support and back up their system. The same applies to WhatsApp assistants and other automations we run for a client.",
-          "Our staff look at client data only when needed to provide support or fix a problem, and keep it confidential. If you want to see, correct or delete information a school, clinic, business or other organization holds about you, please contact that organization. We will help them respond.",
+          "Schools, hospitals, clinics, businesses, NGOs and other organizations that use our software on the Managed plan own the data they put into it, such as student, patient, staff, member, borrower and financial records. Patient and other health records are treated as sensitive: access is limited to what support needs. They decide what is collected and why. Corex stores and processes that data only on their instructions, to run, support and back up their system. The same applies to WhatsApp assistants and other automations we run for a client.",
+          "Our staff look at client data only when needed to provide support or fix a problem, and keep it confidential. If you want to see, correct or delete information a school, hospital, clinic, business or other organization holds about you, please contact that organization. We will help them respond.",
         ],
       },
       {

@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it } from "vitest";
-import { Outbox, outboxName, type Sender } from "./outbox";
+import { clearOutboxes, Outbox, outboxName, type Sender } from "./outbox";
 
 const outboxes: Outbox[] = [];
 function newOutbox() {
@@ -59,6 +59,49 @@ describe("Outbox (SPEC.md 10.2)", () => {
     };
     await Promise.all([outbox.sync(send), outbox.sync(send)]);
     expect(seen).toEqual([a.id, b.id]);
+  });
+
+  it("keeps the order of records saved in the same millisecond", async () => {
+    const outbox = newOutbox();
+    const items = await Promise.all(
+      Array.from({ length: 20 }, (_, n) => outbox.enqueue("attendance", { n })),
+    );
+    expect((await outbox.list()).map((i) => i.id)).toEqual(items.map((i) => i.id));
+  });
+
+  it("sends what is saved during a run, and not what is discarded", async () => {
+    const outbox = newOutbox();
+    const first = await outbox.enqueue("check_ins", { n: 1 });
+    const second = await outbox.enqueue("check_ins", { n: 2 });
+    const seen: string[] = [];
+    let third = "";
+    const send: Sender = async (item) => {
+      seen.push(item.id);
+      if (item.id === first.id) {
+        await outbox.discard(second.id);
+        third = (await outbox.enqueue("check_ins", { n: 3 })).id;
+      }
+      return "created";
+    };
+    expect(await outbox.sync(send)).toEqual({ sent: 2, failed: 0 });
+    expect(seen).toEqual([first.id, third]);
+    expect(await outbox.count()).toBe(0);
+  });
+
+  it("clears every outbox of an app, or keeps the ones with unsent records", async () => {
+    const app = `app${crypto.randomUUID().slice(0, 8)}`;
+    const [full, empty] = [new Outbox(outboxName(app, "a")), new Outbox(outboxName(app, "b"))];
+    outboxes.push(full, empty);
+    await full.enqueue("check_ins", { n: 1 });
+    await empty.count();
+    expect(await clearOutboxes(app, true)).toBe(1);
+    const again = new Outbox(outboxName(app, "a"));
+    outboxes.push(again);
+    expect(await again.count()).toBe(1);
+    expect(await clearOutboxes(app, false)).toBe(0);
+    const gone = new Outbox(outboxName(app, "a"));
+    outboxes.push(gone);
+    expect(await gone.count()).toBe(0);
   });
 
   it("deletes the user's local data on logout (OFF-04)", async () => {

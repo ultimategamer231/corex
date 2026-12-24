@@ -14,6 +14,7 @@ export type PatientRow = {
   has_allergies: boolean;
   allergy_notes: string | null;
   possible_duplicate_of: string | null;
+  died_on: string | null;
 };
 
 /** Characters that would change a PostgREST filter; search text never needs them. */

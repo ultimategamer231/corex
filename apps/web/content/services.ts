@@ -70,7 +70,7 @@ export const services: Record<ServiceSlug, Service> = {
       "Practical advice on the systems, networks and devices your organization depends on, from people who build and run them.",
     audience: [
       "Schools and colleges setting up labs or records",
-      "Clinics moving from paper to digital",
+      "Hospitals and clinics moving from paper to digital",
       "NGOs planning a digital project for donors",
       "Businesses choosing software",
     ],

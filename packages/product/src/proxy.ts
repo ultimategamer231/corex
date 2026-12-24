@@ -14,8 +14,12 @@ const PUBLIC_PATHS = [
 /**
  * Refreshes the Supabase session cookie on every request and sends signed-out
  * visitors to the login page. Pages still check membership and roles themselves.
+ * `open` lists sections of an app without staff sign-in, such as Loyalty's guest pages
+ * (each path and everything below it); they check their own access.
  */
-export async function refreshSession(request: NextRequest) {
+export async function refreshSession(request: NextRequest, open: readonly string[] = []) {
+  const path = request.nextUrl.pathname;
+  if (open.some((p) => path === p || path.startsWith(`${p}/`))) return NextResponse.next();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anonKey) return NextResponse.next();
@@ -35,11 +39,10 @@ export async function refreshSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const path = request.nextUrl.pathname;
   if (!user && !PUBLIC_PATHS.some((p) => path === p || path.startsWith(p))) {
     const login = request.nextUrl.clone();
     login.pathname = "/login";
-    login.search = path === "/" ? "" : `?next=${encodeURIComponent(path)}`;
+    login.search = path === "/" ? "" : `?next=${encodeURIComponent(path + request.nextUrl.search)}`;
     return NextResponse.redirect(login);
   }
   return response;

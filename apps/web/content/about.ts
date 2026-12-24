@@ -3,7 +3,7 @@ export const about = {
   eyebrow: "About Corex",
   title: "Built in Liberia, for the way work gets done here.",
   intro:
-    "Corex Digital Solutions builds management software for schools, clinics, businesses and NGOs. Our work comes from years of supporting the institutions that use these systems every day.",
+    "Corex Digital Solutions builds management software for schools, hospitals, clinics, churches, businesses and NGOs. Our work comes from years of supporting the institutions that use these systems every day.",
   focus: ["Better records.", "Clearer processes.", "Local support."],
   beginnings: {
     eyebrow: "Our beginnings",
@@ -91,7 +91,7 @@ export const about = {
     {
       label: "What we build",
       value: "Software and websites",
-      text: "School, clinic and finance systems, custom builds and websites.",
+      text: "School, hospital, clinic, finance, loyalty and church systems, custom builds and websites.",
     },
     {
       label: "Also",

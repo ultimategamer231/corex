@@ -112,8 +112,10 @@ export default async function AnalyticsPage({ searchParams }: Props) {
 const DEMO_NAMES: Record<string, string> = {
   college: "College demo",
   highschool: "High School demo",
-  clinic: "Clinic demo",
+  clinic: "Hospital & Clinic demo",
   finance: "Finance demo",
+  loyalty: "Loyalty demo",
+  church: "Church demo",
 };
 
 const roleName = (role: string) =>

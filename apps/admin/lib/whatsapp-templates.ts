@@ -20,6 +20,7 @@ export function demoUrl(product: string | null, rootDomain = "corexlr.com"): str
     "school-highschool": "demo-school",
     clinic: "demo-clinic",
     finance: "demo-finance",
+    // Add `loyalty: "demo-loyalty"` and `church: "demo-church"` once those demos are online (docs/owner-todo.md).
   };
   const s = product ? sub[product] : undefined;
   return s ? `https://${s}.${rootDomain}` : null;

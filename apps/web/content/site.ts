@@ -7,7 +7,7 @@ export const site = {
   shortName: "Corex",
   tagline: "Business software you can test before you pay",
   description:
-    "Business software for schools, clinics, businesses and NGOs in Liberia. Log in to a live demo with sample data before you pay.",
+    "Business software for schools, hospitals, clinics, churches, businesses and NGOs in Liberia. Log in to a live demo with sample data before you pay.",
   whatsapp: {
     /** Primary WhatsApp number for wa.me links. */
     primary: "231770021026",

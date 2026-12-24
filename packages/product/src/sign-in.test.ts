@@ -18,13 +18,14 @@ const signOut = vi.fn();
 const hit = vi.fn();
 const member = vi.fn();
 
-function setUp(demo: DemoInstance | null) {
+function setUp(demo: DemoInstance | null, openGuest?: () => Promise<string>) {
   return createSignIn({
     place: "school",
     devPort: 3001,
     getSupabase: async () => ({ auth: { signInWithPassword, signOut }, rpc: member }),
     getAdminSupabase: () => ({ rpc: hit }),
     demoInstance: () => demo,
+    openGuest,
   });
 }
 
@@ -48,6 +49,17 @@ describe("trying a demo", () => {
     for (const slug of ["nobody", "", null, { slug: "admin" }, "admin@school.demo.corex.test"]) {
       expect(await auth.enterDemo(slug)).toMatchObject({ status: "error" });
     }
+    expect(signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("opens the guest's page without a sign-in, where the product has guests", async () => {
+    const openGuest = vi.fn(() => Promise.resolve("/me"));
+    await expect(setUp(DEMOS.loyalty, openGuest).enterDemo("guest")).rejects.toThrow(
+      "redirect /me",
+    );
+    expect(await setUp(DEMOS.loyalty).enterDemo("guest")).toMatchObject({ status: "error" });
+    expect(await setUp(null, openGuest).enterDemo("guest")).toMatchObject({ status: "error" });
+    expect(openGuest).toHaveBeenCalledTimes(1);
     expect(signInWithPassword).not.toHaveBeenCalled();
   });
 

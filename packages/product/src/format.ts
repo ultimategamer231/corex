@@ -32,3 +32,25 @@ export function todayIso(timezone = "Africa/Monrovia", now = new Date()): string
 export function percent(part: number, whole: number): string {
   return whole === 0 ? "-" : `${Math.round((part / whole) * 100)}%`;
 }
+
+/** "Good morning", by the clock on the organization's wall. */
+export function greeting(now: Date, timezone: string): string {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: timezone,
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).format(now),
+  );
+  return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+}
+
+/** "Wednesday 23 December" for a calendar day (YYYY-MM-DD). */
+export function longDay(day: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  }).format(new Date(day));
+}

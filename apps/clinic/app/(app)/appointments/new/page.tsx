@@ -31,7 +31,7 @@ export default async function NewAppointmentPage({ searchParams }: Props) {
 
   return (
     <>
-      <PageHeader title="Book appointment" description="A clinician sees one patient at a time." />
+      <PageHeader title="Book appointment" description="A doctor sees one patient at a time." />
       <div className="flex max-w-3xl flex-col gap-6">
         {patient ? (
           <>

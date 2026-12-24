@@ -238,7 +238,7 @@ Problem it solves → feature list grouped by module → roles → screenshots �
 
 ### 6.4 On-request systems
 
-List these with a short description and a **Request this** button only (no demo button, no "coming soon" label): Business & POS, Church Management, Pharmacy, Hotel & Guesthouse, Property & Rental, Payroll & HR, NGO & Project, Construction, Fleet & Transport, Tender & Procurement, Warehouse & Inventory, Auto Repair & Spare Parts, Restaurant & Food Business, Delivery & Dispatch, Loan & Microfinance, Printing & Graphics Shop, Farm & Agricultural, Membership & Association.
+List these with a short description and a **Request this** button only (no demo button, no "coming soon" label): Business & POS, Pharmacy, Hotel & Guesthouse, Property & Rental, Payroll & HR, NGO & Project, Construction, Fleet & Transport, Tender & Procurement, Warehouse & Inventory, Auto Repair & Spare Parts, Restaurant & Food Business, Delivery & Dispatch, Loan & Microfinance, Printing & Graphics Shop, Farm & Agricultural, Membership & Association.
 
 ### 6.5 Use cases (`/work`)
 

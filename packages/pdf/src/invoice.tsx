@@ -15,6 +15,8 @@ export type InvoicePdfData = {
   dueDate?: string | null;
   billTo: { name: string; detail?: string | null };
   lines: { description: string; quantity: string; unit: Money; amount: Money }[];
+  /** Taken off after the bill was made: a discount, or something not given. */
+  reductions?: { description: string; amount: Money }[];
   total: Money;
   paid: Money;
   balance: Money;
@@ -108,6 +110,12 @@ export function InvoiceDocument({ data }: { data: InvoicePdfData }) {
         ))}
 
         <View style={docStyles.totals}>
+          {(data.reductions ?? []).map((r, i) => (
+            <View key={i} style={docStyles.totalRow}>
+              <Text style={{ flex: 1, paddingRight: 8 }}>{r.description}</Text>
+              <Text>-{formatMoney(r.amount)}</Text>
+            </View>
+          ))}
           <View style={docStyles.totalRow}>
             <Text>Total</Text>
             <Text style={docStyles.bold}>{formatMoney(data.total)}</Text>

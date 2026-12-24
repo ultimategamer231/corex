@@ -118,7 +118,7 @@ export function QuoteForm({
                 id={`quote-item-${i}`}
                 name="lineDescription"
                 defaultValue={row?.description ?? ""}
-                placeholder={i === 0 ? "Clinic Management, first year" : undefined}
+                placeholder={i === 0 ? "Hospital & Clinic Management, first year" : undefined}
               />
             </div>
             <div className="flex flex-col gap-1">
