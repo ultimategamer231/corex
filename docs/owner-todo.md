@@ -45,6 +45,19 @@ does not, or what confused you. What you change is cleared every night.
       download one; open the WhatsApp message on a student (a preview only).
 - [ ] **On a phone:** repeat the Teacher and Parent steps.
 
+## Corex Business Hub (branch `claude/business-hub`)
+
+Free tools, guides and two paid files at corexlr.com/hub. The plan is
+`docs/business-hub-plan.md`. Nothing is built or live yet.
+
+- [x] Look and content chosen, and the address corexlr.com/hub (24 December 2026)
+- [ ] **Approve the updated mock-up and the plan**
+- [ ] Confirm two things in the plan: the cashbook costs $9, and buyers have 7 days to report a
+      broken or wrong file
+- [ ] Say yes to a private GitHub repository for the paid files. This repository is public
+- [ ] Before launch: working hours, reply time, delivery time, mobile money number, and the names
+      of the author and the reviewer
+
 ## Android app, when you have time
 
 Nothing breaks while this waits. When you are ready, start at step 1. After step 7, tell
