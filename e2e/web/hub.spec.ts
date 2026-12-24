@@ -415,10 +415,19 @@ test("a guide has a list of contents, real tables and a link to its file", async
     const target = (await item.getAttribute("href")) ?? "";
     await expect(page.locator(`h2${target}`)).toHaveText((await item.textContent()) ?? "");
   }
-  await contents.getByRole("link", { name: "Follow up on the same day every week" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Follow up on the same day every week" }),
-  ).toBeInViewport();
+  // Smooth scrolling needs a moment to notice a scroll. A person cannot press sooner, but
+  // Playwright scrolls to the link and presses it in the same instant.
+  const item = contents.getByRole("link", { name: "Follow up on the same day every week" });
+  await item.scrollIntoViewIfNeeded();
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+  await item.click();
+  const heading = page.getByRole("heading", { name: "Follow up on the same day every week" });
+  // Just below the header, not merely somewhere on the screen.
+  await expect
+    .poll(() => heading.evaluate((h) => Math.round(h.getBoundingClientRect().top)))
+    .toBe(112);
 
   const day = page.getByRole("table", { name: "One day of payments in USD" });
   await expect(day.getByRole("columnheader")).toHaveCount(4);
@@ -429,10 +438,12 @@ test("a guide has a list of contents, real tables and a link to its file", async
   await expect(page).toHaveURL("/hub/tuition-tracker");
 });
 
-test("each guide names its author and who checked it", async ({ page }) => {
+test("each guide names the people who wrote and checked it", async ({ page }) => {
   for (const slug of ["start-a-susu-business", "usd-and-lrd-cashbook", "tuition-collection"]) {
     await page.goto(`/hub/${slug}`);
-    await expect(page.getByText("By Foday M. Kabah, checked by Emmanuel K. Sackie.")).toBeVisible();
+    await expect(
+      page.getByText("Written and checked by Foday M. Kabah and Emmanuel K. Sackie."),
+    ).toBeVisible();
   }
 });
 
@@ -448,7 +459,7 @@ test("the susu guide links to the Central Bank and to the free tracker, not to a
 test("Contact, Pricing and the Terms have their part for the hub", async ({ page }) => {
   await page.goto("/contact");
   await expect(page.getByRole("heading", { name: "When we answer" })).toBeVisible();
-  await expect(page.getByText("Within 1 hour, day and night")).toHaveCount(2);
+  await expect(page.getByText("Typically within 1 hour, day and night")).toHaveCount(2);
   await expect(page.getByText("Monday to Saturday, 9:00 to 18:00, Monrovia time")).toBeVisible();
 
   await page.goto("/pricing");

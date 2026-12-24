@@ -37,10 +37,13 @@ export const contactCopy = {
   answers: {
     title: "When we answer",
     rows: [
-      { name: "WhatsApp", text: `Within ${answerTimes.reply}, day and night` },
-      { name: "Email and quote form", text: `Within ${answerTimes.reply}, day and night` },
+      { name: "WhatsApp", text: `Typically within ${answerTimes.reply}, day and night` },
+      {
+        name: "Email and quote form",
+        text: `Typically within ${answerTimes.reply}, day and night`,
+      },
       { name: "Office visits", text: `${answerTimes.office}, Monrovia time` },
-      { name: "Sunday", text: "The office is closed. We still answer messages." },
+      { name: "Sunday", text: "The office is closed" },
     ],
   },
   support: {

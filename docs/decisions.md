@@ -493,7 +493,7 @@ What Claude decided while building the hub. Say the number and what you want ins
 
 **HUB-31. The upload check refuses a file in which words are hidden,** for example inside a comment. Excel does not save files that way, so a normal workbook is never refused for it.
 
-**HUB-32. The Contact page promises an answer within 1 hour, day and night, on WhatsApp, by email and to quote requests.** You said at most 1 hour and available 24/7, so it says exactly that, and shows the office hours (Monday to Saturday, 9:00 to 18:00) apart. Google also gets the office hours. The Terms still say that support for Managed clients is given "during working hours", because that is a contract and yours to change. To change it: tell Claude the times you prefer.
+**HUB-32. The Contact page says "Typically within 1 hour, day and night" for WhatsApp, email and quote requests.** The words are yours. The office hours (Monday to Saturday, 9:00 to 18:00, closed on Sunday) stand apart, and Google also gets them. The Terms still say that support for Managed clients is given "during working hours", because that is a contract and yours to change. To change it: tell Claude the times you prefer.
 
 ---
 

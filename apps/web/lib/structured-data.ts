@@ -2,6 +2,7 @@
 // understand who Corex is, what it sells and where. Built from the content files only.
 import { HUB_XLSX } from "@corex/core/hub";
 import { about } from "@/content/about";
+import { guideAuthors } from "@/content/hub/guides";
 import { productOrder, products } from "@/content/products";
 import { serviceOrder, services } from "@/content/services";
 import { site } from "@/content/site";
@@ -123,9 +124,8 @@ export function calculatorSchema(tool: { slug: string; title: string }, descript
   };
 }
 
-/** A guide with the people who wrote and checked it. */
+/** A guide with the people who wrote it. */
 export function guideSchema({ tool, copy }: Guide) {
-  const person = (name: string) => ({ "@type": "Person", name });
   return {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -135,8 +135,7 @@ export function guideSchema({ tool, copy }: Guide) {
     image: absoluteUrl("/opengraph-image"),
     inLanguage: "en",
     dateModified: tool.updated,
-    author: person(copy.author),
-    editor: person(copy.reviewer),
+    author: guideAuthors.map((name) => ({ "@type": "Person", name })),
     publisher: { "@id": schemaIds().organization },
   };
 }

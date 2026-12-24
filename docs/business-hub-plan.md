@@ -108,4 +108,4 @@ The finished files go to the owner in the chat. The owner uploads them in Admin 
 
 **Settled by the owner:** the cashbook costs $9, and buyers have 7 days to report a broken or wrong file.
 
-**Also settled (24 December 2026):** the office is open Monday to Saturday, 9:00 to 18:00. Messages are answered within 1 hour, day and night. A paid file is sent within 3 hours after the money arrives. Foday M. Kabah writes the guides and Emmanuel K. Sackie checks them.
+**Also settled (24 December 2026):** the office is open Monday to Saturday, 9:00 to 18:00. Messages are typically answered within 1 hour, day and night. A paid file is sent within 3 hours after the money arrives. Foday M. Kabah and Emmanuel K. Sackie write the guides, and each checks what the other wrote.

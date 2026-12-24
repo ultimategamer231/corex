@@ -30,7 +30,7 @@ function Hero({ tool, copy }: Guide) {
             {copy.lead}
           </p>
           <p className="mt-6 text-[15px] text-on-dark-muted">
-            {guideCopy.byline(copy, longDate(tool.updated))}
+            {guideCopy.byline(longDate(tool.updated))}
           </p>
         </div>
         <div

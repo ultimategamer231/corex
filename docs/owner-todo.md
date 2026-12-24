@@ -14,7 +14,7 @@ Only the things that need you. Claude updates this list after every block of wor
 | 4. Corex Loyalty         | After part 1       | Ready for you |
 | 5. Corex Church          | With part 4        | Ready for you |
 | 6. Hospital & Clinic     | After part 1       | Ready for you |
-| 7. Business Hub          | Before its launch  | Ready for you |
+| 7. Business Hub          | Today              | Ready for you |
 
 All six demos are live since 24 December: College, School, Hospital & Clinic, Finance, Loyalty and Church.
 
@@ -223,18 +223,11 @@ The clinic demo grew into a hospital: lab, wards, pharmacy, online booking, trea
 
 ## 7. Corex Business Hub
 
-Free tools and guides at corexlr.com/hub, and one paid file. Finished and checked on its own branch, not live yet ([audit report](audits/business-hub.md)). The plan: [business-hub-plan.md](business-hub-plan.md).
+Free tools and guides at corexlr.com/hub, and one paid file. Live since 24 December ([audit report](audits/business-hub.md)). The plan: [business-hub-plan.md](business-hub-plan.md).
 
-### Before the release
+### To do now
 
-The website will say these things in your name, so read them first.
-
-- [ ] **Emmanuel K. Sackie reads the three guides.** Each one says "checked by Emmanuel K. Sackie". Check the part about the Central Bank of Liberia with care, if possible with somebody who knows susu and an accountant
-- [ ] **The new parts of the Terms and the Privacy policy.** Claude puts the day of the release on them
-- [ ] **Tell Claude to release it**
-
-### After the release
-
+- [ ] **Paste the short prompt from the chat** into the session that built the hub, and send the zip it gives you to Claude here. Claude checks the workbooks before they are uploaded
 - [ ] **Upload the three workbooks** in Admin, Business Hub. The texts and pictures are in the zip from the chat, file `what-to-type-in-admin.md`
 
 ### Read and approve
@@ -251,7 +244,8 @@ The website will say these things in your name, so read them first.
 
 - [x] Business Hub: mock-up and plan approved, the cashbook costs $9, buyers have 7 days to report a broken or wrong file
 - [x] Business Hub: files are managed in Corex Admin, no private repository
-- [x] Business Hub: office hours, answers within 1 hour, paid files within 3 hours, names of the author and the reviewer
+- [x] Business Hub: guides, Terms and Privacy policy approved, and its release
+- [x] Business Hub: office hours, answers typically within 1 hour, paid files within 3 hours, names on the guides
 
 **23 December 2026**
 

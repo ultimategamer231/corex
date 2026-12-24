@@ -1,17 +1,14 @@
 // What surrounds the text of each guide. The text itself is in content/hub/guides/*.mdx.
 import type { SheetKind } from "./sheets";
 
-/** Who wrote and checked a guide. */
-const author = "Foday M. Kabah";
-const reviewer = "Emmanuel K. Sackie";
+/** They write the guides together, and each checks what the other wrote. */
+export const guideAuthors = ["Foday M. Kabah", "Emmanuel K. Sackie"] as const;
 
 export type GuideCopy = {
   /** The line under the title. */
   lead: string;
   /** For search engines, up to 160 characters. */
   description: string;
-  author: string;
-  reviewer: string;
   /** Two amounts beside the title, taken from the guide's own example. */
   figures: { label: string; first: Figure; second: Figure };
   /** The matching file, shown once it is published in Corex Admin. */
@@ -25,8 +22,8 @@ type Figure = { name: string; amount: string };
 
 export const guideCopy = {
   contents: "In this guide",
-  byline: (guide: Pick<GuideCopy, "author" | "reviewer">, date: string) =>
-    `By ${guide.author}, checked by ${guide.reviewer}. Updated ${date}.`,
+  byline: (date: string) =>
+    `Written and checked by ${guideAuthors.join(" and ")}. Updated ${date}.`,
   next: "Read next",
 } as const;
 
@@ -35,8 +32,6 @@ export const guides: Record<string, GuideCopy> = {
     lead: "Two currencies, two balances, one habit: count both every day.",
     description:
       "How to keep a cashbook in USD and LRD: columns for each currency, exchanges, a daily count and the month's report. With worked examples.",
-    author,
-    reviewer,
     figures: {
       label: "Two drawers at closing time: 415 US dollars and 8,800 Liberian dollars",
       first: { name: "US dollar drawer", amount: "$415" },
@@ -60,8 +55,6 @@ export const guides: Record<string, GuideCopy> = {
     lead: "Agree on the rules, write down every payment, and let the group see the count.",
     description:
       "How to start and manage a susu in Liberia: rules, turns, records, late payments, the organizer's fee and the daily count. With worked examples.",
-    author,
-    reviewer,
     figures: {
       label: "One week: 5,000 Liberian dollars collected, 4,900 paid to the member",
       first: { name: "Collected this week", amount: "L$5,000" },
@@ -85,8 +78,6 @@ export const guides: Record<string, GuideCopy> = {
     lead: "One list, one receipt for each payment, and one fixed day a week for follow-up.",
     description:
       "How a school can collect tuition on time: payment dates, receipts, a daily check, and a polite message to parents. With worked examples in USD.",
-    author,
-    reviewer,
     figures: {
       label: "Samuel still owes 80 US dollars this year, and 26 of them are late today",
       first: { name: "Still owed this year", amount: "$80" },
