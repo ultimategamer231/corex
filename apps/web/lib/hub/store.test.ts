@@ -98,6 +98,9 @@ describe("the Business Hub's store", () => {
   });
 
   it("has no files when there is no database", async () => {
+    // The test files never show on the live website, whatever its settings say.
+    const live = hubStoreFromEnv({ HUB_STORE: "memory", VERCEL_ENV: "production" });
+    expect(await live.published()).toEqual([]);
     const empty = hubStoreFromEnv({});
     expect(await empty.published()).toEqual([]);
     expect(await empty.freeDownload("susu-tracker")).toBeNull();

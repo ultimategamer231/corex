@@ -180,11 +180,11 @@ export function supabaseHubStore(
 }
 
 /**
- * The configured store: HUB_STORE=memory for tests, the website's Supabase project when
+ * The configured store: HUB_STORE=memory for tests (never on the live website), the website's Supabase project when
  * its settings are there (the same as for quote requests), otherwise no files at all.
  */
 export function hubStoreFromEnv(env: Record<string, string | undefined> = process.env): HubStore {
-  if (env.HUB_STORE === "memory") return memoryHubStore();
+  if (env.HUB_STORE === "memory" && env.VERCEL_ENV !== "production") return memoryHubStore();
   const url = env.NEXT_PUBLIC_SUPABASE_URL;
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (url && key) return supabaseHubStore(url, key, env.LEADS_SCHEMA || "corex_web");

@@ -72,6 +72,6 @@ pnpm workspaces + Turborepo. Workspace packages ship TypeScript source (no build
 
 ## Cloud sessions
 
-`.claude/install-skills.sh` installs the design, security, brevity, marketing, SEO, Excel and video skills the owner chose (`docs/skills.md`); run it before design work or a security audit.
+`.claude/install-skills.sh` installs the design, security, brevity, copywriting, SEO, Excel and React skills the owner chose (`docs/skills.md`); run it before design work or a security audit.
 
 `.claude/hooks/session-start.sh` installs dependencies and starts `dockerd` (it does not run by default in the container). Supabase images come from Docker Hub (`SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io`) because `public.ecr.aws` is rate-limited there. Playwright must stay on 1.63.x to match the preinstalled Chromium.

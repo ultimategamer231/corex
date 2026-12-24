@@ -52,8 +52,13 @@ function checkXlsx(data: Buffer): CheckedFile {
   const { names, read: open } = openXlsx(data, MAX_UNPACKED);
   const read = (name: string): string => {
     const text = open(name) ?? "";
-    // Another encoding would hide words from the checks below. Excel always writes UTF-8.
-    if (text.includes("\0") || /^\ufeff?<\?xml[^>]*encoding=["'](?!utf-8)/i.test(text))
+    // Another encoding, a comment, CDATA or an entity would hide words from the checks below.
+    // Excel writes none of these in the parts that are read here, and always UTF-8.
+    if (
+      text.includes("\0") ||
+      text.includes("<!") ||
+      /^\ufeff?<\?xml[^>]*encoding=["'](?!utf-8)/i.test(text)
+    )
       throw new HubFileError(NOT_XLSX);
     return text;
   };
@@ -111,6 +116,10 @@ function checkXlsx(data: Buffer): CheckedFile {
   return { names: [...people] };
 }
 
+/** A PDF may write any letter of a name as a number: /J#53 is /JS. */
+const plainNames = (text: string) =>
+  text.replace(/#([0-9a-f]{2})/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+
 function checkPdf(data: Buffer): CheckedFile {
   const text = data.toString("latin1");
   if (!text.startsWith("%PDF-") || !text.slice(-2048).includes("%%EOF"))
@@ -126,7 +135,7 @@ function checkPdf(data: Buffer): CheckedFile {
     if (end < 0) break;
     const before = text.slice(at, match.index);
     words += before;
-    if (/\/ObjStm\b/.test(before.slice(-600))) {
+    if (/\/ObjStm\b/.test(plainNames(before))) {
       try {
         const out = inflateSync(data.subarray(start, end), { maxOutputLength: left });
         left -= out.length;
@@ -137,9 +146,7 @@ function checkPdf(data: Buffer): CheckedFile {
     }
     at = end + "endstream".length;
   }
-  words = (words + text.slice(at)).replace(/#([0-9a-f]{2})/gi, (_, hex: string) =>
-    String.fromCharCode(parseInt(hex, 16)),
-  );
+  words = plainNames(words + text.slice(at));
   if (/\/Encrypt\b/.test(words)) throw refuse("a password");
   if (/\/(JavaScript|JS|Launch|RichMedia|EmbeddedFiles?|SubmitForm|ImportData)\b/.test(words))
     throw refuse("a script, a form or another file inside");

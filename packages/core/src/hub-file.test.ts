@@ -101,6 +101,25 @@ describe("a workbook for the Business Hub", () => {
     );
   });
 
+  it("refuses ways of writing that hide words from the checks", () => {
+    const hidden = [
+      sheet(`<![CDATA[_xlfn.WEBSERVICE("https://x.test")]]>`),
+      sheet(`_xlfn.WEB<!-- -->SERVICE("https://x.test")`),
+      `<!DOCTYPE x [<!ENTITY w "WEBSERVICE">]>${sheet("&w;(A1)")}`,
+    ];
+    for (const xml of hidden)
+      expect(() => check(book({ "xl/worksheets/sheet1.xml": xml })), xml).toThrow(
+        /not an Excel workbook/,
+      );
+    const twice = zip([
+      ["[Content_Types].xml", `<Types><Override ContentType="${MAIN}"/></Types>`],
+      ["xl/workbook.xml", "<workbook/>"],
+      ["xl/worksheets/sheet1.xml", sheet("WEBSERVICE(A1)")],
+      ["xl/worksheets/Sheet1.xml", sheet("SUM(A2:A9)")],
+    ]);
+    expect(() => check(twice)).toThrow(/not an Excel workbook/);
+  });
+
   it("names the people in the file's properties, but not Corex", () => {
     expect(
       check(
@@ -133,6 +152,10 @@ describe("a handbook for the Business Hub", () => {
       Buffer.from("\nendstream"),
     ]);
     expect(() => checkPdf(pdf(packed))).toThrow(/script/);
+    for (const type of ["/Obj#53tm", `/ObjStm${" ".repeat(2000)}`])
+      expect(() =>
+        checkPdf(pdf(Buffer.from(packed.toString("latin1").replace("/ObjStm", type), "latin1"))),
+      ).toThrow(/script/);
     expect(() => checkPdf(pdf("<</Encrypt 5 0 R>>"))).toThrow(/password/);
     expect(() => checkPdf(book())).toThrow(/not a complete PDF/);
     expect(() => checkPdf(Buffer.from("%PDF-1.7 cut off"))).toThrow(/not a complete PDF/);

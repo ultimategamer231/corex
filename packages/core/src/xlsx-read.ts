@@ -40,6 +40,8 @@ export function openXlsx(
     });
     at += 46 + nameLength + data.readUInt16LE(at + 30) + data.readUInt16LE(at + 32);
   }
+  // Two parts with one name: Excel could open another one than was read here.
+  if (files.size !== count) throw new SheetError(NOT_EXCEL);
   let left = maxBytes;
   const read = (name: string) => {
     const file = files.get(name.toLowerCase());

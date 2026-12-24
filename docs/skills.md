@@ -17,33 +17,20 @@ user's own folder (`~/.claude/skills`), not into this repository.
 
 ## Second group, chosen on 24 December 2026
 
-All of these are pinned by commit in `.claude/install-skills.sh`.
+For the website and the Business Hub. The list was longer at first and was shortened the same day. All of these are pinned by commit in `.claude/install-skills.sh`, and all are MIT or Apache-2.0 (see each source for its terms).
 
-| Source                                                                                    | What it is for                         | Installed                                     |
-| ----------------------------------------------------------------------------------------- | -------------------------------------- | --------------------------------------------- |
-| [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills)                   | React and Next.js speed                | `vercel-react-best-practices`                 |
-| [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser)                 | Browser testing                        | `agent-browser` (guidance only)               |
-| [obra/superpowers](https://github.com/obra/superpowers)                                   | Planning                               | `brainstorming`                               |
-| [mattpocock/skills](https://github.com/mattpocock/skills)                                 | Testing a plan with hard questions     | `grill-me`, `grilling`                        |
-| [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills)         | Marketing, copy, offers and conversion | all; its `seo-audit` is `marketing-seo-audit` |
-| [AgriciDaniel/claude-seo](https://github.com/AgriciDaniel/claude-seo)                     | Search engines                         | all main skills, no extensions                |
-| [anthropics/skills](https://github.com/anthropics/skills)                                 | Excel files and page design            | `xlsx`, `frontend-design`                     |
-| [skillsaas/microsoft-excel](https://github.com/skillsaas/microsoft-excel)                 | Excel files                            | `microsoft-excel`                             |
-| [agents-video-editing-skills](https://github.com/iamaanahmad/agents-video-editing-skills) | Video and motion graphics              | all                                           |
-| [video-editing-skill](https://github.com/social-media-skills/video-editing-skill)         | Cutting talking videos                 | `video-editing-skill`, no sample videos       |
-| [video-editor-skills](https://github.com/appariciojunior/video-editor-skills)             | DaVinci Resolve Studio                 | all; they need that program on the computer   |
-| [LottieFiles/motion-design-skill](https://github.com/LottieFiles/motion-design-skill)     | Movement on pages                      | `motion-design`                               |
-| [claude-remotion-skill](https://github.com/haidrrrry/claude-remotion-skill)               | Videos made with code                  | `remotion-motion-graphics`                    |
-
-**Licenses:** most are MIT or Apache-2.0. The exception is `video-editor-skills`, which is
-CC BY-NC 4.0: it may not be used in anything that is sold. Do not use it for Corex or client
-work without the author's permission. Use the other video skills instead.
-
-Programs that some of these skills describe are not installed: the `agent-browser` command,
-Remotion, FFmpeg, Whisper and DaVinci Resolve. Install one only when a task needs it.
+| Source                                                                            | What it is for              | Installed                                                                                 |
+| --------------------------------------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------- |
+| [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills)           | React and Next.js speed     | `vercel-react-best-practices`                                                             |
+| [anthropics/skills](https://github.com/anthropics/skills)                         | Excel files and page design | `xlsx`, `frontend-design`                                                                 |
+| [skillsaas/microsoft-excel](https://github.com/skillsaas/microsoft-excel)         | Excel files                 | `microsoft-excel`                                                                         |
+| [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) | Page text                   | `copywriting`, `copy-editing`                                                             |
+| [AgriciDaniel/claude-seo](https://github.com/AgriciDaniel/claude-seo)             | Search engines              | `seo`, `seo-audit`, `seo-content`, `seo-local`, `seo-page`, `seo-schema`, `seo-technical` |
 
 ## Left out on purpose
 
+- **All video skills.** No product needs them. One of them, `video-editor-skills`, is CC BY-NC 4.0 and may not be used in anything that is sold.
+- **Planning, browser and general marketing skills,** which were installed for one day and not needed.
 - **Hooks** (code that runs by itself) from every source.
 - **Impeccable's launcher**, which downloads and runs a program.
 - **taste-skill's scripts and example pictures** (about 100 MB).
