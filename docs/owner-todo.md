@@ -148,20 +148,26 @@ Everything is built, tested and checked for security ([audit report](audits/loya
 
 ### Put the demo online
 
-- [ ] **Step 1. Let the app reach its data**
+- [x] **Step 1. Let the app reach its data**
   - In Supabase, open the **demo** project, then **Project Settings**, then **Data API**.
   - Under **Exposed schemas** add `demo_loyalty` and save.
-- [ ] **Step 2. Create the project in Vercel**
+- [x] **Step 2. Create the project in Vercel**
   - **Add New**, then **Project**, then import `corex` again.
   - Name: `corex-demo-loyalty`. Root Directory: `apps/loyalty`.
-- [ ] **Step 3. Add its settings**, before you press **Deploy**
-  - Copy these four from `corex-demo-finance`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `NEXT_PUBLIC_ROOT_DOMAIN`.
-  - Also copy `DEMO_VISITS_URL` and `DEMO_VISITS_SECRET` if they are there.
-  - Vercel hides secret values. The Supabase ones are also in Supabase, under **API Keys**.
-  - Add `DEMO_MODE` with the value `true`.
-  - Add `NEXT_PUBLIC_DB_SCHEMA` with the value `demo_loyalty`.
-  - Add `NEXT_PUBLIC_STORAGE_BUCKET` with the value `demo_loyalty`.
-  - Add `APP_URL` with the value `https://demo-loyalty.corexlr.com`. The QR codes use it.
+- [ ] **Step 3. Add its settings**
+  - In Vercel: the project, **Settings**, **Environment Variables**, **Add**. Tick **Production** and **Preview**.
+  - Copy and paste these five, exactly as they are:
+    - `DEMO_MODE` = `true`
+    - `NEXT_PUBLIC_DB_SCHEMA` = `demo_loyalty`
+    - `NEXT_PUBLIC_STORAGE_BUCKET` = `demo_loyalty`
+    - `NEXT_PUBLIC_ROOT_DOMAIN` = `corexlr.com`
+    - `APP_URL` = `https://demo-loyalty.corexlr.com`. The QR codes use it.
+  - Get these three from Supabase, the **demo** project, **Project Settings**:
+    - `NEXT_PUBLIC_SUPABASE_URL` = the **Project URL**, under **Data API**
+    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = the **publishable** key, under **API Keys**. Older name: **anon public**.
+    - `SUPABASE_SERVICE_ROLE_KEY` = the **secret** key, under **API Keys**. Older name: **service_role**. Turn on **Sensitive** for this one, and never send it to anyone.
+  - Leave out `DEMO_VISITS_URL` and `DEMO_VISITS_SECRET`. They only count demo visits.
+  - Then **Deployments**, the three dots next to the newest one, **Redeploy**. Settings work only after that.
 - [ ] **Step 4. Give it its address**
   - In Vercel: the project, **Settings**, **Domains**, add `demo-loyalty.corexlr.com`.
   - In Cloudflare: add a **CNAME** named `demo-loyalty` to the address Vercel shows, with a grey cloud.
@@ -202,13 +208,20 @@ Everything is built, tested and checked for security ([audit report](audits/chur
   - **Add New**, **Project**, and choose the `corex` repository.
   - Name: `corex-demo-church`
   - Root Directory: `apps/church`
-- [ ] **Step 3. Add its settings**, before you press **Deploy**
-  - Copy these four from `corex-demo-finance`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `NEXT_PUBLIC_ROOT_DOMAIN`.
-  - Also copy `DEMO_VISITS_URL` and `DEMO_VISITS_SECRET` if they are there.
-  - Add `DEMO_MODE` with the value `true`.
-  - Add `NEXT_PUBLIC_DB_SCHEMA` with the value `demo_church`.
-  - Add `NEXT_PUBLIC_STORAGE_BUCKET` with the value `demo_church`.
-  - Add `APP_URL` with the value `https://demo-church.corexlr.com`. The QR codes and links use it.
+- [ ] **Step 3. Add its settings**
+  - In Vercel: the project, **Settings**, **Environment Variables**, **Add**. Tick **Production** and **Preview**.
+  - Copy and paste these five, exactly as they are:
+    - `DEMO_MODE` = `true`
+    - `NEXT_PUBLIC_DB_SCHEMA` = `demo_church`
+    - `NEXT_PUBLIC_STORAGE_BUCKET` = `demo_church`
+    - `NEXT_PUBLIC_ROOT_DOMAIN` = `corexlr.com`
+    - `APP_URL` = `https://demo-church.corexlr.com`. The QR codes and links use it.
+  - Get these three from Supabase, the **demo** project, **Project Settings**:
+    - `NEXT_PUBLIC_SUPABASE_URL` = the **Project URL**, under **Data API**
+    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = the **publishable** key, under **API Keys**. Older name: **anon public**.
+    - `SUPABASE_SERVICE_ROLE_KEY` = the **secret** key, under **API Keys**. Older name: **service_role**. Turn on **Sensitive** for this one, and never send it to anyone.
+  - Leave out `DEMO_VISITS_URL` and `DEMO_VISITS_SECRET`. They only count demo visits.
+  - Then **Deployments**, the three dots next to the newest one, **Redeploy**. Settings work only after that.
 - [ ] **Step 4. Give it its address**
   - In Vercel: the project, **Settings**, **Domains**, add `demo-church.corexlr.com`.
   - In Cloudflare: add a **CNAME** named `demo-church` to the address Vercel shows, with a grey cloud.
