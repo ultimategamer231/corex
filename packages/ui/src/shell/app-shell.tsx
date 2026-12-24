@@ -7,6 +7,7 @@ import { BottomNav } from "./bottom-nav";
 import { NavigationProgress } from "./navigation-progress";
 import { OnlineStatus } from "./online-status";
 import { SidebarNav } from "./sidebar-nav";
+import { SidebarUser } from "./sidebar-user";
 import { SkipLink } from "./skip-link";
 import { TabsNav } from "./tabs-nav";
 import { TopBar } from "./top-bar";
@@ -37,8 +38,9 @@ export type AppShellProps = {
 };
 
 /**
- * Layout for every Corex app (SPEC.md 5.4): sidebar on desktop, bottom bar on
- * mobile, top bar with organization, connection status and user menu.
+ * Layout for every Corex app (SPEC.md 5.4): sidebar on desktop with the person at its
+ * foot, bottom bar on mobile, top bar with organization and connection status. The
+ * account menu is in the top bar on phones and in the "tabs" layout.
  */
 export function AppShell({
   org,
@@ -67,7 +69,11 @@ export function AppShell({
         <TopBar org={org} beside={orgActions}>
           {topBarActions}
           {showConnection ? <OnlineStatus pendingCount={pendingSyncCount} /> : null}
-          <UserMenu user={user} onSignOut={onSignOut}>
+          <UserMenu
+            user={user}
+            onSignOut={onSignOut}
+            className={layout === "sidebar" ? "md:hidden" : undefined}
+          >
             {userMenuItems}
           </UserMenu>
         </TopBar>
@@ -81,7 +87,11 @@ export function AppShell({
               pathname={pathname}
               collapsed={collapsed}
               onToggleCollapsed={toggleCollapsed}
-            />
+            >
+              <SidebarUser user={user} onSignOut={onSignOut} collapsed={collapsed}>
+                {userMenuItems}
+              </SidebarUser>
+            </SidebarNav>
           </div>
         ) : null}
         <main

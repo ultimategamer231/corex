@@ -43,6 +43,8 @@
   --color-on-dark: #cfe3e1; /* body text on primary-dark */
   --color-on-dark-muted: #b8cfcd; /* secondary text on dark panels */
   --color-accent-on-dark: #ff7a3d; /* logo "X" on the dark footer */
+  --color-online-on-dark: #3ecf6e; /* connection dot in the sidebar */
+  --color-offline-on-dark: #f5a524;
   --color-white: #ffffff;
 
   /* Status */

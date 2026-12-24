@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bottomBarItems, initials, isNavItemActive } from "./nav-utils";
+import { bottomBarItems, initials, isNavItemActive, shorterNames, withoutTitle } from "./nav-utils";
 
 describe("isNavItemActive", () => {
   it("matches exact items only on the exact path", () => {
@@ -34,5 +34,30 @@ describe("initials", () => {
     expect(initials("Jartu Kollie")).toBe("JK");
     expect(initials("  sample  medical center ")).toBe("SM");
     expect(initials("")).toBe("?");
+  });
+});
+
+describe("withoutTitle", () => {
+  it("leaves out a title, but never the only word", () => {
+    expect(withoutTitle("Dr. Martha Tamba")).toBe("Martha Tamba");
+    expect(withoutTitle("Martha Tamba")).toBe("Martha Tamba");
+    expect(withoutTitle("Pastor")).toBe("Pastor");
+  });
+});
+
+describe("shorterNames", () => {
+  it("keeps the first name and the last initial, then the first name", () => {
+    expect(shorterNames("Emmanuel Sumo")).toEqual(["Emmanuel S.", "Emmanuel"]);
+    expect(shorterNames("  Musu  Hawa Kollie ")).toEqual(["Musu K.", "Musu"]);
+  });
+
+  it("keeps a title with the last name", () => {
+    expect(shorterNames("Dr. Samuel Kpan")).toEqual(["Dr. Samuel K.", "Dr. Kpan"]);
+  });
+
+  it("has nothing shorter for one word", () => {
+    expect(shorterNames("Administrator")).toEqual([]);
+    expect(shorterNames("Dr. Kpan")).toEqual([]);
+    expect(shorterNames("")).toEqual([]);
   });
 });

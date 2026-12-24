@@ -42,7 +42,7 @@ You need three things: your email (or username), your password, and your phone w
 - **Menu on the left** (on a phone: the bar at the bottom, and **More** for the rest): **Dashboard**, **Leads**, **Clients**, **Subscriptions**, **Invoices and receipts**, **Settings**, **Activity log**.
 - **Search** (top bar, or press **Ctrl K** on a computer): type a name, phone number, invoice number (for example `CX-26-11-001`) or receipt number, and pick a result.
 - **Bell** (top bar): new things that need you, such as a new website request or an overdue invoice. The red number is how many you have not seen.
-- **Your name** (top right): your account menu and **Sign out**.
+- **Your name** (bottom left; on a phone, top right): your account menu. The arrow beside it is **Sign out**.
 
 ---
 

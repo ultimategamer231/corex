@@ -44,6 +44,8 @@ const twMerge = extendTailwindMerge({
         "data-2",
         "ring",
         "ring-on-dark",
+        "online-on-dark",
+        "offline-on-dark",
       ],
       font: ["sans", "display", "mono"],
       shadow: ["pop", "preview"],

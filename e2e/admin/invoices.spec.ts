@@ -96,7 +96,13 @@ test("a milestone invoice with a discount is sent, part paid and paid (INV, PAY)
     },
     android: { notification: { visibility: "PRIVATE", channel_id: "payments" } },
   });
-  expect(JSON.stringify(await told())).not.toMatch(/Hope|300|88123/);
+  // Without the random ids, which can contain "300" by chance.
+  const said = JSON.stringify(await told()).replace(
+    /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g,
+    "",
+  );
+  expect(said).toContain("payment-");
+  expect(said).not.toMatch(/Hope|300|88123/);
 
   await page.getByRole("button", { name: "Record payment" }).click();
   dialog = page.getByRole("dialog");
