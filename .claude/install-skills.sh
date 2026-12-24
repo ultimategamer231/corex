@@ -64,3 +64,52 @@ add "$R/insecure" insecure-defaults
 
 R="$(fetch juliusbrussee/caveman c5fea1e0b4f1a619f1c92f0ca5faa78d746bff97)"
 add "$R/skills/caveman" caveman
+
+# Second group, chosen by the owner on 24 December 2026.
+# The same rule: guidance only. No hooks, no installers, no sample videos.
+R="$(fetch vercel-labs/agent-skills 18e8440f8e9eebe072fe1617bf19af957e942a97)"
+add "$R/skills/react-best-practices" vercel-react-best-practices
+
+# Guidance only: the command-line program it describes is a separate install.
+R="$(fetch vercel-labs/agent-browser 4afc37cda839e2b6c6811c8967cfea98e8193492)"
+add "$R/skills/agent-browser" agent-browser
+
+R="$(fetch obra/superpowers 522986dabe61efd8bee711a6ffe30df679cf6195)"
+add "$R/skills/brainstorming" brainstorming
+
+R="$(fetch mattpocock/skills 688f28b1fffc493a91d0d92f4a41ec1a8a853194)"
+for s in grill-me grilling; do add "$R/skills/productivity/$s" "$s"; done
+
+# Both SEO sources have a skill called seo-audit, so this one gets a longer name.
+R="$(fetch coreyhaines31/marketingskills 52e78c716af775e50b80f72025413872aa0b09b5)"
+mv "$R/skills/seo-audit" "$R/skills/marketing-seo-audit"
+sed -i 's/^name: seo-audit$/name: marketing-seo-audit/' "$R/skills/marketing-seo-audit/SKILL.md"
+for d in "$R"/skills/*/; do add "${d%/}" "$(basename "$d")"; done
+
+R="$(fetch AgriciDaniel/claude-seo f599db7b1f4dbc3208ae0991792fc4b52181290a)"
+for d in "$R"/skills/*/; do add "${d%/}" "$(basename "$d")"; done
+
+R="$(fetch anthropics/skills 719bc4d770751e89b8937629f83a2f87bcdef070)"
+for s in xlsx frontend-design; do add "$R/skills/$s" "$s"; done
+
+R="$(fetch skillsaas/microsoft-excel 72394b7bd320ee3933e98b2aec47fbbf28473292)"
+rm -rf "$R/.git" "$R/.github" "$R/tests"
+add "$R" microsoft-excel
+
+R="$(fetch iamaanahmad/agents-video-editing-skills 263d96de152fb725e8e01b4c7d44ee4f02a0b8a7)"
+for d in "$R"/skills/*/; do add "${d%/}" "$(basename "$d")"; done
+
+R="$(fetch social-media-skills/video-editing-skill f94d0517d717de281ee23569094aac616d32f4ef)"
+rm -rf "$R/skills/video-editing-skill/examples"
+add "$R/skills/video-editing-skill" video-editing-skill
+
+# These need DaVinci Resolve Studio on the same computer. The license (CC BY-NC 4.0)
+# does not allow use in anything that is sold: see docs/skills.md.
+R="$(fetch appariciojunior/video-editor-skills 6709678d7d5b169149e13480428e12b0f09a47f0)"
+for d in "$R"/skills/*/; do add "${d%/}" "$(basename "$d")"; done
+
+R="$(fetch LottieFiles/motion-design-skill d77a9fc8cb371cab1ba5420df5bfd232cd14c9bb)"
+add "$R/skills/motion-design" motion-design
+
+R="$(fetch haidrrrry/claude-remotion-skill f76b998b8835f4f5a89e2485b531497dffc0c407)"
+add "$R/remotion-motion-graphics" remotion-motion-graphics
