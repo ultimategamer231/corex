@@ -50,8 +50,9 @@ No way was found to get a paid file without a valid personal link. Three weak po
 All on the branch with `main` merged in.
 
 - `pnpm check`: passed. 807 unit tests, lint, types, format and the build of every app.
-- `pnpm test:e2e` (every app): still running when this was written.
-- `pnpm --filter @corex/db test:db`: follows after the browser tests.
+- `pnpm test:e2e` (every app, built the same way as on GitHub, without test files): 808 passed, none failed or skipped. 156 of them are for the website and 70 for Corex Admin.
+- `pnpm --filter @corex/db test:db`: 764 passed in 51 files.
+- GitHub, commit `2448c00`: both jobs passed.
 
 **Not tested**
 
