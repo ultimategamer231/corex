@@ -2,7 +2,7 @@
 // visitors, settings and users locked, rate limits, demo passwords kept, and the
 // reset wiping visitors' records. Uses the real demo schema names on the local stack.
 import { randomUUID } from "node:crypto";
-import { DEMO_PASSWORD, DEMOS } from "@corex/core/demo";
+import { DEMO_PASSWORD, DEMOS, signInAccounts } from "@corex/core/demo";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resetDemo } from "../src/demo/reset.ts";
@@ -700,10 +700,10 @@ describe("clinic demo seed", () => {
         `${k}.payments p left join ${k}.receipts r on r.payment_id = p.id where r.id is null`,
       ),
     ).toBe(0);
-    expect(await count(`${k}.audit_events`)).toBe(0);
-    expect(await count(`${k}.memberships`)).toBe(
-      DEMOS.clinic.accounts.length + DEMOS.clinic.staff.length,
-    );
+    // Made from the sample records, and nothing of it in the future.
+    expect(await count(`${k}.audit_events`)).toBeGreaterThan(100);
+    expect(await count(`${k}.audit_events where created_at > now()`)).toBe(0);
+    expect(await count(`${k}.memberships`)).toBe(signInAccounts(DEMOS.clinic).length);
   }, 120_000);
 
   it("lets visitors count and add medicines, but not rename or reprice the sample ones", async () => {

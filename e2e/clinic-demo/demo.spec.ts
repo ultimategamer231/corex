@@ -239,7 +239,7 @@ test("a visitor books on the booking page and reception sees it (CLN-10)", async
   await page.waitForLoadState("networkidle");
   await expectNoSeriousA11yViolations(page);
   await expectTouchTargets(page);
-  await page.locator("input[name=at]:enabled").last().check({ force: true });
+  await page.locator("label:has(input[name=at]:enabled)").last().click();
   await page.getByRole("button", { name: "Your details" }).click();
   await expect(page.getByText("In this demo, send nothing: type any reference.")).toBeVisible();
   await page.waitForLoadState("networkidle");
@@ -352,4 +352,56 @@ test("the pharmacist gives a paid medicine and brings some to a ward", async ({ 
   await round.getByRole("button", { name: "Brought to the ward" }).click();
   await expect(page.getByRole("region", { name: "Brought today" })).toBeVisible();
   await expect(round.getByLabel(/How many/).first()).toHaveValue("");
+});
+
+test("a visitor books as the patient and finds the booking as the Receptionist", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await logInAs(page, "Patient", "What do you need?");
+  await expect(page).toHaveURL(/\/book$/);
+
+  // The tour of the patient: two stops, without a menu to point at.
+  await page.getByRole("button", { name: "Take the tour" }).click();
+  await page.getByRole("button", { name: "Start the tour" }).click();
+  for (const title of [
+    "No app, no account, no waiting on the phone",
+    "The booking goes to the front desk",
+  ]) {
+    const card = page.getByRole("dialog", { name: title });
+    await expect(card).toBeInViewport({ ratio: 1 });
+    await expectNoSeriousA11yViolations(page);
+    await card.getByRole("button", { name: "Next stop" }).click();
+  }
+  await page.getByRole("button", { name: "Finish" }).click();
+  for (const width of widths) {
+    await setWidth(page, width);
+    await expectNoSeriousA11yViolations(page);
+    await expectNoHorizontalOverflow(page);
+    await expectTouchTargets(page);
+  }
+  await setWidth(page, 390);
+  await saveScreenshot(page, testInfo, "clinic-demo-patient-390");
+
+  await page.getByRole("button", { name: "Choose a day" }).click();
+  await expect(page.getByRole("heading", { name: "When can you come?" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await page.locator("label:has(input[name=at]:enabled)").last().click();
+  await page.getByRole("button", { name: "Your details" }).click();
+  const form = page.getByRole("form", { name: "Your details" });
+  await page.waitForLoadState("networkidle");
+  const name = `Garmai Visitor ${testInfo.retry}`;
+  await form.getByLabel("Full name").fill(name);
+  await form.getByLabel("Phone or WhatsApp").fill("0886 551 199");
+  await form.getByLabel("Payment reference").fill("MM 4410 2299");
+  await form.getByRole("button", { name: "Send my booking" }).click();
+  await expect(page.getByRole("heading", { name: "Your booking is in, Garmai" })).toBeVisible();
+
+  await page.getByRole("button", { name: /^Viewing as Patient/ }).click();
+  await page.getByRole("menuitem", { name: /^Receptionist/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: HOME })).toBeVisible({
+    timeout: 15_000,
+  });
+  await open(page, "/appointments?tab=online");
+  await expect(page.getByText(name).first()).toBeVisible();
 });

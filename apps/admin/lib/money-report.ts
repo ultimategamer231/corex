@@ -18,7 +18,7 @@ export type ExpenseCategory = keyof typeof EXPENSE_CATEGORIES;
 export const PRODUCT_NAMES: Record<string, string> = {
   school_college: "School: College",
   school_highschool: "School: High School",
-  clinic: "Clinic Management",
+  clinic: "Hospital & Clinic Management",
   finance: "Financial Management",
   loyalty: "Customer Loyalty",
   church: "Church Management",

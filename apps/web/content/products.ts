@@ -35,6 +35,12 @@ export type Product = {
   problemText: string;
   modules: { title: string; items: string[] }[];
   note?: string;
+  /** Features a client adds to what is always included. */
+  choices?: {
+    title: string;
+    lead: string;
+    groups: { title: string; items: { name: string; text: string }[] }[];
+  };
   editions?: { feature: string; college: string; highSchool: string }[];
   roles: { role: string; can: string }[];
   callout?: string;
@@ -253,28 +259,28 @@ export const products: Record<ProductSlug, Product> = {
   },
   clinic: {
     slug: "clinic",
-    name: "Clinic Management",
-    audience: "For outpatient clinics and medical centers",
-    badges: ["Outpatient clinics", "Medical centers"],
+    name: "Hospital & Clinic Management",
+    audience: "For hospitals, medical centers and clinics",
+    badges: ["Hospitals", "Medical centers", "Clinics"],
     tagline:
-      "Patient records, appointments and billing for outpatient clinics and medical centers.",
+      "Patients, visits, lab, wards, pharmacy and billing for hospitals, medical centers and clinics. You choose the features you need.",
     cardFeatures: [
-      "Patient records and visit history",
-      "Appointments and walk-in queue",
-      "Billing, receipts and daily cash report",
+      "Front desk, visits and patient records",
+      "Lab, wards and pharmacy, if you need them",
+      "Bills, receipts and refunds with approval",
     ],
     catalog: {
       description:
-        "Register patients, run appointments and the walk-in queue, record vitals and clinical notes, and bill each visit. Clinical notes are visible only to clinical staff.",
+        "Register patients, send them to the right doctor, ask for lab tests, give beds and medicines, and bill it all in one place. A small clinic starts with the basics and adds a feature when it needs one.",
       highlights: [
-        "Full visit history on one patient screen",
-        "Every view of a patient record is logged",
-        "Daily cash report and revenue by service",
+        "Choose features: lab, wards, pharmacy, online booking",
+        "Doctors’ notes stay with doctors",
+        "Two people for every refund",
       ],
     },
     problemTitle: "Find any patient’s history in seconds",
     problemText:
-      "Paper cards get lost and visits go unbilled. Clinic Management puts registration, visits, vitals, notes and billing in one system, and keeps clinical notes away from staff who do not need them.",
+      "Paper cards get lost, tests are paid for and never done, and visits go unbilled. Hospital & Clinic Management follows the patient from the front desk to the doctor, the lab, the bed and the cashier, and shows each person only what they need.",
     modules: [
       {
         title: "Patients",
@@ -285,19 +291,27 @@ export const products: Record<ProductSlug, Product> = {
         ],
       },
       {
-        title: "Appointments and queue",
+        title: "Front desk",
         items: [
-          "Day calendar for each doctor",
-          "Double booking blocked",
-          "Walk-in queue from arrival to doctor",
+          "See how busy each doctor is, then send the patient",
+          "Emergencies go first and never wait for payment",
+          "Day calendar with double booking blocked",
         ],
       },
       {
         title: "Visits",
         items: [
-          "Nurses record vitals, even offline",
-          "Doctors write and sign clinical notes",
-          "Corrections saved as new versions",
+          "Nurses record vital signs, even offline",
+          "Doctors write and sign notes and print prescriptions",
+          "Referrals to another doctor or department",
+        ],
+      },
+      {
+        title: "Billing",
+        items: [
+          "Cash and mobile money together on one receipt",
+          "A warning when something is paid and not done",
+          "Refunds asked by the cashier, approved by the Admin",
         ],
       },
       {
@@ -305,94 +319,151 @@ export const products: Record<ProductSlug, Product> = {
         items: [
           "Attach scans and lab results as PDF or image",
           "Opened through links that expire",
-          "Access follows clinical permissions",
+          "Seen only by the staff who may see them",
         ],
       },
       {
-        title: "Billing",
+        title: "Dashboards and reports",
         items: [
-          "Price list of your services",
-          "Invoices per visit, part payments and receipts",
-          "Self, insurance or company as payer",
-        ],
-      },
-      {
-        title: "Reports",
-        items: [
-          "Daily cash report",
-          "Revenue by service",
-          "Visits by period, exported to PDF and Excel",
+          "By day, week and month",
+          "Cash, services, unpaid bills, doctors and visits",
+          "Who did what and when, for the Admin",
         ],
       },
     ],
+    choices: {
+      title: "Choose your features",
+      lead: "Everything above is always included. Add what your hospital or clinic needs now, and the rest later. Your Admin can switch a feature you have off and on again.",
+      groups: [
+        {
+          title: "Patients",
+          items: [
+            { name: "Online booking", text: "Patients book from a phone, without an account" },
+            { name: "Booking deposit", text: "A mobile money payment holds the time" },
+            { name: "Patient cards", text: "A printed card with a code to scan" },
+            { name: "WhatsApp reminders", text: "Sent the day before an appointment" },
+            { name: "SMS messages", text: "For phones without WhatsApp" },
+          ],
+        },
+        {
+          title: "Care",
+          items: [
+            { name: "Lab tests", text: "The doctor asks, the lab answers with normal values" },
+            { name: "Wards and beds", text: "Bed board, medicine chart, notes and going home" },
+            { name: "Pharmacy stock", text: "Deliveries, dates, giving out and what to order" },
+            {
+              name: "Treatment plans",
+              text: "Dental, physiotherapy and other care over many visits",
+            },
+          ],
+        },
+        {
+          title: "Money",
+          items: [
+            {
+              name: "Consultation fee first",
+              text: "Paid before the doctor, never in an emergency",
+            },
+            { name: "Product sales", text: "Sell without a visit, with a receipt" },
+          ],
+        },
+      ],
+    },
     roles: [
       {
         role: "Admin",
-        can: "Settings, users, service price list and reports. No access to clinical notes.",
+        can: "Sees the money, the reports and who did what, approves refunds and manages staff. No access to doctors’ notes.",
       },
-      { role: "Doctor", can: "Opens visits, writes and signs notes, sees full patient history." },
-      { role: "Nurse", can: "Records vitals and intake; sees vitals and allergies." },
-      { role: "Receptionist", can: "Registers patients, books appointments and runs the queue." },
+      {
+        role: "Doctor",
+        can: "Opens visits, writes notes, asks for tests, prescribes and admits patients.",
+      },
+      { role: "Nurse", can: "Records vital signs and looks after patients in the wards." },
+      {
+        role: "Receptionist",
+        can: "Registers patients, books appointments and sends patients to doctors.",
+      },
       { role: "Lab", can: "Sees the tests doctors ask for and sends the results." },
       { role: "Pharmacist", can: "Gives out medicines and looks after the stock." },
-      { role: "Cashier", can: "Invoices, payments, receipts and balances." },
+      { role: "Cashier", can: "Bills, payments, receipts and balances." },
+      { role: "Patient", can: "Books a visit from a phone and sees that booking only." },
     ],
     callout:
-      "Clinical notes are visible only to doctors, and vitals only to doctors and nurses. Every time a patient record is opened, the system records who opened it and when.",
+      "Notes are visible only to doctors, and results only to doctors and the lab. Nurses see what they need for patients in a bed. Every time a patient record is opened, the system records who opened it and when.",
     shots: {
       desktop: {
-        src: "/screens/clinic-today.webp",
-        alt: "The Today page in the Clinic demo: patients seen, appointments, the queue and visits per day.",
+        src: "/screens/clinic-dashboard.webp",
+        alt: "The Admin’s dashboard in the demo: patients seen, the queue, online bookings, money received, visits per day and what needs an answer.",
       },
-      phone: { src: "/screens/clinic-today-phone.webp", alt: "The same page on a phone." },
+      phone: {
+        src: "/screens/clinic-booking-phone.webp",
+        alt: "Booking a visit on a phone: a patient chooses what they need.",
+      },
     },
     screens: [
       {
-        title: "Today",
-        description: "Patients seen, appointments, the queue and visits over the last week.",
+        title: "Front desk",
+        description: "Who is waiting, how busy each doctor is, and who goes where.",
         image: {
-          src: "/screens/clinic-today.webp",
-          alt: "The Today page with patients seen, appointments, the queue and a chart of visits per day.",
+          src: "/screens/clinic-front-desk.webp",
+          alt: "The front desk with waiting patients and the number of patients of each doctor.",
         },
       },
       {
-        title: "Walk-in queue",
-        description: "Each patient from arrival, to the nurse, to the doctor.",
+        title: "Wards and beds",
+        description: "Every bed, who is in it and what is next to do.",
         image: {
-          src: "/screens/clinic-queue.webp",
-          alt: "The queue with each patient's arrival time and status, and a Send to nurse button.",
+          src: "/screens/clinic-wards.webp",
+          alt: "The bed board with free beds, taken beds and beds being cleaned in each ward.",
         },
       },
       {
-        title: "Billing",
-        description: "Bills from visit services, part payments and receipts.",
+        title: "Pharmacy",
+        description: "What the doctor wrote, what is paid and what is left on the shelf.",
         image: {
-          src: "/screens/clinic-billing.webp",
-          alt: "The Billing page with visits still to bill and the list of bills in USD and LRD.",
+          src: "/screens/clinic-pharmacy.webp",
+          alt: "The pharmacy counter with patients waiting for medicines and their prescriptions.",
         },
       },
     ],
     demos: [
       {
-        title: "Clinic demo",
+        title: "Hospital & Clinic demo",
         subdomain: "demo-clinic",
-        button: "Try the Clinic demo",
-        roles: ["Admin", "Doctor", "Nurse", "Receptionist", "Lab", "Pharmacist", "Cashier"],
+        button: "Try the Hospital & Clinic demo",
+        roles: [
+          "Admin",
+          "Doctor",
+          "Nurse",
+          "Receptionist",
+          "Lab",
+          "Pharmacist",
+          "Cashier",
+          "Patient",
+        ],
       },
     ],
     priceIds: ["clinic"],
     faqs: [
       {
+        q: "We are a small clinic. Do we have to take everything?",
+        a: "No. You start with patients, visits and billing and choose the features you want. Staff see only what you have, so the menu stays short.",
+      },
+      {
+        q: "Can we add wards, a lab or a pharmacy later?",
+        a: "Yes. We switch the feature on and your records stay as they are.",
+      },
+      {
+        q: "Does the system check doses or whether medicines fit together?",
+        a: "No. It shows allergies before every medicine step, but it gives no medical advice. The doctor decides.",
+      },
+      {
         q: "Is patient data stored on staff phones?",
-        a: "Only registrations and vitals entered offline, until they sync. Doctors’ notes are never stored on the device.",
+        a: "Only registrations and vital signs entered offline, until they sync. Doctors’ notes are never stored on the device.",
       },
       {
         q: "Can we bill insurance companies?",
         a: "You can mark a visit as insurance- or company-paid and track the balance. Claim submission is not included.",
-      },
-      {
-        q: "Does it include pharmacy stock or lab orders?",
-        a: "Not in this version. We can build them on request.",
       },
       { q: "Are the demo patients real?", a: "No. Every patient in the demo is fictional." },
     ],

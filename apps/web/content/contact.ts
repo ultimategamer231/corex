@@ -2,7 +2,7 @@
 export const productOptions = [
   { value: "school-college", label: "School Management: College / University" },
   { value: "school-highschool", label: "School Management: High School" },
-  { value: "clinic", label: "Clinic Management" },
+  { value: "clinic", label: "Hospital & Clinic Management" },
   { value: "finance", label: "Financial Management" },
   { value: "loyalty", label: "Customer Loyalty" },
   { value: "church", label: "Church Management" },

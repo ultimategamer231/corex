@@ -106,7 +106,7 @@ export default async function StayPage({ params, searchParams }: Props) {
       <dl className="-my-3 flex flex-col divide-y divide-border">
         <Fact label="Patient">
           <Link
-            className="-my-2.5 inline-flex min-h-11 min-w-11 items-center justify-end text-primary underline"
+            className="-my-2.5 inline-flex min-h-11 min-w-11 items-center justify-end py-2.5 text-primary underline"
             href={`/patients/${stay.patient_id}`}
           >
             {stay.patients.patient_number}

@@ -40,11 +40,14 @@ it("shows the Lab and the Pharmacist no patients, appointments or money", () => 
 });
 
 describe("the demo's tour", () => {
-  it.each(DEMOS.clinic.accounts)("shows the $label only pages in their menu", (account) => {
-    const stops = DEMO_TOURS.clinic[account.slug] ?? [];
-    const menu = navFor([account.role], ALL).map((i) => i.href);
-    expect(stops.length).toBeGreaterThanOrEqual(Math.min(3, menu.length));
-    expect(stops.length).toBeLessThanOrEqual(6);
-    for (const stop of stops) expect(menu).toContain(stop.href);
-  });
+  it.each(DEMOS.clinic.accounts.filter((a) => !a.guest))(
+    "shows the $label only pages in their menu",
+    (account) => {
+      const stops = DEMO_TOURS.clinic[account.slug] ?? [];
+      const menu = navFor([account.role], ALL).map((i) => i.href);
+      expect(stops.length).toBeGreaterThanOrEqual(Math.min(3, menu.length));
+      expect(stops.length).toBeLessThanOrEqual(6);
+      for (const stop of stops) expect(menu).toContain(stop.href);
+    },
+  );
 });

@@ -32,11 +32,21 @@ export const prices: PriceRow[] = [
   },
   {
     id: "clinic",
-    name: "Clinic Management",
-    productLabel: "Clinic Management",
+    name: "Hospital & Clinic Management",
+    productLabel: "Hospital & Clinic Management",
     managedFirstYear: 2500,
     managedRenewal: 600,
     handover: 3500,
+    // The price above is for what is always included; the owner has not set the features' prices.
+    more: {
+      title: "Hospital & Clinic Management: features you choose",
+      items: [
+        {
+          name: "Lab, wards, pharmacy, online booking and the other features you want",
+          price: "In your quote",
+        },
+      ],
+    },
   },
   {
     id: "school-college",

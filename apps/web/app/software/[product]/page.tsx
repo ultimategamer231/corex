@@ -159,6 +159,40 @@ export default async function ProductPage({ params }: Props) {
         </Container>
       </Section>
 
+      {/* Features to choose from (Hospital & Clinic) */}
+      {p.choices ? (
+        <Section tone="surface" aria-labelledby="choices-title">
+          <Container className="flex flex-col gap-10">
+            <SectionHeader
+              titleId="choices-title"
+              eyebrow="Built around you"
+              title={p.choices.title}
+              lead={p.choices.lead}
+            />
+            <div className="grid gap-x-10 gap-y-9 lg:grid-cols-3">
+              {p.choices.groups.map((g) => (
+                <section key={g.title} aria-labelledby={`choices-${g.title}`}>
+                  <h3
+                    id={`choices-${g.title}`}
+                    className="border-b-2 border-primary pb-3 text-[19px] font-bold"
+                  >
+                    {g.title}
+                  </h3>
+                  <dl className="flex flex-col divide-y divide-border">
+                    {g.items.map((f) => (
+                      <div key={f.name} className="flex flex-col gap-0.5 py-3.5">
+                        <dt className="font-semibold">{f.name}</dt>
+                        <dd className="text-[15px] text-ink-soft">{f.text}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              ))}
+            </div>
+          </Container>
+        </Section>
+      ) : null}
+
       {/* Editions (School) */}
       {p.editions ? (
         <Section tone="surface" aria-labelledby="editions-title">

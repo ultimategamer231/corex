@@ -14,9 +14,9 @@ import { demoLink } from "@/lib/demo";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "School, Clinic, Finance and Church Software",
+  title: "School, Hospital, Clinic and Church Software",
   description:
-    "School, clinic, finance, customer loyalty and church systems with demos to try, plus systems we build on request.",
+    "School, hospital, clinic, finance, loyalty and church systems with demos to try, plus systems we build on request.",
   path: "/software",
 });
 

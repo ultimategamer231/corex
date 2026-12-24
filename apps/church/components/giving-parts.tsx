@@ -161,7 +161,7 @@ export function GiftRow({
         ) : gift.member_id ? (
           <Link
             href={`/giving/members/${gift.member_id}`}
-            className="-my-2 inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
+            className="-my-2.5 inline-flex min-h-11 items-center py-2.5 font-semibold text-primary underline-offset-4 hover:underline"
           >
             {title(gift)}
           </Link>

@@ -40,7 +40,7 @@ export function stageBadge(stage: string): "info" | "brand" | "warning" | "neutr
 export const PRODUCTS = [
   ["school-college", "School: College"],
   ["school-highschool", "School: High School"],
-  ["clinic", "Clinic Management"],
+  ["clinic", "Hospital & Clinic Management"],
   ["finance", "Financial Management"],
   ["loyalty", "Customer Loyalty"],
   ["church", "Church Management"],

@@ -22,6 +22,7 @@ import type * as React from "react";
 
 const ICONS: Record<string, React.ReactElement> = {
   guest: <Smartphone />,
+  patient: <Smartphone />,
   waiter: <ConciergeBell />,
   admin: <ShieldCheck />,
   owner: <ShieldCheck />,

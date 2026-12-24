@@ -329,7 +329,7 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
                     <div className="min-w-0 flex-1">
                       <Link
                         href={`/members/${r.id}`}
-                        className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
+                        className="inline-flex min-h-11 items-center py-2 font-semibold text-primary underline-offset-4 hover:underline"
                       >
                         {r.first_name} {r.last_name}
                       </Link>

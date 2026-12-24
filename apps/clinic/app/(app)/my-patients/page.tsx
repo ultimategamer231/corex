@@ -22,7 +22,8 @@ import { answerRequest, sendToDoctor, startVisit } from "../queue/actions";
 
 export const metadata: Metadata = { title: "My patients" };
 
-const link = "-mt-1.5 -mb-2 inline-flex min-h-11 items-center font-semibold text-primary underline";
+const link =
+  "-my-2.5 py-2.5 inline-flex min-h-11 items-center font-semibold text-primary underline";
 
 async function loadEntries(db: ClinicDb) {
   const entries = await db

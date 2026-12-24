@@ -249,7 +249,7 @@ export async function StudentList({ supabase, member, params }: Props) {
                         <span className="flex min-w-0 flex-col">
                           <Link
                             href={`/students/${s.id}`}
-                            className="-my-2 inline-flex min-h-11 items-center font-semibold text-primary hover:underline"
+                            className="-my-2.5 inline-flex min-h-11 items-center py-2.5 font-semibold text-primary hover:underline"
                           >
                             {s.name}
                           </Link>

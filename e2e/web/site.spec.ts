@@ -267,12 +267,12 @@ test("the phone menu keeps Software and Services closed until tapped", async ({ 
   await page.goto("/");
   await page.getByRole("button", { name: "Menu" }).click();
   const menu = page.getByRole("navigation", { name: "Main" });
-  await expect(menu.getByRole("link", { name: "Clinic Management" })).toBeHidden();
+  await expect(menu.getByRole("link", { name: "Hospital & Clinic Management" })).toBeHidden();
   await menu.getByRole("button", { name: "Software" }).click();
-  await expect(menu.getByRole("link", { name: "Clinic Management" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Hospital & Clinic Management" })).toBeVisible();
   // Opening Services closes Software: one group at a time.
   await menu.getByRole("button", { name: "Services" }).click();
-  await expect(menu.getByRole("link", { name: "Clinic Management" })).toBeHidden();
+  await expect(menu.getByRole("link", { name: "Hospital & Clinic Management" })).toBeHidden();
   await expect(menu.getByRole("link", { name: "IT Consultancy" })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 });
@@ -282,10 +282,10 @@ test("desktop menus open when the mouse points at them", async ({ page }) => {
   await page.goto("/");
   const nav = page.getByRole("banner").getByRole("navigation", { name: "Main" });
   await nav.getByRole("button", { name: "Software" }).hover();
-  await expect(page.getByRole("menuitem", { name: /Clinic Management/ })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: /Hospital & Clinic Management/ })).toBeVisible();
   await nav.getByRole("button", { name: "Services" }).hover();
   await expect(page.getByRole("menuitem", { name: /IT Consultancy/ })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: /Clinic Management/ })).toBeHidden();
+  await expect(page.getByRole("menuitem", { name: /Hospital & Clinic Management/ })).toBeHidden();
 });
 
 test("the hero fits a 13 inch laptop screen without scrolling", async ({ page }) => {

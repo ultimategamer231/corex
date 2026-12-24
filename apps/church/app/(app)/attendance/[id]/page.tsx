@@ -145,7 +145,7 @@ export default async function ServicePage({
                       {m && !m.erased_at ? (
                         <Link
                           href={`/members/${a.member_id}`}
-                          className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
+                          className="inline-flex min-h-11 items-center py-2 font-semibold text-primary underline-offset-4 hover:underline"
                         >
                           {name}
                         </Link>

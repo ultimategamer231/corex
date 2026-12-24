@@ -240,7 +240,7 @@ export default async function WardsPage({ searchParams }: Props) {
                       {list.slice(0, 8).map(({ stay: s, next }) => (
                         <li key={s.id} className="py-2">
                           <Link
-                            className="-my-1 inline-flex min-h-11 items-center font-semibold text-primary underline"
+                            className="-my-2.5 inline-flex min-h-11 items-center py-2.5 font-semibold text-primary underline"
                             href={`/wards/${s.id}`}
                           >
                             {s.bed?.name}, {name(s)}
@@ -276,7 +276,7 @@ export default async function WardsPage({ searchParams }: Props) {
                             <Initials name={name(s)} />
                             <div className="min-w-0">
                               <Link
-                                className="-my-2 inline-flex min-h-11 items-center font-semibold text-primary underline"
+                                className="-my-2.5 inline-flex min-h-11 items-center py-2.5 font-semibold text-primary underline"
                                 href={`/wards/${s.id}`}
                               >
                                 {name(s)}
@@ -345,7 +345,7 @@ function WardLine({ ward, byBed }: { ward: Ward; byBed: Map<string | undefined, 
     <li className="flex items-center justify-between gap-3 py-2">
       <div className="min-w-0">
         <Link
-          className="-my-1.5 inline-flex min-h-11 items-center font-semibold text-primary underline"
+          className="-my-2.5 inline-flex min-h-11 items-center py-2.5 font-semibold text-primary underline"
           href={`#ward-${ward.id}`}
         >
           {ward.name}

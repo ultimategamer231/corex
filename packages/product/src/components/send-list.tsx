@@ -109,7 +109,7 @@ export function SendList({
                     {m.href ? (
                       <Link
                         href={m.href}
-                        className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
+                        className="inline-flex min-h-11 items-center py-2 font-semibold text-primary underline-offset-4 hover:underline"
                       >
                         {m.name}
                       </Link>

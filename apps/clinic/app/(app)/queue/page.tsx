@@ -220,9 +220,15 @@ export default async function FrontDeskPage({ searchParams }: Props) {
                         >
                           <Td>
                             <div className="flex items-center gap-3">
-                              <Initials name={name} />
+                              {/* The doctor column needs the room on a laptop. */}
+                              <span className="hidden 2xl:block">
+                                <Initials name={name} />
+                              </span>
                               <div className="min-w-0">
-                                <Link className={cn(link, "-mt-2 -mb-2.5")} href={`/queue/${e.id}`}>
+                                <Link
+                                  className={cn(link, "-my-2.5 py-2.5")}
+                                  href={`/queue/${e.id}`}
+                                >
                                   {name}
                                 </Link>
                                 <p className="text-sm text-muted">

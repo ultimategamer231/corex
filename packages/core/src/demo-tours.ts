@@ -466,6 +466,20 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "See the money received by method, and check it against the cash box.",
       ),
     ],
+    patient: [
+      stop(
+        "/book",
+        "Booking a visit",
+        "No app, no account, no waiting on the phone",
+        "Patients open this page from a link or a printed code, say what they need and pick a free time.",
+      ),
+      stop(
+        "/book",
+        "What happens next",
+        "The booking goes to the front desk",
+        "Book a visit here, then switch to the Receptionist: it waits under Appointments, Online. If you typed a deposit, the Cashier checks it.",
+      ),
+    ],
   },
   finance: {
     owner: [

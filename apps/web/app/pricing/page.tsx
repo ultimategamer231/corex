@@ -20,7 +20,7 @@ import {
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "Pricing for School, Clinic, Finance and Church Software",
+  title: "Pricing for School, Hospital and Finance Software",
   description:
     "Managed (we host it) or Handover (you host it). Starting prices in US dollars, add-ons and payment terms.",
   path: "/pricing",

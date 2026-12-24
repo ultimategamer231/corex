@@ -17,7 +17,7 @@ export function GET() {
     "",
     `> ${site.description}`,
     "",
-    `${site.name} (Corex) is a software company in ${site.address.city}, ${site.address.country}. It builds management systems for schools, colleges, clinics, churches, restaurants, businesses and NGOs, lets every client test a working demo with sample data before paying, then sets the system up, moves data in, trains staff and supports it locally. Key tasks keep working offline, and payments can be recorded in US dollars and Liberian dollars.`,
+    `${site.name} (Corex) is a software company in ${site.address.city}, ${site.address.country}. It builds management systems for schools, colleges, hospitals, clinics, churches, restaurants, businesses and NGOs, lets every client test a working demo with sample data before paying, then sets the system up, moves data in, trains staff and supports it locally. Key tasks keep working offline, and payments can be recorded in US dollars and Liberian dollars.`,
     "",
     "## Software",
     ...productOrder.map(

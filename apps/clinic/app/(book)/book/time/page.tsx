@@ -252,7 +252,7 @@ function Times({ day, found, timezone }: { day: string; found: OnlineTimes; time
                     value={t.at}
                     required
                     disabled={!t.free}
-                    className="sr-only"
+                    className="sr-only scroll-mb-32"
                   />
                   <span>{clock(t.time)}</span>
                 </label>

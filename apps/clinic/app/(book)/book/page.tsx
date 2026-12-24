@@ -64,7 +64,7 @@ export default async function BookStart({
                 name="service"
                 value={s.id}
                 defaultChecked={s.id === chosen?.id}
-                className="sr-only"
+                className="sr-only scroll-mb-32"
               />
               <span
                 aria-hidden="true"

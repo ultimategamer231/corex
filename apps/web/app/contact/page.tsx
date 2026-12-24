@@ -22,7 +22,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata = pageMetadata({
   title: "Contact Corex in Monrovia",
   description:
-    "Contact Corex Digital Solutions in Monrovia by phone, WhatsApp or email, or request a quote for school, clinic or finance software.",
+    "Contact Corex Digital Solutions in Monrovia by phone, WhatsApp or email, or request a quote for school, hospital, clinic or finance software.",
   path: "/contact",
 });
 
