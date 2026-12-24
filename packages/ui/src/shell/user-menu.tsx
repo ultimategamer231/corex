@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "../components/dropdown-menu";
 import { cn } from "../lib/utils";
-import { initials } from "./nav-utils";
+import { initials, withoutTitle } from "./nav-utils";
 import type { ShellUser } from "./types";
 
 export type UserMenuProps = {
@@ -59,7 +59,7 @@ export function UserMenu({ user, children, onSignOut, className }: UserMenuProps
           aria-hidden="true"
           className="inline-flex size-8 items-center justify-center rounded-full bg-primary-dark text-xs font-bold text-white"
         >
-          {initials(user.displayName)}
+          {initials(withoutTitle(user.displayName))}
         </span>
         {/* The visible name and role are the button's accessible name (WCAG 2.5.3). */}
         <span className="sr-only">Account menu for</span>{" "}

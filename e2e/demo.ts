@@ -136,6 +136,13 @@ export function demoTests({ demo, home, quote }: Options) {
     await page.mouse.wheel(0, 2_000);
     await expect(person).toBeInViewport({ ratio: 1 });
     expect((await person.boundingBox())?.height).toBeLessThanOrEqual(60);
+    // The name is shortened to fit ("Emmanuel S."), not cut off ("Emmanuel Su...").
+    const cut = await person.locator("[aria-hidden=true].truncate").evaluate((el) => {
+      const text = document.createRange();
+      text.selectNodeContents(el);
+      return text.getBoundingClientRect().width - el.getBoundingClientRect().width;
+    });
+    expect(cut).toBeLessThanOrEqual(0.01);
   });
 
   test("a visitor who signs out leaves other visitors signed in", async ({ browser }) => {

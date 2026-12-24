@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "../components/dropdown-menu";
 import { cn } from "../lib/utils";
-import { initials, shorterNames } from "./nav-utils";
+import { initials, shorterNames, withoutTitle } from "./nav-utils";
 import { useOnlineStatus } from "./use-online-status";
 import { AccountItems, type UserMenuProps } from "./user-menu";
 
@@ -23,8 +23,10 @@ function FittedName({ name, className }: { name: string; className?: string }) {
     if (!el) return;
     // Also runs when the font arrives and when the sidebar opens.
     const observer = new ResizeObserver(() => {
-      const samples = [...el.querySelectorAll<HTMLElement>("[data-sample]")];
-      const first = samples.findIndex((sample) => sample.offsetWidth <= el.clientWidth);
+      // Exact widths: a name half a pixel too wide already loses its last letters.
+      const room = el.getBoundingClientRect().width;
+      const samples = [...el.querySelectorAll("[data-sample]")];
+      const first = samples.findIndex((sample) => sample.getBoundingClientRect().width <= room);
       setFits(first === -1 ? samples.length - 1 : first);
     });
     observer.observe(el);
@@ -75,7 +77,7 @@ export function SidebarUser({ user, children, onSignOut, collapsed }: SidebarUse
         >
           <span aria-hidden="true" className="relative shrink-0">
             <span className="flex size-10 items-center justify-center rounded-full bg-primary text-sm font-bold text-white ring-1 ring-white/25">
-              {initials(user.displayName)}
+              {initials(withoutTitle(user.displayName))}
             </span>
             {/* The words are in the top bar's badge. */}
             <span

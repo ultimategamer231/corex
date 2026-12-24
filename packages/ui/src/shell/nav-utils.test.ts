@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bottomBarItems, initials, isNavItemActive, shorterNames } from "./nav-utils";
+import { bottomBarItems, initials, isNavItemActive, shorterNames, withoutTitle } from "./nav-utils";
 
 describe("isNavItemActive", () => {
   it("matches exact items only on the exact path", () => {
@@ -34,6 +34,14 @@ describe("initials", () => {
     expect(initials("Jartu Kollie")).toBe("JK");
     expect(initials("  sample  medical center ")).toBe("SM");
     expect(initials("")).toBe("?");
+  });
+});
+
+describe("withoutTitle", () => {
+  it("leaves out a title, but never the only word", () => {
+    expect(withoutTitle("Dr. Martha Tamba")).toBe("Martha Tamba");
+    expect(withoutTitle("Martha Tamba")).toBe("Martha Tamba");
+    expect(withoutTitle("Pastor")).toBe("Pastor");
   });
 });
 

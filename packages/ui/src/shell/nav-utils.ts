@@ -24,6 +24,12 @@ export function initials(name: string): string {
 
 const TITLES = /^(dr|prof|rev|pastor|bishop|elder|deacon|nurse|mr|mrs|ms|miss|hon|sis|bro)\.?$/i;
 
+/** A person's name for initials: "Dr. Martha Tamba" is MT, not DM. */
+export function withoutTitle(name: string): string {
+  const [first = "", ...rest] = name.trim().split(/\s+/);
+  return rest.length > 0 && TITLES.test(first) ? rest.join(" ") : name;
+}
+
 /**
  * Shorter forms of a name for a narrow place, longest first: "Emmanuel S." and "Emmanuel",
  * or with a title "Dr. Samuel K." and "Dr. Kpan". Empty for a single word.
