@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { after } from "next/server";
+import { clientIp } from "@/lib/client-ip";
 import { notifyPhones, notifyTeam } from "@/lib/leads/notify";
 import { quoteSchema } from "@/lib/leads/schema";
 import { leadStoreFromEnv } from "@/lib/leads/store";
@@ -14,10 +15,6 @@ export type QuoteState =
 /** Quote requests per IP per hour (SPEC.md 6.6). */
 const LIMIT = 5;
 const WINDOW_SECONDS = 3600;
-
-function clientIp(h: Headers): string {
-  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
-}
 
 /** Server action behind the quote form: validate, drop bots, rate-limit, store, notify. */
 export async function submitQuote(_previous: QuoteState, form: FormData): Promise<QuoteState> {

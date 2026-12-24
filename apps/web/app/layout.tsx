@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import type * as React from "react";
 import { Analytics } from "@/components/analytics";
 import { JsonLd } from "@/components/json-ld";
+import { SiteChrome } from "@/components/site-chrome";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { RevealObserver } from "@/components/reveal-observer";
@@ -59,16 +60,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SkipLink />
         <SmoothScroll />
         <RevealObserver />
-        <SiteHeader showWork={showWork} demos={demoChoices()} />
-        <main
-          id="main"
-          tabIndex={-1}
-          className="flex-1 transition-opacity duration-200 outline-none aria-busy:opacity-50 motion-reduce:transition-none"
+        <SiteChrome
+          header={<SiteHeader showWork={showWork} demos={demoChoices()} />}
+          footer={
+            <>
+              <SiteFooter showWork={showWork} />
+              <WhatsAppButton />
+            </>
+          }
         >
           {children}
-        </main>
-        <SiteFooter showWork={showWork} />
-        <WhatsAppButton />
+        </SiteChrome>
         <Analytics />
       </body>
     </html>

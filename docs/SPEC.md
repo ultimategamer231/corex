@@ -609,7 +609,7 @@ Each step ends with its "Done when" checks passing in CI.
 
 ## 13. Not in MVP (do not build)
 
-- **Website:** online payments or checkout, lead-management UI, blog, multi-language
+- **Website:** online payments or checkout, lead-management UI, multi-language, and a blog. The guides, templates and calculators of the Business Hub are allowed (owner's decision of 24 December 2026, `docs/business-hub-plan.md`); online payment is still not
 - **All apps:** native desktop or mobile apps (PWA only), SMS/WhatsApp notifications, two-factor authentication, per-visitor demo sandboxes, editing existing records offline, conflict merging
 - **School:** timetable generation, learning management (assignments, online classes), library, hostel, online fee payment, WAEC export formats, advisor role separate from Registrar
 - **Clinic:** pharmacy and stock, lab order workflow, inpatient wards and beds, insurance claim submission, telemedicine, patient merge, emergency-access override, malware scanning of uploads

@@ -19,6 +19,8 @@
     "./lab-tests": "./src/lab-tests.ts",
     "./xlsx": "./src/xlsx.ts",
     "./xlsx-read": "./src/xlsx-read.ts",
+    "./hub": "./src/hub.ts",
+    "./hub-file": "./src/hub-file.ts",
     "./csv": "./src/csv.ts",
     "./offline/react": "./src/offline/react.tsx",
     "./offline/transport": "./src/offline/transport.ts",

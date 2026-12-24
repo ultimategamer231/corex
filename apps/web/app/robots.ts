@@ -3,7 +3,7 @@ import { siteUrl } from "@/lib/seo";
 
 /**
  * Search engines and AI assistants are welcome on every public page; only the form
- * endpoints are left out. The AI crawlers are named so the welcome is explicit.
+ * endpoints and the Business Hub's downloads are left out. The AI crawlers are named so the welcome is explicit.
  */
 export default function robots(): MetadataRoute.Robots {
   const base = siteUrl();
@@ -19,10 +19,12 @@ export default function robots(): MetadataRoute.Robots {
     "Applebot-Extended",
     "Bingbot",
   ];
+  // Files of the Business Hub are for people; a crawler would only count as downloads.
+  const disallow = ["/api/", "/hub/download/", "/hub/order/", "/hub/preview/"];
   return {
     rules: [
-      { userAgent: "*", allow: "/", disallow: "/api/" },
-      { userAgent: aiCrawlers, allow: "/", disallow: "/api/" },
+      { userAgent: "*", allow: "/", disallow },
+      { userAgent: aiCrawlers, allow: "/", disallow },
     ],
     sitemap: `${base}/sitemap.xml`,
     host: base,

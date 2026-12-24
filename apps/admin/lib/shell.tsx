@@ -10,6 +10,7 @@ import {
   ChartColumn,
   RefreshCw,
   Settings,
+  Store,
   UserPlus,
 } from "lucide-react";
 
@@ -20,6 +21,7 @@ export const NAV: ShellNavItem[] = [
   { href: "/clients", label: "Clients", icon: <Building2 />, primary: true },
   { href: "/subscriptions", label: "Subscriptions", icon: <RefreshCw /> },
   { href: "/invoices", label: "Billing", icon: <FileText />, primary: true },
+  { href: "/hub", label: "Business Hub", icon: <Store /> },
   { href: "/support", label: "Support", icon: <LifeBuoy /> },
   { href: "/money", label: "Money report", icon: <PiggyBank /> },
   { href: "/analytics", label: "Analytics", icon: <ChartColumn /> },

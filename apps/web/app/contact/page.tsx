@@ -112,6 +112,21 @@ export default async function ContactPage({ searchParams }: Props) {
               </Channel>
             </ul>
 
+            <h2 id="answers-title" className="mt-9 text-xl font-bold tracking-[-0.02em]">
+              {contactCopy.answers.title}
+            </h2>
+            <dl aria-labelledby="answers-title" className="mt-3 border-b border-border">
+              {contactCopy.answers.rows.map((row) => (
+                <div
+                  key={row.name}
+                  className="flex flex-wrap justify-between gap-x-8 gap-y-1 border-t border-border py-3.5"
+                >
+                  <dt className="font-semibold">{row.name}</dt>
+                  <dd className="text-ink-soft">{row.text}</dd>
+                </div>
+              ))}
+            </dl>
+
             {primary ? (
               <div className="mt-8 flex flex-wrap items-center gap-4 rounded-2xl bg-primary-dark p-6 text-white">
                 <div className="flex grow flex-col gap-1">

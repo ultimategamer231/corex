@@ -427,6 +427,76 @@ Read these only if something in the demo looks odd.
 
 ---
 
+## Business Hub
+
+What Claude decided while building the hub. Say the number and what you want instead.
+
+**HUB-1. The first release has eight tools, not nine.** The susu handbook and the email sign-up come later. The page does not mention them.
+
+**HUB-2. If a page still has a [PLACEHOLDER], the release build stops.** Previews and tests still work, so building goes on while your answers are open.
+
+**HUB-3. The susu guide leads to the free tracker** until the handbook exists.
+
+**HUB-4. Hub pages look for changes every 2 minutes.** The first visitor after that starts the refresh, and the next one sees the change. That keeps it inside the 5 minutes you asked for.
+
+**HUB-5. The pages promise only what is there.** Until you publish a template, the hub and the homepage speak of guides and calculators only. The Templates menu item appears with the first template.
+
+**HUB-6. "Home" leaves the website's menu when there is no room for it.** With Business Hub added, the menu no longer fits on one line on small laptops. The logo still leads home, and the phone menu still has Home.
+
+**HUB-7. The loan calculator puts the rounding in the last payment.** Every payment is in whole cents, so the last one can differ a little. The page shows it, and the table always adds up exactly.
+
+**HUB-8. The cost calculator starts with example costs for Handover: $240 a year for a server and $300 for support.** The page says they are examples, not Corex prices. For Loyalty and Church it starts with your own maintenance price instead ($300 and $400 a year). Visitors can type their own quotes.
+
+**HUB-9. For Loyalty and Church the visitor can also compare paying by the month,** with the prices you approved. No price was changed.
+
+**HUB-10. Money from sold files is not in Billing or in the Money report.** The Orders page shows the total. Orders have their own numbers, for example BH-26-12-001. Ask your accountant whether you want a receipt for each one.
+
+**HUB-11. A buyer's name and number are removed 2 years after the order.** The sale itself stays, without the name. The Privacy policy says so. The activity log never holds them, because nothing in it can be removed.
+
+**HUB-12. A hidden tool gives visitors nothing, but links that buyers already have keep working.** They paid for the file. A refund stops a link for good.
+
+**HUB-13. "See the page" gives a link that works for one hour,** also for people who are not signed in. Downloads and orders are switched off on it.
+
+**HUB-14. Files are opened and checked before they are accepted.** Refused: macros, links to other files, data connections, embedded files, a password on the file, and files that only have the right name. If the file's properties name a person, Admin tells you, because everyone who downloads the file can read it.
+
+**HUB-15. One internet connection can start 120 free downloads in an hour.** Many people in Liberia share one connection, so the limit only stops machines.
+
+**HUB-16. A corrected version reaches old links by itself.** A buyer who still has downloads left gets the newest version with the same link.
+
+**HUB-17. The price of an order can differ from the price of the tool,** for example when you give a discount. The order records what you received.
+
+**HUB-18. The workbooks are not in the repository.** You have them from the chat, with pictures of the sheets and the texts to type in Admin. Keep a copy: the nightly backup does not cover files.
+
+**HUB-19. A susu payment always fills the oldest open contribution first.** A member who misses week 3 and pays in week 4 still owes one week. The file says so on its first page.
+
+**HUB-20. In the cashbook, changing money is one line with both sides.** With two lines, people forget one of them and the balance is wrong. The rate and a fee come out of the two amounts.
+
+**HUB-21. A payment in the other currency counts only with a rate that the school types.** The tuition tracker has no fixed rate and never adds USD and LRD together.
+
+**HUB-22. Every example uses a fixed date and says so in orange.** Otherwise the example would look late to everybody who opens it next year. Deleting the example brings back today's date.
+
+**HUB-23. The guides use invented examples and say so.** The rate of 190, the susu of ten members and the school fee of $180 are examples. Tests work out every sum.
+
+**HUB-24. The susu guide names two papers of the Central Bank of Liberia and tells people to ask.** One is the bank's list of regulations, the other its microfinance framework of 2009. Claude read both on the bank's website. Nothing there is written only for susu groups, so the guide says that too. The loan calculator has one line for people who want to lend. To change it: have a lawyer or the Central Bank confirm, and tell Claude what to write.
+
+**HUB-25. The live website cannot be released while a name or a time is missing.** The build stops and names the file and the word, for example [AUTHOR NAME]. The website that is online stays as it is. Previews and tests go on.
+
+**HUB-26. A guide shows its Excel file only after you publish the file.** Before that, the orange part with the file is simply not there.
+
+**HUB-27. Cash and USDT are now on the Pricing page too.** The Terms already named them, the Pricing page did not. Both pages and the file pages now read one list (`waysToPay` in `apps/web/content/pricing.ts`). Bank transfer is "USD bank transfer", as on the Pricing page before.
+
+**HUB-28. The Terms have a section for files, and the 7 days are an exception in the Payments section.** A paid file that does not open or is not what we described is fixed or paid back when the buyer tells you within 7 days of getting the link. All other delivered work is still not refunded.
+
+**HUB-29. The short address corexlr.com/terms works.** It leads to the Terms. The cashbook has this address on its first page.
+
+**HUB-30. If removing old names or old quote requests fails, the day's reminders still go out.** Before, a failure there stopped the phone message and the client emails of that day, and they were not sent later. The failure is now reported at the end.
+
+**HUB-31. The upload check refuses a file in which words are hidden,** for example inside a comment. Excel does not save files that way, so a normal workbook is never refused for it.
+
+**HUB-32. The Contact page promises an answer within 1 hour, day and night, on WhatsApp, by email and to quote requests.** You said at most 1 hour and available 24/7, so it says exactly that, and shows the office hours (Monday to Saturday, 9:00 to 18:00) apart. Google also gets the office hours. The Terms still say that support for Managed clients is given "during working hours", because that is a contract and yours to change. To change it: tell Claude the times you prefer.
+
+---
+
 ## What Claude always leaves to you
 
 - Spending money

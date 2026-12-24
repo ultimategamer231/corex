@@ -851,6 +851,376 @@ export type Database = {
         };
         Relationships: [];
       };
+      hub_downloads: {
+        Row: {
+          day: string;
+          downloads: number;
+          tool_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          day: string;
+          downloads?: number;
+          tool_id: string;
+        };
+        Update: {
+          day?: string;
+          downloads?: number;
+          tool_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "hub_downloads_tool_id_fkey";
+            columns: ["tool_id"];
+            isOneToOne: false;
+            referencedRelation: "hub_tools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      hub_files: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          is_current: boolean;
+          mime_type: string;
+          note: string;
+          size_bytes: number;
+          storage_path: string;
+          tool_id: string;
+          updated_at: string;
+          uploaded_at: string | null;
+          version: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_current?: boolean;
+          mime_type: string;
+          note?: string;
+          size_bytes: number;
+          storage_path: string;
+          tool_id: string;
+          updated_at?: string;
+          uploaded_at?: string | null;
+          version?: number | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_current?: boolean;
+          mime_type?: string;
+          note?: string;
+          size_bytes?: number;
+          storage_path?: string;
+          tool_id?: string;
+          updated_at?: string;
+          uploaded_at?: string | null;
+          version?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "hub_files_tool_id_fkey";
+            columns: ["tool_id"];
+            isOneToOne: false;
+            referencedRelation: "hub_tools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      hub_links: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          downloads: number;
+          expires_at: string;
+          file_id: string;
+          id: string;
+          order_id: string;
+          token_hash: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          downloads?: number;
+          expires_at: string;
+          file_id: string;
+          id?: string;
+          order_id: string;
+          token_hash: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          downloads?: number;
+          expires_at?: string;
+          file_id?: string;
+          id?: string;
+          order_id?: string;
+          token_hash?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "hub_links_file_id_fkey";
+            columns: ["file_id"];
+            isOneToOne: false;
+            referencedRelation: "hub_files";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "hub_links_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: true;
+            referencedRelation: "hub_orders";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      hub_orders: {
+        Row: {
+          buyer_name: string | null;
+          buyer_phone: string | null;
+          buyer_removed_at: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          number: string;
+          paid_on: string;
+          paid_with: string;
+          price_cents: number;
+          reference: string;
+          reference_key: string;
+          refund_reason: string | null;
+          refunded_at: string | null;
+          status: string;
+          tool_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          buyer_name?: string | null;
+          buyer_phone?: string | null;
+          buyer_removed_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          number: string;
+          paid_on: string;
+          paid_with: string;
+          price_cents: number;
+          reference: string;
+          reference_key?: never;
+          refund_reason?: string | null;
+          refunded_at?: string | null;
+          status?: string;
+          tool_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          buyer_name?: string | null;
+          buyer_phone?: string | null;
+          buyer_removed_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          number?: string;
+          paid_on?: string;
+          paid_with?: string;
+          price_cents?: number;
+          reference?: string;
+          reference_key?: never;
+          refund_reason?: string | null;
+          refunded_at?: string | null;
+          status?: string;
+          tool_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "hub_orders_tool_id_fkey";
+            columns: ["tool_id"];
+            isOneToOne: false;
+            referencedRelation: "hub_tools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      hub_pictures: {
+        Row: {
+          alt: string;
+          created_at: string;
+          created_by: string | null;
+          height: number | null;
+          id: string;
+          mime_type: string;
+          name: string;
+          position: number;
+          size_bytes: number;
+          storage_path: string;
+          tool_id: string;
+          updated_at: string;
+          uploaded_at: string | null;
+          width: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          alt: string;
+          created_at?: string;
+          created_by?: string | null;
+          height?: number | null;
+          id?: string;
+          mime_type: string;
+          name: string;
+          position?: number;
+          size_bytes: number;
+          storage_path: string;
+          tool_id: string;
+          updated_at?: string;
+          uploaded_at?: string | null;
+          width?: number | null;
+        };
+        Update: {
+          alt?: string;
+          created_at?: string;
+          created_by?: string | null;
+          height?: number | null;
+          id?: string;
+          mime_type?: string;
+          name?: string;
+          position?: number;
+          size_bytes?: number;
+          storage_path?: string;
+          tool_id?: string;
+          updated_at?: string;
+          uploaded_at?: string | null;
+          width?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "hub_pictures_tool_id_fkey";
+            columns: ["tool_id"];
+            isOneToOne: false;
+            referencedRelation: "hub_tools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      hub_previews: {
+        Row: {
+          expires_at: string;
+          token_hash: string;
+          tool_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          expires_at: string;
+          token_hash: string;
+          tool_id: string;
+        };
+        Update: {
+          expires_at?: string;
+          token_hash?: string;
+          tool_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "hub_previews_tool_id_fkey";
+            columns: ["tool_id"];
+            isOneToOne: true;
+            referencedRelation: "hub_tools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      hub_retired_addresses: {
+        Row: {
+          retired_at: string;
+          slug: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          retired_at?: string;
+          slug: string;
+        };
+        Update: {
+          retired_at?: string;
+          slug?: string;
+        };
+        Relationships: [];
+      };
+      hub_tools: {
+        Row: {
+          content_updated_at: string;
+          created_at: string;
+          created_by: string | null;
+          demo: string | null;
+          description: string;
+          id: string;
+          inside: string[];
+          job: string | null;
+          line: string;
+          position: number;
+          price_cents: number;
+          published_at: string | null;
+          slug: string;
+          status: string;
+          title: string;
+          type: string;
+          updated_at: string;
+          words: string;
+          hub_tool_json: Json | null;
+        };
+        ComputedFields: "hub_tool_json";
+        Insert: {
+          content_updated_at?: string;
+          created_at?: string;
+          created_by?: string | null;
+          demo?: string | null;
+          description?: string;
+          id?: string;
+          inside?: string[];
+          job?: string | null;
+          line?: string;
+          position?: number;
+          price_cents?: number;
+          published_at?: string | null;
+          slug: string;
+          status?: string;
+          title: string;
+          type?: string;
+          updated_at?: string;
+          words?: string;
+        };
+        Update: {
+          content_updated_at?: string;
+          created_at?: string;
+          created_by?: string | null;
+          demo?: string | null;
+          description?: string;
+          id?: string;
+          inside?: string[];
+          job?: string | null;
+          line?: string;
+          position?: number;
+          price_cents?: number;
+          published_at?: string | null;
+          slug?: string;
+          status?: string;
+          title?: string;
+          type?: string;
+          updated_at?: string;
+          words?: string;
+        };
+        Relationships: [];
+      };
       invoice_lines: {
         Row: {
           amount_minor: number;
@@ -1888,7 +2258,10 @@ export type Database = {
       billing_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
       billing_setting: { Args: { p_default: string; p_key: string }; Returns: string };
       can_bill: { Args: Record<PropertyKey, never>; Returns: boolean };
+      count_hub_download: { Args: { p_tool: string }; Returns: undefined };
       create_client: { Args: { p: Json; p_lead_id: string }; Returns: string };
+      create_hub_order: { Args: { p: Json; p_token_hash: string }; Returns: Json };
+      create_hub_preview: { Args: { p_token_hash: string; p_tool: string }; Returns: undefined };
       create_invoice_link: {
         Args: { p_invoice_id: string; p_token_hash: string };
         Returns: string;
@@ -1900,11 +2273,67 @@ export type Database = {
       dashboard_figures: { Args: { p_today?: string }; Returns: Json };
       delete_invoice_draft: { Args: { p_invoice_id: string }; Returns: undefined };
       enable_audit: { Args: { target: unknown }; Returns: undefined };
+      finish_hub_file: { Args: { p_file: string }; Returns: number };
+      finish_hub_picture: {
+        Args: { p_height: number; p_picture: string; p_width: number };
+        Returns: undefined;
+      };
       has_role: { Args: { roles: string[] }; Returns: boolean };
       has_sample_data: { Args: Record<PropertyKey, never>; Returns: boolean };
       hit_rate_limit: {
         Args: { p_key: string; p_limit: number; p_window_seconds: number };
         Returns: boolean;
+      };
+      hub_file_name: { Args: { p_mime: string; p_slug: string }; Returns: string };
+      hub_free_download: {
+        Args: { p_slug: string };
+        Returns: {
+          file_name: string;
+          storage_path: string;
+        }[];
+      };
+      hub_link: { Args: { p_token_hash: string }; Returns: Json };
+      hub_link_download: {
+        Args: { p_token_hash: string };
+        Returns: {
+          file_name: string;
+          storage_path: string;
+        }[];
+      };
+      hub_missing: {
+        Args: { p_description: string; p_line: string; p_tool: string };
+        Returns: string[];
+      };
+      hub_picture: {
+        Args: { p_picture: string; p_token_hash?: string };
+        Returns: {
+          mime_type: string;
+          storage_path: string;
+        }[];
+      };
+      hub_preview: { Args: { p_token_hash: string }; Returns: Json };
+      hub_published: { Args: Record<PropertyKey, never>; Returns: Json };
+      hub_tool_json: {
+        Args: {
+          t: Omit<
+            Database["admin"]["Tables"]["hub_tools"]["Row"],
+            Database["admin"]["Tables"]["hub_tools"]["ComputedFields"]
+          >;
+        };
+        Returns: Json;
+      };
+      hub_totals: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          downloads: number;
+          downloads_30: number;
+          orders: number;
+          orders_30: number;
+          received_30_cents: number;
+          received_cents: number;
+          refunded_cents: number;
+          tool_id: string;
+        }[];
       };
       invoice_totals: {
         Args: {
@@ -1977,6 +2406,7 @@ export type Database = {
         Returns: string;
       };
       product_label: { Args: { p_product: string }; Returns: string };
+      purge_hub_buyers: { Args: { p_before?: string }; Returns: number };
       purge_stale_leads: { Args: { p_before?: string }; Returns: number };
       quote_lines_total: { Args: { p_lines: Json }; Returns: number };
       rate_limit_hits: { Args: { p_key: string; p_window_seconds: number }; Returns: number };
@@ -2009,6 +2439,7 @@ export type Database = {
         }[];
       };
       refresh_invoice_status: { Args: { p_invoice_id: string }; Returns: string };
+      refund_hub_order: { Args: { p_order: string; p_reason: string }; Returns: undefined };
       register_admin_device: {
         Args: {
           p_app_version: string;
@@ -2023,12 +2454,18 @@ export type Database = {
         }[];
       };
       remove_sample_data: { Args: Record<PropertyKey, never>; Returns: Json };
+      renew_hub_link: { Args: { p_order: string; p_token_hash: string }; Returns: string };
       require_billing_role: { Args: Record<PropertyKey, never>; Returns: undefined };
+      require_hub_admin: { Args: Record<PropertyKey, never>; Returns: undefined };
       retention_purging: { Args: Record<PropertyKey, never>; Returns: boolean };
       save_invoice_draft: { Args: { p: Json; p_invoice_id: string }; Returns: string };
       session_is_current: {
         Args: { p_device_id: string; p_last_seen: string; p_verified: string };
         Returns: boolean;
+      };
+      set_hub_link: {
+        Args: { p_order: string; p_token_hash: string; p_tool: string };
+        Returns: string;
       };
       status_overview: {
         Args: Record<PropertyKey, never>;

@@ -24,8 +24,14 @@ type App = {
 };
 
 const apps: App[] = [
-  // The website keeps quote requests in memory under test instead of Supabase.
-  { name: "web", port: 3000, testDir: "e2e/web", env: { LEAD_STORE: "memory" } },
+  // The website keeps quote requests in memory under test instead of Supabase, and shows
+  // made-up files in the Business Hub (apps/web/lib/hub/memory-store.ts).
+  {
+    name: "web",
+    port: 3000,
+    testDir: "e2e/web",
+    env: { LEAD_STORE: "memory", HUB_STORE: "memory" },
+  },
   { name: "school", port: 3001, testDir: "e2e/school" },
   // The same School build in the High School edition (EDITION is read at run time).
   {

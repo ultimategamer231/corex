@@ -15,8 +15,22 @@ user's own folder (`~/.claude/skills`), not into this repository.
 | [Trail of Bits](https://github.com/trailofbits/skills)                   | `differential-review`, `sharp-edges`, `variant-analysis`, `fp-check`, `supply-chain-risk-auditor`, `insecure-defaults` | `c8b8821` | CC BY-SA 4.0       |
 | [Caveman](https://github.com/juliusbrussee/caveman)                      | `caveman`                                                                                                              | `c5fea1e` | Apache-2.0 and MIT |
 
+## Second group, chosen on 24 December 2026
+
+For the website and the Business Hub. The list was longer at first and was shortened the same day. All of these are pinned by commit in `.claude/install-skills.sh`, and all are MIT or Apache-2.0 (see each source for its terms).
+
+| Source                                                                            | What it is for              | Installed                                                                                 |
+| --------------------------------------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------- |
+| [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills)           | React and Next.js speed     | `vercel-react-best-practices`                                                             |
+| [anthropics/skills](https://github.com/anthropics/skills)                         | Excel files and page design | `xlsx`, `frontend-design`                                                                 |
+| [skillsaas/microsoft-excel](https://github.com/skillsaas/microsoft-excel)         | Excel files                 | `microsoft-excel`                                                                         |
+| [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) | Page text                   | `copywriting`, `copy-editing`                                                             |
+| [AgriciDaniel/claude-seo](https://github.com/AgriciDaniel/claude-seo)             | Search engines              | `seo`, `seo-audit`, `seo-content`, `seo-local`, `seo-page`, `seo-schema`, `seo-technical` |
+
 ## Left out on purpose
 
+- **All video skills.** No product needs them. One of them, `video-editor-skills`, is CC BY-NC 4.0 and may not be used in anything that is sold.
+- **Planning, browser and general marketing skills,** which were installed for one day and not needed.
 - **Hooks** (code that runs by itself) from every source.
 - **Impeccable's launcher**, which downloads and runs a program.
 - **taste-skill's scripts and example pictures** (about 100 MB).
