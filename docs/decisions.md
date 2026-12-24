@@ -484,6 +484,10 @@ What Claude decided while building the hub. Say the number and what you want ins
 
 **HUB-29. The short address corexlr.com/terms works.** It leads to the Terms. The cashbook has this address on its first page.
 
+**HUB-30. If removing old names or old quote requests fails, the day's reminders still go out.** Before, a failure there stopped the phone message and the client emails of that day, and they were not sent later. The failure is now reported at the end.
+
+**HUB-31. The upload check refuses a file in which words are hidden,** for example inside a comment. Excel does not save files that way, so a normal workbook is never refused for it.
+
 ---
 
 ## What Claude always leaves to you

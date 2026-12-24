@@ -223,13 +223,15 @@ The clinic demo grew into a hospital: lab, wards, pharmacy, online booking, trea
 
 ## 7. Corex Business Hub
 
-Free tools and guides at corexlr.com/hub, and one paid file. Built on its own branch, not live yet. The plan: [business-hub-plan.md](business-hub-plan.md).
+Free tools and guides at corexlr.com/hub, and one paid file. Finished and checked on its own branch, not live yet ([audit report](audits/business-hub.md)). The plan: [business-hub-plan.md](business-hub-plan.md).
 
 ### Tell Claude
 
-- [ ] **Working hours,** and how fast you answer WhatsApp and email. The website cannot be released without them
-- [ ] **How fast you send a paid file** after the money arrives. The release needs this too
-- [ ] **The name of the author** and **the name of the reviewer** to show on the guides. The website cannot be released without them
+Until these are filled in, no change to the website can go live, so answer them before the merge.
+
+- [ ] **Working hours,** and how fast you answer WhatsApp and email
+- [ ] **How fast you send a paid file** after the money arrives
+- [ ] **The name of the author** and **the name of the reviewer** to show on the guides
 
 ### After the release
 
@@ -238,9 +240,9 @@ Free tools and guides at corexlr.com/hub, and one paid file. Built on its own br
 ### Read and approve
 
 - [ ] **The three guides,** together with somebody who knows susu and an accountant. Check the part about the Central Bank of Liberia with care
-- [ ] **The new parts of the Terms and the Privacy policy**
+- [ ] **The new parts of the Terms and the Privacy policy.** Claude puts the day of the release on them
 - [ ] **The three workbooks,** opened in Microsoft Excel on a computer. Claude checked them with another program
-- [ ] **The decisions HUB-1 to HUB-29** in [decisions.md](decisions.md)
+- [ ] **The decisions HUB-1 to HUB-31** in [decisions.md](decisions.md)
 - [ ] **How to publish and sell a file,** in section 7b of [admin-guide.md](admin-guide.md)
 
 ---
