@@ -24,7 +24,7 @@ type NavLink = { href: string; label: string; match: string };
 
 /** Desktop nav item: the current page is marked with an orange underline. */
 const navLinkClass =
-  "relative inline-flex min-h-11 items-center rounded-md px-2 text-[15px] font-semibold whitespace-nowrap text-ink transition-colors after:absolute after:inset-x-2 after:bottom-0.5 after:h-[3px] after:rounded-full after:bg-accent after:opacity-0 after:transition-opacity hover:text-primary aria-[current=page]:text-primary aria-[current=page]:after:opacity-100 data-[active=true]:text-primary data-[active=true]:after:opacity-100 lg:max-xl:group-data-[full=true]/nav:px-1.5 lg:max-xl:group-data-[full=true]/nav:text-sm";
+  "relative inline-flex min-h-11 items-center rounded-md px-2 text-[15px] font-semibold whitespace-nowrap text-ink transition-colors after:absolute after:inset-x-2 after:bottom-0.5 after:h-[3px] after:rounded-full after:bg-accent after:opacity-0 after:transition-opacity hover:text-primary aria-[current=page]:text-primary aria-[current=page]:after:opacity-100 data-[active=true]:text-primary data-[active=true]:after:opacity-100 group-data-[full=true]/nav:px-1.5 lg:max-xl:group-data-[full=true]/nav:text-sm";
 
 function NavMenu({
   label,
@@ -233,7 +233,7 @@ export function SiteHeader({ showWork, demos }: { showWork: boolean; demos: Demo
           : "border-border",
       )}
     >
-      <div className="mx-auto flex min-h-[76px] w-full max-w-[1200px] items-center justify-between gap-5 px-[clamp(16px,4vw,40px)] lg:justify-start">
+      <div className="mx-auto flex min-h-[76px] w-full max-w-[1200px] items-center justify-between gap-3 px-[clamp(16px,4vw,40px)] lg:justify-start">
         <Link
           href="/"
           aria-label={`${site.name} home`}
@@ -246,7 +246,7 @@ export function SiteHeader({ showWork, demos }: { showWork: boolean; demos: Demo
         <nav
           aria-label="Main"
           data-full={showWork}
-          className="group/nav hidden items-center gap-0.5 lg:flex lg:border-l lg:border-border lg:pl-3"
+          className="group/nav hidden items-center gap-0.5 data-[full=true]:gap-0 lg:flex lg:border-l lg:border-border lg:pl-3"
         >
           {/* The logo is the way home where the menu would not fit on one line. */}
           <Link
