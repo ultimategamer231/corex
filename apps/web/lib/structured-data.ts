@@ -5,6 +5,7 @@ import { about } from "@/content/about";
 import { productOrder, products } from "@/content/products";
 import { serviceOrder, services } from "@/content/services";
 import { site } from "@/content/site";
+import type { Guide } from "@/lib/hub/guide";
 import type { HubFileTool } from "@/lib/hub/types";
 import { absoluteUrl, schemaIds, siteUrl } from "@/lib/seo";
 
@@ -114,6 +115,24 @@ export function calculatorSchema(tool: { slug: string; title: string }, descript
     operatingSystem: "Any",
     isAccessibleForFree: true,
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    publisher: { "@id": schemaIds().organization },
+  };
+}
+
+/** A guide with the people who wrote and checked it. */
+export function guideSchema({ tool, copy }: Guide) {
+  const person = (name: string) => ({ "@type": "Person", name });
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: tool.title,
+    description: copy.description,
+    mainEntityOfPage: absoluteUrl(`/hub/${tool.slug}`),
+    image: absoluteUrl("/opengraph-image"),
+    inLanguage: "en",
+    dateModified: tool.updated,
+    author: person(copy.author),
+    editor: person(copy.reviewer),
     publisher: { "@id": schemaIds().organization },
   };
 }

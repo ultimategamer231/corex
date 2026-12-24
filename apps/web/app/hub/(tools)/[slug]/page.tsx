@@ -2,20 +2,24 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { FileToolPage } from "@/components/hub/file-tool";
+import { GuidePage } from "@/components/hub/guide";
 import { NextTools } from "@/components/hub/next-tools";
 import { JsonLd } from "@/components/json-ld";
 import { fileCopy } from "@/content/hub/files";
+import { guides } from "@/content/hub/guides";
 import { fileTools, hubTools } from "@/lib/hub/catalog";
+import { guideBySlug } from "@/lib/hub/guide";
 import { priceLabel } from "@/lib/hub/price";
 import type { HubFileTool } from "@/lib/hub/types";
 import { pageMetadata } from "@/lib/seo";
-import { fileToolSchema } from "@/lib/structured-data";
+import { fileToolSchema, guideSchema } from "@/lib/structured-data";
 
 type Props = { params: Promise<{ slug: string }> };
 
-/** Pages of files published before the build; later ones are made on their first visit. */
+/** The guides, and the files published before the build; later ones are made on their first visit. */
 export async function generateStaticParams() {
-  return (await fileTools()).map(({ slug }) => ({ slug }));
+  const files = (await fileTools()).map(({ slug }) => ({ slug }));
+  return [...Object.keys(guides).map((slug) => ({ slug })), ...files];
 }
 
 const load = cache(async (slug: string): Promise<HubFileTool> => {
@@ -25,7 +29,16 @@ const load = cache(async (slug: string): Promise<HubFileTool> => {
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const tool = await load((await params).slug);
+  const { slug } = await params;
+  const guide = guideBySlug(slug);
+  if (guide) {
+    return pageMetadata({
+      title: guide.tool.title,
+      description: guide.copy.description,
+      path: `/hub/${slug}`,
+    });
+  }
+  const tool = await load(slug);
   const kind = tool.type === "handbook" ? "handbook" : "Excel template";
   return pageMetadata({
     title: `${tool.title}: ${tool.priceCents === 0 ? `free ${kind}` : `${kind}, ${priceLabel(tool.priceCents)}`}`,
@@ -42,8 +55,19 @@ async function nextSlugs(tool: HubFileTool): Promise<string[]> {
   return [...sameJob, ...rest].slice(0, 3).map((t) => t.slug);
 }
 
-export default async function FilePage({ params }: Props) {
-  const tool = await load((await params).slug);
+/** A guide from the code, or a template or handbook from Corex Admin. */
+export default async function ToolPage({ params }: Props) {
+  const { slug } = await params;
+  const guide = guideBySlug(slug);
+  if (guide) {
+    return (
+      <>
+        <JsonLd data={guideSchema(guide)} />
+        <GuidePage guide={guide} />
+      </>
+    );
+  }
+  const tool = await load(slug);
   return (
     <>
       <JsonLd data={fileToolSchema(tool)} />

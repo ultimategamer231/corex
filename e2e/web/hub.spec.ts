@@ -13,6 +13,9 @@ const routes = [
   { path: "/hub", name: "hub" },
   { path: "/hub/loan-calculator", name: "loan calculator" },
   { path: "/hub/plan-cost", name: "plan cost" },
+  { path: "/hub/usd-and-lrd-cashbook", name: "cashbook guide" },
+  { path: "/hub/start-a-susu-business", name: "susu guide" },
+  { path: "/hub/tuition-collection", name: "tuition guide" },
   { path: "/hub/tuition-tracker", name: "free file" },
   { path: "/hub/multi-currency-cashbook", name: "paid file" },
   { path: `/hub/order/${link("ready", "look")}`, name: "download link" },
@@ -399,4 +402,38 @@ test("the sheets of a file open one at a time", async ({ page }) => {
     "aria-pressed",
     "true",
   );
+});
+
+test("a guide has a list of contents, real tables and a link to its file", async ({ page }) => {
+  test.setTimeout(200_000);
+  const path = "/hub/tuition-collection";
+  await openWithFiles(page, path, "Get the tuition tracker");
+  await expect(page).toHaveTitle(/How schools can improve tuition collection/);
+
+  const contents = page.getByRole("navigation", { name: "In this guide" });
+  for (const item of await contents.getByRole("link").all()) {
+    const target = (await item.getAttribute("href")) ?? "";
+    await expect(page.locator(`h2${target}`)).toHaveText((await item.textContent()) ?? "");
+  }
+  await contents.getByRole("link", { name: "Follow up on the same day every week" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Follow up on the same day every week" }),
+  ).toBeInViewport();
+
+  const day = page.getByRole("table", { name: "One day of payments in USD" });
+  await expect(day.getByRole("columnheader")).toHaveCount(4);
+  await expect(day.getByRole("row", { name: "Mobile money 310 260 −50" })).toBeVisible();
+  await expect(page.getByText("|", { exact: false })).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Get the tuition tracker" }).click();
+  await expect(page).toHaveURL("/hub/tuition-tracker");
+});
+
+test("the susu guide links to the Central Bank and to the free tracker, not to a handbook", async ({
+  page,
+}) => {
+  await page.goto("/hub/start-a-susu-business");
+  const bank = page.getByRole("article").getByRole("link", { name: "ask the Central Bank" });
+  await expect(bank).toHaveAttribute("href", "https://www.cbl.org.lr/contact");
+  await expect(page.getByText(/handbook/i)).toHaveCount(0);
 });

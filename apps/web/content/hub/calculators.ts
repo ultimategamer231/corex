@@ -41,6 +41,11 @@ export const loanCopy = {
   print: "Print this plan",
   columns: ["Month", "Payment", "Interest", "Off the loan", "Still owed"],
   note: "This is an estimate. It leaves out fees, late charges and insurance. Check the figures in the loan agreement. Corex does not lend money.",
+  lender: {
+    text: "Do you want to lend money to others? Ask the Central Bank of Liberia first whether its rules for lenders apply to you.",
+    link: "Read the Central Bank's regulations",
+    href: "https://www.cbl.org.lr/publications/document-type/regulations",
+  },
   sentence: {
     title: "Loan calculator",
     borrow: "Borrow $",

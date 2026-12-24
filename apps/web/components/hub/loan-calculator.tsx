@@ -163,6 +163,16 @@ export function LoanCalculator({ start = loanStart }: { start?: LoanText }) {
               ])}
             />
             <p className="mt-4 max-w-[760px] text-[15px] text-ink-soft">{copy.note}</p>
+            <p className="mt-2 max-w-[760px] text-[15px] text-ink-soft print:hidden">
+              {copy.lender.text}{" "}
+              <a
+                href={copy.lender.href}
+                rel="noopener"
+                className="font-semibold text-primary underline underline-offset-4"
+              >
+                {copy.lender.link}
+              </a>
+            </p>
           </Container>
         </section>
       ) : null}

@@ -279,7 +279,7 @@ Free tools and guides at corexlr.com/hub, and one paid file. Built on its own br
 
 - [ ] **Working hours,** and how fast you answer WhatsApp and email
 - [ ] **How fast you send a paid file** after the money arrives
-- [ ] **The name of the author** and **the name of the reviewer** to show on the guides
+- [ ] **The name of the author** and **the name of the reviewer** to show on the guides. The website cannot be released without them
 
 ### After the release
 
@@ -287,10 +287,10 @@ Free tools and guides at corexlr.com/hub, and one paid file. Built on its own br
 
 ### Read and approve
 
-- [ ] **The three guides,** together with somebody who knows susu and an accountant
+- [ ] **The three guides,** together with somebody who knows susu and an accountant. Check the part about the Central Bank of Liberia with care
 - [ ] **The new parts of the Terms and the Privacy policy**
 - [ ] **The three workbooks,** opened in Microsoft Excel on a computer. Claude checked them with another program
-- [ ] **The decisions HUB-1 to HUB-22** in [decisions.md](decisions.md)
+- [ ] **The decisions HUB-1 to HUB-26** in [decisions.md](decisions.md)
 - [ ] **How to publish and sell a file,** in section 7b of [admin-guide.md](admin-guide.md)
 
 ---

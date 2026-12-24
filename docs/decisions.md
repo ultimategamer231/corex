@@ -470,6 +470,14 @@ What Claude decided while building the hub. Say the number and what you want ins
 
 **HUB-22. Every example uses a fixed date and says so in orange.** Otherwise the example would look late to everybody who opens it next year. Deleting the example brings back today's date.
 
+**HUB-23. The guides use invented examples and say so.** The rate of 190, the susu of ten members and the school fee of $180 are examples. Tests work out every sum.
+
+**HUB-24. The susu guide names two papers of the Central Bank of Liberia and tells people to ask.** One is the bank's list of regulations, the other its microfinance framework of 2009. Claude read both on the bank's website. Nothing there is written only for susu groups, so the guide says that too. The loan calculator has one line for people who want to lend. To change it: have a lawyer or the Central Bank confirm, and tell Claude what to write.
+
+**HUB-25. The live website cannot be released while a name or a time is missing.** The build stops and names the file and the word, for example [AUTHOR NAME]. The website that is online stays as it is. Previews and tests go on.
+
+**HUB-26. A guide shows its Excel file only after you publish the file.** Before that, the orange part with the file is simply not there.
+
 ---
 
 ## What Claude always leaves to you
