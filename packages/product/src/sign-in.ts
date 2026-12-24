@@ -36,6 +36,16 @@ const TOO_MANY: FormState = {
   message: "Too many sign-ins from this address. Wait 15 minutes and try again.",
 };
 
+const NO_ANSWER: FormState = {
+  status: "error",
+  message: "Sign-in is not answering right now. Wait a moment and try again.",
+};
+
+/** The service was down, slow or busy, so its answer says nothing about the person's details. */
+function noAnswer(error: { status?: number }): boolean {
+  return !error.status || error.status === 429 || error.status >= 500;
+}
+
 const signInSchema = z.object({
   email: z.email("Enter your email address"),
   password: z.string().min(1, "Enter your password"),
@@ -104,12 +114,14 @@ export function createSignIn(options: Options) {
       email: who.email,
       password: who.password,
     });
+    if (error && noAnswer(error)) return NO_ANSWER;
     if (error) return { status: "error", message: "The email or password is not correct." };
 
     // A valid login without an active membership here is refused (SPEC.md 5.3).
     const { error: loginError } = await supabase.rpc("log_login");
     if (loginError) {
       await endSession(supabase);
+      if (loginError.code !== "42501") return NO_ANSWER;
       return { status: "error", message: `This account does not have access to this ${place}.` };
     }
     // Public demos count sign-ins per demo and role in Corex Admin (no visitor details).
@@ -182,6 +194,10 @@ export function createSignIn(options: Options) {
     }
     const supabase = await client();
     const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+    if (error?.code === "same_password") {
+      return { status: "error", fieldErrors: { password: "This is your current password" } };
+    }
+    if (error && noAnswer(error)) return NO_ANSWER;
     if (error) {
       return { status: "error", message: "The reset link has expired. Request a new one." };
     }

@@ -15,6 +15,7 @@ vi.mock("next/navigation", () => ({
 
 const signInWithPassword = vi.fn();
 const signOut = vi.fn();
+const updateUser = vi.fn();
 const hit = vi.fn();
 const member = vi.fn();
 
@@ -22,7 +23,7 @@ function setUp(demo: DemoInstance | null, openGuest?: () => Promise<string>) {
   return createSignIn({
     place: "school",
     devPort: 3001,
-    getSupabase: async () => ({ auth: { signInWithPassword, signOut }, rpc: member }),
+    getSupabase: async () => ({ auth: { signInWithPassword, signOut, updateUser }, rpc: member }),
     getAdminSupabase: () => ({ rpc: hit }),
     demoInstance: () => demo,
     openGuest,
@@ -98,5 +99,49 @@ describe("signing out", () => {
   it("ends every session of a real client's user", async () => {
     await expect(setUp(null).signOut()).rejects.toThrow("redirect /login");
     expect(signOut).toHaveBeenCalledWith({ scope: "global" });
+  });
+});
+
+describe("what a person is told when signing in fails", () => {
+  const signIn = () => {
+    const form = new FormData();
+    form.set("email", "ada@example.org");
+    form.set("password", "Correct1");
+    return setUp(null).signIn(form);
+  };
+
+  it("says the details are wrong only when they are", async () => {
+    signInWithPassword.mockResolvedValue({ error: { status: 400, code: "invalid_credentials" } });
+    expect((await signIn()).message).toBe("The email or password is not correct.");
+  });
+
+  it.each([undefined, 0, 429, 500, 504])(
+    "does not blame the password (status %s)",
+    async (status) => {
+      signInWithPassword.mockResolvedValue({ error: { status } });
+      expect((await signIn()).message).toContain("not answering");
+    },
+  );
+
+  it("refuses and signs out a login without access, and one that could not be checked", async () => {
+    member.mockResolvedValue({ error: { code: "42501" } });
+    expect((await signIn()).message).toContain("does not have access to this school");
+    member.mockResolvedValue({ error: { code: "57014" } });
+    expect((await signIn()).message).toContain("not answering");
+    expect(signOut).toHaveBeenCalledTimes(2);
+  });
+
+  it("tells an expired reset link from an unchanged password", async () => {
+    const form = new FormData();
+    form.set("password", "Correct1");
+    form.set("confirm", "Correct1");
+    updateUser.mockResolvedValue({ error: { status: 422, code: "same_password" } });
+    expect(await setUp(null).updatePassword(form)).toMatchObject({
+      fieldErrors: { password: "This is your current password" },
+    });
+    updateUser.mockResolvedValue({ error: { status: 400, name: "AuthSessionMissingError" } });
+    expect((await setUp(null).updatePassword(form)).message).toContain("expired");
+    updateUser.mockResolvedValue({ error: { status: 503 } });
+    expect((await setUp(null).updatePassword(form)).message).toContain("not answering");
   });
 });
