@@ -15,6 +15,7 @@ Only the things that need you. Claude updates this list after every block of wor
 | 5. Corex Church          | With part 4        | Ready for you |
 | 6. Hospital & Clinic     | After part 1       | Ready for you |
 | 7. Business Hub          | Today              | Ready for you |
+| 8. Hotel & Guesthouse    | Today              | Ready for you |
 
 All six demos are live since 24 December: College, School, Hospital & Clinic, Finance, Loyalty and Church.
 
@@ -92,10 +93,7 @@ Nothing breaks while this waits. Do the steps in order. The full guide is [admin
 
 ### Prepare
 
-- [ ] **Step 1. Update the live database**
-  - In GitHub, open **Actions**, then **Website database**, then **Run workflow**. It should finish green.
-  - It also runs by itself on Mondays and Thursdays. Running it again does no harm.
-  - Without it, **Set up this phone** fails.
+- [x] **Step 1. Update the live database** (done by Claude on 24 December)
 - [ ] **Step 2. Check the team's phones** (about 5)
   - Each needs Android 9 or newer, and a PIN, pattern or password.
   - Find the version in **Settings**, then **About phone**.
@@ -235,6 +233,20 @@ Free tools and guides at corexlr.com/hub, and one paid file. Live since 24 Decem
 - [ ] **The three workbooks,** opened in Microsoft Excel on a computer. Claude checked them with another program
 - [ ] **The decisions HUB-1 to HUB-32** in [decisions.md](decisions.md)
 - [ ] **How to publish and sell a file,** in section 7b of [admin-guide.md](admin-guide.md)
+- [ ] **Open Business Hub in Admin once.** It needs your sign-in, so Claude could not look inside
+
+---
+
+## 8. Hotel & Guesthouse Management
+
+A new product, built by a second Claude session on its own branch. It never merges: the finished branch is checked and merged from here.
+
+- [ ] **Say if hotel first is right,** then the susu system, then the shop system
+- [ ] **Start a new session,** attach the products file and paste the prompt. Both are in the chat
+- [ ] **Show the mock-ups to two hotel or guesthouse owners** before you approve them
+- [ ] **Approve the mock-up,** then the plan
+- [ ] **Set the prices** before the website page is made
+- [ ] **When it is finished,** paste its last message here
 
 ---
 
