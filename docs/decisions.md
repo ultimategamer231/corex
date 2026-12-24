@@ -422,6 +422,18 @@ Read these only if something in the demo looks odd.
 
 ---
 
+## Business Hub
+
+What Claude decided while building the hub. Say the number and what you want instead.
+
+**HUB-1. The first release has eight tools, not nine.** The susu handbook and the email sign-up come later. The page does not mention them.
+
+**HUB-2. If a page still has a [PLACEHOLDER], the release build stops.** Previews and tests still work, so building goes on while your answers are open.
+
+**HUB-3. The susu guide leads to the free tracker** until the handbook exists.
+
+---
+
 ## What Claude always leaves to you
 
 - Spending money
