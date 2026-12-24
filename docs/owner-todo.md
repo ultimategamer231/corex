@@ -15,7 +15,8 @@ Only the things that need you. Claude updates this list after every block of wor
 | 5. Corex Church          | With part 4        | Ready for you |
 | 6. Hospital & Clinic     | After part 1       | Ready for you |
 | 7. Business Hub          | Today              | Ready for you |
-| 8. Hotel & Guesthouse    | Today              | Ready for you |
+| 8. Hotel & Guesthouse    | Today              | Started       |
+| 9. Monthly billing       | Today              | Ready for you |
 
 All six demos are live since 24 December: College, School, Hospital & Clinic, Finance, Loyalty and Church.
 
@@ -225,15 +226,20 @@ Free tools and guides at corexlr.com/hub, and one paid file. Live since 24 Decem
 
 ### To do now
 
-- [ ] **Paste the short prompt from the chat** into the session that built the hub, and send the zip it gives you to Claude here. Claude checks the workbooks before they are uploaded
-- [ ] **Upload the three workbooks** in Admin, Business Hub. The texts and pictures are in the zip from the chat, file `what-to-type-in-admin.md`
+Claude checked the three workbooks: every formula gives the right answer. The checked zip is in the chat.
+
+- [ ] **Open each workbook once in Microsoft Excel** before you publish it. Claude has no Excel, so these four things need you:
+  - It opens without a message about repairing the file.
+  - On **Start Here**, links 1 to 4 each select the example boxes.
+  - The lists in the cream boxes open.
+  - Print preview shows a few pages, not dozens. Look at Payments, Contributions and Cashbook.
+- [ ] **Add the three tools** in Admin, Business Hub. The texts are in the zip, file `what-to-type-in-admin.md`
+- [ ] **Order the cashbook once with your own number,** to see what a buyer sees
 
 ### Read and approve
 
-- [ ] **The three workbooks,** opened in Microsoft Excel on a computer. Claude checked them with another program
 - [ ] **The decisions HUB-1 to HUB-32** in [decisions.md](decisions.md)
 - [ ] **How to publish and sell a file,** in section 7b of [admin-guide.md](admin-guide.md)
-- [ ] **Open Business Hub in Admin once.** It needs your sign-in, so Claude could not look inside
 
 ---
 
@@ -241,12 +247,20 @@ Free tools and guides at corexlr.com/hub, and one paid file. Live since 24 Decem
 
 A new product, built by a second Claude session on its own branch. It never merges: the finished branch is checked and merged from here.
 
-- [ ] **Say if hotel first is right,** then the susu system, then the shop system
-- [ ] **Start a new session,** attach the products file and paste the prompt. Both are in the chat
+- [x] Hotel first, then the susu system, then the shop system
+- [x] The session is started and makes the mock-ups
 - [ ] **Show the mock-ups to two hotel or guesthouse owners** before you approve them
 - [ ] **Approve the mock-up,** then the plan
 - [ ] **Set the prices** before the website page is made
 - [ ] **When it is finished,** paste its last message here
+
+---
+
+## 9. Monthly billing
+
+Loyalty and Church clients can pay by the month, but Corex Admin only makes yearly invoices by itself.
+
+- [ ] **Read the plan** in [monthly-billing-plan.md](monthly-billing-plan.md) and say "approved", or which of the five rules to change
 
 ---
 
