@@ -5,6 +5,7 @@ import {
   ChartColumn,
   ClipboardList,
   FlaskConical,
+  History,
   LayoutDashboard,
   ListOrdered,
   Pill,
@@ -23,9 +24,11 @@ import {
   CLINICIAN,
   FRONT_DESK,
   hasAnyRole,
+  LAB,
   LAB_VIEW,
+  PHARMACIST,
   PHARMACY_VIEW,
-  REPORTS,
+  REPORTS_MONEY,
   type Role,
   WARDS_VIEW,
 } from "./roles";
@@ -128,7 +131,38 @@ const ENTRIES: Entry[] = [
     feature: ["booking_deposit", "wards"],
   },
   { href: "/refunds", group: "Money", label: "Refunds", icon: <Undo2 />, roles: BILL_VIEW },
-  { href: "/reports", group: "Office", label: "Reports", icon: <ChartColumn />, roles: REPORTS },
+  {
+    href: "/reports",
+    group: "Office",
+    label: "Reports",
+    icon: <ChartColumn />,
+    roles: REPORTS_MONEY,
+  },
+  // The Lab and the Pharmacist have work, and a report about it, only with their feature.
+  {
+    href: "/reports",
+    group: "Office",
+    label: "Reports",
+    icon: <ChartColumn />,
+    roles: LAB,
+    feature: "lab_tests",
+  },
+  {
+    href: "/reports",
+    group: "Office",
+    label: "Reports",
+    icon: <ChartColumn />,
+    roles: PHARMACIST,
+    feature: "pharmacy",
+  },
+  {
+    href: "/activity",
+    group: "Office",
+    label: "Staff activity",
+    shortLabel: "Activity",
+    icon: <History />,
+    roles: ADMIN,
+  },
   { href: "/settings", group: "Office", label: "Settings", icon: <Settings />, roles: ADMIN },
 ];
 
@@ -145,7 +179,7 @@ export function navFor(
     (e) =>
       (e.roles === "all" || hasAnyRole(roles, e.roles)) &&
       (!e.feature || [e.feature].flat().some((f) => on.has(f))),
-  );
+  ).filter((e, i, all) => all.findIndex((x) => x.href === e.href) === i);
   return mine.map(({ roles: _roles, feature: _feature, ...item }, i) => ({
     ...item,
     // A short menu stays a plain list.

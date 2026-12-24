@@ -26,7 +26,7 @@ import {
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
-import { RecentActivity } from "@/components/activity-list";
+import { RecentActivity } from "@corex/product/components/activity-list";
 import { StatusBadge } from "@/components/status-badge";
 import { loadActivity } from "@/lib/activity";
 import {

@@ -23,7 +23,7 @@ export const refundsWaiting = cache(async (): Promise<number> => {
 });
 
 /** Patients the front desk sent to this doctor, who has not answered yet. */
-const patientsWaiting = cache(async (): Promise<number> => {
+export const patientsWaiting = cache(async (): Promise<number> => {
   const { supabase, member } = await getSession();
   if (!memberHas(member, CLINICIAN)) return 0;
   const entries = await supabase

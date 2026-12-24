@@ -1,18 +1,20 @@
-import { todayIso } from "@corex/product/format";
 import { Initials } from "@corex/ui/components/initials";
 import Link from "next/link";
-import type { Activity } from "@/lib/activity";
-import { addDays, longDay } from "@/lib/home";
+import type { Activity } from "../activity";
+import { longDay, todayIso } from "../format";
 
 const time = (at: string, timezone: string) =>
   new Intl.DateTimeFormat("en-US", { timeZone: timezone, hour: "numeric", minute: "2-digit" })
     .format(new Date(at))
     .toLowerCase();
 
+const dayBefore = (day: string) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+
 function dayName(day: string, today: string): string {
   if (day === today) return "Today";
-  if (day === addDays(today, -1)) return "Yesterday";
-  return longDay(day);
+  if (day === dayBefore(today)) return "Yesterday";
+  return `${longDay(day)} ${day.slice(0, 4)}`;
 }
 
 /** The words, as a link to the record when it has a page. */

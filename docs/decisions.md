@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**26 major** and **195 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church and the hospital and clinic upgrade.
+**26 major** and **203 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church and the hospital and clinic upgrade.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -403,6 +403,14 @@ Read these only if something in the demo looks odd.
 193.  **A mistake is taken back with a reason,** and the medicine returns to the stock. If it was paid, it can be given again at once or the money goes back through a refund.
 194.  **The system suggests how many to give** from the dose, the times and the days. The Pharmacist decides.
 195.  **Medicines past their date stay on the list in red** until the Pharmacist throws them away and counts 0. They can never be given out.
+196.  **The Admin's start page shows what was billed for each kind of work,** next to the money received. One payment can pay for a test and a bed together, so only the bills can say what the money is for.
+197.  **The bars on that page compare US dollars.** Liberian dollars are written next to them and never added.
+198.  **"Needs you" is different for each role.** It lists only what that person can do something about.
+199.  **A bill counts as old after 30 days** and then shows up on the start page of the Admin and the Cashier.
+200.  **The Admin has a page Staff activity:** who did what and when, who opened which record, and who signed in.
+201.  **That page leaves out what is medical.** It says that something was added to pay, not what it was. Stock changes are left out too, because their time would show who got which medicine.
+202.  **The Lab and the Pharmacist each get one report, about their own work.** The Cashier gets the money reports, the Admin all of them.
+203.  **The ward report counts nights slept.** Tonight is not over, so it does not count yet.
 
 ---
 
@@ -423,4 +431,4 @@ These wait in [your to-do list](owner-todo.md) and do not stop other work.
 What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
 
 - **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124. M-16: D127. M-22 to M-26: D142.
-- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144. 126 to 137: D145. 138 to 146: D146. 147 to 156: D147. 157 to 167: D148. 168 to 177: D149. 178 to 186: D150. 187 to 195: D151.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144. 126 to 137: D145. 138 to 146: D146. 147 to 156: D147. 157 to 167: D148. 168 to 177: D149. 178 to 186: D150. 187 to 195: D151. 196 to 203: D152.

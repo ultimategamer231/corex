@@ -1507,10 +1507,11 @@ async function seedBills(
       const state = r.weighted(
         ageDays > 45
           ? ([
-              ["paid", 94],
-              ["partial", 3],
+              // A few stay open for months, so the list of old bills is one to work through.
+              ["paid", 978],
+              ["partial", 2],
               ["unpaid", 1],
-              ["void", 2],
+              ["void", 19],
             ] as const)
           : ([
               ["paid", 72],

@@ -3005,6 +3005,22 @@ export type Database = {
       };
     };
     Functions: {
+      activity_log: {
+        Args: {
+          p_actor?: string;
+          p_before?: string;
+          p_from?: string;
+          p_limit?: number;
+          p_list?: string;
+          p_tables?: string[];
+        };
+        Returns: {
+          actor_id: string;
+          actor_name: string;
+          at: string;
+          changes: Json;
+        }[];
+      };
       add_beds: {
         Args: { p_count: number; p_letters: string; p_ward_id: string };
         Returns: number;
@@ -3050,6 +3066,14 @@ export type Database = {
         Returns: string;
       };
       bill_settled: { Args: { p_invoice_id: string }; Returns: boolean };
+      billed_by_kind: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          amount_minor: number;
+          currency: string;
+          kind: string;
+        }[];
+      };
       billing_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
       book_session: {
         Args: {
@@ -3276,6 +3300,17 @@ export type Database = {
           version: number;
         }[];
       };
+      lab_report: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          asked: number;
+          corrected: number;
+          minutes: number;
+          sent: number;
+          test_name: string;
+          urgent: number;
+        }[];
+      };
       lab_results_of: {
         Args: { p_request_ids: string[] };
         Returns: {
@@ -3327,6 +3362,21 @@ export type Database = {
         }[];
       };
       medicine_promised: { Args: { p_medicine_id: string }; Returns: number };
+      medicine_report: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          came: number;
+          currency: string;
+          difference: number;
+          form: string;
+          given: number;
+          in_stock: number;
+          low_at: number;
+          medicine_id: string;
+          name: string;
+          price_minor: number;
+        }[];
+      };
       medicine_stock: {
         Args: { p_medicine_id?: string };
         Returns: {
@@ -3808,6 +3858,24 @@ export type Database = {
         Returns: undefined;
       };
       undo_medicine: { Args: { p_id: string; p_reason: string }; Returns: undefined };
+      unpaid_bills: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          currency: string;
+          days: number;
+          first_name: string;
+          in_ward: boolean;
+          invoice_id: string;
+          issue_date: string;
+          last_name: string;
+          middle_name: string;
+          number: number;
+          paid_minor: number;
+          patient_id: string;
+          phone: string;
+          total_minor: number;
+        }[];
+      };
       use_deposit: {
         Args: { p_deposit_id: string; p_invoice_id: string; p_payment_id: string };
         Returns: {
@@ -3840,6 +3908,25 @@ export type Database = {
           state: string;
         }[];
       };
+      visits_by_day: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          day: string;
+          patients: number;
+          visits: number;
+        }[];
+      };
+      visits_by_doctor: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          doctor_id: string;
+          minutes: number;
+          name: string;
+          new_patients: number;
+          patients: number;
+          visits: number;
+        }[];
+      };
       void_invoice: { Args: { p_invoice_id: string; p_reason: string }; Returns: undefined };
       void_payment: { Args: { p_payment_id: string; p_reason: string }; Returns: string };
       ward_due: {
@@ -3860,6 +3947,18 @@ export type Database = {
         Returns: {
           name: string;
           user_id: string;
+        }[];
+      };
+      ward_report: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          bed_nights: number;
+          beds: number;
+          came: number;
+          name: string;
+          nights: number;
+          ward_id: string;
+          went: number;
         }[];
       };
       ward_stay: {

@@ -301,7 +301,7 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "/",
         "The center at a glance",
         "Start here every morning",
-        "Patients seen, appointments, the queue and money in, for today.",
+        "Patients, bookings, the queue, what was billed and what needs your answer. Switch to the week or the month at the top.",
       ),
       stop(
         "/patients",
@@ -320,6 +320,12 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "Reports to print or send",
         "Reports without the paperwork",
         "Choose a report and the dates. Print it, or download it for Excel.",
+      ),
+      stop(
+        "/activity",
+        "Staff activity",
+        "Who did what, and when",
+        "Every payment, change and opened record has a name and a time. Nobody can edit this history, not even you.",
       ),
       stop(
         "/settings",
@@ -407,6 +413,12 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "From the doctor to the lab and back",
         "Open a test and fill in what you found. Low and high show up while you type. Your own normal values are under Tests and normal values.",
       ),
+      stop(
+        "/reports",
+        "Your report",
+        "How much the lab did",
+        "How often each test was asked for, and how long the results took. Print it, or download it for Excel.",
+      ),
     ],
     pharmacist: [
       stop(
@@ -420,6 +432,12 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "Giving out medicines",
         "From the doctor to the patient",
         "See the prescription and the allergies, prepare it, and hand it over once it is paid. The stock counts itself.",
+      ),
+      stop(
+        "/reports",
+        "Your report",
+        "What came in and what went out",
+        "Each medicine with what is left and what to order. Print it, or download it for Excel.",
       ),
     ],
     cashier: [

@@ -6,16 +6,39 @@ import { dateOf, dayBounds, METHODS, receiptNo, shiftDay } from "./clinic";
 import { personName } from "@corex/product/format";
 import { rows, selectAll, selectIn } from "@corex/product/queries";
 import type { Cell, MoneyCell, Period, ReportTable } from "@corex/product/report-table";
-import { depositMoves } from "./deposits";
+import { loadCash } from "./cash";
+import type { FeatureId } from "./features";
+import { unpaidBills } from "./unpaid";
+import { ADMIN, hasAnyRole, PHARMACY_VIEW, REPORTS_MONEY, type Role } from "./roles";
 import type { ClinicDb } from "./supabase";
 
+type Report = {
+  label: string;
+  roles: readonly Role[];
+  feature?: FeatureId;
+  /** As things are now, so it has no days to choose. */
+  now?: true;
+};
 export const REPORTS = {
-  cash: "Daily cash report",
-  services: "Revenue by service",
-  refunds: "Refunds and discounts",
-  visits: "Visits by period",
-} as const;
+  cash: { label: "Daily cash report", roles: REPORTS_MONEY },
+  services: { label: "Revenue by service", roles: REPORTS_MONEY },
+  unpaid: { label: "Unpaid bills", roles: REPORTS_MONEY, now: true },
+  refunds: { label: "Refunds and discounts", roles: REPORTS_MONEY },
+  visits: { label: "Visits by period", roles: REPORTS_MONEY },
+  doctors: { label: "Visits by doctor", roles: REPORTS_MONEY },
+  lab: { label: "Lab tests", roles: ["admin", "lab"], feature: "lab_tests" },
+  wards: { label: "Wards and beds", roles: ADMIN, feature: "wards" },
+  medicines: { label: "Medicines", roles: PHARMACY_VIEW, feature: "pharmacy" },
+} as const satisfies Record<string, Report>;
 export type ReportKind = keyof typeof REPORTS;
+
+/** The reports for these roles, with the features that are on. */
+export function reportsFor(roles: readonly string[], on: ReadonlySet<FeatureId>): ReportKind[] {
+  return (Object.keys(REPORTS) as ReportKind[]).filter((k) => {
+    const r: Report = REPORTS[k];
+    return hasAnyRole(roles, r.roles) && (!r.feature || on.has(r.feature));
+  });
+}
 
 const periodText = (p: Period) => (p.from === p.to ? p.from : `${p.from} to ${p.to}`);
 const money = (minor: number, currency: string): MoneyCell => ({ minor, currency });
@@ -57,18 +80,6 @@ const methodOf = (method: string) => METHODS[method as keyof typeof METHODS] ?? 
 const perCurrency = (minor: number, currency: string): Cell[] =>
   CURRENCIES.map((c) => (currency === c ? money(minor, c) : ""));
 
-type PaymentRow = {
-  id: string;
-  invoice_id: string;
-  amount_minor: number;
-  currency: string;
-  method: string;
-  received_at: string;
-  receipts: { number: number } | null;
-  receipt_payments: { receipts: { number: number } | null } | null;
-  deposit_uses: { id: string } | null;
-};
-
 /**
  * Money received and given back in the period, one row for each way of paying, with USD
  * and LRD in separate columns. Voided payments are left out, so the totals are what the
@@ -80,36 +91,7 @@ export async function cashReport(
   timezone: string,
 ): Promise<ReportTable> {
   const b = bounds(period, timezone);
-  const [paid, refunds, deposits] = await Promise.all([
-    selectAll<PaymentRow>(
-      (from, to) =>
-        db
-          .from("payments")
-          .select(
-            "id, invoice_id, amount_minor, currency, method, received_at, receipts(number), receipt_payments(receipts(number)), deposit_uses(id)",
-          )
-          .eq("status", "posted")
-          .gte("received_at", b.start)
-          .lt("received_at", b.end)
-          .order("received_at")
-          .order("id")
-          .range(from, to) as unknown as PromiseLike<{ data: PaymentRow[]; error: null }>,
-    ),
-    selectAll((from, to) =>
-      db
-        .from("refunds")
-        .select("id, invoice_id, paid_back_minor, currency, method, decided_at")
-        .eq("status", "approved")
-        .gt("paid_back_minor", 0)
-        .gte("decided_at", b.start)
-        .lt("decided_at", b.end)
-        .order("id")
-        .range(from, to),
-    ),
-    depositMoves(db, b.start, b.end),
-  ]);
-  // A deposit is in the cash box since the day it was checked, not since it came off a bill.
-  const payments = paid.filter((p) => !p.deposit_uses);
+  const { payments, refunds, deposits } = await loadCash(db, b.start, b.end);
   const entries = [
     ...payments.map((p) => {
       const receipt = p.receipts ?? p.receipt_payments?.receipts;
@@ -137,7 +119,7 @@ export async function cashReport(
   const count = (n: number, one: string) => (n ? `, ${n} ${one}${n === 1 ? "" : "s"}` : "");
   return {
     slug: "cash-report",
-    title: REPORTS.cash,
+    title: REPORTS.cash.label,
     subtitle: `${periodText(period)}. Money received, less money given back. Voided payments are not counted.`,
     columns: [
       { label: "Received" },
@@ -233,7 +215,7 @@ export async function servicesReport(db: ClinicDb, period: Period): Promise<Repo
   const quantity = sorted.reduce((t, [, s]) => t + s.quantity, 0);
   return {
     slug: "revenue-by-service",
-    title: REPORTS.services,
+    title: REPORTS.services.label,
     subtitle: `${periodText(period)}. Billed on issued bills, less what was not given; void bills are not counted.`,
     columns: [
       { label: "Service" },
@@ -321,7 +303,7 @@ export async function refundsReport(
     entries.filter((e) => e.currency === c).reduce((t, e) => t + e.back, 0);
   return {
     slug: "refunds-and-discounts",
-    title: REPORTS.refunds,
+    title: REPORTS.refunds.label,
     subtitle: `${periodText(period)}. What came off bills, who asked and who decided. The total is the money given back.`,
     columns: [
       { label: "Decided" },
@@ -359,42 +341,239 @@ export async function refundsReport(
 }
 
 /** Visits opened per day in the period, with the number of different patients. */
-export async function visitsReport(
-  db: ClinicDb,
-  period: Period,
-  timezone: string,
-): Promise<ReportTable> {
-  const b = bounds(period, timezone);
-  type Row = { patient_id: string; opened_at: string };
-  const visits = await selectAll<Row>(
-    (from, to) =>
-      db
-        .from("encounters")
-        .select("patient_id, opened_at")
-        .gte("opened_at", b.start)
-        .lt("opened_at", b.end)
-        .order("opened_at")
-        .order("id")
-        .range(from, to) as unknown as PromiseLike<{ data: Row[]; error: null }>,
-  );
-  const days = new Map<string, { visits: number; patients: Set<string> }>();
-  for (const v of visits) {
-    const d = dateOf(v.opened_at, timezone);
-    const day = days.get(d) ?? { visits: 0, patients: new Set<string>() };
-    day.visits += 1;
-    day.patients.add(v.patient_id);
-    days.set(d, day);
-  }
+export async function visitsReport(db: ClinicDb, period: Period): Promise<ReportTable> {
+  const args = { p_from: period.from, p_to: period.to };
+  const [days, doctors] = await Promise.all([
+    selectAll((from, to) => db.rpc("visits_by_day", args).order("day").range(from, to)),
+    db.rpc("visits_by_doctor", args).then(rows),
+  ]);
+  const all = doctors.find((d) => d.doctor_id === null);
   return {
     slug: "visits",
-    title: REPORTS.visits,
-    subtitle: `${periodText(period)}. Days without visits are left out.`,
+    title: REPORTS.visits.label,
+    subtitle: `${periodText(period)}. Days without visits are left out. In the total a patient counts once.`,
     columns: [
       { label: "Day" },
       { label: "Visits", numeric: true },
       { label: "Patients", numeric: true },
     ],
-    rows: [...days.entries()].map(([d, s]) => [d, String(s.visits), String(s.patients.size)]),
-    total: ["Total", String(visits.length), String(new Set(visits.map((v) => v.patient_id)).size)],
+    rows: days.map((d) => [d.day, d.visits, d.patients]),
+    total: ["Total", all?.visits ?? 0, all?.patients ?? 0],
+  };
+}
+
+const minutesText = (n: number | null) => (n === null ? "-" : `${n} min`);
+
+/** How many patients each doctor saw, and how many came for the first time. */
+export async function doctorsReport(db: ClinicDb, period: Period): Promise<ReportTable> {
+  const list = rows(await db.rpc("visits_by_doctor", { p_from: period.from, p_to: period.to }));
+  const line = (d: (typeof list)[number], name: string): Cell[] => [
+    name,
+    d.visits,
+    d.patients,
+    d.new_patients,
+    minutesText(d.minutes),
+  ];
+  const all = list.find((d) => d.doctor_id === null);
+  return {
+    slug: "visits-by-doctor",
+    title: REPORTS.doctors.label,
+    subtitle: `${periodText(period)}. In the total a patient who saw two doctors counts once.`,
+    columns: [
+      { label: "Doctor" },
+      { label: "Visits", numeric: true },
+      { label: "Patients", numeric: true },
+      { label: "New patients", numeric: true },
+      { label: "Usual length", numeric: true },
+    ],
+    rows: list
+      .filter((d) => d.doctor_id !== null)
+      .map((d) => line(d, (d.name as string | null) ?? "Former colleague")),
+    total: all ? line(all, "Total") : undefined,
+  };
+}
+
+/** Bills with something still to pay today, the oldest first. */
+export async function unpaidReport(db: ClinicDb, timezone: string): Promise<ReportTable> {
+  const list = (await unpaidBills(db)).map((b) => ({
+    ...b,
+    total: Number(b.total_minor),
+    paid: Number(b.paid_minor),
+  }));
+  return {
+    slug: "unpaid-bills",
+    title: REPORTS.unpaid.label,
+    subtitle: `As of ${dateOf(new Date(), timezone)}, the oldest first. Patients in a ward pay when they leave.`,
+    columns: [
+      { label: "Bill" },
+      { label: "Date" },
+      { label: "Days", numeric: true },
+      { label: "Patient" },
+      { label: "Phone" },
+      { label: "Billed", numeric: true },
+      { label: "Paid", numeric: true },
+      { label: "To pay", numeric: true },
+    ],
+    rows: list.map((b) => [
+      `No. ${b.number}`,
+      b.issue_date,
+      b.days,
+      `${personName(b)}${b.in_ward ? " (in a ward)" : ""}`,
+      b.phone || "-",
+      money(b.total, b.currency),
+      money(b.paid, b.currency),
+      money(b.total - b.paid, b.currency),
+    ]),
+    totals: CURRENCIES.flatMap((c) => {
+      const own = list.filter((b) => b.currency === c);
+      if (own.length === 0) return [];
+      const sum = (of: (b: (typeof own)[number]) => number) => own.reduce((t, b) => t + of(b), 0);
+      return [
+        [
+          `Total ${c}`,
+          "",
+          "",
+          `${own.length} ${own.length === 1 ? "bill" : "bills"}`,
+          "",
+          money(
+            sum((b) => b.total),
+            c,
+          ),
+          money(
+            sum((b) => b.paid),
+            c,
+          ),
+          money(
+            sum((b) => b.total - b.paid),
+            c,
+          ),
+        ],
+      ];
+    }),
+  };
+}
+
+/** "45 min", "3 h 20 min", "2 days": how long a result took. */
+export function tookText(minutes: number | null): string {
+  if (minutes === null) return "-";
+  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 48 * 60) {
+    const rest = minutes % 60;
+    return `${Math.floor(minutes / 60)} h${rest ? ` ${rest} min` : ""}`;
+  }
+  return `${Math.round(minutes / 1440)} days`;
+}
+
+/** How often each test was asked for, and how long it took. No names and no results. */
+export async function labReport(
+  db: ClinicDb,
+  period: Period,
+  timezone: string,
+): Promise<ReportTable> {
+  const b = bounds(period, timezone);
+  const list = rows(await db.rpc("lab_report", { p_from: b.start, p_to: b.end }));
+  const sum = (of: (t: (typeof list)[number]) => number) => list.reduce((n, t) => n + of(t), 0);
+  return {
+    slug: "lab-tests",
+    title: REPORTS.lab.label,
+    subtitle: `${periodText(period)}. Tests asked for in these days; the time is from asking to the result.`,
+    columns: [
+      { label: "Test" },
+      { label: "Asked for", numeric: true },
+      { label: "Results sent", numeric: true },
+      { label: "Urgent", numeric: true },
+      { label: "Corrected", numeric: true },
+      { label: "Usual time", numeric: true },
+    ],
+    rows: list.map((t) => [
+      t.test_name,
+      t.asked,
+      t.sent,
+      t.urgent,
+      t.corrected,
+      tookText(t.minutes as number | null),
+    ]),
+    total: [
+      "Total",
+      sum((t) => t.asked),
+      sum((t) => t.sent),
+      sum((t) => t.urgent),
+      sum((t) => t.corrected),
+      "",
+    ],
+  };
+}
+
+const used = (nights: number, of: number) => (of ? `${Math.round((nights / of) * 100)}%` : "-");
+
+/** Who came and left, and how full each ward was. */
+export async function wardsReport(db: ClinicDb, period: Period): Promise<ReportTable> {
+  const list = rows(await db.rpc("ward_report", { p_from: period.from, p_to: period.to }));
+  const sum = (of: (w: (typeof list)[number]) => number) => list.reduce((n, w) => n + of(w), 0);
+  return {
+    slug: "wards",
+    title: REPORTS.wards.label,
+    subtitle: `${periodText(period)}. A move to another ward counts as leaving one and coming to the other. The night of today is not over, so it does not count.`,
+    columns: [
+      { label: "Ward" },
+      { label: "Beds", numeric: true },
+      { label: "Came", numeric: true },
+      { label: "Left", numeric: true },
+      { label: "Nights slept", numeric: true },
+      { label: "Beds used", numeric: true },
+    ],
+    rows: list.map((w) => [w.name, w.beds, w.came, w.went, w.nights, used(w.nights, w.bed_nights)]),
+    total: [
+      "Total",
+      sum((w) => w.beds),
+      sum((w) => w.came),
+      sum((w) => w.went),
+      sum((w) => w.nights),
+      used(
+        sum((w) => w.nights),
+        sum((w) => w.bed_nights),
+      ),
+    ],
+  };
+}
+
+/** What came in and went out of the pharmacy, and what is left. Never for whom (CLN-01). */
+export async function medicinesReport(
+  db: ClinicDb,
+  period: Period,
+  timezone: string,
+): Promise<ReportTable> {
+  const b = bounds(period, timezone);
+  const list = await selectAll((from, to) =>
+    db
+      .rpc("medicine_report", { p_from: b.start, p_to: b.end })
+      .order("name")
+      .order("medicine_id")
+      .range(from, to),
+  );
+  const sum = (of: (m: (typeof list)[number]) => number) => list.reduce((n, m) => n + of(m), 0);
+  return {
+    slug: "medicines",
+    title: REPORTS.medicines.label,
+    subtitle: `${periodText(period)}. What is in stock is as of now, without what is past its date.`,
+    columns: [
+      { label: "Medicine" },
+      { label: "Came in", numeric: true },
+      { label: "Given out", numeric: true },
+      { label: "Found by counting", numeric: true },
+      { label: "In stock now", numeric: true },
+      { label: "Order when", numeric: true },
+      { label: "To order" },
+    ],
+    rows: list.map((m) => [
+      `${m.name}, ${m.form.toLowerCase()}`,
+      m.came,
+      m.given,
+      m.difference,
+      m.in_stock,
+      m.low_at,
+      m.in_stock <= m.low_at ? "Yes" : "",
+    ]),
+    total: ["Total", sum((m) => m.came), sum((m) => m.given), sum((m) => m.difference), "", "", ""],
   };
 }

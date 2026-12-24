@@ -44,6 +44,14 @@ Migration `0011_pharmacy`, screens under `/pharmacy`, rules CLN-26 to CLN-28. Th
 - **The wards** (`bring_to_ward()`): what is brought is on the bill of the stay.
 - **The Admin** has the prices, the stock and every change (`/pharmacy/stock`, `/pharmacy/changes`), and no names of patients.
 
+## Dashboards, reports and staff activity
+
+Migration `0012_reports`. The start page depends on the role (`components/home`): the Admin by day, week or month, the Lab and the Pharmacist their own work, everybody else the desk. "Needs you" (`lib/needs.tsx`) lists what waits for that person.
+
+- **Reports** (`lib/reports.ts`): each names the roles and the feature it needs; page and download check the same list. The Admin has all of them, the Cashier the money, the Lab and the Pharmacist their own.
+- **Staff activity** (`/activity`, Admin only) reads the audit log through `activity_log()`. What is medical is left out by `audit_row_visible()`, and so are stock changes, because their time would tell who got which medicine.
+- **What was billed** (`billed_by_kind()`) follows the bills, not the payments: one payment can pay for a test and a bed together. US and Liberian dollars are never added (CLN-29).
+
 ## Text messages (SMS), optional
 
 Without SMS, reception sends reminders from Appointments, Reminders through WhatsApp. To connect a client's SMS account, set `APP_URL`, `CRON_SECRET`, `SMS_PROVIDER` and the values of the provider (see `.env.example`; the same as in [Corex Loyalty](../loyalty/README.md)) on the client's Vercel project and redeploy, and add `sms_messages` with `pnpm clinic:features`. Vercel calls `/api/texts` at 09:20 UTC and it reminds the patients of the next day. The public demo never sends anything.

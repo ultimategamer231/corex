@@ -142,7 +142,7 @@ Each block ends with tests, a check for faults and a push. The database rules co
 - [x] **H7. Wards:** wards and beds, admitting, the bed board, moving, cleaning, nights on the bill, deposits
 - [x] **H8. Ward care:** the medicine chart, vital signs on time, ward notes, handing over, going home, the summary for the patient, the form for leaving against advice
 - [x] **H9. Pharmacy stock:** medicines, deliveries, dates, giving out, ward rounds, counting, what to order
-- [ ] **H10. Dashboards and reports:** one for each role, by day, week and month; all reports as PDF and Excel
+- [x] **H10. Dashboards and reports:** one for each role, by day, week and month; all reports as PDF and Excel
 - [ ] **H11. The demo:** 24 beds with patients, lab, pharmacy, plans and bookings in the sample data; eight people to try; tours
 - [ ] **H12. Website and Corex Admin:** the new name, product page, the list of features to choose from, quote form
 - [ ] **H13. Security audit** of everything above, with fixes

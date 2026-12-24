@@ -169,7 +169,14 @@ test("the consultation is paid first, then a doctor is asked (CLN-14)", async ({
 
 const screens: { role: string; path: string; heading: string | RegExp }[] = [
   { role: "Admin", path: "/", heading: HOME },
+  { role: "Admin", path: "/?show=week", heading: HOME },
+  { role: "Admin", path: "/activity", heading: "Staff activity" },
   { role: "Admin", path: "/reports", heading: "Reports" },
+  { role: "Admin", path: "/reports?report=unpaid", heading: "Reports" },
+  { role: "Admin", path: "/reports?report=wards", heading: "Reports" },
+  { role: "Lab", path: "/reports", heading: "Reports" },
+  { role: "Pharmacist", path: "/reports", heading: "Reports" },
+  { role: "Cashier", path: "/", heading: HOME },
   { role: "Receptionist", path: "/appointments", heading: "Appointments" },
   { role: "Receptionist", path: "/queue", heading: "Front desk" },
   { role: "Doctor", path: "/", heading: HOME },

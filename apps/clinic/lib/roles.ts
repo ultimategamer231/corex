@@ -72,8 +72,10 @@ export const RECEPTION: readonly Role[] = ["receptionist"];
 export const BILLING: readonly Role[] = ["cashier"];
 /** Look at bills and refunds: the Admin decides, the Cashier does the rest. */
 export const BILL_VIEW: readonly Role[] = ["cashier", "admin"];
-/** Operational reports: the Admin and the Cashier. */
-export const REPORTS: readonly Role[] = ["admin", "cashier"];
+/** Money and visits: the Admin and the Cashier. */
+export const REPORTS_MONEY: readonly Role[] = ["admin", "cashier"];
+/** The Lab and the Pharmacist have a report about their own work. */
+export const REPORTS: readonly Role[] = [...REPORTS_MONEY, "lab", "pharmacist"];
 /** Look at the patient list and the appointments: not the Lab or the Pharmacist. */
 export const PATIENT_LIST: readonly Role[] = [
   "admin",

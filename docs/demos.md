@@ -43,6 +43,8 @@ Corex Medical Center: its own layer, `packages/db/clinic-demo/migrations`, also 
 
 The pharmacy (`packages/db/src/demo/clinic-pharmacy.ts`) has 33 medicines with a month of deliveries, hand-outs and counts that add up to what is on the shelf: some to order, some that end soon, one past its date, one without a price. Today one patient has paid and waits, one pays first and the others are new. Visitors give medicines out, take deliveries in, count and add their own medicines, but cannot rename the sample ones or change a price that is set.
 
+The staff activity (`packages/db/src/demo/clinic-activity.ts`) is made from the sample records after every reset, so the Admin finds the last days with names and times.
+
 ## The Loyalty demo
 
 Corex Restaurant and Bar: 240 sample guests, 11 tables, 20 dishes. Its own layer, `packages/db/loyalty-demo/migrations`, comes after the shared one.

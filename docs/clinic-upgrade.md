@@ -36,7 +36,7 @@ This work is on its own branch, `claude/hospital`, and is not part of the 24 Dec
 - [x] Referral to another doctor or department, with notes.
 - [x] Product sales with their own receipt, no stock counting.
 - [x] One payment split across cash and mobile money.
-- [ ] Dashboards by day, week and month, in the look of the School demo.
+- [x] Dashboards by day, week and month, in the look of the School demo, a report for each part of the work, and a page where the Admin sees who did what.
 - [x] WhatsApp reminders for appointments, SMS as an extra.
 - [x] Fix: a signed note can be corrected after the visit is closed.
 - [x] Feature switches for each client.
