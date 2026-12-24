@@ -408,6 +408,20 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "Open a test and fill in what you found. Low and high show up while you type. Your own normal values are under Tests and normal values.",
       ),
     ],
+    pharmacist: [
+      stop(
+        "/",
+        "The pharmacy at a glance",
+        "Start here every morning",
+        "Who waits for a medicine, and what is running low.",
+      ),
+      stop(
+        "/pharmacy",
+        "Giving out medicines",
+        "From the doctor to the patient",
+        "See the prescription and the allergies, prepare it, and hand it over once it is paid. The stock counts itself.",
+      ),
+    ],
     cashier: [
       stop(
         "/",

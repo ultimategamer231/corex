@@ -8,6 +8,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { address, firstName, person, phone, type Sex } from "./people.ts";
 import type { Random } from "./random.ts";
 import { addDays, asUser, day, insert, type Row, type SeedContext, userId } from "./seed.ts";
+import { seedPharmacy } from "./clinic-pharmacy.ts";
 import { seedWards } from "./clinic-wards.ts";
 
 /** USD prices in cents, LRD prices in Liberian cents. */
@@ -749,6 +750,7 @@ export async function seedClinic(ctx: SeedContext): Promise<void> {
   await seedPlans(ctx, visits, openToday);
   await seedBookings(ctx);
   await seedWards(ctx);
+  await seedPharmacy(ctx);
 }
 
 /** What patients can choose on their phone, in words they know. */

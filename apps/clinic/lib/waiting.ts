@@ -4,7 +4,8 @@ import { cache } from "react";
 import { bookingsWaiting, depositsToCheck } from "./bookings";
 import { getFeatures } from "./feature-state";
 import { currentRequest } from "./front-desk";
-import { ADMIN, BILL_VIEW, CLINICIAN, LAB, RECEPTION } from "./roles";
+import { canServe, counters, pharmacyList } from "./pharmacy";
+import { ADMIN, BILL_VIEW, CLINICIAN, LAB, PHARMACIST, RECEPTION } from "./roles";
 import { getSession, memberHas } from "./session";
 import type { Waiting } from "./shell";
 import { wardsWaiting } from "./wards";
@@ -58,9 +59,16 @@ export const plansWaiting = cache(async (): Promise<number> => {
   return count ?? 0;
 });
 
+/** Patients at the counter the pharmacist can help now: new, or paid. */
+export const pharmacyWaiting = cache(async (): Promise<number> => {
+  const { supabase, member } = await getSession();
+  if (!memberHas(member, PHARMACIST) || !(await getFeatures()).on.has("pharmacy")) return 0;
+  return counters(await pharmacyList(supabase, "open")).filter(canServe).length;
+});
+
 export async function menuWaiting(): Promise<Waiting> {
   const { member } = await getSession();
-  const [refunds, patients, tests, plans, bookings, deposits, beds] = await Promise.all([
+  const [refunds, patients, tests, plans, bookings, deposits, beds, medicines] = await Promise.all([
     // The cashier cannot answer them, so only the Admin sees a number.
     memberHas(member, ADMIN) ? refundsWaiting() : 0,
     patientsWaiting(),
@@ -69,6 +77,7 @@ export async function menuWaiting(): Promise<Waiting> {
     bookingsWaiting(),
     depositsToCheck(),
     wardsWaiting(),
+    pharmacyWaiting(),
   ]);
   return {
     ...(refunds ? { "/refunds": { count: refunds, label: "waiting" } } : {}),
@@ -79,6 +88,7 @@ export async function menuWaiting(): Promise<Waiting> {
     ...(plans ? { "/plans": { count: plans, label: "waiting for an answer" } } : {}),
     ...(bookings ? { "/appointments": { count: bookings, label: "booked online, to check" } } : {}),
     ...(beds ? { "/wards": { count: beds, label: "waiting for a bed" } } : {}),
+    ...(medicines ? { "/pharmacy": { count: medicines, label: "to give out" } } : {}),
     ...(deposits ? { "/deposits": { count: deposits, label: "to check" } } : {}),
   };
 }

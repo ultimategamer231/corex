@@ -188,7 +188,13 @@ async function Detail({
         {facts.receipts.length ? <Fact label="Receipt">{facts.receipts.join(", ")}</Fact> : null}
         {facts.methods.length ? <Fact label="Paid by">{facts.methods.join(", ")}</Fact> : null}
         {facts.charge ? (
-          <Fact label={facts.charge.source === "product" ? "Was it given?" : "Was it done?"}>
+          <Fact
+            label={
+              ["product", "medicine"].includes(facts.charge.source)
+                ? "Was it given?"
+                : "Was it done?"
+            }
+          >
             <Badge variant={facts.charge.done_at ? "warning" : "neutral"}>
               {facts.charge.done_at ? (
                 <Check aria-hidden="true" className="size-3.5" />

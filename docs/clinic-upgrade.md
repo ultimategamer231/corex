@@ -40,8 +40,8 @@ This work is on its own branch, `claude/hospital`, and is not part of the 24 Dec
 - [x] WhatsApp reminders for appointments, SMS as an extra.
 - [x] Fix: a signed note can be corrected after the visit is closed.
 - [x] Feature switches for each client.
-- [ ] Wards and beds: bed board, admitting, moving, medicines given, ward notes, handing over, going home, nights on the bill.
-- [ ] Pharmacy stock: deliveries, dates, giving out, counting, and a Pharmacist role.
+- [x] Wards and beds: bed board, admitting, moving, medicines given, ward notes, handing over, going home, nights on the bill.
+- [x] Pharmacy stock: deliveries, dates, giving out, counting, and a Pharmacist role.
 
 ## Who sees what
 

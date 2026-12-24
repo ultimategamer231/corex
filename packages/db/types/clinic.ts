@@ -761,6 +761,28 @@ export type Database = {
         };
         Relationships: [];
       };
+      deliveries: {
+        Row: {
+          id: string;
+          received_at: string;
+          received_by: string | null;
+          supplier: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          id: string;
+          received_at?: string;
+          received_by?: string | null;
+          supplier?: string | null;
+        };
+        Update: {
+          id?: string;
+          received_at?: string;
+          received_by?: string | null;
+          supplier?: string | null;
+        };
+        Relationships: [];
+      };
       deposit_uses: {
         Row: {
           deposit_id: string;
@@ -884,6 +906,100 @@ export type Database = {
             columns: ["patient_id"];
             isOneToOne: false;
             referencedRelation: "patients";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      dispensings: {
+        Row: {
+          allergies_seen: string | null;
+          charge_id: string | null;
+          given_at: string | null;
+          given_by: string | null;
+          id: string;
+          item_id: string;
+          kind: string;
+          medicine_id: string | null;
+          patient_id: string;
+          prepared_at: string;
+          prepared_by: string | null;
+          quantity: number | null;
+          round_id: string | null;
+          undo_reason: string | null;
+          undone_at: string | null;
+          undone_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          allergies_seen?: string | null;
+          charge_id?: string | null;
+          given_at?: string | null;
+          given_by?: string | null;
+          id?: string;
+          item_id: string;
+          kind: string;
+          medicine_id?: string | null;
+          patient_id: string;
+          prepared_at?: string;
+          prepared_by?: string | null;
+          quantity?: number | null;
+          round_id?: string | null;
+          undo_reason?: string | null;
+          undone_at?: string | null;
+          undone_by?: string | null;
+        };
+        Update: {
+          allergies_seen?: string | null;
+          charge_id?: string | null;
+          given_at?: string | null;
+          given_by?: string | null;
+          id?: string;
+          item_id?: string;
+          kind?: string;
+          medicine_id?: string | null;
+          patient_id?: string;
+          prepared_at?: string;
+          prepared_by?: string | null;
+          quantity?: number | null;
+          round_id?: string | null;
+          undo_reason?: string | null;
+          undone_at?: string | null;
+          undone_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "dispensings_charge_id_fkey";
+            columns: ["charge_id"];
+            isOneToOne: false;
+            referencedRelation: "charges";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "dispensings_item_id_fkey";
+            columns: ["item_id"];
+            isOneToOne: false;
+            referencedRelation: "prescription_items";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "dispensings_medicine_id_fkey";
+            columns: ["medicine_id"];
+            isOneToOne: false;
+            referencedRelation: "medicines";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "dispensings_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "dispensings_round_id_fkey";
+            columns: ["round_id"];
+            isOneToOne: false;
+            referencedRelation: "ward_rounds";
             referencedColumns: ["id"];
           },
         ];
@@ -1354,6 +1470,42 @@ export type Database = {
           },
         ];
       };
+      medicine_batches: {
+        Row: {
+          batch_no: string | null;
+          created_at: string;
+          expires_on: string;
+          id: string;
+          medicine_id: string;
+          units_left: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          batch_no?: string | null;
+          created_at?: string;
+          expires_on: string;
+          id?: string;
+          medicine_id: string;
+          units_left?: number;
+        };
+        Update: {
+          batch_no?: string | null;
+          created_at?: string;
+          expires_on?: string;
+          id?: string;
+          medicine_id?: string;
+          units_left?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "medicine_batches_medicine_id_fkey";
+            columns: ["medicine_id"];
+            isOneToOne: false;
+            referencedRelation: "medicines";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       medicine_doses: {
         Row: {
           admission_id: string;
@@ -1451,6 +1603,49 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      medicines: {
+        Row: {
+          active: boolean;
+          counted_at: string | null;
+          counted_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          currency: string | null;
+          form: string;
+          id: string;
+          low_at: number;
+          name: string;
+          price_minor: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          counted_at?: string | null;
+          counted_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string | null;
+          form: string;
+          id?: string;
+          low_at?: number;
+          name: string;
+          price_minor?: number | null;
+        };
+        Update: {
+          active?: boolean;
+          counted_at?: string | null;
+          counted_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string | null;
+          form?: string;
+          id?: string;
+          low_at?: number;
+          name?: string;
+          price_minor?: number | null;
+        };
+        Relationships: [];
       };
       memberships: {
         Row: {
@@ -1846,8 +2041,9 @@ export type Database = {
           stop_reason: string | null;
           stopped_at: string | null;
           stopped_by: string | null;
+          is_ward_item: boolean | null;
         };
-        ComputedFields: never;
+        ComputedFields: "is_ward_item";
         Insert: {
           allergies_seen?: string | null;
           created_at?: string;
@@ -2350,6 +2546,78 @@ export type Database = {
           },
         ];
       };
+      stock_moves: {
+        Row: {
+          batch_id: string;
+          delivery_id: string | null;
+          dispensing_id: string | null;
+          id: string;
+          kind: string;
+          left_after: number;
+          medicine_id: string;
+          moved_at: string;
+          moved_by: string | null;
+          quantity: number;
+          reason: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          batch_id: string;
+          delivery_id?: string | null;
+          dispensing_id?: string | null;
+          id?: string;
+          kind: string;
+          left_after: number;
+          medicine_id: string;
+          moved_at?: string;
+          moved_by?: string | null;
+          quantity: number;
+          reason?: string | null;
+        };
+        Update: {
+          batch_id?: string;
+          delivery_id?: string | null;
+          dispensing_id?: string | null;
+          id?: string;
+          kind?: string;
+          left_after?: number;
+          medicine_id?: string;
+          moved_at?: string;
+          moved_by?: string | null;
+          quantity?: number;
+          reason?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stock_moves_batch_id_fkey";
+            columns: ["batch_id"];
+            isOneToOne: false;
+            referencedRelation: "medicine_batches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_moves_delivery_id_fkey";
+            columns: ["delivery_id"];
+            isOneToOne: false;
+            referencedRelation: "deliveries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_moves_dispensing_id_fkey";
+            columns: ["dispensing_id"];
+            isOneToOne: false;
+            referencedRelation: "dispensings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_moves_medicine_id_fkey";
+            columns: ["medicine_id"];
+            isOneToOne: false;
+            referencedRelation: "medicines";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       treatment_plans: {
         Row: {
           answered_at: string | null;
@@ -2568,6 +2836,36 @@ export type Database = {
           },
         ];
       };
+      ward_rounds: {
+        Row: {
+          brought_at: string;
+          brought_by: string | null;
+          id: string;
+          ward_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          brought_at?: string;
+          brought_by?: string | null;
+          id: string;
+          ward_id: string;
+        };
+        Update: {
+          brought_at?: string;
+          brought_by?: string | null;
+          id?: string;
+          ward_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ward_rounds_ward_id_fkey";
+            columns: ["ward_id"];
+            isOneToOne: false;
+            referencedRelation: "wards";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       wards: {
         Row: {
           active: boolean;
@@ -2715,6 +3013,10 @@ export type Database = {
         Args: { p_day: string; p_doctor_id: string; p_reason: string };
         Returns: number;
       };
+      add_delivery: {
+        Args: { p_id: string; p_lines: Json; p_supplier?: string };
+        Returns: undefined;
+      };
       add_walk_in: { Args: { p_emergency?: boolean; p_patient_id: string }; Returns: string };
       amend_note: { Args: { p_note_id: string }; Returns: string };
       answer_plan: { Args: { p_answer: string; p_plan_id: string }; Returns: undefined };
@@ -2791,9 +3093,28 @@ export type Database = {
           starts_at: string;
         }[];
       };
+      bring_to_ward: {
+        Args: { p_allergies_seen?: boolean; p_id: string; p_lines: Json; p_ward_id: string };
+        Returns: undefined;
+      };
       can_bill: { Args: Record<PropertyKey, never>; Returns: boolean };
       cancel_admission: { Args: { p_admission_id: string; p_reason: string }; Returns: undefined };
       cancel_charge: { Args: { p_charge_id: string; p_reason: string }; Returns: undefined };
+      charge_medicine: {
+        Args: {
+          p_done: boolean;
+          p_item: Omit<
+            Database["clinic"]["Tables"]["prescription_items"]["Row"],
+            Database["clinic"]["Tables"]["prescription_items"]["ComputedFields"]
+          >;
+          p_medicine: Omit<
+            Database["clinic"]["Tables"]["medicines"]["Row"],
+            Database["clinic"]["Tables"]["medicines"]["ComputedFields"]
+          >;
+          p_quantity: number;
+        };
+        Returns: string;
+      };
       charge_night: {
         Args: {
           p_admission: Omit<
@@ -2845,12 +3166,26 @@ export type Database = {
       };
       count_all_nights: { Args: Record<PropertyKey, never>; Returns: undefined };
       count_nights: { Args: { p_admission_id: string }; Returns: undefined };
+      count_stock: {
+        Args: { p_lines: Json; p_medicine_id: string; p_reason?: string };
+        Returns: number;
+      };
       current_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
       decide_refund: {
         Args: { p_approve: boolean; p_note?: string; p_refund_id: string };
         Returns: number;
       };
       deposit_left: { Args: { p_deposit_id: string }; Returns: number };
+      dispensing_state: {
+        Args: {
+          p: Omit<
+            Database["clinic"]["Tables"]["dispensings"]["Row"],
+            Database["clinic"]["Tables"]["dispensings"]["ComputedFields"]
+          >;
+          p_encounter_id: string;
+        };
+        Returns: string;
+      };
       doctors_load: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2881,6 +3216,8 @@ export type Database = {
         Args: { p_amount_minor: number; p_invoice_id: string; p_reason: string };
         Returns: string;
       };
+      give_medicines: { Args: { p_ids: string[] }; Returns: number };
+      gives_before_paying: { Args: { p_encounter_id: string }; Returns: boolean };
       has_role: { Args: { roles: string[] }; Returns: boolean };
       is_active_doctor: { Args: { p_user: string }; Returns: boolean };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
@@ -2890,6 +3227,16 @@ export type Database = {
       is_lab: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_member: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_nurse: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_pharmacist: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_ward_item: {
+        Args: {
+          p_item: Omit<
+            Database["clinic"]["Tables"]["prescription_items"]["Row"],
+            Database["clinic"]["Tables"]["prescription_items"]["ComputedFields"]
+          >;
+        };
+        Returns: boolean;
+      };
       issue_invoice: { Args: { p_invoice_id: string }; Returns: number };
       lab_list: {
         Args: {
@@ -2975,11 +3322,42 @@ export type Database = {
       medicine_names: {
         Args: Record<PropertyKey, never>;
         Returns: {
+          in_stock: number;
           medicine: string;
+        }[];
+      };
+      medicine_promised: { Args: { p_medicine_id: string }; Returns: number };
+      medicine_stock: {
+        Args: { p_medicine_id?: string };
+        Returns: {
+          active: boolean;
+          counted_at: string;
+          currency: string;
+          first_expiry: string;
+          form: string;
+          id: string;
+          in_stock: number;
+          low_at: number;
+          name: string;
+          past_date: number;
+          price_minor: number;
+          promised: number;
+          used_30_days: number;
         }[];
       };
       move_patient: {
         Args: { p_admission_id: string; p_bed_id: string; p_reason?: string };
+        Returns: undefined;
+      };
+      move_stock: {
+        Args: {
+          p_batch_id: string;
+          p_delivery_id?: string;
+          p_dispensing_id?: string;
+          p_kind: string;
+          p_quantity: number;
+          p_reason?: string;
+        };
         Returns: undefined;
       };
       next_document_number: { Args: { p_kind: string }; Returns: number };
@@ -3045,6 +3423,114 @@ export type Database = {
         Returns: string;
       };
       patients_in_bed: { Args: Record<PropertyKey, never>; Returns: string[] };
+      pharmacy_item: {
+        Args: { p_allergies_seen: boolean; p_item_id: string; p_ward: boolean };
+        Returns: {
+          allergies_seen: string | null;
+          created_at: string;
+          days: number | null;
+          doctor_id: string;
+          dose: string;
+          encounter_id: string;
+          for_home: boolean;
+          how_often: string;
+          id: string;
+          medicine: string;
+          note: string | null;
+          patient_id: string;
+          stop_reason: string | null;
+          stopped_at: string | null;
+          stopped_by: string | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "prescription_items";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      pharmacy_list: {
+        Args: { p_list?: string; p_since?: string };
+        Returns: {
+          allergy_notes: string;
+          amount_minor: number;
+          before_paying: boolean;
+          currency: string;
+          date_of_birth: string;
+          days: number;
+          dispensing_id: string;
+          doctor_name: string;
+          dose: string;
+          encounter_id: string;
+          first_name: string;
+          form: string;
+          given_at: string;
+          has_allergies: boolean;
+          how_often: string;
+          item_id: string;
+          last_name: string;
+          medicine: string;
+          medicine_id: string;
+          middle_name: string;
+          note: string;
+          patient_id: string;
+          patient_number: string;
+          quantity: number;
+          state: string;
+          stock_name: string;
+          stopped: boolean;
+          written_at: string;
+        }[];
+      };
+      pharmacy_medicine: {
+        Args: { p_medicine_id: string; p_quantity: number };
+        Returns: {
+          active: boolean;
+          counted_at: string | null;
+          counted_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          currency: string | null;
+          form: string;
+          id: string;
+          low_at: number;
+          name: string;
+          price_minor: number | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "medicines";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      pharmacy_wards: {
+        Args: { p_ward_id?: string };
+        Returns: {
+          allergy_notes: string;
+          bed_name: string;
+          brought_at: string;
+          brought_quantity: number;
+          brought_total: number;
+          dose: string;
+          first_name: string;
+          form: string;
+          has_allergies: boolean;
+          how_often: string;
+          item_id: string;
+          last_name: string;
+          medicine: string;
+          medicine_id: string;
+          middle_name: string;
+          note: string;
+          patient_id: string;
+          patient_number: string;
+          stock_name: string;
+          times: string[];
+          ward_id: string;
+          ward_name: string;
+        }[];
+      };
       phone_key: { Args: { p_phone: string }; Returns: string };
       plain_reference: { Args: { p_reference: string }; Returns: string };
       plan_balance: { Args: { p_plan_id: string }; Returns: Record<string, unknown> };
@@ -3063,6 +3549,10 @@ export type Database = {
         }[];
       };
       plan_overpaid: { Args: { p_plan_id: string }; Returns: number };
+      prepare_medicines: {
+        Args: { p_allergies_seen?: boolean; p_lines: Json };
+        Returns: undefined;
+      };
       prescribe: {
         Args: {
           p_allergies_seen?: boolean;
@@ -3146,6 +3636,7 @@ export type Database = {
       remove_day_off: { Args: { p_id: string }; Returns: undefined };
       require_billing_role: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_front_desk: { Args: Record<PropertyKey, never>; Returns: undefined };
+      require_pharmacist: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_ward_setup: { Args: Record<PropertyKey, never>; Returns: undefined };
       return_deposit: { Args: { p_deposit_id: string; p_reason: string }; Returns: number };
       save_summary: {
@@ -3212,6 +3703,20 @@ export type Database = {
       set_emergency: { Args: { p_on: boolean; p_queue_entry_id: string }; Returns: undefined };
       set_feature: { Args: { p_id: string; p_on: boolean }; Returns: undefined };
       set_lab_fields: { Args: { p_fields: Json; p_service_id: string }; Returns: undefined };
+      set_medicine: {
+        Args: {
+          p_active?: boolean;
+          p_form: string;
+          p_id?: string;
+          p_low_at?: number;
+          p_name: string;
+        };
+        Returns: string;
+      };
+      set_medicine_price: {
+        Args: { p_currency: string; p_id: string; p_price_minor: number };
+        Returns: undefined;
+      };
       set_medicine_times: {
         Args: { p_admission_id: string; p_item_id: string; p_times: string[] };
         Returns: undefined;
@@ -3233,6 +3738,25 @@ export type Database = {
       sign_note: { Args: { p_note_id: string }; Returns: string };
       start_encounter: { Args: { p_queue_entry_id: string }; Returns: string };
       stays_to_read: { Args: Record<PropertyKey, never>; Returns: string[] };
+      stock_history: {
+        Args: { p_kind?: string; p_limit?: number; p_medicine_id?: string; p_offset?: number };
+        Returns: {
+          batch_no: string;
+          expires_on: string;
+          form: string;
+          id: string;
+          kind: string;
+          left_after: number;
+          medicine: string;
+          medicine_id: string;
+          moved_at: string;
+          moved_by: string;
+          quantity: number;
+          reason: string;
+          supplier: string;
+          total: number;
+        }[];
+      };
       stop_medicine: { Args: { p_item_id: string; p_reason: string }; Returns: undefined };
       stop_plan: { Args: { p_plan_id: string; p_reason: string }; Returns: undefined };
       take_bed: {
@@ -3268,6 +3792,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      take_stock: {
+        Args: { p_dispensing_id: string; p_medicine_id: string; p_quantity: number };
+        Returns: undefined;
+      };
       tick_dose: {
         Args: {
           p_admission_id: string;
@@ -3279,12 +3807,23 @@ export type Database = {
         };
         Returns: undefined;
       };
+      undo_medicine: { Args: { p_id: string; p_reason: string }; Returns: undefined };
       use_deposit: {
         Args: { p_deposit_id: string; p_invoice_id: string; p_payment_id: string };
         Returns: {
           invoice_status: string;
           receipt_id: string;
           receipt_number: number;
+        }[];
+      };
+      visit_dispensings: {
+        Args: { p_encounter_id: string };
+        Returns: {
+          at: string;
+          item_id: string;
+          kind: string;
+          quantity: number;
+          state: string;
         }[];
       };
       visit_services: {

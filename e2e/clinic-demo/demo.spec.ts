@@ -189,6 +189,13 @@ const screens: { role: string; path: string; heading: string | RegExp }[] = [
   { role: "Lab", path: "/", heading: HOME },
   { role: "Lab", path: "/lab", heading: "Lab tests" },
   { role: "Lab", path: "/lab/tests", heading: "Tests and normal values" },
+  { role: "Pharmacist", path: "/", heading: HOME },
+  { role: "Pharmacist", path: "/pharmacy", heading: "Pharmacy" },
+  { role: "Pharmacist", path: "/pharmacy/ward", heading: "Medicines for the wards" },
+  { role: "Pharmacist", path: "/pharmacy/given", heading: "Medicines given" },
+  { role: "Pharmacist", path: "/pharmacy/stock", heading: "All medicines" },
+  { role: "Admin", path: "/pharmacy/stock", heading: "All medicines" },
+  { role: "Admin", path: "/pharmacy/changes", heading: "Stock changes" },
   { role: "Admin", path: "/refunds", heading: "Refunds" },
   { role: "Cashier", path: "/billing", heading: "Billing" },
   { role: "Cashier", path: "/products", heading: "Product sales" },
@@ -320,4 +327,22 @@ test("the ward shows its patients with charts, notes and a summary to sign", asy
   await open(page, stay);
   await page.getByRole("button", { name: "I have read this" }).click();
   await expect(page.getByText("From the last shift")).toHaveCount(0);
+});
+
+test("the pharmacist gives a paid medicine and brings some to a ward", async ({ page }) => {
+  await logInAs(page, "Pharmacist");
+  await open(page, "/pharmacy");
+  await page.getByRole("button", { name: "Given to the patient" }).click();
+  await expect(page.getByText("This patient is done")).toBeVisible();
+  await open(page, "/pharmacy/ward");
+  const round = page.getByRole("form", { name: "Bring to the ward" });
+  await round
+    .getByLabel(/How many/)
+    .first()
+    .fill("1");
+  const seen = round.getByRole("checkbox", { name: /I checked the allergies/ });
+  if (await seen.count()) await seen.check();
+  await round.getByRole("button", { name: "Brought to the ward" }).click();
+  await expect(page.getByRole("region", { name: "Brought today" })).toBeVisible();
+  await expect(round.getByLabel(/How many/).first()).toHaveValue("");
 });

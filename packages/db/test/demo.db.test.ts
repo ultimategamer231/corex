@@ -587,7 +587,7 @@ describe("clinic demo seed", () => {
     expect(
       await count(
         `${k}.charges where invoice_id is null and plan_id is null and cancelled_at is null
-           and source <> 'night'`,
+           and source not in ('night', 'medicine')`,
       ),
     ).toBe(4);
     // The wards: fifteen of 24 beds in use, two being cleaned, two patients waiting for a bed.
@@ -673,6 +673,20 @@ describe("clinic demo seed", () => {
         `${k}.lab_requests r join ${k}.charges c on c.id = r.charge_id where (r.sent_at is null) <> (c.done_at is null)`,
       ),
     ).toBe(0);
+    // The pharmacy: every batch is the sum of its changes, and nothing lies in the future.
+    expect(await count(`${k}.medicines`)).toBe(33);
+    expect(
+      await count(
+        `${k}.medicine_batches b where b.units_left <> (select coalesce(sum(m.quantity), 0) from ${k}.stock_moves m where m.batch_id = b.id)`,
+      ),
+    ).toBe(0);
+    expect(await count(`${k}.stock_moves where left_after < 0 or moved_at > now()`)).toBe(0);
+    expect(await count(`${k}.dispensings where kind = 'counter'`)).toBeGreaterThan(100);
+    expect(
+      await count(
+        `${k}.dispensings d join ${k}.charges c on c.id = d.charge_id where d.given_at is null and c.invoice_id is not null`,
+      ),
+    ).toBeGreaterThan(0);
     expect(await count(`${k}.services`)).toBeGreaterThan(8);
     const states = await sql.unsafe<{ status: string }[]>(
       `select distinct status from ${k}.invoices`,
@@ -691,6 +705,36 @@ describe("clinic demo seed", () => {
       DEMOS.clinic.accounts.length + DEMOS.clinic.staff.length,
     );
   }, 120_000);
+
+  it("lets visitors count and add medicines, but not rename or reprice the sample ones", async () => {
+    const pharmacist = await as("pharmacist");
+    const owner = await as("admin");
+    const medicine = await one<{ id: string; batch: string; units: number }>(
+      `select m.id, b.id as batch, b.units_left as units from ${k}.medicines m
+       join ${k}.medicine_batches b on b.medicine_id = m.id where m.name = 'Zinc 20 mg'`,
+    );
+    const act = (user: string, query: string, values: string[]) =>
+      asUser(sql, user, (tx) => tx.unsafe(query, values));
+    const line = [{ batch_id: medicine.batch, was: medicine.units, counted: medicine.units - 1 }];
+    await act(
+      pharmacist,
+      `select ${k}.count_stock($1::text::uuid, $2::text::jsonb, 'One is broken')`,
+      [medicine.id, JSON.stringify(line)],
+    );
+    await expect(
+      act(owner, `select ${k}.set_medicine_price($1::text::uuid, 1, 'USD')`, [medicine.id]),
+    ).rejects.toThrow(/cannot change sample records/);
+    await expect(
+      act(pharmacist, `select ${k}.set_medicine('Other name', 'Tablet', 5, true, $1::text::uuid)`, [
+        medicine.id,
+      ]),
+    ).rejects.toThrow(/cannot change sample records/);
+    await act(owner, `select ${k}.set_medicine('My own medicine', 'Tablet', 5, true)`, []);
+    const own = await one<{ id: string }>(
+      `select id from ${k}.medicines where name = 'My own medicine'`,
+    );
+    await act(owner, `select ${k}.set_medicine_price($1::text::uuid, 1, 'USD')`, [own.id]);
+  });
 
   it("lets visitors register patients and take payments, but not change sample records", async () => {
     const reception = await as("reception");

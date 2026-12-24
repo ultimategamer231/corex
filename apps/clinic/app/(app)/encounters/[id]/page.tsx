@@ -83,7 +83,7 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
   const open = encounter.status === "open";
   const isClinician = memberHas(member, CLINICIAN);
   const { on } = await getFeatures();
-  const [vitals, notes, clinicians, referrals, charges, tests, plans, medicines, names] =
+  const [vitals, notes, clinicians, referrals, charges, tests, plans, medicines, names, dispensed] =
     await Promise.all([
       supabase
         .from("vitals")
@@ -124,8 +124,9 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
             .order("id")
             .then(rows)
         : Promise.resolve([]),
-      isClinician && open
-        ? supabase.rpc("medicine_names").then((r) => rows(r).map((n) => n.medicine))
+      isClinician && open ? supabase.rpc("medicine_names").then(rows) : Promise.resolve([]),
+      isClinician && on.has("pharmacy")
+        ? supabase.rpc("visit_dispensings", { p_encounter_id: id }).then(rows)
         : Promise.resolve([]),
     ]);
   // The tests have their own panel.
@@ -320,6 +321,7 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
               encounterId={id}
               medicines={medicines}
               names={names}
+              dispensed={new Map(dispensed.map((d) => [d.item_id, d.state]))}
               open={open}
               stay={stays.length > 0}
               allergies={{ has: p.has_allergies, notes: p.allergy_notes }}

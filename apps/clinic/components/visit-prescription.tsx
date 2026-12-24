@@ -1,5 +1,6 @@
 import { ConfirmAction } from "@corex/product/components/confirm-action";
 import { Section } from "@corex/product/components/section";
+import { Badge } from "@corex/ui/components/badge";
 import { buttonVariants } from "@corex/ui/components/button";
 import { Input } from "@corex/ui/components/input";
 import { Select } from "@corex/ui/components/select";
@@ -7,6 +8,7 @@ import { Printer } from "lucide-react";
 import { prescribe, stopMedicine } from "@/app/(app)/encounters/actions";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { AllergyBanner } from "@/components/patient-picker";
+import { DISPENSED } from "@/lib/pharmacy";
 import { type Medicine, medicineUse } from "@/lib/prescriptions";
 
 const HOW_OFTEN = [
@@ -28,14 +30,17 @@ export function VisitPrescription({
   encounterId,
   medicines,
   names,
+  dispensed,
   open,
   stay,
   allergies,
 }: {
   encounterId: string;
   medicines: Medicine[];
-  /** Names written before, to choose from while typing. */
-  names: string[];
+  /** The pharmacy's list with what is left, and names written before. */
+  names: { medicine: string; in_stock: number | null }[];
+  /** What the pharmacy did with a medicine, by its line. */
+  dispensed: ReadonlyMap<string, string>;
   open: boolean;
   /** The patient is or was in a ward: medicines there and for home are two lists. */
   stay: boolean;
@@ -60,6 +65,7 @@ export function VisitPrescription({
                     <p className="font-semibold">{m.medicine}</p>
                     <p className="text-sm text-ink-soft">{medicineUse(m)}</p>
                     {m.note ? <p className="text-sm text-muted">{m.note}</p> : null}
+                    <Dispensed state={dispensed.get(m.id)} />
                   </div>
                   <ConfirmAction
                     action={stopMedicine}
@@ -111,7 +117,15 @@ export function VisitPrescription({
             </FormField>
             <datalist id="medicine-names">
               {names.map((n) => (
-                <option key={n} value={n} />
+                <option
+                  key={n.medicine}
+                  value={n.medicine}
+                  label={
+                    n.in_stock === null
+                      ? undefined
+                      : `${n.medicine}: ${n.in_stock ? `${n.in_stock} in the pharmacy` : "none in the pharmacy"}`
+                  }
+                />
               ))}
             </datalist>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -163,4 +177,9 @@ export function VisitPrescription({
       </div>
     </Section>
   );
+}
+
+function Dispensed({ state }: { state: string | undefined }) {
+  const known = state ? DISPENSED[state] : undefined;
+  return known ? <Badge variant={known.variant}>{known.label}</Badge> : null;
 }

@@ -58,6 +58,10 @@ export const LAB_VIEW: readonly Role[] = ["lab", "clinician"];
 export const LAB: readonly Role[] = ["lab"];
 /** What a test measures and its normal values. */
 export const LAB_SETUP: readonly Role[] = ["lab", "admin"];
+/** Gives medicines out and looks after the stock. */
+export const PHARMACIST: readonly Role[] = ["pharmacist"];
+/** The stock: the Admin sets prices and sees the counts, never who got what. */
+export const PHARMACY_VIEW: readonly Role[] = ["pharmacist", "admin"];
 /** Patients, appointments and the queue. */
 export const FRONT_DESK: readonly Role[] = ["receptionist", "clinician", "nurse"];
 /** Who is in which bed. Why somebody is there stays with doctors and nurses. */

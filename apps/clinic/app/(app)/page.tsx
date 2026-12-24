@@ -12,8 +12,10 @@ import {
   FlaskConical,
   Inbox,
   ListOrdered,
+  Pill,
   Receipt,
   Send,
+  TriangleAlert,
   UserCheck,
   UserPlus,
   Wallet,
@@ -30,7 +32,8 @@ import { LabBadge } from "@/components/lab-result";
 import { getFeatures } from "@/lib/feature-state";
 import { depositMoves } from "@/lib/deposits";
 import { labList } from "@/lib/lab";
-import { CLINICIAN, FRONT_DESK, LAB, PATIENT_LIST, REPORTS } from "@/lib/roles";
+import { canServe, COUNTER_STATE, counters, isLow, loadStock, pharmacyList } from "@/lib/pharmacy";
+import { CLINICIAN, FRONT_DESK, LAB, PATIENT_LIST, PHARMACIST, REPORTS } from "@/lib/roles";
 import { getSession, memberHas, type Session } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -44,10 +47,13 @@ export default async function DashboardPage() {
   const today = todayIso(tz);
   const title = `${greeting(new Date(), tz)}, ${shortName(member.displayName)}`;
   // The Lab and the Pharmacist see their own work only.
-  if (!memberHas(member, PATIENT_LIST))
-    return memberHas(member, LAB) && (await getFeatures()).on.has("lab_tests") ? (
-      <LabDay session={session} title={title} today={today} timezone={tz} />
-    ) : (
+  if (!memberHas(member, PATIENT_LIST)) {
+    const { on } = await getFeatures();
+    if (memberHas(member, LAB) && on.has("lab_tests"))
+      return <LabDay session={session} title={title} today={today} timezone={tz} />;
+    if (memberHas(member, PHARMACIST) && on.has("pharmacy"))
+      return <PharmacyDay session={session} title={title} today={today} timezone={tz} />;
+    return (
       <>
         <PageHeader title={title} description={longDay(today)} />
         <EmptyState
@@ -57,6 +63,7 @@ export default async function DashboardPage() {
         />
       </>
     );
+  }
   const frontDesk = memberHas(member, FRONT_DESK);
   const showMoney = memberHas(member, REPORTS);
   const bounds = dayBounds(today, tz);
@@ -233,6 +240,99 @@ async function LabDay({
                   <LabBadge test={t} />
                 </li>
               ))}
+            </ul>
+          )}
+        </Panel>
+      </div>
+    </>
+  );
+}
+
+/** The pharmacist's day: who waits at the counter, and what is running low. */
+async function PharmacyDay({
+  session: { supabase },
+  title,
+  today,
+  timezone,
+}: {
+  session: Session;
+  title: string;
+  today: string;
+  timezone: string;
+}) {
+  const [lines, stock, given] = await Promise.all([
+    pharmacyList(supabase, "open"),
+    loadStock(supabase),
+    pharmacyList(supabase, "done", dayBounds(today, timezone).start),
+  ]);
+  const list = counters(lines);
+  const active = stock.filter((m) => m.active);
+  return (
+    <>
+      <PageHeader
+        title={title}
+        description={longDay(today)}
+        actions={
+          <Link className={buttonVariants({ variant: "accent" })} href="/pharmacy">
+            <Pill aria-hidden="true" />
+            Give out medicines
+          </Link>
+        }
+      />
+      <div className="flex flex-col gap-6">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Stat
+            icon={<Pill />}
+            label="To give out"
+            value={list.filter(canServe).length}
+            detail="New, or paid and ready"
+            href="/pharmacy"
+          />
+          <Stat
+            icon={<TriangleAlert />}
+            label="Running low"
+            value={active.filter(isLow).length}
+            href="/pharmacy/stock?list=order"
+          />
+          <Stat
+            icon={<Send />}
+            label="Medicines given today"
+            value={given.filter((l) => l.state === "given").length}
+            href="/pharmacy/given"
+          />
+        </div>
+        <Panel
+          title="Next at the pharmacy"
+          id="next"
+          link={{ href: "/pharmacy", label: "See all" }}
+        >
+          {list.length === 0 ? (
+            <p className="text-muted">Nobody waits. New prescriptions appear here.</p>
+          ) : (
+            <ul className="-my-2 flex flex-col divide-y divide-border">
+              {list.slice(0, 6).map((c) => {
+                const [line] = c.lines;
+                const state = COUNTER_STATE[c.state];
+                return line ? (
+                  <li
+                    key={c.encounter}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2"
+                  >
+                    <span>
+                      <Link
+                        className="inline-flex min-h-11 items-center font-semibold text-primary underline"
+                        href={`/pharmacy?open=${c.encounter}`}
+                      >
+                        {personName(line)}
+                      </Link>
+                      <span className="ml-3 text-sm text-muted">
+                        {c.lines.length} {c.lines.length === 1 ? "medicine" : "medicines"}
+                      </span>
+                    </span>
+                    <Badge variant={state.variant}>{state.label}</Badge>
+                  </li>
+                ) : null;
+              })}
             </ul>
           )}
         </Panel>

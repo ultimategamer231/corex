@@ -35,7 +35,8 @@ describe("clinic navigation", () => {
 it("shows the Lab and the Pharmacist no patients, appointments or money", () => {
   expect(navFor(["lab"], ALL).map((i) => i.href)).toEqual(["/", "/lab"]);
   expect(navFor(["lab"], new Set()).map((i) => i.href)).toEqual(["/"]);
-  expect(navFor(["pharmacist"], ALL).map((i) => i.href)).toEqual(["/"]);
+  expect(navFor(["pharmacist"], ALL).map((i) => i.href)).toEqual(["/", "/pharmacy"]);
+  expect(navFor(["pharmacist"], new Set()).map((i) => i.href)).toEqual(["/"]);
 });
 
 describe("the demo's tour", () => {

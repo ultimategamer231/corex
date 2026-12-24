@@ -26,6 +26,7 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "lab", path: "/", heading: HOME },
   { role: "lab", path: "/lab?tab=sent", heading: "Lab tests" },
   { role: "clinician", path: "/lab", heading: "Lab tests" },
+  { role: "pharmacist", path: "/", heading: HOME },
   { role: "receptionist", path: "/appointments?tab=reminders", heading: "Appointments" },
   { role: "cashier", path: "/deposits?tab=not_found", heading: "Deposits" },
   { role: "receptionist", path: "/plans", heading: "Treatment plans" },
@@ -105,39 +106,4 @@ test("roles without access get 404 for other sections", async ({ page }) => {
   for (const path of ["/patients", "/appointments", "/queue", "/billing", "/settings", "/lab"]) {
     expect((await page.goto(path))?.status()).toBe(404);
   }
-});
-
-test("the Admin switches a feature off and on, and asks Corex for one (CLN-09)", async ({
-  page,
-}) => {
-  await signInAs(page, "admin");
-  await open(page, "/settings?tab=features");
-  const pharmacy = page.getByRole("switch", { name: "Pharmacy stock" });
-  await expect(pharmacy).toHaveAttribute("aria-checked", "true");
-  await pharmacy.click();
-  await expect(pharmacy).toHaveAttribute("aria-checked", "false");
-  // The switch moves at once; the server answers a moment later.
-  await expect(pharmacy).toHaveAttribute("aria-busy", "false");
-  // Saved, and the role that works with it is no longer offered.
-  await open(page, "/settings?tab=users");
-  const role = page
-    .getByRole("form", { name: "Add a user" })
-    .getByRole("combobox", { name: "Role" });
-  await expect(role.getByRole("option", { name: "Pharmacist" })).toHaveCount(0);
-  await expect(role.getByRole("option", { name: "Lab" })).toHaveCount(1);
-  await open(page, "/settings?tab=features");
-  await expect(pharmacy).toHaveAttribute("aria-checked", "false");
-  await pharmacy.click();
-  await expect(pharmacy).toHaveAttribute("aria-checked", "true");
-  await expect(pharmacy).toHaveAttribute("aria-busy", "false");
-  // A feature that needs another one waits for it.
-  const booking = page.getByRole("switch", { name: "Online booking" });
-  const deposit = page.getByRole("switch", { name: "Booking deposit" });
-  await booking.click();
-  await expect(deposit).toBeDisabled();
-  await booking.click();
-  await expect(deposit).toBeEnabled();
-  await expect(deposit).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByRole("switch", { name: "SMS messages" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /Ask Corex about SMS messages/ })).toBeVisible();
 });

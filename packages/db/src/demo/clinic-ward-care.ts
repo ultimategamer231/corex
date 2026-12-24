@@ -88,7 +88,7 @@ export const CARE: Record<string, Care> = {
     medicines: [paracetamol],
     home: [
       {
-        medicine: "Ferrous sulfate 200 mg",
+        medicine: "Ferrous sulphate 200 mg",
         dose: "1 tablet",
         how_often: "Once a day",
         days: 30,
@@ -139,9 +139,11 @@ export const CARE: Record<string, Care> = {
     orders: [["Oxygen when it falls below 92%", false]],
   },
   C4: {
-    medicines: [{ medicine: "ORS", dose: "1 cup", how_often: "Only when needed", times: [] }],
+    medicines: [
+      { medicine: "ORS sachets", dose: "1 cup", how_often: "Only when needed", times: [] },
+    ],
     home: [
-      { medicine: "ORS", dose: "1 cup", how_often: "After every loose stool", days: 3 },
+      { medicine: "ORS sachets", dose: "1 cup", how_often: "After every loose stool", days: 3 },
       { medicine: "Zinc 20 mg", dose: "1 tablet", how_often: "Once a day", days: 10 },
     ],
     summary: {
@@ -220,7 +222,7 @@ export const HOME: [string, string, MedicineSeed[]][] = [
   [
     "Birth by cesarean section. Mother and baby are well.",
     "Operation without problems, and wound care.",
-    [{ medicine: "Ferrous sulfate 200 mg", dose: "1 tablet", how_often: "Once a day", days: 30 }],
+    [{ medicine: "Ferrous sulphate 200 mg", dose: "1 tablet", how_often: "Once a day", days: 30 }],
   ],
   ["Recovering after an operation", "Pain treatment and wound care.", [paracetamol]],
   [

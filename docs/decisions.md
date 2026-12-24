@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**26 major** and **186 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church and the hospital and clinic upgrade.
+**26 major** and **195 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church and the hospital and clinic upgrade.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -394,6 +394,15 @@ Read these only if something in the demo looks odd.
 184.  **The summary for the patient is final once it is signed.** A correction is a new paper that says what was wrong in the first.
 185.  **An unsigned summary or an open bill never keeps a patient in bed.** The page shows what is still open, and does not block.
 186.  **When a patient has died, the appointments still to come are cancelled and no reminder goes out.** Only a doctor writes it down or takes a mistake back. In the public demo this is switched off on the patient record.
+187.  **The bill never names a medicine.** It says "Medicine from the pharmacy" and the price, because the name can give away the illness. Doctors, nurses and the Pharmacist see the name.
+188.  **The Admin sets the prices and sees every count, never who got what.** The Pharmacist cannot set a price. A price of 0 means the patient gets it free.
+189.  **Patients pay before they get a medicine.** Emergencies and patients in a bed get it at once, and it goes on their bill.
+190.  **What is prepared is kept for the patient for 24 hours, or until they come once it is paid.** Nobody else can get it in that time.
+191.  **A prescription leaves the pharmacy's list after 7 days** when nobody came for it. If the patient pays later, it comes back by itself.
+192.  **The Pharmacist can write "Buys it elsewhere".** The doctor then sees that the patient did not get it here.
+193.  **A mistake is taken back with a reason,** and the medicine returns to the stock. If it was paid, it can be given again at once or the money goes back through a refund.
+194.  **The system suggests how many to give** from the dose, the times and the days. The Pharmacist decides.
+195.  **Medicines past their date stay on the list in red** until the Pharmacist throws them away and counts 0. They can never be given out.
 
 ---
 
@@ -414,4 +423,4 @@ These wait in [your to-do list](owner-todo.md) and do not stop other work.
 What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
 
 - **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124. M-16: D127. M-22 to M-26: D142.
-- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144. 126 to 137: D145. 138 to 146: D146. 147 to 156: D147. 157 to 167: D148. 168 to 177: D149.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144. 126 to 137: D145. 138 to 146: D146. 147 to 156: D147. 157 to 167: D148. 168 to 177: D149. 178 to 186: D150. 187 to 195: D151.

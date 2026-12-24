@@ -267,7 +267,7 @@ export default async function BillPage({ params, searchParams }: Props) {
                                 ) : (
                                   <CircleDashed aria-hidden="true" className="size-3.5" />
                                 )}
-                                {charge.source === "product"
+                                {charge.source === "product" || charge.source === "medicine"
                                   ? charge.done_at
                                     ? "Given"
                                     : "Not given yet"

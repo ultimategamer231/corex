@@ -334,6 +334,7 @@ export const products: Record<ProductSlug, Product> = {
       { role: "Nurse", can: "Records vitals and intake; sees vitals and allergies." },
       { role: "Receptionist", can: "Registers patients, books appointments and runs the queue." },
       { role: "Lab", can: "Sees the tests doctors ask for and sends the results." },
+      { role: "Pharmacist", can: "Gives out medicines and looks after the stock." },
       { role: "Cashier", can: "Invoices, payments, receipts and balances." },
     ],
     callout:
@@ -376,7 +377,7 @@ export const products: Record<ProductSlug, Product> = {
         title: "Clinic demo",
         subdomain: "demo-clinic",
         button: "Try the Clinic demo",
-        roles: ["Admin", "Doctor", "Nurse", "Receptionist", "Lab", "Cashier"],
+        roles: ["Admin", "Doctor", "Nurse", "Receptionist", "Lab", "Pharmacist", "Cashier"],
       },
     ],
     priceIds: ["clinic"],
