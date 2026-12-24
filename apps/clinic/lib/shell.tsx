@@ -6,11 +6,13 @@ import {
   ListOrdered,
   Receipt,
   Settings,
+  ShoppingBag,
   Stethoscope,
+  Undo2,
   Users,
 } from "lucide-react";
 import type { FeatureId } from "./features";
-import { ADMIN, BILLING, CLINICIAN, FRONT_DESK, hasAnyRole, REPORTS, type Role } from "./roles";
+import { ADMIN, BILL_VIEW, CLINICIAN, FRONT_DESK, hasAnyRole, REPORTS, type Role } from "./roles";
 
 type Entry = ShellNavItem & {
   roles: readonly Role[] | "all";
@@ -56,13 +58,30 @@ const ENTRIES: Entry[] = [
     icon: <Users />,
     roles: ["admin", ...FRONT_DESK],
   },
-  { href: "/billing", group: "Money", label: "Billing", icon: <Receipt />, roles: BILLING },
+  { href: "/billing", group: "Money", label: "Billing", icon: <Receipt />, roles: BILL_VIEW },
+  {
+    href: "/products",
+    group: "Money",
+    label: "Product sales",
+    shortLabel: "Products",
+    icon: <ShoppingBag />,
+    roles: BILL_VIEW,
+    feature: "product_sales",
+  },
+  { href: "/refunds", group: "Money", label: "Refunds", icon: <Undo2 />, roles: BILL_VIEW },
   { href: "/reports", group: "Office", label: "Reports", icon: <ChartColumn />, roles: REPORTS },
   { href: "/settings", group: "Office", label: "Settings", icon: <Settings />, roles: ADMIN },
 ];
 
+/** What waits behind a menu entry, by its address. */
+export type Waiting = Record<string, ShellNavItem["waiting"]>;
+
 /** The menu for the member's roles and the client's features; the first four in the bottom bar. */
-export function navFor(roles: readonly string[], on: ReadonlySet<FeatureId>): ShellNavItem[] {
+export function navFor(
+  roles: readonly string[],
+  on: ReadonlySet<FeatureId>,
+  waiting: Waiting = {},
+): ShellNavItem[] {
   const mine = ENTRIES.filter(
     (e) => (e.roles === "all" || hasAnyRole(roles, e.roles)) && (!e.feature || on.has(e.feature)),
   );
@@ -71,5 +90,6 @@ export function navFor(roles: readonly string[], on: ReadonlySet<FeatureId>): Sh
     // A short menu stays a plain list.
     group: mine.length > 6 ? item.group : undefined,
     primary: i < 4,
+    waiting: waiting[item.href],
   }));
 }

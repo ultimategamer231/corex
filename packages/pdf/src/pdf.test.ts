@@ -80,9 +80,65 @@ describe("receipt PDF (CORE-10)", () => {
     });
     expect(await text(pdf)).toContain("VOID: Wrong student");
   });
+
+  it("lists each way of paying on one receipt (CLN-33)", async () => {
+    const pdf = await renderReceiptPdf({
+      org,
+      timezone: "Africa/Monrovia",
+      number: 44,
+      invoiceNumber: 7,
+      receivedFrom: "Jartu Kollie",
+      amount: { amountMinor: 2500n, currency: "USD" },
+      method: "cash",
+      parts: [
+        { method: "cash", amount: { amountMinor: 1000n, currency: "USD" } },
+        {
+          method: "mobile_money",
+          amount: { amountMinor: 1500n, currency: "USD" },
+          reference: "OM-55210",
+        },
+      ],
+      receivedAt: "2026-10-23T14:05:00Z",
+      balanceAfter: { amountMinor: 0n, currency: "USD" },
+      generatedAt,
+    });
+    const content = await text(pdf);
+    for (const expected of ["US$25.00", "US$10.00", "US$15.00", "Mobile money, OM-55210"])
+      expect(content).toContain(expected);
+    expect(content).not.toContain("Payment method");
+  });
 });
 
 describe("invoice PDF", () => {
+  it("shows a discount as its own line (CLN-32)", async () => {
+    const pdf = await renderInvoicePdf({
+      org,
+      timezone: "Africa/Monrovia",
+      number: 8,
+      status: "issued",
+      issueDate: "2026-10-01",
+      billTo: { name: "Jartu Kollie" },
+      lines: [
+        {
+          description: "X-ray",
+          quantity: "1",
+          unit: { amountMinor: 1500n, currency: "USD" },
+          amount: { amountMinor: 1500n, currency: "USD" },
+        },
+      ],
+      reductions: [
+        { description: "Discount: staff family", amount: { amountMinor: 500n, currency: "USD" } },
+      ],
+      total: { amountMinor: 1000n, currency: "USD" },
+      paid: { amountMinor: 0n, currency: "USD" },
+      balance: { amountMinor: 1000n, currency: "USD" },
+      generatedAt,
+    });
+    const content = await text(pdf);
+    for (const expected of ["Discount: staff family", "-US$5.00", "US$10.00"])
+      expect(content).toContain(expected);
+  });
+
   it("renders lines, currency in headers and balance", async () => {
     const pdf = await renderInvoicePdf({
       org,

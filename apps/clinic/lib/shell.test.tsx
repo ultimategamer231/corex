@@ -17,8 +17,15 @@ describe("clinic navigation", () => {
     }
   });
 
-  it("shows billing only to the Cashier and settings only to the Admin (SPEC.md 8.1)", () => {
-    expect(navFor(["cashier"], ALL).map((i) => i.href)).toContain("/billing");
+  it("shows money only to the Cashier and the Admin, settings only to the Admin", () => {
+    for (const role of ["cashier", "admin"])
+      expect(navFor([role], ALL).map((i) => i.href)).toEqual(
+        expect.arrayContaining(["/billing", "/products", "/refunds"]),
+      );
+    expect(navFor(["cashier"], new Set()).map((i) => i.href)).not.toContain("/products");
+    for (const role of ["nurse", "receptionist"])
+      for (const href of ["/billing", "/products", "/refunds"])
+        expect(navFor([role], ALL).map((i) => i.href)).not.toContain(href);
     expect(navFor(["clinician"], ALL).map((i) => i.href)).not.toContain("/billing");
     expect(navFor(["admin"], ALL).map((i) => i.href)).toContain("/settings");
     expect(navFor(["receptionist"], ALL).map((i) => i.href)).not.toContain("/settings");

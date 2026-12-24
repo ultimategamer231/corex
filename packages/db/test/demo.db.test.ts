@@ -582,9 +582,22 @@ describe("clinic demo seed", () => {
       ),
     ).toBeGreaterThan(0);
     expect(await count(`${k}.queue_entries where status <> 'done'`)).toBeGreaterThan(3);
-    // One patient still has to pay the consultation; one waits for a doctor's answer.
-    expect(await count(`${k}.charges where invoice_id is null`)).toBe(1);
-    expect(await count(`${k}.charges where invoice_id is not null`)).toBe(5);
+    // One patient still has to pay the consultation, one a test; one waits for a doctor's answer.
+    expect(await count(`${k}.charges where invoice_id is null`)).toBe(2);
+    // The money page has something on every tab (CLN-30, CLN-32), and products wait.
+    for (const [status, n] of [
+      ["waiting", 2],
+      ["approved", 3],
+      ["refused", 1],
+    ] as const)
+      expect(await count(`${k}.refunds where status = '${status}'`), status).toBe(n);
+    expect(await count(`${k}.bill_reductions where kind = 'discount'`)).toBe(2);
+    expect(await count(`${k}.charges where source = 'product' and done_at is null`)).toBe(3);
+    // Nothing is paid beyond the bill.
+    expect(await count(`${k}.invoice_balances where paid_minor > total_minor`)).toBe(0);
+    expect(
+      await count(`${k}.charges where source = 'consultation' and invoice_id is not null`),
+    ).toBe(5);
     expect(await count(`${k}.doctor_requests where answer = 'waiting'`)).toBe(1);
     expect(await count(`${k}.services`)).toBeGreaterThan(8);
     const states = await sql.unsafe<{ status: string }[]>(
@@ -635,6 +648,18 @@ describe("clinic demo seed", () => {
     await expect(
       asUser(sql, cashier, (tx) =>
         tx.unsafe(`select ${k}.void_payment($1, 'Mistake')`, [posted.id]),
+      ),
+    ).rejects.toThrow(/the Admin decides/);
+    // The question can be asked, but a sample payment stays.
+    const [asked] = await asUser(sql, cashier, (tx) =>
+      tx.unsafe<{ id: string }[]>(`select ${k}.ask_payment_cancel($1, 'Mistake') as id`, [
+        posted.id,
+      ]),
+    );
+    const admin1 = await as("admin");
+    await expect(
+      asUser(sql, admin1, (tx) =>
+        tx.unsafe(`select ${k}.decide_refund($1, true)`, [asked?.id ?? ""]),
       ),
     ).rejects.toThrow(/sample records/);
   });

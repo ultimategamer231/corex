@@ -230,8 +230,8 @@ test("the Cashier bills the visit, takes a partial payment and prints the receip
   await page.waitForLoadState("networkidle");
   const pay = page.getByRole("form", { name: "Record a payment" });
   await pay.getByRole("textbox", { name: /Amount/ }).fill("5");
-  await pay.getByRole("button", { name: "Record payment" }).click();
-  await expect(page.getByText(/Payment recorded\. Receipt RCT-\d{6} issued\./)).toBeVisible();
+  await pay.getByRole("button", { name: "Take the payment" }).click();
+  await expect(page.getByText(/Payment recorded\. Receipt RCT-\d{6} is ready\./)).toBeVisible();
   await expect(page.getByRole("row", { name: /Balance due/ })).toContainText("US$15.00");
   await expectNoSeriousA11yViolations(page);
 

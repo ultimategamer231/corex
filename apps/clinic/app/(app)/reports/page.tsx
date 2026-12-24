@@ -32,7 +32,7 @@ export default async function ReportsPage({ searchParams }: Props) {
     <>
       <PageHeader
         title="Reports"
-        description="Money received, services billed and visits. Download any report as PDF or Excel."
+        description="Money received and given back, services billed and visits. Download any report as PDF or Excel."
       />
       <form className="mb-6 flex flex-wrap items-end gap-3" aria-label="Choose a report">
         <div className="flex w-72 max-w-full flex-col gap-1.5">

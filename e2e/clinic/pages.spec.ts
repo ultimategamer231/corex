@@ -14,6 +14,9 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "admin", path: "/", heading: HOME },
   { role: "admin", path: "/reports", heading: "Reports" },
   { role: "admin", path: "/reports?report=services", heading: "Reports" },
+  { role: "admin", path: "/reports?report=refunds", heading: "Reports" },
+  { role: "admin", path: "/refunds", heading: "Refunds" },
+  { role: "admin", path: "/billing", heading: "Billing" },
   { role: "admin", path: "/settings", heading: "Settings" },
   { role: "admin", path: "/settings?tab=features", heading: "Settings" },
   { role: "admin", path: "/settings?tab=prices", heading: "Settings" },
@@ -29,6 +32,8 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "clinician", path: "/my-patients", heading: "My patients" },
   { role: "cashier", path: "/billing", heading: "Billing" },
   { role: "cashier", path: "/billing/new", heading: "New bill" },
+  { role: "cashier", path: "/products?q=Kamara", heading: "Product sales" },
+  { role: "cashier", path: "/refunds?tab=approved", heading: "Refunds" },
 ];
 
 for (const screen of screens) {
@@ -78,7 +83,14 @@ test("roles without access get 404 for other sections", async ({ page }) => {
   }
   await page.context().clearCookies();
   await signInAs(page, "receptionist");
-  for (const path of ["/billing", "/reports", "/settings", "/my-patients"]) {
+  for (const path of [
+    "/billing",
+    "/products",
+    "/refunds",
+    "/reports",
+    "/settings",
+    "/my-patients",
+  ]) {
     expect((await page.goto(path))?.status()).toBe(404);
   }
   await page.context().clearCookies();

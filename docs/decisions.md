@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**26 major** and **125 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church and the hospital and clinic upgrade.
+**26 major** and **137 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church and the hospital and clinic upgrade.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -333,6 +333,18 @@ Read these only if something in the demo looks odd.
 123.  **A referral inside the center has no second consultation fee.** It is the same visit.
 124.  **The front desk sees that a fee is not paid, and how much. It does not see the list of what was ordered,** because a test's name can say why somebody came.
 125.  **"About 45 minutes" comes from how long that doctor's own visits took in the last 60 days.** A new doctor starts at 15 minutes for each patient.
+126.  **Approving a refund is the moment the money counts as given back.** There is no third step for the cashier to tick.
+127.  **A refund lowers the bill first.** The patient gets back only what they paid beyond the new total, so nobody receives money while they still owe some.
+128.  **Every refund needs a second person, always.** A center with one Admin who also takes payments needs another Admin for this. There is no switch to turn the rule off.
+129.  **A payment typed by mistake is cancelled with its whole receipt,** also when it was paid in two ways. A receipt is right or wrong as a whole.
+130.  **The Admin gives a discount on a finished bill that still has something to pay.** For money that was already paid, a refund is the way.
+131.  **After a discount, a refund gives back what was really paid** for that service, not the full price.
+132.  **A service that was done cannot be taken off the list.** It has to be paid, or the Admin gives a discount.
+133.  **A service that is done before it is paid is allowed.** The screen shows "To pay", but the system does not stop a nurse from helping somebody.
+134.  **A visit can be closed with something paid and not done, after a clear warning.** The doctor may have a good reason, and the cashier can then ask for the refund.
+135.  **The Admin sees bills but does not take payments.** Whoever approves refunds should not hold the cash box.
+136.  **The cash report shows money given back as its own line, below zero,** on the day it was approved. The total is what must be in the cash box.
+137.  **Products are part of the price list,** marked "Product". A sale in dollars and one in Liberian dollars are two bills.
 
 ---
 
@@ -353,4 +365,4 @@ These wait in [your to-do list](owner-todo.md) and do not stop other work.
 What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
 
 - **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124. M-16: D127. M-22 to M-26: D142.
-- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144. 126 to 137: D145.

@@ -22,8 +22,18 @@ const SERVICES = [
   ["DRESS", "Wound dressing", 150_000, "LRD"],
   ["INJ", "Injection", 50_000, "LRD"],
   ["DISP", "Dispensing fee", 25_000, "LRD"],
+  ["XRAY", "X-ray", 1_500, "USD"],
 ] as const;
 type Code = (typeof SERVICES)[number][0];
+
+/** Sold at the desk, with or without a visit. */
+const PRODUCTS = [
+  ["READ", "Reading glasses", 1_200, "USD"],
+  ["CRUT", "Crutches, pair", 2_500, "USD"],
+  ["KNEE", "Knee support", 900, "USD"],
+  ["BELT", "Back support belt", 1_800, "USD"],
+  ["NET", "Treated bed net", 150_000, "LRD"],
+] as const;
 
 type Diagnosis = {
   assessment: string;
@@ -307,7 +317,13 @@ export async function seedClinic(ctx: SeedContext): Promise<void> {
   await insert(
     ctx,
     "services",
-    SERVICES.map(([code, name, price, currency]) => ({ code, name, price_minor: price, currency })),
+    [...SERVICES, ...PRODUCTS].map(([code, name, price, currency], i) => ({
+      code,
+      name,
+      price_minor: price,
+      currency,
+      kind: i < SERVICES.length ? "service" : "product",
+    })),
   );
   await ctx.tx.unsafe(
     `insert into ${ctx.schema}.clinic_rules (consultation_service_id)
@@ -604,7 +620,7 @@ export async function seedClinic(ctx: SeedContext): Promise<void> {
   await insert(ctx, "doctor_requests", requests);
   await insert(ctx, "vitals", intake);
 
-  await seedBills(ctx, visits, services, today);
+  await seedBills(ctx, visits, patients, services, today);
   // Everybody in the queue has paid the consultation, except the last one.
   await ctx.tx.unsafe(`
     do $$
@@ -624,6 +640,108 @@ export async function seedClinic(ctx: SeedContext): Promise<void> {
       end loop;
     end;
     $$`);
+  await seedMoney(ctx, openToday, closedToday);
+}
+
+/**
+ * The money work of the last weeks (docs/clinic-plan.md, H3): what is ordered in the open
+ * visit, two refunds waiting for the Admin, older answers, and two discounts.
+ */
+async function seedMoney(ctx: SeedContext, open: Visit, closed: Visit[]): Promise<void> {
+  const { tx, schema: s } = ctx;
+  const doctor = open.clinician;
+  const order = async (v: Visit, code: Code, minutes: number) => {
+    const [row] = await tx.unsafe<{ id: string }[]>(
+      `insert into ${s}.charges
+         (patient_id, service_id, description, unit_price_minor, currency, source, encounter_id,
+          created_by, created_at)
+       select $1, id, name || ' (' || code || ')', price_minor, currency, 'order', $2, $3, $4
+       from ${s}.services where code = $5 returning id`,
+      [v.patient.id, v.id, v.clinician, iso(addMinutes(v.opened, minutes)), code],
+    );
+    return row?.id ?? "";
+  };
+  const pay = async (charges: string[], method: string) => {
+    const [bill] = await tx.unsafe<{ id: string }[]>(`select ${s}.bill_charges($1) as id`, [
+      charges,
+    ]);
+    await tx.unsafe(
+      `select ${s}.record_payment(gen_random_uuid(), b.invoice_id, b.total_minor, b.currency, $2)
+       from ${s}.invoice_balances b where b.invoice_id = $1`,
+      [bill?.id ?? "", method],
+    );
+  };
+
+  const test = await order(open, "MRDT", 8);
+  const xray = await order(open, "XRAY", 9);
+  await order(open, "URIN", 12);
+  await pay([test, xray], "cash");
+  await tx.unsafe(`update ${s}.charges set done_at = now(), done_by = $2 where id = $1`, [
+    test,
+    doctor,
+  ]);
+
+  const waiting: [Visit | undefined, Code, string][] = [
+    [closed[0], "XRAY", "The X-ray machine is being repaired"],
+    [closed[1], "FBC", "Paid twice for the same test"],
+  ];
+  for (const [visit, code, reason] of waiting) {
+    if (!visit) continue;
+    const charge = await order(visit, code, 10);
+    await pay([charge], "cash");
+    await tx.unsafe(
+      `select ${s}.ask_refund(c.invoice_line_id, c.unit_price_minor, 'cash', $2)
+       from ${s}.charges c where c.id = $1`,
+      [charge, reason],
+    );
+  }
+
+  await tx.unsafe(`
+    do $$
+    declare
+      x record;
+      v_id uuid;
+      v_reasons text[] := array['The patient left before the test', 'Billed twice by mistake',
+        'The lab had no test strips', 'The patient changed their mind'];
+    begin
+      for x in
+        select row_number() over (order by d.received_at) as n, d.* from (
+        select distinct on (i.issue_date) l.id, l.amount_minor, p.received_at
+        from ${s}.invoices i
+        join ${s}.payments p on p.invoice_id = i.id
+        join lateral (select * from ${s}.invoice_lines il where il.invoice_id = i.id
+                      order by il.description desc limit 1) l on true
+        where i.status = 'paid' and i.payer_type = 'self' and i.currency = 'USD'
+          and i.issue_date between current_date - 40 and current_date - 2
+          and (select count(*) from ${s}.invoice_lines il where il.invoice_id = i.id) > 1
+        order by i.issue_date desc, p.received_at limit 4) d
+      loop
+        v_id := ${s}.ask_refund(x.id, x.amount_minor, 'cash', v_reasons[x.n]);
+        perform ${s}.decide_refund(v_id, x.n < 4,
+          case when x.n = 4 then 'The test was done and the result was given' end);
+        update ${s}.refunds
+        set asked_at = x.received_at + interval '50 minutes', decided_at = x.received_at + interval '2 hours'
+        where id = v_id;
+      end loop;
+      for x in
+        select i.id, greatest(100, (b.total_minor - b.paid_minor) / 200 * 100) as amount, i.created_at
+        from ${s}.invoices i join ${s}.invoice_balances b on b.invoice_id = i.id
+        where i.status = 'partially_paid' and i.currency = 'USD' and b.total_minor - b.paid_minor >= 200
+        order by i.created_at desc limit 2
+      loop
+        perform ${s}.give_discount(x.id, x.amount, 'Cannot pay the full amount');
+        update ${s}.bill_reductions set created_at = x.created_at + interval '1 hour'
+        where invoice_id = x.id and kind = 'discount';
+      end loop;
+    end;
+    $$`);
+  // Both names on every refund: the cashier asked, the Admin answered.
+  await tx.unsafe(`update ${s}.refunds set asked_by = $1`, [userId(ctx, "cashier")]);
+  await tx.unsafe(`update ${s}.refunds set decided_by = $1 where status <> 'waiting'`, [
+    userId(ctx, "admin"),
+  ]);
+  await tx.unsafe(`update ${s}.bill_reductions set created_by = $1`, [userId(ctx, "admin")]);
+  await tx.unsafe(`update ${s}.payments set received_by = $1`, [userId(ctx, "cashier")]);
 }
 
 function addMinutes(d: Date, minutes: number): Date {
@@ -641,6 +759,7 @@ type Payment = { amount: number; method: string; reference: string | null; at: s
 async function seedBills(
   ctx: SeedContext,
   visits: Visit[],
+  patients: Patient[],
   services: Map<Code, { name: string; price: number; currency: string }>,
   today: string,
 ): Promise<void> {
@@ -658,7 +777,7 @@ async function seedBills(
     const lines = codes.map((code) => {
       const svc = services.get(code);
       if (!svc) throw new Error(`Unknown service ${code}`);
-      return { d: `${svc.name} (${code})`, q: 1, u: svc.price, a: svc.price };
+      return { c: code, d: `${svc.name} (${code})`, q: 1, u: svc.price, a: svc.price };
     });
     const total = lines.reduce((t, l) => t + l.a, 0);
     const ageDays = (Date.parse(today) - closed.getTime()) / 86_400_000;
@@ -734,12 +853,53 @@ async function seedBills(
       lines: JSON.stringify(lines),
       is_void: isVoid,
       payments: JSON.stringify(payments),
+      sale: "",
     });
+  });
+
+  // Products sold at the desk: given after the payment, but the last three of today wait.
+  for (let i = 0; i < 48; i++) {
+    const [code, name, price, currency] = r.pick(PRODUCTS);
+    const days = i < 4 ? 0 : r.int(1, 180);
+    const sold = at(addDays(today, -days), i < 4 ? 8 * 60 + i * 20 : 8 * 60 + r.int(0, 8 * 60));
+    const quantity = code === "NET" ? r.int(1, 4) : 1;
+    const known = patients.filter((p) => p.registered <= addDays(today, -days));
+    bills.push({
+      ord: 0,
+      encounter_id: null,
+      patient_id: r.pick(known).id,
+      currency,
+      payer_type: "self",
+      payer_name: null,
+      created_at: iso(sold),
+      lines: JSON.stringify([
+        { c: code, d: `${name} (${code})`, q: quantity, u: price, a: price * quantity },
+      ]),
+      is_void: false,
+      payments: JSON.stringify(
+        i === 3
+          ? []
+          : [
+              {
+                amount: price * quantity,
+                method: r.chance(0.7) ? "cash" : "mobile_money",
+                reference: null,
+                at: iso(addMinutes(sold, 3)),
+              },
+            ],
+      ),
+      sale: i === 0 || i > 3 ? "given" : "waiting",
+    });
+  }
+  bills.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+  bills.forEach((b, i) => {
+    b.ord = i;
   });
 
   await tx.unsafe(`create temp table demo_bills (
     ord integer, encounter_id uuid, patient_id uuid, currency text, payer_type text,
-    payer_name text, created_at timestamptz, lines text, is_void boolean, payments text
+    payer_name text, created_at timestamptz, lines text, is_void boolean, payments text,
+    sale text
   ) on commit drop`);
   for (let i = 0; i < bills.length; i += 1000) {
     await tx`insert into demo_bills ${tx(bills.slice(i, i + 1000))}`;
@@ -759,6 +919,15 @@ async function seedBills(
         insert into ${s}.invoice_lines (invoice_id, description, quantity, unit_amount_minor, amount_minor, created_at)
         select v_id, x ->> 'd', (x ->> 'q')::numeric, (x ->> 'u')::bigint, (x ->> 'a')::bigint, b.created_at
         from jsonb_array_elements(b.lines::jsonb) x;
+        if b.sale <> '' then
+          insert into ${s}.charges (patient_id, service_id, description, quantity, unit_price_minor,
+            currency, source, invoice_id, invoice_line_id, created_at, done_at)
+          select b.patient_id, sv.id, l.description, l.quantity::integer, l.unit_amount_minor,
+            b.currency, 'product', v_id, l.id, b.created_at,
+            case when b.sale = 'given' then b.created_at + interval '5 minutes' end
+          from ${s}.invoice_lines l, ${s}.services sv
+          where l.invoice_id = v_id and sv.code = b.lines::jsonb -> 0 ->> 'c';
+        end if;
         perform ${s}.issue_invoice(v_id);
         update ${s}.invoices set issue_date = (b.created_at at time zone 'UTC')::date where id = v_id;
         if b.is_void then

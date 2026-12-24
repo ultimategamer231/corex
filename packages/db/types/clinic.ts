@@ -143,6 +143,62 @@ export type Database = {
         };
         Relationships: [];
       };
+      bill_reductions: {
+        Row: {
+          amount_minor: number;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          invoice_id: string;
+          invoice_line_id: string | null;
+          kind: string;
+          reason: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          invoice_id: string;
+          invoice_line_id?: string | null;
+          kind: string;
+          reason: string;
+        };
+        Update: {
+          amount_minor?: number;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          invoice_id?: string;
+          invoice_line_id?: string | null;
+          kind?: string;
+          reason?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bill_reductions_invoice_id_fkey";
+            columns: ["invoice_id"];
+            isOneToOne: false;
+            referencedRelation: "invoice_balances";
+            referencedColumns: ["invoice_id"];
+          },
+          {
+            foreignKeyName: "bill_reductions_invoice_id_fkey";
+            columns: ["invoice_id"];
+            isOneToOne: false;
+            referencedRelation: "invoices";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bill_reductions_invoice_line_id_fkey";
+            columns: ["invoice_line_id"];
+            isOneToOne: false;
+            referencedRelation: "invoice_lines";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       charges: {
         Row: {
           cancel_reason: string | null;
@@ -153,9 +209,11 @@ export type Database = {
           currency: string;
           description: string;
           done_at: string | null;
+          done_by: string | null;
           encounter_id: string | null;
           id: string;
           invoice_id: string | null;
+          invoice_line_id: string | null;
           patient_id: string;
           quantity: number;
           queue_entry_id: string | null;
@@ -173,9 +231,11 @@ export type Database = {
           currency: string;
           description: string;
           done_at?: string | null;
+          done_by?: string | null;
           encounter_id?: string | null;
           id?: string;
           invoice_id?: string | null;
+          invoice_line_id?: string | null;
           patient_id: string;
           quantity?: number;
           queue_entry_id?: string | null;
@@ -192,9 +252,11 @@ export type Database = {
           currency?: string;
           description?: string;
           done_at?: string | null;
+          done_by?: string | null;
           encounter_id?: string | null;
           id?: string;
           invoice_id?: string | null;
+          invoice_line_id?: string | null;
           patient_id?: string;
           quantity?: number;
           queue_entry_id?: string | null;
@@ -222,6 +284,13 @@ export type Database = {
             columns: ["invoice_id"];
             isOneToOne: false;
             referencedRelation: "invoices";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "charges_invoice_line_id_fkey";
+            columns: ["invoice_line_id"];
+            isOneToOne: false;
+            referencedRelation: "invoice_lines";
             referencedColumns: ["id"];
           },
           {
@@ -849,6 +918,37 @@ export type Database = {
           },
         ];
       };
+      receipt_payments: {
+        Row: {
+          payment_id: string;
+          receipt_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          payment_id: string;
+          receipt_id: string;
+        };
+        Update: {
+          payment_id?: string;
+          receipt_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "receipt_payments_payment_id_fkey";
+            columns: ["payment_id"];
+            isOneToOne: true;
+            referencedRelation: "payments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "receipt_payments_receipt_id_fkey";
+            columns: ["receipt_id"];
+            isOneToOne: false;
+            referencedRelation: "receipts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       receipts: {
         Row: {
           id: string;
@@ -928,6 +1028,96 @@ export type Database = {
           },
         ];
       };
+      refunds: {
+        Row: {
+          amount_minor: number;
+          asked_at: string;
+          asked_by: string | null;
+          currency: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          decision_note: string | null;
+          id: string;
+          invoice_id: string;
+          invoice_line_id: string | null;
+          kind: string;
+          method: string;
+          paid_back_minor: number | null;
+          payment_id: string | null;
+          reason: string;
+          reference: string | null;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          asked_at?: string;
+          asked_by?: string | null;
+          currency: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          id?: string;
+          invoice_id: string;
+          invoice_line_id?: string | null;
+          kind: string;
+          method: string;
+          paid_back_minor?: number | null;
+          payment_id?: string | null;
+          reason: string;
+          reference?: string | null;
+          status?: string;
+        };
+        Update: {
+          amount_minor?: number;
+          asked_at?: string;
+          asked_by?: string | null;
+          currency?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          id?: string;
+          invoice_id?: string;
+          invoice_line_id?: string | null;
+          kind?: string;
+          method?: string;
+          paid_back_minor?: number | null;
+          payment_id?: string | null;
+          reason?: string;
+          reference?: string | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "refunds_invoice_id_fkey";
+            columns: ["invoice_id"];
+            isOneToOne: false;
+            referencedRelation: "invoice_balances";
+            referencedColumns: ["invoice_id"];
+          },
+          {
+            foreignKeyName: "refunds_invoice_id_fkey";
+            columns: ["invoice_id"];
+            isOneToOne: false;
+            referencedRelation: "invoices";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "refunds_invoice_line_id_fkey";
+            columns: ["invoice_line_id"];
+            isOneToOne: false;
+            referencedRelation: "invoice_lines";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "refunds_payment_id_fkey";
+            columns: ["payment_id"];
+            isOneToOne: false;
+            referencedRelation: "payments";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       services: {
         Row: {
           active: boolean;
@@ -935,6 +1125,7 @@ export type Database = {
           created_at: string;
           currency: string;
           id: string;
+          kind: string;
           name: string;
           price_minor: number;
         };
@@ -945,6 +1136,7 @@ export type Database = {
           created_at?: string;
           currency: string;
           id?: string;
+          kind?: string;
           name: string;
           price_minor: number;
         };
@@ -954,6 +1146,7 @@ export type Database = {
           created_at?: string;
           currency?: string;
           id?: string;
+          kind?: string;
           name?: string;
           price_minor?: number;
         };
@@ -1098,6 +1291,17 @@ export type Database = {
         Args: { p_accept: boolean; p_note?: string; p_request_id: string };
         Returns: undefined;
       };
+      ask_payment_cancel: { Args: { p_payment_id: string; p_reason: string }; Returns: string };
+      ask_refund: {
+        Args: {
+          p_amount_minor: number;
+          p_line_id: string;
+          p_method: string;
+          p_reason: string;
+          p_reference?: string;
+        };
+        Returns: string;
+      };
       audit_row_visible: { Args: { p_table_name: string }; Returns: boolean };
       bill_charges: {
         Args: { p_charge_ids: string[]; p_payer_name?: string; p_payer_type?: string };
@@ -1106,6 +1310,7 @@ export type Database = {
       bill_settled: { Args: { p_invoice_id: string }; Returns: boolean };
       billing_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
       can_bill: { Args: Record<PropertyKey, never>; Returns: boolean };
+      cancel_charge: { Args: { p_charge_id: string; p_reason: string }; Returns: undefined };
       check_in: { Args: { p_appointment_id: string }; Returns: string };
       clinicians: {
         Args: Record<PropertyKey, never>;
@@ -1114,8 +1319,15 @@ export type Database = {
           user_id: string;
         }[];
       };
-      close_encounter: { Args: { p_encounter_id: string }; Returns: undefined };
+      close_encounter: {
+        Args: { p_confirmed?: boolean; p_encounter_id: string };
+        Returns: undefined;
+      };
       current_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
+      decide_refund: {
+        Args: { p_approve: boolean; p_note?: string; p_refund_id: string };
+        Returns: number;
+      };
       doctors_load: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1139,6 +1351,10 @@ export type Database = {
       feature_on: { Args: { p_id: string }; Returns: boolean };
       feature_open_work: { Args: { p_id: string }; Returns: string };
       fee_due: { Args: { p_queue_entry_id: string }; Returns: boolean };
+      give_discount: {
+        Args: { p_amount_minor: number; p_invoice_id: string; p_reason: string };
+        Returns: string;
+      };
       has_role: { Args: { roles: string[] }; Returns: boolean };
       is_active_doctor: { Args: { p_user: string }; Returns: boolean };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
@@ -1147,9 +1363,14 @@ export type Database = {
       is_front_desk: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_member: { Args: Record<PropertyKey, never>; Returns: boolean };
       issue_invoice: { Args: { p_invoice_id: string }; Returns: number };
+      line_left: { Args: { p_line_id: string }; Returns: number };
       log_login: { Args: Record<PropertyKey, never>; Returns: undefined };
       log_view: { Args: { p_record_id: string; p_table_name: string }; Returns: undefined };
       next_document_number: { Args: { p_kind: string }; Returns: number };
+      order_service: {
+        Args: { p_encounter_id: string; p_quantity?: number; p_service_id: string };
+        Returns: string;
+      };
       phone_key: { Args: { p_phone: string }; Returns: string };
       queue_fees: {
         Args: Record<PropertyKey, never>;
@@ -1158,6 +1379,12 @@ export type Database = {
           billed: boolean;
           currency: string;
           queue_entry_id: string;
+        }[];
+      };
+      receipt_of: {
+        Args: { p_payment_id: string };
+        Returns: {
+          payment_id: string;
         }[];
       };
       record_payment: {
@@ -1182,16 +1409,58 @@ export type Database = {
         Returns: string;
       };
       refresh_invoice_status: { Args: { p_invoice_id: string }; Returns: string };
+      refund_people: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          display_name: string;
+          user_id: string;
+        }[];
+      };
+      refundable_lines: {
+        Args: { p_invoice_id: string };
+        Returns: {
+          description: string;
+          done: boolean;
+          left_minor: number;
+          line_id: string;
+          waiting: boolean;
+        }[];
+      };
       require_billing_role: { Args: Record<PropertyKey, never>; Returns: undefined };
       sees_patient_list: { Args: Record<PropertyKey, never>; Returns: boolean };
+      sell_products: { Args: { p_items: Json; p_patient_id: string }; Returns: string };
       send_to_doctor: { Args: { p_doctor_id: string; p_queue_entry_id: string }; Returns: string };
+      set_charge_done: { Args: { p_charge_id: string; p_done: boolean }; Returns: undefined };
       set_consultation_service: { Args: { p_service_id: string }; Returns: undefined };
       set_emergency: { Args: { p_on: boolean; p_queue_entry_id: string }; Returns: undefined };
       set_feature: { Args: { p_id: string; p_on: boolean }; Returns: undefined };
       sign_note: { Args: { p_note_id: string }; Returns: string };
       start_encounter: { Args: { p_queue_entry_id: string }; Returns: string };
+      take_payment: {
+        Args: { p_currency: string; p_invoice_id: string; p_parts: Json; p_payment_id: string };
+        Returns: {
+          invoice_status: string;
+          receipt_id: string;
+          receipt_number: number;
+        }[];
+      };
+      visit_services: {
+        Args: { p_encounter_id: string };
+        Returns: {
+          amount_minor: number;
+          created_at: string;
+          currency: string;
+          description: string;
+          done_at: string;
+          id: string;
+          quantity: number;
+          source: string;
+          state: string;
+        }[];
+      };
       void_invoice: { Args: { p_invoice_id: string; p_reason: string }; Returns: undefined };
       void_payment: { Args: { p_payment_id: string; p_reason: string }; Returns: string };
+      withdraw_refund: { Args: { p_refund_id: string }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;

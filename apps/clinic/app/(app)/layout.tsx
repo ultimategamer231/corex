@@ -13,12 +13,13 @@ import { getSettings } from "@/lib/org";
 import { roleLabel } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import { navFor } from "@/lib/shell";
+import { menuWaiting } from "@/lib/waiting";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { member } = await getSession();
   const settings = await getSettings();
   const demo = demoInstance();
-  const nav = navFor(member.roles, (await getFeatures()).on);
+  const nav = navFor(member.roles, (await getFeatures()).on, await menuWaiting());
   const account = demo?.accounts.find((a) => member.roles.includes(a.role));
   return (
     <OfflineShell

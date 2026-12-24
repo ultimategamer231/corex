@@ -310,6 +310,12 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "Search by name, number or phone. Medical notes stay private to the clinical staff, even from you.",
       ),
       stop(
+        "/refunds",
+        "Money that goes back",
+        "Two people for every refund",
+        "The cashier asks, you decide. Both names stay on the record.",
+      ),
+      stop(
         "/reports",
         "Reports to print or send",
         "Reports without the paperwork",
@@ -399,7 +405,13 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "/billing",
         "Bills and payments",
         "From visit to receipt",
-        "Open a bill, take the payment in USD or LRD and print the receipt.",
+        "Open a bill, take cash and mobile money together, and print one receipt.",
+      ),
+      stop(
+        "/products",
+        "Product sales",
+        "Glasses, crutches and more",
+        "Sell a product with or without a visit, and tick it when the patient has it.",
       ),
       stop(
         "/reports",

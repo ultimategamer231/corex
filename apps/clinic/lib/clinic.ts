@@ -27,6 +27,12 @@ export const METHODS = {
   bank: "Bank transfer",
   other: "Other",
 } as const;
+export const METHOD_IDS = Object.keys(METHODS) as [
+  keyof typeof METHODS,
+  ...(keyof typeof METHODS)[],
+];
+/** Ways of paying on one receipt. */
+export const MAX_WAYS = 4;
 
 export function appointmentStatus(status: string) {
   return APPOINTMENT_STATUS[status as keyof typeof APPOINTMENT_STATUS] ?? APPOINTMENT_STATUS.booked;
@@ -113,6 +119,18 @@ export function toMinor(input: string, currency: string): number {
   if (!isCurrency(currency)) throw new MoneyError("Unknown currency");
   return Number(parseMajor(input.replace(/,/g, ""), currency).amountMinor);
 }
+
+/** What is typed so far, in the smallest unit; anything unfinished counts as nothing. */
+export function typedMinor(input: string, currency: string): number {
+  try {
+    return Math.max(0, toMinor(input, currency));
+  } catch {
+    return 0;
+  }
+}
+
+/** An amount as people type it: "15.00". */
+export const majorText = (minor: number) => (minor / 100).toFixed(2);
 
 /** Form field: an amount greater than zero, kept as typed for conversion per currency. */
 export const amountText = z

@@ -63,7 +63,7 @@ test("sample appointments cannot be cancelled, the visitor's own can", async ({ 
   await expect(own.getByText("Cancelled: Visitor test")).toBeVisible();
 });
 
-test("the Cashier takes a payment on a sample bill but cannot void sample payments", async ({
+test("the Cashier takes a payment on a sample bill, and only asks to cancel one", async ({
   page,
 }) => {
   await logInAs(page, "Cashier");
@@ -72,17 +72,36 @@ test("the Cashier takes a payment on a sample bill but cannot void sample paymen
   await page.waitForLoadState("networkidle");
   const pay = page.getByRole("form", { name: "Record a payment" });
   await pay.getByRole("textbox", { name: /Amount/ }).fill("1");
-  await pay.getByRole("button", { name: "Record payment" }).click();
-  await expect(page.getByText(/Payment recorded\. Receipt RCT-\d{6} issued\./)).toBeVisible();
+  await pay.getByRole("button", { name: "Take the payment" }).click();
+  await expect(page.getByText(/Payment recorded\. Receipt RCT-\d{6} is ready\./)).toBeVisible();
 
   await open(page, "/billing?status=paid");
-  await page.getByRole("region", { name: "Bills" }).getByRole("link").first().click();
+  await page.getByRole("region", { name: "Bills" }).getByRole("link").nth(3).click();
   await page.waitForLoadState("networkidle");
-  await page.getByRole("button", { name: "Void payment", exact: true }).first().click();
+  await page.getByRole("button", { name: "Typed by mistake", exact: true }).first().click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel(/Reason/).fill("Trying it out");
-  await dialog.getByRole("button", { name: "Void payment", exact: true }).click();
-  await expect(dialog.getByText(/cannot change sample records/)).toBeVisible();
+  await dialog.getByLabel("What happened").fill("Trying it out");
+  await dialog.getByRole("button", { name: "Ask the Admin", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Waiting for the Admin" })).toContainText(
+    "Trying it out",
+  );
+});
+
+test("the Admin approves a sample refund (CLN-30)", async ({ page }) => {
+  await logInAs(page, "Admin");
+  await open(page, "/refunds");
+  await page
+    .getByRole("row", { name: /The X-ray machine is being repaired/ })
+    .getByRole("link")
+    .click();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await open(page, "/refunds?tab=approved");
+  await expect(
+    page.getByRole("row", { name: /The X-ray machine is being repaired/ }),
+  ).toBeVisible();
 });
 
 test("settings, features and users are read-only, long exports are refused", async ({ page }) => {
@@ -133,7 +152,7 @@ test("the consultation is paid first, then a doctor is asked (CLN-14)", async ({
   await page.waitForLoadState("networkidle");
   const pay = page.getByRole("form", { name: "Record a payment" });
   await pay.getByRole("textbox", { name: /Amount/ }).fill("15");
-  await pay.getByRole("button", { name: "Record payment" }).click();
+  await pay.getByRole("button", { name: "Take the payment" }).click();
   await expect(page.getByRole("row", { name: /^Balance due/ })).toContainText("US$0.00");
 
   await page.context().clearCookies();
@@ -155,7 +174,9 @@ const screens: { role: string; path: string; heading: string | RegExp }[] = [
   { role: "Receptionist", path: "/queue", heading: "Front desk" },
   { role: "Doctor", path: "/", heading: HOME },
   { role: "Doctor", path: "/my-patients", heading: "My patients" },
+  { role: "Admin", path: "/refunds", heading: "Refunds" },
   { role: "Cashier", path: "/billing", heading: "Billing" },
+  { role: "Cashier", path: "/products", heading: "Product sales" },
 ];
 
 for (const screen of screens) {

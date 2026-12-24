@@ -44,6 +44,7 @@ const serviceSchema = z.object({
     .trim()
     .transform((v) => v.toUpperCase())
     .pipe(z.string().regex(/^[A-Z0-9-]{2,12}$/, "Use 2 to 12 letters, digits or dashes")),
+  kind: z.enum(["service", "product"], { error: "Choose the kind" }),
   currency: z.enum(["USD", "LRD"], { error: "Choose the currency" }),
   price: amountText,
 });
@@ -58,6 +59,7 @@ export async function addService(_p: FormState, formData: FormData): Promise<For
         await supabase.from("services").insert({
           name: d.name,
           code: d.code,
+          kind: d.kind,
           currency: d.currency,
           price_minor: toMinor(d.price, d.currency),
         }),

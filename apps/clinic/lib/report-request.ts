@@ -1,5 +1,12 @@
 import { monthToDate, periodFrom } from "@corex/product/period";
-import { cashReport, REPORTS, type ReportKind, servicesReport, visitsReport } from "./reports";
+import {
+  cashReport,
+  refundsReport,
+  REPORTS,
+  type ReportKind,
+  servicesReport,
+  visitsReport,
+} from "./reports";
 import type { Period, ReportTable } from "@corex/product/report-table";
 import type { ClinicDb } from "./supabase";
 
@@ -29,6 +36,8 @@ export async function buildReport(
       return cashReport(db, r.period, timezone);
     case "services":
       return servicesReport(db, r.period);
+    case "refunds":
+      return refundsReport(db, r.period, timezone);
     case "visits":
       return visitsReport(db, r.period, timezone);
   }

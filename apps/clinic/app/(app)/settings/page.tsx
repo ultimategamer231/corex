@@ -263,7 +263,7 @@ async function Prices({ session: { supabase } }: { session: Session }) {
     getSettings(),
     supabase
       .from("services")
-      .select("id, name, code, price_minor, currency, active")
+      .select("id, name, code, price_minor, currency, active, kind")
       .order("name")
       .then(rows),
   ]);
@@ -279,6 +279,7 @@ async function Prices({ session: { supabase } }: { session: Session }) {
               <tr>
                 <Th>Service</Th>
                 <Th>Code</Th>
+                <Th>Kind</Th>
                 <Th className="text-right">Price</Th>
                 <Th>
                   <span className="sr-only">Actions</span>
@@ -297,6 +298,7 @@ async function Prices({ session: { supabase } }: { session: Session }) {
                     )}
                   </Td>
                   <Td>{s.code}</Td>
+                  <Td>{s.kind === "product" ? "Product" : "Service"}</Td>
                   <Td className="text-right whitespace-nowrap">
                     {money(s.price_minor, s.currency)}
                   </Td>
@@ -322,13 +324,19 @@ async function Prices({ session: { supabase } }: { session: Session }) {
         </TableScroll>
       )}
       <ActionForm action={addService} aria-label="Add a service" className={panel}>
-        <h2 className="text-lg font-bold">Add a service</h2>
-        <div className="grid gap-4 sm:grid-cols-[2fr_1fr_1fr_1fr]">
+        <h2 className="text-lg font-bold">Add a service or product</h2>
+        <div className="grid gap-4 sm:grid-cols-6 sm:*:col-span-2 sm:[&>:nth-child(-n+2)]:col-span-3">
           <FormField name="name" label="Name" required>
             <Input autoComplete="off" />
           </FormField>
           <FormField name="code" label="Code" required>
             <Input autoComplete="off" />
+          </FormField>
+          <FormField name="kind" label="Kind" required>
+            <Select defaultValue="service">
+              <option value="service">Service</option>
+              <option value="product">Product</option>
+            </Select>
           </FormField>
           <FormField name="currency" label="Currency" required>
             <Select defaultValue={settings.baseCurrency}>
@@ -341,7 +349,7 @@ async function Prices({ session: { supabase } }: { session: Session }) {
           </FormField>
         </div>
         <div>
-          <SubmitButton variant="secondary">Add service</SubmitButton>
+          <SubmitButton variant="secondary">Add to the price list</SubmitButton>
         </div>
       </ActionForm>
       {offered.length ? (

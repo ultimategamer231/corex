@@ -57,6 +57,8 @@ export const CLINICAL: readonly Role[] = ["clinician", "nurse"];
 export const FRONT_DESK: readonly Role[] = ["receptionist", "clinician", "nurse"];
 /** Bills, payments and receipts. */
 export const BILLING: readonly Role[] = ["cashier"];
+/** Look at bills and refunds: the Admin decides, the Cashier does the rest. */
+export const BILL_VIEW: readonly Role[] = ["cashier", "admin"];
 /** Operational reports: the Admin and the Cashier. */
 export const REPORTS: readonly Role[] = ["admin", "cashier"];
 /** Look at the patient list and the appointments: not the Lab or the Pharmacist. */

@@ -11,7 +11,7 @@ import {
   uuid,
 } from "@/lib/action";
 import type { FormState } from "@corex/product/form-state";
-import { CLINICIAN } from "@/lib/roles";
+import { CLINICAL, CLINICIAN } from "@/lib/roles";
 
 const revalidate = ["/encounters", "/patients", "/queue", "/my-patients", "/"];
 
@@ -149,12 +149,78 @@ export async function deleteDraft(_p: FormState, formData: FormData): Promise<Fo
   );
 }
 
+const closeSchema = z.object({ id: uuid(), confirmed: z.enum(["true", "false"]) });
+
+const orderSchema = z.object({
+  encounter_id: uuid(),
+  service_id: uuid("a service"),
+  quantity: z.coerce
+    .number({ error: "Enter the quantity" })
+    .int("Enter a whole number")
+    .min(1, "At least 1")
+    .max(99, "At most 99"),
+});
+
+/** The price comes from the price list; the cashier sees it at once. */
+export async function orderService(_p: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    { roles: CLINICAL, schema: orderSchema, revalidate: [...revalidate, "/billing"] },
+    async (d, { supabase }) => {
+      must(
+        await supabase.rpc("order_service", {
+          p_encounter_id: d.encounter_id,
+          p_service_id: d.service_id,
+          p_quantity: d.quantity,
+        }),
+      );
+      return "Added. The cashier can take the money.";
+    },
+  );
+}
+
+/** Done, or given to the patient; a wrong tick can be taken back (CLN-20). */
+export async function setServiceDone(_p: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    {
+      roles: CLINICAL,
+      schema: z.object({ id: uuid(), done: z.enum(["true", "false"]) }),
+      revalidate: [...revalidate, "/billing"],
+    },
+    async (d, { supabase }) => {
+      must(await supabase.rpc("set_charge_done", { p_charge_id: d.id, p_done: d.done === "true" }));
+    },
+  );
+}
+
+export async function takeOffService(_p: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    {
+      roles: CLINICAL,
+      schema: z.object({ id: uuid(), reason: requiredText("the reason", 500) }),
+      revalidate: [...revalidate, "/billing"],
+    },
+    async (d, { supabase }) => {
+      must(await supabase.rpc("cancel_charge", { p_charge_id: d.id, p_reason: d.reason }));
+      return "Taken off.";
+    },
+  );
+}
+
+/** `confirmed` is sent only when the page showed what is paid and not done (CLN-20). */
 export async function closeVisit(_p: FormState, formData: FormData): Promise<FormState> {
   return runAction(
     formData,
-    { roles: CLINICIAN, schema: idSchema, revalidate },
+    { roles: CLINICIAN, schema: closeSchema, revalidate },
     async (d, { supabase }) => {
-      must(await supabase.rpc("close_encounter", { p_encounter_id: d.id }));
+      must(
+        await supabase.rpc("close_encounter", {
+          p_encounter_id: d.id,
+          p_confirmed: d.confirmed === "true",
+        }),
+      );
       return "Visit closed. The cashier can now bill it.";
     },
   );

@@ -5,6 +5,7 @@ import { PageHeader } from "@corex/ui/components/page-header";
 import { Input } from "@corex/ui/components/input";
 import { Select } from "@corex/ui/components/select";
 import { Textarea } from "@corex/ui/components/textarea";
+import { cn } from "@corex/ui/lib/utils";
 import { formatDateTime } from "@corex/core/dates";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -23,6 +24,8 @@ import { getSettings } from "@/lib/org";
 import { rows } from "@corex/product/queries";
 import { CLINICAL, CLINICIAN } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
+import { VisitServices } from "@/components/visit-services";
+import { getFeatures } from "@/lib/feature-state";
 import { amendNote, closeVisit, deleteDraft, referPatient, saveNote, signNote } from "../actions";
 
 export const metadata: Metadata = { title: "Visit" };
@@ -70,7 +73,8 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
   if (logged.error) throw new Error(logged.error.message);
 
   const isClinician = memberHas(member, CLINICIAN);
-  const [vitals, notes, clinicians, referrals] = await Promise.all([
+  const { on } = await getFeatures();
+  const [vitals, notes, clinicians, referrals, services] = await Promise.all([
     supabase
       .from("vitals")
       .select(
@@ -98,7 +102,9 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
           .order("created_at")
           .then(rows)
       : Promise.resolve([]),
+    supabase.rpc("visit_services", { p_encounter_id: id }).then(rows),
   ]);
+  const notDone = services.filter((x) => x.state === "paid");
   const name = new Map(clinicians.map((c) => [c.id, c.name]));
   const supersededBy = new Map(
     notes.filter((n) => n.supersedes_id).map((n) => [n.supersedes_id, n]),
@@ -128,227 +134,267 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
           </div>
         }
       />
-      <div className="flex flex-col gap-10">
-        <AllergyBanner hasAllergies={p.has_allergies} notes={p.allergy_notes} />
-
-        <Section title="Vitals" id="vitals">
-          <VitalsTable vitals={vitals} timezone={tz} />
-          <PendingRecords table="vitals" label="Vitals waiting to sync" patientId={p.id} />
-          {open ? <VitalsForm patientId={p.id} encounterId={id} /> : null}
-        </Section>
-
-        {isClinician ? (
-          <Section
-            title="Clinical notes"
-            id="notes"
-            description="Signed notes cannot be edited. A correction becomes a new version."
-          >
-            {current.map((n) => (
-              <article
-                key={n.id}
-                className="max-w-3xl rounded-xl border border-border bg-background p-5"
-              >
-                <NoteBody note={n} />
-                <p className="mt-3 text-sm text-muted">
-                  Version {n.version}, signed by {name.get(n.author_id) ?? "former doctor"} on{" "}
-                  {formatDateTime(n.signed_at ?? n.created_at, tz)}
-                </p>
-                {supersededBy.get(n.id) ? (
-                  supersededBy.get(n.id)?.author_id === member.userId ? null : (
-                    <p className="mt-3 text-sm font-semibold text-ink-soft">
-                      {name.get(supersededBy.get(n.id)?.author_id ?? "") ?? "Another doctor"} is
-                      correcting this note.
-                    </p>
-                  )
-                ) : (
-                  <div className="mt-3">
-                    <ConfirmAction
-                      action={amendNote}
-                      fields={{ id: n.id }}
-                      triggerLabel="Correct this note"
-                      title="Correct this signed note?"
-                      description="A new draft version starts from this note. The signed version stays in the history."
-                      confirmLabel="Start correction"
-                      variant="primary"
-                    />
-                  </div>
-                )}
-              </article>
-            ))}
-
-            {open || myDraft ? (
-              <div className="flex max-w-3xl flex-col gap-3">
-                <ActionForm
-                  action={saveNote}
-                  resetOnSuccess={false}
-                  aria-label={myDraft ? `Draft note, version ${myDraft.version}` : "New note"}
-                  className="rounded-xl border border-border bg-background p-5"
-                >
-                  <h3 className="text-lg font-bold">
-                    {myDraft
-                      ? myDraft.supersedes_id
-                        ? `Correction draft (version ${myDraft.version})`
-                        : "Draft note"
-                      : "New note"}
-                  </h3>
-                  <input type="hidden" name="encounter_id" value={id} />
-                  {myDraft ? <input type="hidden" name="note_id" value={myDraft.id} /> : null}
-                  {NOTE_FIELDS.map(([field, label, lines]) => (
-                    <FormField key={field} name={field} label={label}>
-                      <Textarea rows={lines} defaultValue={myDraft?.[field] ?? ""} />
-                    </FormField>
-                  ))}
-                  <div>
-                    <SubmitButton variant="secondary">Save draft</SubmitButton>
-                  </div>
-                </ActionForm>
-                {myDraft ? (
-                  <div className="flex flex-wrap gap-2">
-                    <ConfirmAction
-                      action={signNote}
-                      fields={{ id: myDraft.id }}
-                      triggerLabel="Sign note"
-                      triggerVariant="accent"
-                      triggerSize="md"
-                      title="Sign this note?"
-                      description="Save your latest changes first. Once signed, the note cannot be edited; corrections become new versions."
-                      confirmLabel="Sign note"
-                      variant="primary"
-                    />
-                    <ConfirmAction
-                      action={deleteDraft}
-                      fields={{ id: myDraft.id }}
-                      triggerLabel="Delete draft"
-                      triggerSize="md"
-                      title="Delete this draft?"
-                      description="Unsigned drafts can be deleted. Signed notes are never deleted."
-                      confirmLabel="Delete draft"
-                    />
-                  </div>
-                ) : null}
-              </div>
-            ) : current.length === 0 ? (
-              <p className="text-muted">No signed notes for this visit.</p>
-            ) : null}
-
-            {notes.some((n) => n.supersedes_id) ? (
-              <details className="max-w-3xl">
-                <summary className="min-h-11 cursor-pointer content-center font-semibold text-primary">
-                  Version history ({notes.length} versions)
-                </summary>
-                <ol className="mt-2 flex flex-col gap-3">
-                  {notes.map((n) => (
-                    <li key={n.id} className="rounded-xl border border-border bg-surface p-4">
-                      <p className="mb-2 text-sm font-semibold">
-                        Version {n.version} by {name.get(n.author_id) ?? "former doctor"}:{" "}
-                        {n.signed_at ? `signed ${formatDateTime(n.signed_at, tz)}` : "draft"}
-                        {supersededBy.get(n.id)
-                          ? `, corrected by version ${supersededBy.get(n.id)?.version}`
-                          : ""}
-                      </p>
-                      <NoteBody note={n} />
-                    </li>
-                  ))}
-                </ol>
-              </details>
-            ) : null}
+      <AllergyBanner hasAllergies={p.has_allergies} notes={p.allergy_notes} />
+      <div
+        className={cn(
+          "grid items-start gap-x-6 gap-y-10 xl:grid-cols-[minmax(0,1.6fr)_minmax(20rem,1fr)]",
+          p.has_allergies && "mt-6",
+        )}
+      >
+        <div className="flex min-w-0 flex-col gap-10">
+          <Section title="Vitals" id="vitals">
+            <VitalsTable vitals={vitals} timezone={tz} />
+            <PendingRecords table="vitals" label="Vitals waiting to sync" patientId={p.id} />
+            {open ? <VitalsForm patientId={p.id} encounterId={id} /> : null}
           </Section>
-        ) : null}
 
-        {isClinician && (open || referrals.length) ? (
-          <Section
-            title="Referrals"
-            id="referrals"
-            description="To a colleague here, or a letter to another department or hospital."
-          >
-            {referrals.map((r) => (
-              <article
-                key={r.id}
-                className="flex max-w-3xl flex-col gap-2 rounded-xl border border-border bg-background p-5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-bold">
-                    To {r.to_doctor ? (name.get(r.to_doctor) ?? "a former doctor") : r.to_place}
-                  </h3>
-                  {r.to_place ? (
-                    <a
-                      className={buttonVariants({ variant: "secondary", size: "sm" })}
-                      href={`/encounters/${id}/referrals/${r.id}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Print the letter
-                      <span className="sr-only"> (opens a new tab)</span>
-                    </a>
+          {isClinician ? (
+            <Section
+              title="Clinical notes"
+              id="notes"
+              description="Signed notes cannot be edited. A correction becomes a new version."
+            >
+              {current.map((n) => (
+                <article
+                  key={n.id}
+                  className="max-w-3xl rounded-xl border border-border bg-background p-5"
+                >
+                  <NoteBody note={n} />
+                  <p className="mt-3 text-sm text-muted">
+                    Version {n.version}, signed by {name.get(n.author_id) ?? "former doctor"} on{" "}
+                    {formatDateTime(n.signed_at ?? n.created_at, tz)}
+                  </p>
+                  {supersededBy.get(n.id) ? (
+                    supersededBy.get(n.id)?.author_id === member.userId ? null : (
+                      <p className="mt-3 text-sm font-semibold text-ink-soft">
+                        {name.get(supersededBy.get(n.id)?.author_id ?? "") ?? "Another doctor"} is
+                        correcting this note.
+                      </p>
+                    )
+                  ) : (
+                    <div className="mt-3">
+                      <ConfirmAction
+                        action={amendNote}
+                        fields={{ id: n.id }}
+                        triggerLabel="Correct this note"
+                        title="Correct this signed note?"
+                        description="A new draft version starts from this note. The signed version stays in the history."
+                        confirmLabel="Start correction"
+                        variant="primary"
+                      />
+                    </div>
+                  )}
+                </article>
+              ))}
+
+              {open || myDraft ? (
+                <div className="flex max-w-3xl flex-col gap-3">
+                  <ActionForm
+                    action={saveNote}
+                    resetOnSuccess={false}
+                    aria-label={myDraft ? `Draft note, version ${myDraft.version}` : "New note"}
+                    className="rounded-xl border border-border bg-background p-5"
+                  >
+                    <h3 className="text-lg font-bold">
+                      {myDraft
+                        ? myDraft.supersedes_id
+                          ? `Correction draft (version ${myDraft.version})`
+                          : "Draft note"
+                        : "New note"}
+                    </h3>
+                    <input type="hidden" name="encounter_id" value={id} />
+                    {myDraft ? <input type="hidden" name="note_id" value={myDraft.id} /> : null}
+                    {NOTE_FIELDS.map(([field, label, lines]) => (
+                      <FormField key={field} name={field} label={label}>
+                        <Textarea rows={lines} defaultValue={myDraft?.[field] ?? ""} />
+                      </FormField>
+                    ))}
+                    <div>
+                      <SubmitButton variant="secondary">Save draft</SubmitButton>
+                    </div>
+                  </ActionForm>
+                  {myDraft ? (
+                    <div className="flex flex-wrap gap-2">
+                      <ConfirmAction
+                        action={signNote}
+                        fields={{ id: myDraft.id }}
+                        triggerLabel="Sign note"
+                        triggerVariant="accent"
+                        triggerSize="md"
+                        title="Sign this note?"
+                        description="Save your latest changes first. Once signed, the note cannot be edited; corrections become new versions."
+                        confirmLabel="Sign note"
+                        variant="primary"
+                      />
+                      <ConfirmAction
+                        action={deleteDraft}
+                        fields={{ id: myDraft.id }}
+                        triggerLabel="Delete draft"
+                        triggerSize="md"
+                        title="Delete this draft?"
+                        description="Unsigned drafts can be deleted. Signed notes are never deleted."
+                        confirmLabel="Delete draft"
+                      />
+                    </div>
                   ) : null}
                 </div>
-                <p className="whitespace-pre-line">{r.letter}</p>
-                <p className="text-sm text-muted">
-                  {name.get(r.from_doctor) ?? "Former doctor"}, {formatDateTime(r.created_at, tz)}
-                </p>
-              </article>
-            ))}
-            {open ? (
-              <details className="max-w-3xl rounded-xl border border-border bg-background px-5 py-2">
-                <summary className="min-h-11 cursor-pointer content-center font-semibold text-primary">
-                  Refer this patient
-                </summary>
-                <ActionForm action={referPatient} aria-label="Refer this patient" className="py-3">
-                  <input type="hidden" name="encounter_id" value={id} />
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <FormField name="doctor_id" label="Doctor here">
-                      <Select defaultValue="">
-                        <option value="">Nobody here</option>
-                        {clinicians
-                          .filter((c) => c.id !== member.userId)
-                          .map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.name}
-                            </option>
-                          ))}
-                      </Select>
-                    </FormField>
-                    <FormField name="place" label="Or another department or hospital">
-                      <Input autoComplete="off" />
-                    </FormField>
-                  </div>
-                  <FormField
-                    name="letter"
-                    label="Letter"
-                    hint="What you found, what was done and what you ask for."
-                    required
-                  >
-                    <Textarea rows={5} />
-                  </FormField>
-                  <div>
-                    <SubmitButton variant="secondary">Refer</SubmitButton>
-                  </div>
-                </ActionForm>
-              </details>
-            ) : null}
-          </Section>
-        ) : null}
+              ) : current.length === 0 ? (
+                <p className="text-muted">No signed notes for this visit.</p>
+              ) : null}
 
-        {isClinician && open ? (
-          <div>
-            {notes.some((n) => !n.signed_at) ? (
-              <Alert tone="info" className="mb-3 max-w-3xl">
-                Sign or delete draft notes before closing the visit.
-              </Alert>
-            ) : null}
-            <ConfirmAction
-              action={closeVisit}
-              fields={{ id }}
-              triggerLabel="Close visit"
-              triggerVariant="primary"
-              triggerSize="md"
-              title="Close this visit?"
-              description="The patient leaves the queue and the cashier can bill the visit."
-              confirmLabel="Close visit"
-              variant="primary"
-            />
-          </div>
-        ) : null}
+              {notes.some((n) => n.supersedes_id) ? (
+                <details className="max-w-3xl">
+                  <summary className="min-h-11 cursor-pointer content-center font-semibold text-primary">
+                    Version history ({notes.length} versions)
+                  </summary>
+                  <ol className="mt-2 flex flex-col gap-3">
+                    {notes.map((n) => (
+                      <li key={n.id} className="rounded-xl border border-border bg-surface p-4">
+                        <p className="mb-2 text-sm font-semibold">
+                          Version {n.version} by {name.get(n.author_id) ?? "former doctor"}:{" "}
+                          {n.signed_at ? `signed ${formatDateTime(n.signed_at, tz)}` : "draft"}
+                          {supersededBy.get(n.id)
+                            ? `, corrected by version ${supersededBy.get(n.id)?.version}`
+                            : ""}
+                        </p>
+                        <NoteBody note={n} />
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              ) : null}
+            </Section>
+          ) : null}
+        </div>
+        <div className="flex min-w-0 flex-col gap-10">
+          <VisitServices
+            encounterId={id}
+            open={open}
+            services={services}
+            choices={
+              open
+                ? await supabase
+                    .from("services")
+                    .select("id, name, price_minor, currency, kind")
+                    .eq("active", true)
+                    .in("kind", on.has("product_sales") ? ["service", "product"] : ["service"])
+                    .order("name")
+                    .then(rows)
+                : []
+            }
+          />
+
+          {isClinician && (open || referrals.length) ? (
+            <Section
+              title="Referrals"
+              id="referrals"
+              description="To a colleague here, or a letter to another department or hospital."
+            >
+              {referrals.map((r) => (
+                <article
+                  key={r.id}
+                  className="flex max-w-3xl flex-col gap-2 rounded-xl border border-border bg-background p-5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-bold">
+                      To {r.to_doctor ? (name.get(r.to_doctor) ?? "a former doctor") : r.to_place}
+                    </h3>
+                    {r.to_place ? (
+                      <a
+                        className={buttonVariants({ variant: "secondary", size: "sm" })}
+                        href={`/encounters/${id}/referrals/${r.id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Print the letter
+                        <span className="sr-only"> (opens a new tab)</span>
+                      </a>
+                    ) : null}
+                  </div>
+                  <p className="whitespace-pre-line">{r.letter}</p>
+                  <p className="text-sm text-muted">
+                    {name.get(r.from_doctor) ?? "Former doctor"}, {formatDateTime(r.created_at, tz)}
+                  </p>
+                </article>
+              ))}
+              {open ? (
+                <details className="max-w-3xl rounded-xl border border-border bg-background px-5 py-2">
+                  <summary className="min-h-11 cursor-pointer content-center font-semibold text-primary">
+                    Refer this patient
+                  </summary>
+                  <ActionForm
+                    action={referPatient}
+                    aria-label="Refer this patient"
+                    className="py-3"
+                  >
+                    <input type="hidden" name="encounter_id" value={id} />
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <FormField name="doctor_id" label="Doctor here">
+                        <Select defaultValue="">
+                          <option value="">Nobody here</option>
+                          {clinicians
+                            .filter((c) => c.id !== member.userId)
+                            .map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.name}
+                              </option>
+                            ))}
+                        </Select>
+                      </FormField>
+                      <FormField name="place" label="Or another department or hospital">
+                        <Input autoComplete="off" />
+                      </FormField>
+                    </div>
+                    <FormField
+                      name="letter"
+                      label="Letter"
+                      hint="What you found, what was done and what you ask for."
+                      required
+                    >
+                      <Textarea rows={5} />
+                    </FormField>
+                    <div>
+                      <SubmitButton variant="secondary">Refer</SubmitButton>
+                    </div>
+                  </ActionForm>
+                </details>
+              ) : null}
+            </Section>
+          ) : null}
+
+          {isClinician && open ? (
+            <div>
+              {notes.some((n) => !n.signed_at) ? (
+                <Alert tone="info" className="mb-3 max-w-3xl">
+                  Sign or delete draft notes before closing the visit.
+                </Alert>
+              ) : null}
+              {notDone.length ? (
+                <div
+                  role="note"
+                  className="mb-3 rounded-lg bg-warning-subtle px-4 py-3 text-[15px] font-semibold text-warning"
+                >
+                  Paid and not done yet: {notDone.map((x) => x.description).join(", ")}
+                </div>
+              ) : null}
+              <ConfirmAction
+                action={closeVisit}
+                fields={{ id, confirmed: notDone.length ? "true" : "false" }}
+                triggerLabel="Close visit"
+                triggerVariant="primary"
+                triggerSize="md"
+                title="Close this visit?"
+                description={
+                  notDone.length
+                    ? `The patient paid for this and did not get it: ${notDone.map((x) => x.description).join(", ")}. Ask the cashier for a refund if it will not be done.`
+                    : "The patient leaves the queue and the cashier can bill the visit."
+                }
+                confirmLabel={notDone.length ? "Close anyway" : "Close visit"}
+                variant="primary"
+              />
+            </div>
+          ) : null}
+        </div>
       </div>
     </>
   );

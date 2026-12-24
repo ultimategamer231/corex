@@ -20,8 +20,8 @@ import { date, money, personName, todayIso } from "@corex/product/format";
 import { INVOICE_STATUS, invoiceStatus } from "@corex/product/invoices";
 import { getSettings } from "@/lib/org";
 import { rows } from "@corex/product/queries";
-import { BILLING } from "@/lib/roles";
-import { requireRoles } from "@/lib/session";
+import { BILL_VIEW, BILLING } from "@/lib/roles";
+import { memberHas, requireRoles } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Billing" };
 
@@ -30,7 +30,8 @@ type Props = { searchParams: Promise<{ status?: string; page?: string }> };
 const link = "inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline";
 
 export default async function BillingPage({ searchParams }: Props) {
-  const { supabase } = await requireRoles(BILLING);
+  const { supabase, member } = await requireRoles(BILL_VIEW);
+  const cashier = memberHas(member, BILLING);
   const settings = await getSettings();
   const tz = settings.timezone;
   const params = await searchParams;
@@ -108,9 +109,11 @@ export default async function BillingPage({ searchParams }: Props) {
         title="Billing"
         description="Bills for visits, payments and receipts."
         actions={
-          <Link className={buttonVariants({ variant: "accent" })} href="/billing/new">
-            New bill
-          </Link>
+          cashier ? (
+            <Link className={buttonVariants({ variant: "accent" })} href="/billing/new">
+              New bill
+            </Link>
+          ) : undefined
         }
       />
       <AutoRefresh />
@@ -139,16 +142,18 @@ export default async function BillingPage({ searchParams }: Props) {
                       , {money(g.total, g.currency)}
                     </p>
                   </div>
-                  <Link
-                    className={buttonVariants({
-                      variant: g.waiting ? "primary" : "secondary",
-                      size: "sm",
-                    })}
-                    href={`/billing/charges?patient=${g.patientId}&currency=${g.currency}`}
-                  >
-                    Make the bill
-                    <span className="sr-only"> for {g.patient}</span>
-                  </Link>
+                  {cashier ? (
+                    <Link
+                      className={buttonVariants({
+                        variant: g.waiting ? "primary" : "secondary",
+                        size: "sm",
+                      })}
+                      href={`/billing/charges?patient=${g.patientId}&currency=${g.currency}`}
+                    >
+                      Make the bill
+                      <span className="sr-only"> for {g.patient}</span>
+                    </Link>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -190,12 +195,14 @@ export default async function BillingPage({ searchParams }: Props) {
                         ) : null}
                       </Td>
                       <Td className="text-right">
-                        <Link
-                          className={buttonVariants({ variant: "secondary", size: "sm" })}
-                          href={`/billing/new?patient=${e.patients?.id ?? ""}&encounter=${e.id}`}
-                        >
-                          Bill this visit
-                        </Link>
+                        {cashier ? (
+                          <Link
+                            className={buttonVariants({ variant: "secondary", size: "sm" })}
+                            href={`/billing/new?patient=${e.patients?.id ?? ""}&encounter=${e.id}`}
+                          >
+                            Bill this visit
+                          </Link>
+                        ) : null}
                       </Td>
                     </tr>
                   ))}

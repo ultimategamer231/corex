@@ -23,6 +23,8 @@ export type ReceiptPdfData = {
   amount: Money;
   method: keyof typeof METHOD_LABEL;
   reference?: string | null;
+  /** Paid in several ways at once: each with its amount, instead of `method` (CLN-33). */
+  parts?: { method: keyof typeof METHOD_LABEL; amount: Money; reference?: string | null }[];
   receivedAt: string;
   receivedBy?: string | null;
   balanceAfter: Money;
@@ -36,8 +38,15 @@ export function ReceiptDocument({ data }: { data: ReceiptPdfData }) {
   const rows: [string, string][] = [
     ["Received from", data.receivedFrom],
     ["For invoice", documentNumber("INV", data.invoiceNumber)],
-    ["Payment method", METHOD_LABEL[data.method]],
-    ...(data.reference ? ([["Reference", data.reference]] as [string, string][]) : []),
+    ...(data.parts && data.parts.length > 1
+      ? data.parts.map((p): [string, string] => [
+          p.reference ? `${METHOD_LABEL[p.method]}, ${p.reference}` : METHOD_LABEL[p.method],
+          formatMoney(p.amount),
+        ])
+      : ([
+          ["Payment method", METHOD_LABEL[data.method]],
+          ...(data.reference ? [["Reference", data.reference]] : []),
+        ] as [string, string][])),
     ["Date received", formatDateTime(data.receivedAt, data.timezone)],
     ...(data.receivedBy ? ([["Received by", data.receivedBy]] as [string, string][]) : []),
     ["Balance after this payment", formatMoney(data.balanceAfter)],
@@ -60,8 +69,8 @@ export function ReceiptDocument({ data }: { data: ReceiptPdfData }) {
         </View>
         {data.voidReason ? <Text style={docStyles.voidBanner}>VOID: {data.voidReason}</Text> : null}
         <View style={{ marginTop: 16 }}>
-          {rows.map(([name, value]) => (
-            <View key={name} style={[docStyles.tableRow, { paddingHorizontal: 0 }]}>
+          {rows.map(([name, value], i) => (
+            <View key={i} style={[docStyles.tableRow, { paddingHorizontal: 0 }]}>
               <Text style={{ flex: 1, color: pdfColors.muted }}>{name}</Text>
               <Text style={{ flex: 1, textAlign: "right" }}>{value}</Text>
             </View>

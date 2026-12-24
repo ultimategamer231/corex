@@ -175,7 +175,7 @@ async function Money({
   const todayStart = dayBounds(today, timezone).start;
   type Pay = { amount_minor: number; currency: string; received_at: string };
   type Open = { invoice_id: string | null; total_minor: number | null; paid_minor: number | null };
-  const [payments, open] = await Promise.all([
+  const [payments, back, open] = await Promise.all([
     selectAll<Pay>(
       (a, b) =>
         supabase
@@ -185,6 +185,16 @@ async function Money({
           .gte("received_at", start)
           .order("id")
           .range(a, b) as unknown as PromiseLike<{ data: Pay[]; error: null }>,
+    ),
+    selectAll((a, b) =>
+      supabase
+        .from("refunds")
+        .select("paid_back_minor, currency, decided_at")
+        .eq("status", "approved")
+        .gt("paid_back_minor", 0)
+        .gte("decided_at", start)
+        .order("id")
+        .range(a, b),
     ),
     selectAll<{ id: string; currency: string }>(
       (a, b) =>
@@ -212,8 +222,17 @@ async function Money({
     );
   }
   const currencyOf = new Map(open.map((i) => [i.id, i.currency]));
+  // Received less given back, as in the cash report.
+  const moves: Pay[] = [
+    ...payments,
+    ...back.map((r) => ({
+      amount_minor: -Number(r.paid_back_minor),
+      currency: r.currency,
+      received_at: r.decided_at ?? "",
+    })),
+  ];
   const sum = (filter: (p: Pay) => boolean, c: string) =>
-    payments
+    moves
       .filter((p) => p.currency === c && filter(p))
       .reduce((t, p) => t + Number(p.amount_minor), 0);
   const owed = (c: string) =>

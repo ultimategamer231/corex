@@ -11,15 +11,25 @@ import {
   runAction,
   uuid,
 } from "@/lib/action";
-import { amountText, receiptNo, toMinor } from "@/lib/clinic";
+import { amountText, MAX_WAYS, METHOD_IDS, toMinor } from "@/lib/clinic";
 import type { FormState } from "@corex/product/form-state";
-import { BILLING } from "@/lib/roles";
+import { ADMIN, BILLING } from "@/lib/roles";
 
 const opts = <T>(schema: z.ZodType<T>) => ({
   roles: BILLING,
   schema,
   revalidate: ["/billing", "/patients", "/"],
 });
+
+const MONEY_PAGES = [
+  "/billing",
+  "/refunds",
+  "/products",
+  "/patients",
+  "/queue",
+  "/my-patients",
+  "/",
+];
 
 const billSchema = z
   .object({
@@ -163,40 +173,142 @@ export async function issueBill(_p: FormState, formData: FormData): Promise<Form
   });
 }
 
-const paymentSchema = z.object({
-  payment_id: z.uuid(),
-  invoice_id: uuid(),
+/** The ways one payment was made: `method_0`, `amount_0`, `reference_0`, `method_1`, ... */
+const paymentSchema = z
+  .looseObject({
+    payment_id: z.uuid(),
+    invoice_id: uuid(),
+    currency: z.enum(["USD", "LRD"]),
+  })
+  .transform((d, ctx) => {
+    const parts: { method: string; amount_minor: number; reference: string | null }[] = [];
+    for (let i = 0; i < MAX_WAYS; i++) {
+      if (d[`method_${i}`] === undefined) continue;
+      const method = z.enum(METHOD_IDS).safeParse(d[`method_${i}`]);
+      const amount = amountText.safeParse(d[`amount_${i}`]);
+      if (!amount.success)
+        ctx.addIssue({
+          code: "custom",
+          path: [`amount_${i}`],
+          message: amount.error.issues[0]?.message ?? "Enter the amount",
+        });
+      if (!method.success)
+        ctx.addIssue({ code: "custom", path: [`method_${i}`], message: "Choose how it was paid" });
+      if (!amount.success || !method.success) continue;
+      parts.push({
+        method: method.data,
+        amount_minor: toMinor(amount.data, d.currency),
+        reference: optionalText.parse(d[`reference_${i}`]),
+      });
+    }
+    if (parts.length === 0 && ctx.issues.length === 0)
+      ctx.addIssue({ code: "custom", path: ["amount_0"], message: "Enter the amount" });
+    return { ...d, parts };
+  });
+
+/**
+ * Records a full or partial payment, in one or more ways, with one receipt (CLN-33). A
+ * retry never pays twice (CORE-06).
+ */
+export async function takePayment(_p: FormState, formData: FormData): Promise<FormState> {
+  let paid = "";
+  const result = await runAction(
+    formData,
+    { ...opts(paymentSchema), revalidate: MONEY_PAGES },
+    async (d, { supabase }) => {
+      const [row] = must(
+        await supabase.rpc("take_payment", {
+          p_payment_id: d.payment_id,
+          p_invoice_id: d.invoice_id,
+          p_currency: d.currency,
+          p_parts: d.parts,
+        }),
+      );
+      if (!row) throw new ActionError("The payment could not be recorded.");
+      paid = `/billing/${d.invoice_id}?receipt=${row.receipt_id}`;
+    },
+  );
+  if (paid && result.status === "success") redirect(paid);
+  return result;
+}
+
+const refundSchema = z.object({
+  line_id: uuid("what was not given"),
   currency: z.enum(["USD", "LRD"]),
   amount: amountText,
-  method: z.enum(["cash", "mobile_money", "bank", "other"], { error: "Choose how it was paid" }),
+  method: z.enum(METHOD_IDS, { error: "Choose how to give it back" }),
   reference: optionalText,
+  reason: requiredText("the reason", 500),
 });
 
-/** Records a full or partial payment and its receipt; a retry never pays twice (CORE-06). */
-export async function recordPayment(_p: FormState, formData: FormData): Promise<FormState> {
-  return runAction(formData, opts(paymentSchema), async (d, { supabase }) => {
-    const [result] = must(
-      await supabase.rpc("record_payment", {
-        p_payment_id: d.payment_id,
-        p_invoice_id: d.invoice_id,
-        p_amount_minor: toMinor(d.amount, d.currency),
-        p_currency: d.currency,
-        p_method: d.method,
-        p_reference: d.reference ?? undefined,
-      }),
-    );
-    if (!result) throw new ActionError("The payment could not be recorded.");
-    return `Payment recorded. Receipt ${receiptNo(result.receipt_number)} issued.`;
-  });
+/** Asks the Admin to take something off the bill and give the money back (CLN-30). */
+export async function askRefund(_p: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    { ...opts(refundSchema), revalidate: MONEY_PAGES },
+    async (d, { supabase }) => {
+      must(
+        await supabase.rpc("ask_refund", {
+          p_line_id: d.line_id,
+          p_amount_minor: toMinor(d.amount, d.currency),
+          p_method: d.method,
+          p_reason: d.reason,
+          p_reference: d.reference ?? undefined,
+        }),
+      );
+      return "The Admin is asked. Give the money back after the approval.";
+    },
+  );
 }
 
 const voidSchema = z.object({ id: uuid(), reason: requiredText("a reason", 500) });
 
-export async function voidPayment(_p: FormState, formData: FormData): Promise<FormState> {
-  return runAction(formData, opts(voidSchema), async (d, { supabase }) => {
-    must(await supabase.rpc("void_payment", { p_payment_id: d.id, p_reason: d.reason }));
-    return "Payment voided. Its receipt stays on record, marked void.";
-  });
+/** A payment typed in by mistake: the Admin decides about it too (CLN-30). */
+export async function askPaymentCancel(_p: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    { ...opts(voidSchema), revalidate: MONEY_PAGES },
+    async (d, { supabase }) => {
+      must(await supabase.rpc("ask_payment_cancel", { p_payment_id: d.id, p_reason: d.reason }));
+      return "The Admin is asked. The payment counts until the approval.";
+    },
+  );
+}
+
+export async function withdrawRefund(_p: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    { ...opts(idSchema), revalidate: MONEY_PAGES },
+    async (d, { supabase }) => {
+      must(await supabase.rpc("withdraw_refund", { p_refund_id: d.id }));
+      return "Taken back.";
+    },
+  );
+}
+
+const discountSchema = z.object({
+  invoice_id: uuid(),
+  currency: z.enum(["USD", "LRD"]),
+  amount: amountText,
+  reason: requiredText("the reason", 500),
+});
+
+/** Only the Admin (CLN-32); the bill shows it with the reason. */
+export async function giveDiscount(_p: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    { roles: ADMIN, schema: discountSchema, revalidate: MONEY_PAGES },
+    async (d, { supabase }) => {
+      must(
+        await supabase.rpc("give_discount", {
+          p_invoice_id: d.invoice_id,
+          p_amount_minor: toMinor(d.amount, d.currency),
+          p_reason: d.reason,
+        }),
+      );
+      return "Discount given.";
+    },
+  );
 }
 
 export async function voidBill(_p: FormState, formData: FormData): Promise<FormState> {
