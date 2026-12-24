@@ -3,6 +3,7 @@
 // cannot sync (OFF-03); signing out warns about waiting records and clears the device
 // (OFF-04).
 import { expect, type Page, test } from "@playwright/test";
+import { neverStored } from "../../apps/clinic/lib/offline-pages";
 import { outboxItems } from "../helpers";
 import { confirm, HOME, open, signInAs } from "./helpers";
 
@@ -172,7 +173,7 @@ test("a member suspended while offline cannot sync, and signing out clears the d
   await adminContext.close();
 });
 
-test("pages with clinical notes are never kept on the device (SPEC.md 10.1)", async ({ page }) => {
+test("medical pages are never kept on the device (SPEC.md 10.1)", async ({ page }) => {
   await signInAs(page, "clinician");
   // Wait until the service worker controls the page, so later pages go through it.
   await page.evaluate(async () => {
@@ -189,6 +190,7 @@ test("pages with clinical notes are never kept on the device (SPEC.md 10.1)", as
   const patientPath = new URL(page.url()).pathname;
   await open(page, "/queue");
   await open(page, patientPath);
+  for (const path of ["/", "/wards", "/lab", "/my-patients"]) await open(page, path);
 
   const cached = await page.evaluate(async () => {
     const urls: string[] = [];
@@ -199,9 +201,7 @@ test("pages with clinical notes are never kept on the device (SPEC.md 10.1)", as
     return urls;
   });
   expect(cached).toContain("/queue");
-  // The empty registration form may be kept; patient records and visits may not.
-  const clinical = cached.filter(
-    (u) => /^\/patients\/[0-9a-f-]{36}/.test(u) || u.startsWith("/encounters/"),
-  );
-  expect(clinical).toEqual([]);
+  // Only the front desk and the lists behind registering a patient may be kept.
+  const others = cached.filter((path) => neverStored(path));
+  expect(others).toEqual([]);
 });

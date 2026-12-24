@@ -145,7 +145,7 @@ Each block ends with tests, a check for faults and a push. The database rules co
 - [x] **H10. Dashboards and reports:** one for each role, by day, week and month; all reports as PDF and Excel
 - [x] **H11. The demo:** 24 beds with patients, lab, pharmacy, plans and bookings in the sample data; eight people to try; tours
 - [x] **H12. Website and Corex Admin:** the new name, product page, the list of features to choose from, quote form
-- [ ] **H13. Security audit** of everything above, with fixes
+- [x] **H13. Security audit** of everything above, with fixes
 - [ ] **Last. The owner's part:** try each role, set the prices
 
 The live demo changes once, after H13. Until then the present Clinic demo stays as it is.

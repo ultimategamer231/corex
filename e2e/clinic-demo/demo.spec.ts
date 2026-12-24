@@ -233,6 +233,8 @@ test("a visitor books on the booking page and reception sees it (CLN-10)", async
   const name = `Visitor Booker ${Date.now().toString(36)}`;
   await setWidth(page, 390);
   await open(page, "/book");
+  // The first visit offers the tour of the patient.
+  await page.getByRole("button", { name: "Explore on my own" }).click();
   await page.getByRole("radio", { name: /Dental/ }).check({ force: true });
   await page.getByRole("button", { name: "Choose a day" }).click();
   await expect(page.getByRole("heading", { name: "When can you come?" })).toBeVisible();

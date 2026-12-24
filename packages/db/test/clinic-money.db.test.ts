@@ -300,6 +300,59 @@ describe("discounts (CLN-32)", () => {
   });
 });
 
+describe("the price list (CLN-32)", () => {
+  it("sets the price of every line, also for a cashier who does not use the app", async () => {
+    const patient = await newPatient("Tenneh");
+    const [draft] = await as<{ id: string }>(
+      "cashier",
+      `insert into ${s}.invoices (party_type, party_id, currency, payer_type)
+       values ('patient', $1, 'USD', 'self') returning id`,
+      [patient],
+    );
+    const id = draft?.id ?? "";
+    const line = (description: string, quantity: number, unit: number) =>
+      as<{ unit_amount_minor: string; amount_minor: string }>(
+        "cashier",
+        `insert into ${s}.invoice_lines (invoice_id, description, quantity, unit_amount_minor)
+         values ($1, $2, $3, $4) returning unit_amount_minor, amount_minor`,
+        [id, description, quantity, unit],
+      ).then((r) => r.map((x) => [Number(x.unit_amount_minor), Number(x.amount_minor)]));
+    expect(await line("X-ray (XRAY)", 2, 1)).toEqual([[1500, 3000]]);
+    await expect(line("X-ray (XRAY)", 0.01, 1500)).rejects.toThrow(/whole number/);
+    await expect(line("Something else", 1, 1)).rejects.toThrow(/price list/);
+    // In Liberian dollars, so not on a bill in US dollars.
+    await expect(line("Injection (INJ)", 1, 1)).rejects.toThrow(/price list/);
+    await expect(
+      as("cashier", `update ${s}.invoice_lines set unit_amount_minor = 1 where invoice_id = $1`, [
+        id,
+      ]),
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it("dates a bill on the day it is made final, under the name of who started it", async () => {
+    const patient = await newPatient("Yassah");
+    const [draft] = await as<{ id: string; issue_date: string | null; created_by: string }>(
+      "cashier",
+      `insert into ${s}.invoices (party_type, party_id, currency, payer_type, issue_date, created_by)
+       values ('patient', $1, 'USD', 'self', '2020-01-01', $2) returning id, issue_date, created_by`,
+      [patient, users.nurse],
+    );
+    expect(draft).toMatchObject({ issue_date: null, created_by: users.cashier });
+    await as(
+      "cashier",
+      `insert into ${s}.invoice_lines (invoice_id, description, quantity, unit_amount_minor)
+       values ($1, 'X-ray (XRAY)', 1, 0)`,
+      [draft?.id],
+    );
+    await call("cashier", "issue_invoice", draft?.id);
+    const [today] = await sql.unsafe<{ ok: boolean }[]>(
+      `select issue_date = ${s}.local_today() as ok from ${s}.invoices where id = $1`,
+      [draft?.id ?? ""],
+    );
+    expect(today?.ok).toBe(true);
+  });
+});
+
 describe("giving money back (CLN-30)", () => {
   it("needs a different person, who did not take the money either", async () => {
     const v = await visit("Prince", "XRAY", "DRESS");

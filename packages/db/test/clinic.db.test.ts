@@ -409,7 +409,7 @@ describe("CLN-07 bills", () => {
       );
       await tx.unsafe(
         `insert into ${s}.invoice_lines (invoice_id, description, quantity, unit_amount_minor, amount_minor)
-         select $1, name, 1, price_minor, price_minor from ${s}.services`,
+         select $1, name || ' (' || code || ')', 1, price_minor, 0 from ${s}.services`,
         [inv.id],
       );
       await tx.unsafe(`select ${s}.issue_invoice($1)`, [inv.id]);

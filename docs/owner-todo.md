@@ -13,6 +13,7 @@ Only the things that need you. Claude updates this list after every block of wor
 | 3. Small things          | No hurry           | Ready for you      |
 | 4. Corex Loyalty         | After part 1       | Ready soon         |
 | 5. Corex Church          | With part 4        | Ready soon         |
+| 6. Hospital & Clinic     | After parts 1 to 5 | Ready soon         |
 
 The new School demo is finished but not live yet: Vercel's free daily limit was used up. Claude plans to bring it live on 24 December and will tell you.
 
@@ -136,7 +137,6 @@ Nothing breaks while this waits. Do the steps in order. The full guide is [admin
 - [ ] **Vercel Pro:** pay for it before you promote the demos widely?
 - [ ] **Invoices:** add a "Project" line? It is a small change.
 - [ ] **Client logos:** the website promises them, but they do not exist yet. You set this aside on 23 December.
-- [ ] **Set the prices of the hospital and clinic features.** Which are in the basic price, and what does each extra cost? Claude suggests packages in the chat. Needed before the website shows them, not before building.
 
 ---
 
@@ -237,6 +237,37 @@ Everything is built, tested and checked for security ([audit report](audits/chur
 
 - [ ] **Receipt photos** need a private storage place for that client. Claude's setup command makes it.
 - [ ] **SMS:** the church opens its own account with a provider. WhatsApp works without it.
+
+---
+
+## 6. Hospital & Clinic Management
+
+The clinic demo grew into a hospital: lab, wards, pharmacy, online booking, treatment plans. Built on its own branch, tested and checked for security ([audit report](audits/hospital.md)). It waits until the other updates are live. **Start when Claude says it is live.** You do not have to run any SQL or change a setting.
+
+### Try it
+
+- [ ] **Patient** on your phone: book a visit
+- [ ] **Receptionist:** find that booking, register the patient, print the patient card
+- [ ] Scan that card with a phone's camera at the front desk
+- [ ] **Doctor:** open the visit, ask for a lab test, write a prescription, ask for a bed
+- [ ] **Lab:** send the result. **Pharmacist:** give out the medicine
+- [ ] **Nurse:** give the patient a bed and tick a medicine
+- [ ] **Cashier:** take the payment, part cash and part mobile money, and ask for a refund
+- [ ] **Admin:** approve the refund, look at the dashboard and at Staff activity
+
+### Decide
+
+- [ ] **Set the prices of the features.** Which are in the basic price, and what does each extra cost? Until then the website says "In your quote".
+- [ ] [M-22 to M-26](decisions.md): the big decisions Claude made for the hospital
+
+### Small things
+
+- [ ] In Corex Admin, **Price list**: rename "Clinic Management" to "Hospital & Clinic Management"
+
+### For the first real client
+
+- [ ] **Agree which features they buy.** Claude switches them on with one command.
+- [ ] **SMS reminders:** the hospital opens its own account with a provider. WhatsApp works without it.
 
 ---
 
