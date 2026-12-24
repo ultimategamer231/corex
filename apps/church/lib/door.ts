@@ -76,14 +76,7 @@ export function clock(value: string | Date, timezone: string): string {
 export const hour = (time: string) => clock(`1970-01-01T${time.slice(0, 5)}:00Z`, "UTC");
 
 /** "Sunday 20 December" */
-export function longDay(date: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  }).format(new Date(date));
-}
+export { longDay } from "@corex/product/format";
 
 /** "20 Dec" */
 export function shortDay(date: string): string {

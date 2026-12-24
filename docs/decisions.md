@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**26 major** and **111 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church and the hospital and clinic upgrade.
+**26 major** and **211 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church and the hospital and clinic upgrade.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -317,6 +317,109 @@ Read these only if something in the demo looks odd.
 110.  **A person who is forgotten stays on the "no messages" list if they asked for that,** as a phone number without a name. Otherwise the church could write to them again by mistake.
 111.  **The home page shows School, Clinic and Finance first.** You asked for three with a button for the rest. These three have a demo online today; Customer Loyalty and Church Management appear with one press, on the same page.
 
+### Hospital and clinic
+
+112.  **The hospital work is on its own branch.** You suggested it. Today's release stays as it was tested, and both come together after it.
+113.  **The word on the screens is "Doctor",** not "Clinician". Nurses and patients say doctor. A dentist or physiotherapist is a doctor in the system too.
+114.  **The Lab and the Pharmacist do not see the patient list,** appointments or the queue. They will see only the tests and prescriptions that are waiting for them.
+115.  **The Lab and Pharmacist roles can be given only while their feature is on.** A center without a lab never sees the word.
+116.  **In the demo, visitors can look at Settings but not change them.** Before, the page was almost empty there. Now they see every feature they could choose.
+117.  **A closed visit takes corrections, never a new note.** A new note there would look as if it had been written during the visit.
+118.  **A booked patient goes straight to the doctor they booked,** without asking again. The doctor can still hand the patient back.
+119.  **A doctor can take a patient from a colleague's list,** after a question on the screen. Sick doctors and busy days happen, and the change is kept in the activity log.
+120.  **The consultation fee comes from your price list,** at the price of the day the patient arrives. Changing the price later does not change what is already owed.
+121.  **An insurance or company bill does not hold the patient.** They pay later, so the patient goes to the doctor once the bill is made.
+122.  **A patient who leaves without being seen owes no fee.** If they paid already, the money is given back as a refund (next block).
+123.  **A referral inside the center has no second consultation fee.** It is the same visit.
+124.  **The front desk sees that a fee is not paid, and how much. It does not see the list of what was ordered,** because a test's name can say why somebody came.
+125.  **"About 45 minutes" comes from how long that doctor's own visits took in the last 60 days.** A new doctor starts at 15 minutes for each patient.
+126.  **Approving a refund is the moment the money counts as given back.** There is no third step for the cashier to tick.
+127.  **A refund lowers the bill first.** The patient gets back only what they paid beyond the new total, so nobody receives money while they still owe some.
+128.  **Every refund needs a second person, always.** A center with one Admin who also takes payments needs another Admin for this. There is no switch to turn the rule off.
+129.  **A payment typed by mistake is cancelled with its whole receipt,** also when it was paid in two ways. A receipt is right or wrong as a whole.
+130.  **The Admin gives a discount on a finished bill that still has something to pay.** For money that was already paid, a refund is the way.
+131.  **After a discount, a refund gives back what was really paid** for that service, not the full price.
+132.  **A service that was done cannot be taken off the list.** It has to be paid, or the Admin gives a discount.
+133.  **A service that is done before it is paid is allowed.** The screen shows "To pay", but the system does not stop a nurse from helping somebody.
+134.  **A visit can be closed with something paid and not done, after a clear warning.** The doctor may have a good reason, and the cashier can then ask for the refund.
+135.  **The Admin sees bills but does not take payments.** Whoever approves refunds should not hold the cash box.
+136.  **The cash report shows money given back as its own line, below zero,** on the day it was approved. The total is what must be in the cash box.
+137.  **Products are part of the price list,** marked "Product". A sale in dollars and one in Liberian dollars are two bills.
+138.  **The nurse sees that a result is there, not what it says.** Only the doctors and the lab read results. A nurse gets them for patients in a bed, when the wards are built.
+139.  **Women and children can have their own normal values.** A child is under 13. When a test has no values for children, the system shows no "low" or "high" for a child instead of guessing.
+140.  **Fifteen common tests come with usual normal values as a start.** Every lab must compare them with its own machine before using them. The page says so.
+141.  **The lab can send a result that is not paid yet,** after a clear "Pay first" on the screen. The system does not hold back a result a doctor needs.
+142.  **A test counts as done when the lab sends the result.** Nobody ticks it by hand, and the same test cannot wait twice in one visit.
+143.  **The doctor of the visit marks a result as read.** When that doctor no longer works there, any other doctor can.
+144.  **A test for an emergency patient is urgent by itself,** and urgent tests are on top of the lab's list.
+145.  **The lab or the Admin sets what a test measures.** Results that were sent keep the normal values of their own day.
+146.  **Lab tests cannot be switched off while a test waits for a result.**
+147.  **The doctor ticks "I checked the allergies" for every single medicine** when the patient has an allergy. The system shows the allergy in red, but never says that a medicine is safe.
+148.  **Only doctors read prescriptions for now.** The pharmacist gets them with the pharmacy block, ward nurses with the wards block.
+149.  **A prescription is never changed.** A mistake is taken off with a reason and written again.
+150.  **The old text box for medicines is gone from new notes.** Old notes keep their text.
+151.  **The front desk, the doctor and the cashier see a plan's treatments, prices and the doctor's short note,** but never the diagnosis. The form tells the doctor who reads the note.
+152.  **The way of paying can change until something is on a bill.** After that only stopping the plan changes it.
+153.  **A patient who comes for a plan session pays that session, not a new consultation.**
+154.  **In parts means 2 to 12 payments with dates.** A payment that is not due yet waits in "Payments to come"; after its day it is marked as late. Nothing is blocked by itself when a patient pays late.
+155.  **Stopping a plan charges only what the patient received.** If more is on a bill already, the page shows how much and the cashier asks the Admin for it.
+156.  **Treatment plans cannot be switched off while a patient is in the middle of one.**
+157.  **Online booking opens only when three things are set:** opening hours, at least one doctor, and at least one service. Until then the page says to call the center.
+158.  **A patient sees only free and taken times,** never who took them or why a doctor is away.
+159.  **Patients can move or cancel their own booking** on the phone they booked with, until the visit. Another phone sees nothing.
+160.  **One phone can have five open bookings,** and one internet connection can make 20 an hour, so a family can book but nobody can fill the calendar as a joke.
+161.  **A booked patient cannot be checked in before reception has found or made the record.** The system shows records with the same number, name or birth date; a person decides.
+162.  **Reception can correct a wrong choice until check-in,** unless the deposit was already used on the other patient's bill.
+163.  **When the cashier does not find the money, the booking stays.** The patient sees "Not found" and can type the reference again.
+164.  **A deposit counts in the day the cashier confirmed it,** once. Using it on a bill later is not counted as new money.
+165.  **Only an Admin gives a deposit back,** and never the one who confirmed it. What is not used waits for the patient's next bill.
+166.  **A reminder says when and where, never why.** It goes out the day before: by WhatsApp with one press, or by SMS every morning if the client connected an SMS account.
+167.  **The demo keeps no real phone number and no birth date** typed on the booking page.
+168.  **A night belongs to the ward where the patient is at midnight.** The system adds it by itself, with the price of that day. Nobody types nights by hand.
+169.  **Somebody who comes and goes home on the same day pays one night.** Each center can change this to nothing.
+170.  **The doctor asks for a ward, the front desk chooses the bed.** It may be a bed in another ward when the first one is full.
+171.  **After every patient the bed waits for cleaning,** and nobody can get it until the front desk or a nurse presses "It is clean".
+172.  **Only a doctor lets a patient go.** A nurse can write down only that somebody leaves against medical advice.
+173.  **The bed board says "Going home" or "Leaving", never why.** Reception and the cashier see names and beds; the reason for the stay is for doctors and nurses.
+174.  **A visit stays open while the patient is in a ward,** so everything of the stay is in one place.
+175.  **Money paid when a patient gets a bed counts at once,** because the cashier has it in the hand. It has its own printed receipt and comes off the bill later.
+176.  **The cashier can make a bill during the stay.** New nights then go on the next bill.
+177.  **A ward or a bed with a patient cannot be closed,** and the wards cannot be switched off while somebody is in a bed or waits for one.
+178.  **The nurse or the doctor chooses the hours of each medicine.** The system only suggests them, so nothing is on the chart that a person did not decide.
+179.  **A dose can be ticked from one hour before its time.** One given outside the times goes on the chart too, and the same medicine cannot be ticked so twice within five minutes.
+180.  **Vital signs in a ward are due every 6 hours** until the doctor chooses something else.
+181.  **Somebody of the next shift says "I have read this".** The person who wrote the hand-over cannot do that for them.
+182.  **The nurse reads results, medicines and ward notes only while the patient is in the bed.** After that only the doctors do.
+183.  **The doctor writes the medicines for home apart from those of the ward,** and only they are on the paper the patient takes along.
+184.  **The summary for the patient is final once it is signed.** A correction is a new paper that says what was wrong in the first.
+185.  **An unsigned summary or an open bill never keeps a patient in bed.** The page shows what is still open, and does not block.
+186.  **When a patient has died, the appointments still to come are cancelled and no reminder goes out.** Only a doctor writes it down or takes a mistake back. In the public demo this is switched off on the patient record.
+187.  **The bill never names a medicine.** It says "Medicine from the pharmacy" and the price, because the name can give away the illness. Doctors, nurses and the Pharmacist see the name.
+188.  **The Admin sets the prices and sees every count, never who got what.** The Pharmacist cannot set a price. A price of 0 means the patient gets it free.
+189.  **Patients pay before they get a medicine.** Emergencies and patients in a bed get it at once, and it goes on their bill.
+190.  **What is prepared is kept for the patient for 24 hours, or until they come once it is paid.** Nobody else can get it in that time.
+191.  **A prescription leaves the pharmacy's list after 7 days** when nobody came for it. If the patient pays later, it comes back by itself.
+192.  **The Pharmacist can write "Buys it elsewhere".** The doctor then sees that the patient did not get it here.
+193.  **A mistake is taken back with a reason,** and the medicine returns to the stock. If it was paid, it can be given again at once or the money goes back through a refund.
+194.  **The system suggests how many to give** from the dose, the times and the days. The Pharmacist decides.
+195.  **Medicines past their date stay on the list in red** until the Pharmacist throws them away and counts 0. They can never be given out.
+196.  **The Admin's start page shows what was billed for each kind of work,** next to the money received. One payment can pay for a test and a bed together, so only the bills can say what the money is for.
+197.  **The bars on that page compare US dollars.** Liberian dollars are written next to them and never added.
+198.  **"Needs you" is different for each role.** It lists only what that person can do something about.
+199.  **A bill counts as old after 30 days** and then shows up on the start page of the Admin and the Cashier.
+200.  **The Admin has a page Staff activity:** who did what and when, who opened which record, and who signed in.
+201.  **That page leaves out what is medical.** It says that something was added to pay, not what it was. Stock changes are left out too, because their time would show who got which medicine.
+202.  **The Lab and the Pharmacist each get one report, about their own work.** The Cashier gets the money reports, the Admin all of them.
+203.  **The ward report counts nights slept.** Tonight is not over, so it does not count yet.
+204.  **The demo has eight people to try.** The new ones are the Lab, the Pharmacist and the Patient, who books on a phone without an account.
+205.  **The website says "Hospital & Clinic Management" everywhere,** also in the quote form, the menus and Corex Admin. Invoices that are already sent keep the old name.
+206.  **The product page lists the features to choose from.** What every client gets is above it, so a small clinic sees that it does not have to buy a ward.
+207.  **The price on the website stays $2,500, $600 and $3,500,** as the price of what is always included. The features say "In your quote" until you set their prices.
+208.  **In System status the demo keeps the name "Clinic demo",** so its history stays in one line.
+209.  **On a laptop the front desk shows no round initials,** so the doctor's column fits. A long name no longer covers the patient number; the same fault was fixed in the lists of School, Loyalty and Church.
+210.  **Without internet, the hospital app shows only the front desk, the patient search and the registration form.** Everything medical needs a connection, so a lost phone holds less.
+211.  **A cashier cannot type a price or a date on a bill,** also not past the app. The price list and the day decide.
+
 ---
 
 ## What Claude always leaves to you
@@ -336,4 +439,4 @@ These wait in [your to-do list](owner-todo.md) and do not stop other work.
 What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
 
 - **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124. M-16: D127. M-22 to M-26: D142.
-- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144. 126 to 137: D145. 138 to 146: D146. 147 to 156: D147. 157 to 167: D148. 168 to 177: D149. 178 to 186: D150. 187 to 195: D151. 196 to 203: D152. 204 to 209: D153. 210 and 211: D154.

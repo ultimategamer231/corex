@@ -129,7 +129,7 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
                         <div className="min-w-0">
                           <Link
                             href={`/guests/${g.id}`}
-                            className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
+                            className="inline-flex min-h-11 items-center py-2 font-semibold text-primary underline-offset-4 hover:underline"
                           >
                             {g.name}
                           </Link>

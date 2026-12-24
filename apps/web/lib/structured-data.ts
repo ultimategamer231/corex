@@ -54,7 +54,7 @@ export function siteGraph() {
         knowsAbout: [
           "School management software",
           "College and university management systems",
-          "Clinic management software",
+          "Hospital and clinic management software",
           "Financial and accounting software",
           "Customer loyalty and digital stamp card software",
           "Church management software",

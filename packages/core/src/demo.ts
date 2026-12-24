@@ -57,7 +57,10 @@ const SUMMARIES: Record<string, string> = {
   "clinic:doctor": "Opens visits, writes notes, diagnoses and prescriptions.",
   "clinic:nurse": "Records vital signs and prepares patients for the doctor.",
   "clinic:reception": "Registers patients, books appointments and runs the queue.",
+  "clinic:lab": "Sees the tests that doctors ask for and sends the results.",
+  "clinic:pharmacist": "Gives out medicines and looks after the stock.",
   "clinic:cashier": "Bills visits, takes payments and prints receipts.",
+  "clinic:patient": "Books a visit on their own phone, without an account.",
   "finance:owner": "Sees everything: balances, reports, payroll and settings.",
   "finance:accountant": "Records income and expenses, invoices customers, runs payroll.",
   "finance:staff": "Records day-to-day sales and expenses only.",
@@ -195,15 +198,21 @@ export const DEMOS: Record<DemoName, DemoInstance> = {
         "receptionist",
         "Mamie Cooper",
       ),
+      account("clinic.demo.corex.test", "lab", "Lab", "lab", "Samuel Kerkula"),
+      account("clinic.demo.corex.test", "pharmacist", "Pharmacist", "pharmacist", "Comfort Nyemah"),
       account("clinic.demo.corex.test", "cashier", "Cashier", "cashier", "Joseph Harris"),
+      {
+        ...account("clinic.demo.corex.test", "patient", "Patient", "patient", "On their own phone"),
+        guest: true,
+      },
     ],
     staff: [
       account("clinic.demo.corex.test", "doctor2", "Doctor", "clinician", "Dr. Francis Zayzay"),
       account("clinic.demo.corex.test", "doctor3", "Doctor", "clinician", "Dr. Weade Barclay"),
     ],
     pitch: {
-      headline: "Step into a working clinic.",
-      lead: "400 sample patients with visits, appointments and bills. Change anything you like. You can switch roles at any time.",
+      headline: "Step into a working medical center.",
+      lead: "400 sample patients, a lab, 24 beds, a pharmacy and the bills. Change anything you like. You can switch roles at any time.",
     },
   },
   finance: {
@@ -277,7 +286,7 @@ export const DEMOS: Record<DemoName, DemoInstance> = {
   },
 };
 
-/** Accounts with a sign-in: everyone but the guests of Loyalty and the members of Church. */
+/** Accounts with a sign-in: not Loyalty's guests, Church's members or the medical center's patients. */
 export function signInAccounts(demo: DemoInstance): DemoAccount[] {
   return [...demo.accounts, ...demo.staff].filter((a) => !a.guest);
 }

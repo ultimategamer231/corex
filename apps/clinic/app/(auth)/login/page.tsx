@@ -9,7 +9,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <SignInForm
       app="clinic"
-      product="Clinic Management"
+      product="Hospital & Clinic Management"
       noAccess="This account does not have access to this organization. Ask your administrator."
       demo={demoInstance()}
       params={await searchParams}

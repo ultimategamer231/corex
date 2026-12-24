@@ -1,307 +1,48 @@
-import { Badge } from "@corex/ui/components/badge";
-import { buttonVariants } from "@corex/ui/components/button";
+import { greeting, longDay, todayIso } from "@corex/product/format";
+import { EmptyState } from "@corex/ui/components/empty-state";
 import { PageHeader } from "@corex/ui/components/page-header";
-import { BarSeries } from "@corex/ui/components/dashboard";
-import { Stat } from "@corex/ui/components/stat";
-import { CalendarDays, ListOrdered, Receipt, UserCheck, Wallet } from "lucide-react";
-import { CURRENCIES } from "@corex/core/money";
-import Link from "next/link";
-import { Section } from "@corex/product/components/section";
-import { appointmentStatus, dayBounds, loadClinicians, timeOf } from "@/lib/clinic";
-import { money, personName, todayIso } from "@corex/product/format";
+import { Inbox } from "lucide-react";
+import type { Metadata } from "next";
+import { AdminDay } from "@/components/home/admin-day";
+import { DeskDay } from "@/components/home/desk-day";
+import { LabDay } from "@/components/home/lab-day";
+import { PharmacyDay } from "@/components/home/pharmacy-day";
+import { shortName } from "@/lib/clinic";
+import { getFeatures } from "@/lib/feature-state";
+import { showOf } from "@/lib/home";
 import { getSettings } from "@/lib/org";
-import { monthToDate } from "@corex/product/period";
-import { rows, selectAll } from "@corex/product/queries";
-import { CLINICIAN, FRONT_DESK, REPORTS } from "@/lib/roles";
-import { getSession, memberHas, type Session } from "@/lib/session";
+import { ADMIN, LAB, PATIENT_LIST, PHARMACIST } from "@/lib/roles";
+import { getSession, memberHas } from "@/lib/session";
 
-/** Today (SPEC.md 8.4): the day's work, plus money for the Admin and Cashier. */
-export default async function TodayPage() {
+export const metadata: Metadata = { title: "Dashboard" };
+
+type Props = { searchParams: Promise<{ show?: string }> };
+
+/** Everybody starts with their own work (SPEC.md 8.4, docs/clinic-plan.md H10). */
+export default async function DashboardPage({ searchParams }: Props) {
   const session = await getSession();
   const { member } = session;
-  const settings = await getSettings();
-  const tz = settings.timezone;
-  const today = todayIso(tz);
-  const bounds = dayBounds(today, tz);
-  const { supabase } = session;
-  // The last seven days, oldest first, for the visits chart.
-  const week = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(`${today}T12:00:00Z`);
-    d.setUTCDate(d.getUTCDate() - 6 + i);
-    return d.toISOString().slice(0, 10);
-  });
-  const weekStart = dayBounds(week[0] ?? today, tz).start;
-  const [recent, visits, appointments, waiting] = await Promise.all([
-    selectAll((from, to) =>
-      supabase
-        .from("encounters")
-        .select("opened_at")
-        .gte("opened_at", weekStart)
-        .lt("opened_at", bounds.end)
-        .order("id")
-        .range(from, to),
-    ),
-    selectAll((from, to) =>
-      supabase
-        .from("encounters")
-        .select("patient_id")
-        .gte("opened_at", bounds.start)
-        .lt("opened_at", bounds.end)
-        .order("id")
-        .range(from, to),
-    ),
-    supabase
-      .from("appointments")
-      .select("id", { count: "exact", head: true })
-      .gte("starts_at", bounds.start)
-      .lt("starts_at", bounds.end)
-      .neq("status", "cancelled"),
-    supabase
-      .from("queue_entries")
-      .select("id", { count: "exact", head: true })
-      .neq("status", "done"),
-  ]);
-  const frontDesk = memberHas(member, FRONT_DESK);
-  const showMoney = memberHas(member, REPORTS);
-
+  const { timezone } = await getSettings();
+  if (memberHas(member, ADMIN))
+    return (
+      <AdminDay session={session} show={showOf((await searchParams).show)} timezone={timezone} />
+    );
+  if (memberHas(member, PATIENT_LIST)) return <DeskDay session={session} timezone={timezone} />;
+  // The Lab and the Pharmacist see their own work only.
+  const { on } = await getFeatures();
+  const today = todayIso(timezone);
+  const title = `${greeting(new Date(), timezone)}, ${shortName(member.displayName)}`;
+  const own = { session, title, today, timezone };
+  if (memberHas(member, LAB) && on.has("lab_tests")) return <LabDay {...own} />;
+  if (memberHas(member, PHARMACIST) && on.has("pharmacy")) return <PharmacyDay {...own} />;
   return (
     <>
-      <PageHeader title="Today" description={`Welcome, ${member.displayName}.`} />
-      <div className="flex flex-col gap-10">
-        {frontDesk ? (
-          <div className="flex flex-wrap gap-3">
-            <Link
-              className={buttonVariants({ variant: "accent", size: "lg" })}
-              href="/patients/new"
-            >
-              Register patient
-            </Link>
-            <Link
-              className={buttonVariants({ variant: "secondary", size: "lg" })}
-              href="/appointments/new"
-            >
-              Book appointment
-            </Link>
-            <Link className={buttonVariants({ variant: "secondary", size: "lg" })} href="/queue">
-              Open queue
-            </Link>
-          </div>
-        ) : null}
-        <Section title="Patients" id="patients">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Stat
-              icon={<UserCheck />}
-              label="Patients seen today"
-              value={new Set(visits.map((v) => v.patient_id)).size}
-            />
-            <Stat
-              icon={<CalendarDays />}
-              label="Appointments today"
-              value={appointments.count ?? 0}
-              detail="Not counting cancelled"
-            />
-            <Stat
-              icon={<ListOrdered />}
-              label="In the queue"
-              value={waiting.count ?? 0}
-              detail="Waiting or being seen"
-            />
-          </div>
-        </Section>
-        <div className="grid gap-4">
-          <BarSeries
-            id="visits-chart-title"
-            title="Visits per day"
-            caption="Last 7 days"
-            unit="Visits"
-            bars={week.map((day) => {
-              const next = dayBounds(day, tz);
-              const n = recent.filter(
-                (v) => v.opened_at >= next.start && v.opened_at < next.end,
-              ).length;
-              return {
-                label: new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", {
-                  timeZone: "UTC",
-                  weekday: "short",
-                }),
-                value: n,
-                text: `${n} ${n === 1 ? "visit" : "visits"}`,
-              };
-            })}
-          />
-        </div>
-        {showMoney ? <Money session={session} today={today} timezone={tz} /> : null}
-        {frontDesk ? <TodayAppointments session={session} bounds={bounds} timezone={tz} /> : null}
-      </div>
+      <PageHeader title={title} description={longDay(today)} />
+      <EmptyState
+        icon={<Inbox />}
+        title="Nothing is waiting for you"
+        description="New work appears here."
+      />
     </>
-  );
-}
-
-async function Money({
-  session,
-  today,
-  timezone,
-}: {
-  session: Session;
-  today: string;
-  timezone: string;
-}) {
-  const { supabase } = session;
-  const month = monthToDate(today);
-  const start = dayBounds(month.from, timezone).start;
-  const todayStart = dayBounds(today, timezone).start;
-  type Pay = { amount_minor: number; currency: string; received_at: string };
-  type Open = { invoice_id: string | null; total_minor: number | null; paid_minor: number | null };
-  const [payments, open] = await Promise.all([
-    selectAll<Pay>(
-      (a, b) =>
-        supabase
-          .from("payments")
-          .select("amount_minor, currency, received_at")
-          .eq("status", "posted")
-          .gte("received_at", start)
-          .order("id")
-          .range(a, b) as unknown as PromiseLike<{ data: Pay[]; error: null }>,
-    ),
-    selectAll<{ id: string; currency: string }>(
-      (a, b) =>
-        supabase
-          .from("invoices")
-          .select("id, currency")
-          .in("status", ["issued", "partially_paid"])
-          .order("id")
-          .range(a, b) as unknown as PromiseLike<{
-          data: { id: string; currency: string }[];
-          error: null;
-        }>,
-    ),
-  ]);
-  const ids = open.map((i) => i.id);
-  const balances: Open[] = [];
-  for (let i = 0; i < ids.length; i += 200) {
-    balances.push(
-      ...rows(
-        await supabase
-          .from("invoice_balances")
-          .select("invoice_id, total_minor, paid_minor")
-          .in("invoice_id", ids.slice(i, i + 200)),
-      ),
-    );
-  }
-  const currencyOf = new Map(open.map((i) => [i.id, i.currency]));
-  const sum = (filter: (p: Pay) => boolean, c: string) =>
-    payments
-      .filter((p) => p.currency === c && filter(p))
-      .reduce((t, p) => t + Number(p.amount_minor), 0);
-  const owed = (c: string) =>
-    balances
-      .filter((b) => currencyOf.get(b.invoice_id ?? "") === c)
-      .reduce((t, b) => t + Number(b.total_minor ?? 0) - Number(b.paid_minor ?? 0), 0);
-  return (
-    <Section
-      title="Money"
-      id="money"
-      description="Payments received, by currency."
-      actions={
-        <Link className={buttonVariants({ variant: "secondary", size: "sm" })} href="/reports">
-          Open reports
-        </Link>
-      }
-    >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Stat
-          icon={<Wallet />}
-          label="Received today"
-          value={<PerCurrency amount={(c) => sum((p) => p.received_at >= todayStart, c)} />}
-        />
-        <Stat
-          icon={<Wallet />}
-          label="Received this month"
-          value={<PerCurrency amount={(c) => sum(() => true, c)} />}
-        />
-        <Stat
-          icon={<Receipt />}
-          label="Outstanding balances"
-          value={<PerCurrency amount={owed} />}
-          detail="Issued bills not yet paid"
-        />
-      </div>
-    </Section>
-  );
-}
-
-async function TodayAppointments({
-  session,
-  bounds,
-  timezone,
-}: {
-  session: Session;
-  bounds: { start: string; end: string };
-  timezone: string;
-}) {
-  const { supabase, member } = session;
-  let query = supabase
-    .from("appointments")
-    .select("id, starts_at, clinician_id, status, patients(id, first_name, middle_name, last_name)")
-    .gte("starts_at", bounds.start)
-    .lt("starts_at", bounds.end)
-    .neq("status", "cancelled")
-    .order("starts_at")
-    .limit(12);
-  // Clinicians see their own day first.
-  if (memberHas(member, CLINICIAN)) query = query.eq("clinician_id", member.userId);
-  const [list, clinicians] = await Promise.all([query.then(rows), loadClinicians(supabase)]);
-  const name = new Map(clinicians.map((c) => [c.id, c.name]));
-  return (
-    <Section
-      title={memberHas(member, CLINICIAN) ? "Your appointments today" : "Appointments today"}
-      id="appointments"
-      actions={
-        <Link className={buttonVariants({ variant: "secondary", size: "sm" })} href="/appointments">
-          Day view
-        </Link>
-      }
-    >
-      {list.length === 0 ? (
-        <p className="text-muted">No appointments today.</p>
-      ) : (
-        <ul className="flex max-w-3xl flex-col divide-y divide-border rounded-xl border border-border bg-background">
-          {list.map((a) => {
-            const s = appointmentStatus(a.status);
-            return (
-              <li
-                key={a.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-4 py-2"
-              >
-                <span>
-                  <span className="mr-3 font-display font-bold">
-                    {timeOf(a.starts_at, timezone)}
-                  </span>
-                  <Link
-                    className="inline-flex min-h-11 items-center font-semibold text-primary underline"
-                    href={`/appointments/${a.id}`}
-                  >
-                    {a.patients ? personName(a.patients) : "Patient"}
-                  </Link>
-                  <span className="ml-2 text-sm text-muted">{name.get(a.clinician_id) ?? ""}</span>
-                </span>
-                <Badge variant={s.variant}>{s.label}</Badge>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </Section>
-  );
-}
-
-/** One line per currency: amounts in USD and LRD are never added together. */
-function PerCurrency({ amount }: { amount: (currency: string) => number }) {
-  return (
-    <span className="flex flex-col">
-      {CURRENCIES.map((c) => (
-        <span key={c}>{money(amount(c), c)}</span>
-      ))}
-    </span>
   );
 }

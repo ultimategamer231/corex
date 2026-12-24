@@ -13,7 +13,7 @@ Monorepo for the Corex MVP: the marketing website and three business systems (Sc
 | -------------------- | -------------------------------------------------------------------------- |
 | `apps/web`           | Marketing website                                                          |
 | `apps/school`        | School Management System (`EDITION=college` or `highschool`)               |
-| `apps/clinic`        | Clinic Management System                                                   |
+| `apps/clinic`        | Hospital & Clinic Management                                               |
 | `apps/finance`       | Financial Management System                                                |
 | `apps/admin`         | Corex Admin, the internal back office (`docs/SPEC-ADMIN.md`)               |
 | `apps/admin-android` | Corex Admin for Android, built in Android Studio (`docs/admin-android.md`) |

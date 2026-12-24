@@ -205,7 +205,7 @@ describe("workflow guards on direct API calls", () => {
           entry.id,
         ]),
       ),
-    ).rejects.toThrow(/clinician opens and closes the visit/);
+    ).rejects.toThrow(/doctor opens and closes the visit/);
     await asUser(sql, users.receptionist, (tx) =>
       tx.unsafe(`update ${s}.queue_entries set status = 'with_nurse' where id = $1`, [entry.id]),
     );
@@ -216,7 +216,7 @@ describe("workflow guards on direct API calls", () => {
       asUser(sql, users.receptionist, (tx) =>
         tx.unsafe(`update ${s}.queue_entries set status = 'waiting' where id = $1`, [entry.id]),
       ),
-    ).rejects.toThrow(/clinician opens and closes the visit/);
+    ).rejects.toThrow(/doctor opens and closes the visit/);
   });
 });
 
@@ -409,7 +409,7 @@ describe("CLN-07 bills", () => {
       );
       await tx.unsafe(
         `insert into ${s}.invoice_lines (invoice_id, description, quantity, unit_amount_minor, amount_minor)
-         select $1, name, 1, price_minor, price_minor from ${s}.services`,
+         select $1, name || ' (' || code || ')', 1, price_minor, 0 from ${s}.services`,
         [inv.id],
       );
       await tx.unsafe(`select ${s}.issue_invoice($1)`, [inv.id]);

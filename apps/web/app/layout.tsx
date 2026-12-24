@@ -29,6 +29,7 @@ export const metadata: Metadata = {
     "school management software Liberia",
     "school management system Liberia",
     "college management system",
+    "hospital management software Liberia",
     "clinic management software Liberia",
     "accounting software Liberia",
     "software company Monrovia",

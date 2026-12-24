@@ -12,7 +12,9 @@ import {
 } from "@/lib/action";
 import { amountText, toMinor } from "@/lib/clinic";
 import type { FormState } from "@corex/product/form-state";
-import { ADMIN, ROLES } from "@/lib/roles";
+import { getFeatures } from "@/lib/feature-state";
+import { FEATURE_IDS } from "@/lib/features";
+import { ADMIN, ROLES, rolesFor } from "@/lib/roles";
 import { createMemberUser } from "@/lib/action";
 
 const settingsSchema = z.object({
@@ -42,6 +44,7 @@ const serviceSchema = z.object({
     .trim()
     .transform((v) => v.toUpperCase())
     .pipe(z.string().regex(/^[A-Z0-9-]{2,12}$/, "Use 2 to 12 letters, digits or dashes")),
+  kind: z.enum(["service", "product", "lab", "night"], { error: "Choose the kind" }),
   currency: z.enum(["USD", "LRD"], { error: "Choose the currency" }),
   price: amountText,
 });
@@ -56,6 +59,7 @@ export async function addService(_p: FormState, formData: FormData): Promise<For
         await supabase.from("services").insert({
           name: d.name,
           code: d.code,
+          kind: d.kind,
           currency: d.currency,
           price_minor: toMinor(d.price, d.currency),
         }),
@@ -108,6 +112,40 @@ export async function setServiceActive(_p: FormState, formData: FormData): Promi
   );
 }
 
+const featureSchema = z.object({
+  id: z.enum(FEATURE_IDS, { error: "Choose a feature" }),
+  on: z.enum(["true", "false"]),
+});
+
+/** The Admin's switch for a bought feature (CLN-09); the database checks what is still open. */
+export async function switchFeature(_p: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    { roles: ADMIN, schema: featureSchema, revalidate: ["/"], demoBlocked: true },
+    async (d, { supabase }) => {
+      must(await supabase.rpc("set_feature", { p_id: d.id, p_on: d.on === "true" }));
+      return "Saved.";
+    },
+  );
+}
+
+/** The service patients pay before seeing the doctor, from the price list. */
+export async function setConsultationFee(_p: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    {
+      roles: ADMIN,
+      schema: z.object({ service_id: uuid("a service") }),
+      revalidate: ["/"],
+      demoBlocked: true,
+    },
+    async (d, { supabase }) => {
+      must(await supabase.rpc("set_consultation_service", { p_service_id: d.service_id }));
+      return "Saved. New patients in the queue are charged this price.";
+    },
+  );
+}
+
 const userSchema = z.object({
   email: z.email("Enter a valid email address").transform((v) => v.toLowerCase()),
   display_name: requiredText("the name", 120),
@@ -120,6 +158,8 @@ export async function createUser(_p: FormState, formData: FormData): Promise<For
     formData,
     { roles: ADMIN, schema: userSchema, revalidate: ["/settings"], demoBlocked: true },
     async (d, { supabase }) => {
+      if (!rolesFor((await getFeatures()).on).includes(d.role))
+        throw new ActionError("Switch on the feature this role works with first.");
       const { password } = await createMemberUser(supabase, {
         email: d.email,
         displayName: d.display_name,

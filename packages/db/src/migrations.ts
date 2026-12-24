@@ -53,6 +53,7 @@ function readFolder(root: string, folder: string): Migration[] {
 const DEMO_EXTRA: Partial<Record<MigrationTarget, string[]>> = {
   loyalty: ["loyalty-demo"],
   church: ["church-demo"],
+  clinic: ["clinic-demo"],
 };
 
 /** Migration folders of a target, in the order they apply. */

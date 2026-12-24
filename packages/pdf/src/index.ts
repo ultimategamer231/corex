@@ -16,11 +16,22 @@ import { CertificateDocument, type CertificatePdfData } from "./certificate";
 import { BillingDocument, type BillingDocData } from "./corex-billing";
 import { IdCardDocument, type IdCardPdfData } from "./id-card";
 import { InvoiceDocument, type InvoicePdfData } from "./invoice";
+import { LabResultDocument, type LabResultPdfData } from "./lab-result";
 import { MemberCardsDocument, type MemberCardsPdfData } from "./member-cards";
+import { PatientCardDocument, type PatientCardPdfData } from "./patient-card";
+import { PrescriptionDocument, type PrescriptionPdfData } from "./prescription";
+import { ReferralDocument, type ReferralPdfData } from "./referral";
 import { ReportCardDocument, type ReportCardPdfData } from "./report-card";
 import { ReceiptDocument, type ReceiptPdfData } from "./receipt";
 import { StatementsDocument, type StatementsPdfData } from "./statement";
+import {
+  AgainstAdviceDocument,
+  type AgainstAdvicePdfData,
+  StaySummaryDocument,
+  type StaySummaryPdfData,
+} from "./stay-papers";
 import { TableCodesDocument, type TableCodesPdfData } from "./table-codes";
+import { TreatmentPlanDocument, type TreatmentPlanPdfData } from "./treatment-plan";
 
 export {
   type CourseResultRow,
@@ -42,12 +53,23 @@ export {
 export { documentNumber } from "./format";
 export { IdCardDocument, type IdCardPdfData } from "./id-card";
 export { InvoiceDocument, type InvoicePdfData } from "./invoice";
+export { LabResultDocument, type LabResultPdfData } from "./lab-result";
 export { Letterhead, type LetterheadData } from "./letterhead";
 export { MemberCardsDocument, type MemberCardsPdfData } from "./member-cards";
+export { PatientCardDocument, type PatientCardPdfData } from "./patient-card";
+export { PrescriptionDocument, type PrescriptionPdfData } from "./prescription";
+export { ReferralDocument, type ReferralPdfData } from "./referral";
 export { ReceiptDocument, type ReceiptPdfData } from "./receipt";
 export { ReportCardDocument, type ReportCardPdfData } from "./report-card";
 export { StatementsDocument, type StatementsPdfData } from "./statement";
+export {
+  AgainstAdviceDocument,
+  type AgainstAdvicePdfData,
+  StaySummaryDocument,
+  type StaySummaryPdfData,
+} from "./stay-papers";
 export { TableCodesDocument, type TableCodesPdfData } from "./table-codes";
+export { TreatmentPlanDocument, type TreatmentPlanPdfData } from "./treatment-plan";
 
 /** Renders an invoice PDF on the server (SPEC.md 2: generated server-side). */
 export function renderInvoicePdf(data: InvoicePdfData): Promise<Buffer> {
@@ -115,4 +137,39 @@ export function renderBillingPdf(data: BillingDocData): Promise<Buffer> {
   // renders these, so the setting does not reach the product apps' PDFs.
   Font.registerHyphenationCallback((word) => [word]);
   return renderToBuffer(BillingDocument({ data }) as ReactElement<DocumentProps>);
+}
+
+/** Renders one patient card, front and back. */
+export function renderPatientCardPdf(data: PatientCardPdfData): Promise<Buffer> {
+  return renderToBuffer(PatientCardDocument({ data }) as ReactElement<DocumentProps>);
+}
+
+/** Renders a doctor's referral letter. */
+export function renderReferralPdf(data: ReferralPdfData): Promise<Buffer> {
+  return renderToBuffer(ReferralDocument({ data }) as ReactElement<DocumentProps>);
+}
+
+/** Renders a lab result with the normal values. */
+export function renderLabResultPdf(data: LabResultPdfData): Promise<Buffer> {
+  return renderToBuffer(LabResultDocument({ data }) as ReactElement<DocumentProps>);
+}
+
+/** Renders the medicines of one visit. */
+export function renderPrescriptionPdf(data: PrescriptionPdfData): Promise<Buffer> {
+  return renderToBuffer(PrescriptionDocument({ data }) as ReactElement<DocumentProps>);
+}
+
+/** Renders the offer of a treatment plan. */
+export function renderTreatmentPlanPdf(data: TreatmentPlanPdfData): Promise<Buffer> {
+  return renderToBuffer(TreatmentPlanDocument({ data }) as ReactElement<DocumentProps>);
+}
+
+/** Renders the summary a patient takes home after a stay in the ward. */
+export function renderStaySummaryPdf(data: StaySummaryPdfData): Promise<Buffer> {
+  return renderToBuffer(StaySummaryDocument({ data }) as ReactElement<DocumentProps>);
+}
+
+/** Renders the form for leaving against medical advice, to sign by hand. */
+export function renderAgainstAdvicePdf(data: AgainstAdvicePdfData): Promise<Buffer> {
+  return renderToBuffer(AgainstAdviceDocument({ data }) as ReactElement<DocumentProps>);
 }

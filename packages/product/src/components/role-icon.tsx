@@ -6,8 +6,10 @@ import {
   ConciergeBell,
   GraduationCap,
   IdCard,
+  FlaskConical,
   HeartPulse,
   Network,
+  Pill,
   ScanLine,
   ShieldCheck,
   Smartphone,
@@ -20,6 +22,7 @@ import type * as React from "react";
 
 const ICONS: Record<string, React.ReactElement> = {
   guest: <Smartphone />,
+  patient: <Smartphone />,
   waiter: <ConciergeBell />,
   admin: <ShieldCheck />,
   owner: <ShieldCheck />,
@@ -33,6 +36,8 @@ const ICONS: Record<string, React.ReactElement> = {
   parent: <Users />,
   doctor: <Stethoscope />,
   nurse: <HeartPulse />,
+  lab: <FlaskConical />,
+  pharmacist: <Pill />,
   reception: <CalendarCheck />,
   pastor: <Church />,
   secretary: <ClipboardList />,

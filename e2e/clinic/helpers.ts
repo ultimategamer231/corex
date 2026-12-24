@@ -4,7 +4,11 @@ import { expect, type Page } from "@playwright/test";
 export const SCHEMA = "e2e_clinic";
 export const PASSWORD = "Test@2026pass";
 
-export type Role = "admin" | "clinician" | "nurse" | "receptionist" | "cashier";
+export type Role =
+  "admin" | "clinician" | "nurse" | "receptionist" | "lab" | "pharmacist" | "cashier";
+
+/** The dashboard's heading. */
+export const HOME = /^Good (morning|afternoon|evening), /;
 
 /** Fixture sign-in for a role (packages/db/src/fixtures/clinic.ts). */
 export function emailFor(role: Role): string {
@@ -23,7 +27,7 @@ export async function signInAs(page: Page, role: Role) {
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   // Signing in can take a few seconds while other tests load the server.
-  await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible({
+  await expect(page.getByRole("heading", { level: 1, name: HOME })).toBeVisible({
     timeout: 15_000,
   });
 }

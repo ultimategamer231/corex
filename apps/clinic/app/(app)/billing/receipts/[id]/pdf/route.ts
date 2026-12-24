@@ -18,13 +18,23 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const receipt = await supabase
     .from("receipts")
     .select(
-      "number, payments(id, invoice_id, amount_minor, currency, method, reference, received_at, status, void_reason)",
+      "number, payments(id, invoice_id, amount_minor, currency, method, reference, received_at, status, void_reason), receipt_payments(payments(id, amount_minor, method, reference))",
     )
     .eq("id", id)
     .maybeSingle()
     .then(rows);
   const payment = receipt?.payments;
   if (!receipt || !payment) notFound();
+  const methodOf = (method: string) => METHODS.find((m) => m === method) ?? "other";
+  // The first way of paying carries the receipt; the others are listed on it (CLN-33).
+  const parts = [payment, ...receipt.receipt_payments.flatMap((r) => r.payments ?? [])].map(
+    (p) => ({
+      method: methodOf(p.method),
+      amount: toMoney(p.amount_minor, payment.currency),
+      reference: p.reference,
+    }),
+  );
+  const amount = parts.reduce((sum, p) => sum + BigInt(p.amount.amountMinor), 0n);
   const [bill, balance, earlier, settings] = await Promise.all([
     supabase
       .from("invoices")
@@ -61,8 +71,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     number: receipt.number,
     invoiceNumber: bill.number,
     receivedFrom: patient ? personName(patient) : "Patient",
-    amount: toMoney(payment.amount_minor, payment.currency),
-    method: METHODS.find((m) => m === payment.method) ?? "other",
+    amount: toMoney(String(amount), payment.currency),
+    method: methodOf(payment.method),
+    parts,
     reference: payment.reference,
     receivedAt: payment.received_at,
     balanceAfter: toMoney(

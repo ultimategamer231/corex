@@ -3,9 +3,9 @@ import type { MetadataRoute } from "next";
 /** Installable app (SPEC.md 10.2): Windows, Android and other platforms. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Clinic Management",
-    short_name: "Clinic",
-    description: "Clinic Management by Corex Digital Solutions.",
+    name: "Hospital & Clinic Management",
+    short_name: "Health",
+    description: "Hospital & Clinic Management by Corex Digital Solutions.",
     start_url: "/",
     display: "standalone",
     background_color: "#F6FAF9",

@@ -37,6 +37,16 @@ Open <http://localhost:3001/login> and pick a role. Running the seed again reset
 
 The demo layer is `packages/db/demo/migrations`, applied only by `pnpm demo:seed`, after the product's migrations.
 
+## The Hospital & Clinic demo
+
+Corex Medical Center: its own layer, `packages/db/clinic-demo/migrations`, also comes after the shared one. A phone number typed on the booking page is replaced with a made-up one, unless it belongs to a sample patient, and the birth date is not kept. Visitors cannot change what the booking page offers. The sample wards (`packages/db/src/demo/clinic-wards.ts`) have 24 beds: 15 in use, 2 being cleaned, 2 patients waiting. Visitors give beds, move patients and mark beds clean, but cannot change the wards. The medicine charts, notes and summaries of the wards are in `packages/db/src/demo/clinic-ward-care.ts`: every dose up to the reset is ticked, most beds stay calm during the day, and W1, W4, C1 and M4 have something due every few hours for a visitor to tick.
+
+The pharmacy (`packages/db/src/demo/clinic-pharmacy.ts`) has 33 medicines with a month of deliveries, hand-outs and counts that add up to what is on the shelf: some to order, some that end soon, one past its date, one without a price. Today one patient has paid and waits, one pays first and the others are new. Visitors give medicines out, take deliveries in, count and add their own medicines, but cannot rename the sample ones or change a price that is set.
+
+The Patient has no sign-in: choosing that role opens the booking page, as on a patient's own phone, with a short tour. A booking made there waits for the Receptionist, and its deposit for the Cashier.
+
+The staff activity (`packages/db/src/demo/clinic-activity.ts`) is made from the sample records after every reset, so the Admin finds the last days with names and times.
+
 ## The Loyalty demo
 
 Corex Restaurant and Bar: 240 sample guests, 11 tables, 20 dishes. Its own layer, `packages/db/loyalty-demo/migrations`, comes after the shared one.

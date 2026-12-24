@@ -16,7 +16,7 @@ test("search finds records and pages from the keyboard", async ({ page }) => {
   await expect(results.getByRole("group", { name: "Patients" })).toContainText("Kebeh Kamara");
   await expectNoSeriousA11yViolations(page);
   await box.fill("pati");
-  await expect(results.getByRole("group", { name: "Pages" })).toContainText("Patients");
+  await expect(results.getByRole("group", { name: "Pages" })).toContainText("Patient records");
   await box.fill("zzzz-nothing");
   await expect(dialog.getByRole("status")).toHaveText('Nothing found for "zzzz-nothing".');
   await box.fill("Kamara");

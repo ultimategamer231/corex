@@ -63,7 +63,7 @@ export default async function MemberPagesPage({
                 <div className="min-w-0 flex-1 basis-40">
                   <Link
                     href={`/members/${m.id}`}
-                    className="-my-2 inline-flex min-h-11 items-center font-semibold break-words text-primary underline-offset-4 hover:underline"
+                    className="-my-2.5 inline-flex min-h-11 items-center py-2.5 font-semibold break-words text-primary underline-offset-4 hover:underline"
                   >
                     {m.name}
                   </Link>

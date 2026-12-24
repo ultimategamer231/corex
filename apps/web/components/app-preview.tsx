@@ -47,7 +47,7 @@ const data: Record<
     ],
   },
   clinic: {
-    org: "Sample Clinic",
+    org: "Sample Medical Center",
     page: "Today",
     period: "Thursday",
     nav: ["Today", "Patients", "Appointments", "Queue", "Billing", "Reports"],

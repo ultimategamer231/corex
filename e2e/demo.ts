@@ -48,12 +48,12 @@ async function logIn(page: Page, label: string, home: string | RegExp) {
 
 /** Signs in as a demo role with the welcome message out of the way. */
 export function demoLogin({ demo, home }: Pick<Options, "demo" | "home">) {
-  return async (page: Page, label: string) => {
+  return async (page: Page, label: string, heading: string | RegExp = home) => {
     // Each sign-in is another visitor, so a long run does not reach the sign-in limit.
     const visitor = [randomInt(256), randomInt(256), randomInt(1, 255)].join(".");
     await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.${visitor}` });
     await skipTours(page, demo);
-    await logIn(page, label, home);
+    await logIn(page, label, heading);
   };
 }
 
@@ -148,12 +148,15 @@ export function demoTests({ demo, home, quote }: Options) {
     return page;
   }
 
+  // The medical center's patients have a page and no menu; e2e/clinic-demo tries their tour.
+  const withMenu = accounts.filter((a) => demo !== "clinic" || !a.guest);
+
   test("every role has a tour that points at its menu, on a computer and a phone", async ({
     page,
   }, testInfo) => {
     test.setTimeout(180_000);
     await clickRole(page, first.label);
-    for (const account of [first, ...accounts.filter((a) => a !== first)]) {
+    for (const account of [first, ...withMenu.filter((a) => a !== first)]) {
       const stops = DEMO_TOURS[demo][account.slug] ?? [];
       await setWidth(page, 1440);
       const welcome = page.getByRole("dialog", { name: `You are the ${account.label}` });
@@ -182,7 +185,7 @@ export function demoTests({ demo, home, quote }: Options) {
         for (const [i, stop] of stops.entries()) {
           const card = page.getByRole("dialog", { name: stop.title });
           await expect(card).toContainText(`Stop ${i + 1} of ${stops.length + 1}`);
-          await expect(page).toHaveURL(new RegExp(`${stop.href}$`), { timeout: 15_000 });
+          await expect(page).toHaveURL(new RegExp(`${stop.href}(\\?|$)`), { timeout: 15_000 });
           await expect(card).toBeInViewport({ ratio: 1 });
           await expectPointsAtMenu(page, stop.href);
           await expect(card).toHaveCSS("z-index", "60");

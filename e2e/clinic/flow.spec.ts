@@ -40,9 +40,7 @@ async function book(page: Page, search: string, choose: RegExp, time: string) {
   const form = page.getByRole("form", { name: "Book appointment" });
   await expect(form).toBeVisible();
   await page.waitForLoadState("networkidle");
-  await form
-    .getByRole("combobox", { name: "Clinician" })
-    .selectOption({ label: "Dr. Samuel Dolo" });
+  await form.getByRole("combobox", { name: "Doctor" }).selectOption({ label: "Dr. Samuel Dolo" });
   await form.getByLabel("Time").fill(time);
   await form.getByRole("textbox", { name: "Reason" }).fill("Fever for three days");
   await form.getByRole("button", { name: "Book appointment" }).click();
@@ -68,7 +66,7 @@ test("the Receptionist books, a clash is refused, and the patient is checked in"
   await book(page, "Kamara", /^Choose Kebeh Kamara$/, "22:10");
   await expect(
     page.getByText(
-      "This clinician already has an appointment from 22:00 to 22:20. Choose another time.",
+      "This doctor already has an appointment from 22:00 to 22:20. Choose another time.",
     ),
   ).toBeVisible();
 
@@ -84,11 +82,11 @@ test("the Receptionist books, a clash is refused, and the patient is checked in"
 test("the Nurse records intake vitals", async ({ page }) => {
   await signInAs(page, "nurse");
   await open(page, "/queue");
-  await page
-    .getByRole("listitem")
-    .filter({ hasText: "Esther Flomo" })
-    .getByRole("link", { name: "Take vitals" })
-    .click();
+  // Checked in for an appointment, so the patient belongs to that doctor.
+  const row = page.getByRole("row", { name: /Esther Flomo/ });
+  await expect(row).toContainText("Dr. Dolo");
+  await expect(row).toContainText("Accepted");
+  await row.getByRole("link", { name: "Esther Flomo" }).click();
   await expect(page.getByRole("note")).toContainText("Allergies: Sulfa drugs");
   await page.waitForLoadState("networkidle");
   const form = page.getByRole("form", { name: "Record vitals" });
@@ -103,10 +101,13 @@ test("the Nurse records intake vitals", async ({ page }) => {
 
 test("the Clinician opens the visit, signs a note and corrects it", async ({ page }) => {
   await signInAs(page, "clinician");
-  await open(page, "/queue");
-  await page
-    .getByRole("listitem")
-    .filter({ hasText: "Esther Flomo" })
+  await open(page, "/my-patients");
+  const next = page.getByRole("region", { name: "Waiting for you" });
+  await expect(next.getByRole("listitem").filter({ hasText: "Esther Flomo" })).toContainText(
+    "Seen by nurse",
+  );
+  await next
+    .getByRole("form", { name: "Start visit for Esther Flomo" })
     .getByRole("button", { name: "Start visit" })
     .click();
   await expect(page.getByRole("heading", { level: 1, name: "Visit: Esther Flomo" })).toBeVisible();
@@ -125,7 +126,7 @@ test("the Clinician opens the visit, signs a note and corrects it", async ({ pag
   await expect(page.getByText(/Version 1, signed by Dr\. Samuel Dolo/)).toBeVisible();
 
   // A correction is a new version; the signed one stays in the history (CLN-03).
-  await confirm(page, "Add a correction", "Start correction");
+  await confirm(page, "Correct this note", "Start correction");
   const draft = page.getByRole("form", { name: "Draft note, version 2" });
   await expect(draft).toBeVisible();
   await draft
@@ -142,6 +143,17 @@ test("the Clinician opens the visit, signs a note and corrects it", async ({ pag
 
   await expectNoSeriousA11yViolations(page);
   await confirm(page, "Close visit", "Close visit");
+  await expect(page.getByText("Closed", { exact: true })).toBeVisible();
+
+  // The visit is over: no new note, but the signed one can still be corrected (CLN-16).
+  await expect(page.getByRole("form", { name: "New note" })).toHaveCount(0);
+  await confirm(page, "Correct this note", "Start correction");
+  const late = page.getByRole("form", { name: "Draft note, version 3" });
+  await late.getByRole("textbox", { name: "Plan" }).fill("Treatment for three days");
+  await late.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+  await confirm(page, "Sign note", "Sign note");
+  await expect(page.getByText(/Version 3, signed by Dr\. Samuel Dolo/)).toBeVisible();
   await expect(page.getByText("Closed", { exact: true })).toBeVisible();
 });
 
@@ -218,8 +230,8 @@ test("the Cashier bills the visit, takes a partial payment and prints the receip
   await page.waitForLoadState("networkidle");
   const pay = page.getByRole("form", { name: "Record a payment" });
   await pay.getByRole("textbox", { name: /Amount/ }).fill("5");
-  await pay.getByRole("button", { name: "Record payment" }).click();
-  await expect(page.getByText(/Payment recorded\. Receipt RCT-\d{6} issued\./)).toBeVisible();
+  await pay.getByRole("button", { name: "Take the payment" }).click();
+  await expect(page.getByText(/Payment recorded\. Receipt RCT-\d{6} is ready\./)).toBeVisible();
   await expect(page.getByRole("row", { name: /Balance due/ })).toContainText("US$15.00");
   await expectNoSeriousA11yViolations(page);
 
@@ -230,7 +242,7 @@ test("the Cashier bills the visit, takes a partial payment and prints the receip
 
   // The daily cash report counts the payment.
   await open(page, "/reports");
-  await expect(page.getByRole("row", { name: /^Total/ })).toContainText("US$5.00");
+  await expect(page.getByRole("row", { name: /Esther Flomo.*US\$5\.00/ })).toBeVisible();
   for (const format of ["pdf", "xlsx"]) {
     const href =
       (await page

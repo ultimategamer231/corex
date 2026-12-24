@@ -8,7 +8,7 @@ import { isoDate, optionalText, requiredText, uuid } from "./fields";
 export const CONTRACT_PRODUCTS = [
   ["school_college", "School: College"],
   ["school_highschool", "School: High School"],
-  ["clinic", "Clinic Management"],
+  ["clinic", "Hospital & Clinic Management"],
   ["finance", "Financial Management"],
   ["loyalty", "Customer Loyalty"],
   ["church", "Church Management"],

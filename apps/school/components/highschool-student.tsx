@@ -30,7 +30,7 @@ import {
   savePapers,
   updateStudentRecord,
 } from "@/app/(app)/students/actions";
-import { ActivityList } from "@/components/activity-list";
+import { ActivityList } from "@corex/product/components/activity-list";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { type GuardianDetails, GuardianBoxes, GuardianEdit } from "@/components/guardian-edit";
 import { InvoiceTable } from "@/components/invoice-table";

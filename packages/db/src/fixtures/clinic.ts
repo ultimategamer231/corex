@@ -3,12 +3,21 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Sql } from "postgres";
+import { setBoughtFeatures } from "../clinic-features.ts";
 import { migrateSchema } from "../migrations.ts";
 import { exposeSchemaLocally } from "../provision.ts";
 import { assertSchemaName } from "../schema-name.ts";
 import { FIXTURE_PASSWORD } from "./school.ts";
 
-export const CLINIC_ROLES = ["admin", "clinician", "nurse", "receptionist", "cashier"] as const;
+export const CLINIC_ROLES = [
+  "admin",
+  "clinician",
+  "nurse",
+  "receptionist",
+  "cashier",
+  "lab",
+  "pharmacist",
+] as const;
 export type ClinicRole = (typeof CLINIC_ROLES)[number];
 
 /** Sign-in email for a role, for example nurse@e2e-clinic.corex.test. */
@@ -22,6 +31,8 @@ const NAMES: Record<ClinicRole, string> = {
   nurse: "Watta Sumo",
   receptionist: "Garmai Tarr",
   cashier: "Darius Nyumah",
+  lab: "Alphonso Tweh",
+  pharmacist: "Comfort Wesseh",
 };
 
 export type ClinicFixture = {
@@ -49,6 +60,8 @@ export async function seedClinicFixture(
     `insert into ${s}.settings (org_name, address, phone, letterhead_text, base_currency)
      values ('Sample Health Clinic', 'Broad Street, Monrovia', '+231 770 000 400', 'Caring for every family', 'USD')`,
   );
+  // Everything except SMS, which needs an account of its own: the screens show both kinds.
+  await setBoughtFeatures(sql, s, { add: "all", remove: ["sms_messages"] });
   const users = {} as ClinicFixture["users"];
   for (const role of CLINIC_ROLES) {
     const email = clinicEmail(s, role);
@@ -92,6 +105,35 @@ export async function seedClinicFixture(
       ],
     );
   }
+
+  // Online booking is open every day, so the tests run on any weekday.
+  await sql.unsafe(
+    `insert into ${s}.opening_hours (id, opens, closes)
+     select d, '08:00', '16:00' from generate_series(1, 7) d;
+     insert into ${s}.booking_doctors (doctor_id, weekdays)
+     values ('${users.clinician.id}', '{1,2,3,4,5,6,7}');
+     update ${s}.services set online = true, online_name = 'See a doctor',
+       online_hint = 'General consultation' where code = 'CONS';
+     update ${s}.services set online = true, online_name = 'Pregnancy visit',
+       online_hint = 'Antenatal check' where code = 'ANC';
+     update ${s}.clinic_rules set slot_minutes = 30, bring_note = 'An ID card.',
+       deposit_minor = 500, deposit_currency = 'USD', deposit_number = '0770 000 000'`,
+  );
+
+  // Two small wards: four beds for women, two private rooms.
+  await sql.unsafe(
+    `insert into ${s}.services (name, code, price_minor, currency, kind) values
+       ('Night in a ward', 'NIGHT', 2000, 'USD', 'night'),
+       ('Night in a private room', 'NIGHTP', 5000, 'USD', 'night');
+     insert into ${s}.wards (name, night_service_id, created_at)
+     select 'Women''s ward', id, now() - interval '1 minute' from ${s}.services where code = 'NIGHT';
+     insert into ${s}.wards (name, night_service_id)
+     select 'Private rooms', id from ${s}.services where code = 'NIGHTP';
+     insert into ${s}.beds (ward_id, name)
+     select w.id, 'W' || n from ${s}.wards w, generate_series(1, 4) n where w.name = 'Women''s ward';
+     insert into ${s}.beds (ward_id, name)
+     select w.id, 'P' || n from ${s}.wards w, generate_series(1, 2) n where w.name = 'Private rooms'`,
+  );
 
   // Attachments go to a private bucket named after the schema (CLN-06).
   const bucket = await admin.storage.createBucket(s, { public: false });

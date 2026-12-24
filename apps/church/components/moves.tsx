@@ -71,7 +71,7 @@ export function MoveRow({ move }: { move: Move }) {
         {move.can_open ? (
           <Link
             href={`/members/${move.member_id}`}
-            className="-my-2 inline-flex min-h-11 items-center font-semibold break-words text-primary underline-offset-4 hover:underline"
+            className="-my-2.5 inline-flex min-h-11 items-center py-2.5 font-semibold break-words text-primary underline-offset-4 hover:underline"
           >
             {name}
           </Link>

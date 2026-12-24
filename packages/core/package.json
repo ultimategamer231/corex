@@ -16,6 +16,7 @@
     "./dates": "./src/dates.ts",
     "./demo": "./src/demo.ts",
     "./demo-tours": "./src/demo-tours.ts",
+    "./lab-tests": "./src/lab-tests.ts",
     "./xlsx": "./src/xlsx.ts",
     "./xlsx-read": "./src/xlsx-read.ts",
     "./csv": "./src/csv.ts",

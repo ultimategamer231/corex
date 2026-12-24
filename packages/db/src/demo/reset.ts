@@ -17,6 +17,7 @@ import { assertSchemaName } from "../schema-name.ts";
 import type { AdminClient } from "../supabase-admin.ts";
 import { seededRandom } from "./random.ts";
 import { seedChurch } from "./church.ts";
+import { seedClinicActivity } from "./clinic-activity.ts";
 import { seedClinic } from "./clinic.ts";
 import { seedFinance } from "./finance.ts";
 import { seedHighSchool, seedHighSchoolActivity } from "./highschool.ts";
@@ -47,6 +48,7 @@ const SEEDERS: Record<DemoName, (ctx: SeedContext) => Promise<void>> = {
 /** What the staff did in the last days, for demos that show the activity log. */
 const ACTIVITY: Partial<Record<DemoName, (ctx: SeedContext) => Promise<void>>> = {
   highschool: seedHighSchoolActivity,
+  clinic: seedClinicActivity,
 };
 
 /** The main record each demo is counted by in the reset summary. */

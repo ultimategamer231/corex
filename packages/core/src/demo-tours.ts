@@ -299,9 +299,9 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
     admin: [
       stop(
         "/",
-        "The clinic at a glance",
+        "The center at a glance",
         "Start here every morning",
-        "Patients seen, appointments, the queue and money in, for today.",
+        "Patients, bookings, the queue, what was billed and what needs your answer. Switch to the week or the month at the top.",
       ),
       stop(
         "/patients",
@@ -310,10 +310,22 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "Search by name, number or phone. Medical notes stay private to the clinical staff, even from you.",
       ),
       stop(
+        "/refunds",
+        "Money that goes back",
+        "Two people for every refund",
+        "The cashier asks, you decide. Both names stay on the record.",
+      ),
+      stop(
         "/reports",
         "Reports to print or send",
         "Reports without the paperwork",
         "Choose a report and the dates. Print it, or download it for Excel.",
+      ),
+      stop(
+        "/activity",
+        "Staff activity",
+        "Who did what, and when",
+        "Every payment, change and opened record has a name and a time. Nobody can edit this history, not even you.",
       ),
       stop(
         "/settings",
@@ -330,10 +342,10 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "Your appointments and who is waiting.",
       ),
       stop(
-        "/queue",
-        "Who is waiting",
-        "Call the next patient",
-        "The queue moves as reception, the nurse and you work through it.",
+        "/my-patients",
+        "Your patients",
+        "Reception sends, you decide",
+        "Accept a patient or say that you cannot. Then start the visit with whoever is next.",
       ),
       stop(
         "/patients",
@@ -383,9 +395,49 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
       ),
       stop(
         "/queue",
-        "The waiting queue",
-        "Everyone knows who is next",
-        "Add patients as they arrive. The nurse and the doctor see the same list.",
+        "The front desk",
+        "Send patients to the right doctor",
+        "Add patients as they arrive, see how busy each doctor is and send. Emergencies never wait for payment.",
+      ),
+    ],
+    lab: [
+      stop(
+        "/",
+        "The lab at a glance",
+        "Start here every morning",
+        "What waits, what is urgent and what you sent today.",
+      ),
+      stop(
+        "/lab",
+        "Tests and results",
+        "From the doctor to the lab and back",
+        "Open a test and fill in what you found. Low and high show up while you type. Your own normal values are under Tests and normal values.",
+      ),
+      stop(
+        "/reports",
+        "Your report",
+        "How much the lab did",
+        "How often each test was asked for, and how long the results took. Print it, or download it for Excel.",
+      ),
+    ],
+    pharmacist: [
+      stop(
+        "/",
+        "The pharmacy at a glance",
+        "Start here every morning",
+        "Who waits for a medicine, and what is running low.",
+      ),
+      stop(
+        "/pharmacy",
+        "Giving out medicines",
+        "From the doctor to the patient",
+        "See the prescription and the allergies, prepare it, and hand it over once it is paid. The stock counts itself.",
+      ),
+      stop(
+        "/reports",
+        "Your report",
+        "What came in and what went out",
+        "Each medicine with what is left and what to order. Print it, or download it for Excel.",
       ),
     ],
     cashier: [
@@ -399,13 +451,33 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "/billing",
         "Bills and payments",
         "From visit to receipt",
-        "Open a bill, take the payment in USD or LRD and print the receipt.",
+        "Open a bill, take cash and mobile money together, and print one receipt.",
+      ),
+      stop(
+        "/products",
+        "Product sales",
+        "Glasses, crutches and more",
+        "Sell a product with or without a visit, and tick it when the patient has it.",
       ),
       stop(
         "/reports",
         "The end of the day",
         "Close the day without a calculator",
         "See the money received by method, and check it against the cash box.",
+      ),
+    ],
+    patient: [
+      stop(
+        "/book",
+        "Booking a visit",
+        "No app, no account, no waiting on the phone",
+        "Patients open this page from a link or a printed code, say what they need and pick a free time.",
+      ),
+      stop(
+        "/book",
+        "What happens next",
+        "The booking goes to the front desk",
+        "Book a visit here, then switch to the Receptionist: it waits under Appointments, Online. If you typed a deposit, the Cashier checks it.",
       ),
     ],
   },

@@ -133,19 +133,19 @@ Rules CLN-01 to CLN-08 stay as they are. Each new rule gets a test with its numb
 
 Each block ends with tests, a check for faults and a push. The database rules come first in each block, then the screens.
 
-- [ ] **H1. Foundation:** the feature switches, the Lab and Pharmacist roles, the new menu and look, the missing "correct a note" button, the name inside the app
-- [ ] **H2. Front desk:** send to a doctor, accept or say no, how busy each doctor is, referrals, emergencies, consultation fee first, patient cards and scanning
-- [ ] **H3. Money:** refunds with approval, payment in several ways, discounts, product sales, the "paid but not done" warning
-- [ ] **H4. Lab:** the test list with normal values, asking, results, corrections, printing
-- [ ] **H5. Prescriptions and treatment plans:** medicines as a list, the printed prescription, plans with sessions, paying in parts
-- [ ] **H6. Online booking:** the patient's pages, deposits, temporary records, WhatsApp and SMS reminders
-- [ ] **H7. Wards:** wards and beds, admitting, the bed board, moving, cleaning, nights on the bill, deposits
-- [ ] **H8. Ward care:** the medicine chart, vital signs on time, ward notes, handing over, going home, referral letter
-- [ ] **H9. Pharmacy stock:** medicines, deliveries, dates, giving out, ward rounds, counting, what to order
-- [ ] **H10. Dashboards and reports:** one for each role, by day, week and month; all reports as PDF and Excel
-- [ ] **H11. The demo:** 24 beds with patients, lab, pharmacy, plans and bookings in the sample data; eight people to try; tours
-- [ ] **H12. Website and Corex Admin:** the new name, product page, the list of features to choose from, quote form
-- [ ] **H13. Security audit** of everything above, with fixes
+- [x] **H1. Foundation:** the feature switches, the Lab and Pharmacist roles, the new menu and look, the missing "correct a note" button, the name inside the app
+- [x] **H2. Front desk:** send to a doctor, accept or say no, how busy each doctor is, referrals, emergencies, consultation fee first, patient cards and scanning
+- [x] **H3. Money:** refunds with approval, payment in several ways, discounts, product sales, the "paid but not done" warning
+- [x] **H4. Lab:** the test list with normal values, asking, results, corrections, printing
+- [x] **H5. Prescriptions and treatment plans:** medicines as a list, the printed prescription, plans with sessions, paying in parts
+- [x] **H6. Online booking:** the patient's pages, deposits, temporary records, WhatsApp and SMS reminders
+- [x] **H7. Wards:** wards and beds, admitting, the bed board, moving, cleaning, nights on the bill, deposits
+- [x] **H8. Ward care:** the medicine chart, vital signs on time, ward notes, handing over, going home, the summary for the patient, the form for leaving against advice
+- [x] **H9. Pharmacy stock:** medicines, deliveries, dates, giving out, ward rounds, counting, what to order
+- [x] **H10. Dashboards and reports:** one for each role, by day, week and month; all reports as PDF and Excel
+- [x] **H11. The demo:** 24 beds with patients, lab, pharmacy, plans and bookings in the sample data; eight people to try; tours
+- [x] **H12. Website and Corex Admin:** the new name, product page, the list of features to choose from, quote form
+- [x] **H13. Security audit** of everything above, with fixes
 - [ ] **Last. The owner's part:** try each role, set the prices
 
 The live demo changes once, after H13. Until then the present Clinic demo stays as it is.
@@ -164,7 +164,7 @@ The live demo changes once, after H13. Until then the present Clinic demo stays 
 
 - **SPEC.md:** Section 13 lists lab orders, wards, pharmacy stock and SMS/WhatsApp as not in the MVP. The owner's decisions of 23 and 24 December 2026 replace that for these four. The rest of the Clinic line still stands.
 - **Migrations:** `packages/db/clinic/migrations` from `0003`. Core tables and core files do not change. Where a shared rule must be stricter here (for example `void_payment`), the clinic migration replaces the function in its own schema, as it already does for `billing_roles`.
-- **Features:** a table `features (key, bought, enabled)`. `bought` is changed by the service role only (as `plan` in Corex Church), `enabled` by the Admin through a function that also checks for open work and for what a feature needs. `feature_on(key)` is called by every function and insert policy of an optional part. Read policies do not call it, so old records stay readable. Existing clients start with none of the new ones bought.
+- **Features:** a table `features (id, bought, enabled, needs)`. `bought` is changed by the service role only, with `pnpm clinic:features`, `enabled` by the Admin through a function that also checks for open work and for what a feature needs. `feature_on(id)` is called by every function and insert policy of an optional part. Read policies do not call it, so old records stay readable. Existing clients start with none of the new ones bought.
 - **Writes:** new tables are written only through functions (`security definer`, empty `search_path`, role and feature checked inside).
 - **Charges:** a `charges` table holds what was ordered (service, visit or admission, price copied on that day, done or not). The cashier makes a bill from open charges. This gives "paid but not done", nights and plans one mechanism.
 - **Money paid early:** booking and admission deposits are kept apart from bills in their own table and used on a bill later, because the shared `record_payment` accepts only an issued bill.
