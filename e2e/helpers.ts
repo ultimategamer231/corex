@@ -82,7 +82,8 @@ export async function saveScreenshot(page: Page, testInfo: TestInfo, name: strin
       el.setAttribute("data-revealed", "");
   });
   await page.waitForTimeout(600);
-  const path = testInfo.outputPath(`${name}.png`);
+  // GitHub refuses to store a file with a colon and some other characters in its name.
+  const path = testInfo.outputPath(`${name.replace(/[^\w.-]+/g, "-")}.png`);
   await page.screenshot({ path, fullPage: true });
   await testInfo.attach(name, { path, contentType: "image/png" });
 }

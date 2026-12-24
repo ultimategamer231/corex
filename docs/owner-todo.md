@@ -13,9 +13,9 @@ Only the things that need you. Claude updates this list after every block of wor
 | 3. Small things          | No hurry           | Ready for you |
 | 4. Corex Loyalty         | After part 1       | Ready for you |
 | 5. Corex Church          | With part 4        | Ready for you |
-| 6. Hospital & Clinic     | After parts 1 to 5 | Ready soon    |
+| 6. Hospital & Clinic     | After part 1       | Ready for you |
 
-The new School demo, and the website pages for Loyalty and Church, went live on 24 December. The sample data for all six demos is in place.
+All six demos are live since 24 December: College, School, Hospital & Clinic, Finance, Loyalty and Church.
 
 ---
 
@@ -144,32 +144,7 @@ Nothing breaks while this waits. Do the steps in order. The full guide is [admin
 
 The new product for restaurants. Details: [loyalty.md](loyalty.md).
 
-Everything is built, tested and checked for security ([audit report](audits/loyalty.md)). What is left is putting the demo online, about 20 minutes. **You can start now.**
-
-### Put the demo online
-
-- [ ] **Step 1. Let the app reach its data**
-  - In Supabase, open the **demo** project, then **Project Settings**, then **Data API**.
-  - Under **Exposed schemas** add `demo_loyalty` and save.
-- [ ] **Step 2. Create the project in Vercel**
-  - **Add New**, then **Project**, then import `corex` again.
-  - Name: `corex-demo-loyalty`. Root Directory: `apps/loyalty`.
-- [ ] **Step 3. Add its settings**, before you press **Deploy**
-  - Copy these four from `corex-demo-finance`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `NEXT_PUBLIC_ROOT_DOMAIN`.
-  - Also copy `DEMO_VISITS_URL` and `DEMO_VISITS_SECRET` if they are there.
-  - Vercel hides secret values. The Supabase ones are also in Supabase, under **API Keys**.
-  - Add `DEMO_MODE` with the value `true`.
-  - Add `NEXT_PUBLIC_DB_SCHEMA` with the value `demo_loyalty`.
-  - Add `NEXT_PUBLIC_STORAGE_BUCKET` with the value `demo_loyalty`.
-  - Add `APP_URL` with the value `https://demo-loyalty.corexlr.com`. The QR codes use it.
-- [ ] **Step 4. Give it its address**
-  - In Vercel: the project, **Settings**, **Domains**, add `demo-loyalty.corexlr.com`.
-  - In Cloudflare: add a **CNAME** named `demo-loyalty` to the address Vercel shows, with a grey cloud.
-- [ ] **Step 5. Allow its address for sign-in**
-  - In Supabase, the demo project: **Authentication**, **URL Configuration**, **Redirect URLs**.
-  - Add `https://demo-loyalty.corexlr.com/**`.
-- [ ] **Step 6. Tell Claude it is online**
-  - Claude checks it and changes the website's buttons to **Try the demo**.
+**The demo is online** at [demo-loyalty.corexlr.com](https://demo-loyalty.corexlr.com) since 24 December, and the website's buttons open it. What is left is trying it yourself.
 
 ### Try it with two phones
 
@@ -191,32 +166,7 @@ Everything is built, tested and checked for security ([audit report](audits/loya
 
 The new product for churches. Details: [church.md](church.md).
 
-Everything is built, tested and checked for security ([audit report](audits/church.md)). What is left is putting the demo online, about 20 minutes. It is the same work as for Loyalty, so do both on one day. **You can start now.**
-
-### Put the demo online
-
-- [ ] **Step 1. Let the app reach its data**
-  - In Supabase, the demo project: **Project Settings**, **Data API**, **Exposed schemas**.
-  - Add `demo_church` and save.
-- [ ] **Step 2. Create the project in Vercel**
-  - **Add New**, **Project**, and choose the `corex` repository.
-  - Name: `corex-demo-church`
-  - Root Directory: `apps/church`
-- [ ] **Step 3. Add its settings**, before you press **Deploy**
-  - Copy these four from `corex-demo-finance`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `NEXT_PUBLIC_ROOT_DOMAIN`.
-  - Also copy `DEMO_VISITS_URL` and `DEMO_VISITS_SECRET` if they are there.
-  - Add `DEMO_MODE` with the value `true`.
-  - Add `NEXT_PUBLIC_DB_SCHEMA` with the value `demo_church`.
-  - Add `NEXT_PUBLIC_STORAGE_BUCKET` with the value `demo_church`.
-  - Add `APP_URL` with the value `https://demo-church.corexlr.com`. The QR codes and links use it.
-- [ ] **Step 4. Give it its address**
-  - In Vercel: the project, **Settings**, **Domains**, add `demo-church.corexlr.com`.
-  - In Cloudflare: add a **CNAME** named `demo-church` to the address Vercel shows, with a grey cloud.
-- [ ] **Step 5. Allow its address for sign-in**
-  - In Supabase, the demo project: **Authentication**, **URL Configuration**, **Redirect URLs**.
-  - Add `https://demo-church.corexlr.com/**`.
-- [ ] **Step 6. Tell Claude it is online**
-  - Claude checks it and changes the website's buttons to **Try the demo**.
+**The demo is online** at [demo-church.corexlr.com](https://demo-church.corexlr.com) since 24 December, and the website's buttons open it. What is left is trying it yourself.
 
 ### Try it with two phones
 
@@ -241,7 +191,7 @@ Everything is built, tested and checked for security ([audit report](audits/chur
 
 ## 6. Hospital & Clinic Management
 
-The clinic demo grew into a hospital: lab, wards, pharmacy, online booking, treatment plans. Built on its own branch, tested and checked for security ([audit report](audits/hospital.md)). It waits until the other updates are live. **Start when Claude says it is live.** You do not have to run any SQL or change a setting.
+The clinic demo grew into a hospital: lab, wards, pharmacy, online booking, treatment plans. Tested and checked for security ([audit report](audits/hospital.md)). It is live since 24 December: on corexlr.com press **Try a live demo** and choose the hospital. You do not have to run any SQL or change a setting.
 
 ### Try it
 

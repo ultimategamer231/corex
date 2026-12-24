@@ -30,6 +30,11 @@ describe("WhatsApp templates", () => {
     expect(demoUrl("training")).toBeNull();
   });
 
+  it("links the Loyalty and Church demos", () => {
+    expect(demoUrl("loyalty")).toBe("https://demo-loyalty.corexlr.com");
+    expect(demoUrl("church")).toBe("https://demo-church.corexlr.com");
+  });
+
   it("puts the message in the link", () => {
     expect(withText("https://wa.me/231770000001", "Hello & welcome")).toBe(
       "https://wa.me/231770000001?text=Hello%20%26%20welcome",
