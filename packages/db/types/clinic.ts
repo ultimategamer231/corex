@@ -60,43 +60,53 @@ export type Database = {
       };
       appointments: {
         Row: {
+          booking_id: string | null;
           cancel_reason: string | null;
           clinician_id: string;
           created_at: string;
           created_by: string | null;
           duration_minutes: number;
           id: string;
-          patient_id: string;
+          patient_id: string | null;
           reason: string | null;
           starts_at: string;
           status: string;
         };
         ComputedFields: never;
         Insert: {
+          booking_id?: string | null;
           cancel_reason?: string | null;
           clinician_id: string;
           created_at?: string;
           created_by?: string | null;
           duration_minutes?: number;
           id?: string;
-          patient_id: string;
+          patient_id?: string | null;
           reason?: string | null;
           starts_at: string;
           status?: string;
         };
         Update: {
+          booking_id?: string | null;
           cancel_reason?: string | null;
           clinician_id?: string;
           created_at?: string;
           created_by?: string | null;
           duration_minutes?: number;
           id?: string;
-          patient_id?: string;
+          patient_id?: string | null;
           reason?: string | null;
           starts_at?: string;
           status?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "appointments_booking_id_fkey";
+            columns: ["booking_id"];
+            isOneToOne: true;
+            referencedRelation: "bookings";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "appointments_patient_id_fkey";
             columns: ["patient_id"];
@@ -195,6 +205,83 @@ export type Database = {
             columns: ["invoice_line_id"];
             isOneToOne: false;
             referencedRelation: "invoice_lines";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      booking_doctors: {
+        Row: {
+          doctor_id: string;
+          id: string;
+          weekdays: number[];
+        };
+        ComputedFields: never;
+        Insert: {
+          doctor_id: string;
+          id?: string;
+          weekdays: number[];
+        };
+        Update: {
+          doctor_id?: string;
+          id?: string;
+          weekdays?: number[];
+        };
+        Relationships: [];
+      };
+      bookings: {
+        Row: {
+          checked_at: string | null;
+          checked_by: string | null;
+          created_at: string;
+          date_of_birth: string | null;
+          device_hash: string;
+          full_name: string;
+          id: string;
+          number: number;
+          patient_id: string | null;
+          phone: string;
+          service_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          checked_at?: string | null;
+          checked_by?: string | null;
+          created_at?: string;
+          date_of_birth?: string | null;
+          device_hash: string;
+          full_name: string;
+          id?: string;
+          number?: number;
+          patient_id?: string | null;
+          phone: string;
+          service_id: string;
+        };
+        Update: {
+          checked_at?: string | null;
+          checked_by?: string | null;
+          created_at?: string;
+          date_of_birth?: string | null;
+          device_hash?: string;
+          full_name?: string;
+          id?: string;
+          number?: number;
+          patient_id?: string | null;
+          phone?: string;
+          service_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bookings_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bookings_service_id_fkey";
+            columns: ["service_id"];
+            isOneToOne: false;
+            referencedRelation: "services";
             referencedColumns: ["id"];
           },
         ];
@@ -331,17 +418,38 @@ export type Database = {
       };
       clinic_rules: {
         Row: {
+          booking_days: number;
+          booking_notice_hours: number;
+          bring_note: string | null;
           consultation_service_id: string | null;
+          deposit_currency: string | null;
+          deposit_minor: number | null;
+          deposit_number: string | null;
           id: string;
+          slot_minutes: number;
         };
         ComputedFields: never;
         Insert: {
+          booking_days?: number;
+          booking_notice_hours?: number;
+          bring_note?: string | null;
           consultation_service_id?: string | null;
+          deposit_currency?: string | null;
+          deposit_minor?: number | null;
+          deposit_number?: string | null;
           id?: string;
+          slot_minutes?: number;
         };
         Update: {
+          booking_days?: number;
+          booking_notice_hours?: number;
+          bring_note?: string | null;
           consultation_service_id?: string | null;
+          deposit_currency?: string | null;
+          deposit_minor?: number | null;
+          deposit_number?: string | null;
           id?: string;
+          slot_minutes?: number;
         };
         Relationships: [
           {
@@ -416,6 +524,145 @@ export type Database = {
             columns: ["supersedes_id"];
             isOneToOne: true;
             referencedRelation: "clinical_notes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      days_off: {
+        Row: {
+          created_at: string;
+          day: string;
+          doctor_id: string | null;
+          id: string;
+          reason: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          day: string;
+          doctor_id?: string | null;
+          id?: string;
+          reason?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          day?: string;
+          doctor_id?: string | null;
+          id?: string;
+          reason?: string | null;
+        };
+        Relationships: [];
+      };
+      deposit_uses: {
+        Row: {
+          deposit_id: string;
+          id: string;
+          payment_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          deposit_id: string;
+          id?: string;
+          payment_id: string;
+        };
+        Update: {
+          deposit_id?: string;
+          id?: string;
+          payment_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "deposit_uses_deposit_id_fkey";
+            columns: ["deposit_id"];
+            isOneToOne: false;
+            referencedRelation: "deposit_balances";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "deposit_uses_deposit_id_fkey";
+            columns: ["deposit_id"];
+            isOneToOne: false;
+            referencedRelation: "deposits";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "deposit_uses_payment_id_fkey";
+            columns: ["payment_id"];
+            isOneToOne: true;
+            referencedRelation: "payments";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      deposits: {
+        Row: {
+          amount_minor: number;
+          booking_id: string | null;
+          check_note: string | null;
+          checked_at: string | null;
+          checked_by: string | null;
+          created_at: string;
+          currency: string;
+          id: string;
+          method: string;
+          patient_id: string | null;
+          reference: string | null;
+          return_reason: string | null;
+          returned_at: string | null;
+          returned_by: string | null;
+          returned_minor: number | null;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          booking_id?: string | null;
+          check_note?: string | null;
+          checked_at?: string | null;
+          checked_by?: string | null;
+          created_at?: string;
+          currency: string;
+          id?: string;
+          method?: string;
+          patient_id?: string | null;
+          reference?: string | null;
+          return_reason?: string | null;
+          returned_at?: string | null;
+          returned_by?: string | null;
+          returned_minor?: number | null;
+          status?: string;
+        };
+        Update: {
+          amount_minor?: number;
+          booking_id?: string | null;
+          check_note?: string | null;
+          checked_at?: string | null;
+          checked_by?: string | null;
+          created_at?: string;
+          currency?: string;
+          id?: string;
+          method?: string;
+          patient_id?: string | null;
+          reference?: string | null;
+          return_reason?: string | null;
+          returned_at?: string | null;
+          returned_by?: string | null;
+          returned_minor?: number | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "deposits_booking_id_fkey";
+            columns: ["booking_id"];
+            isOneToOne: false;
+            referencedRelation: "bookings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "deposits_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patients";
             referencedColumns: ["id"];
           },
         ];
@@ -908,6 +1155,44 @@ export type Database = {
           role?: string;
           status?: string;
           user_id?: string;
+        };
+        Relationships: [];
+      };
+      online_tries: {
+        Row: {
+          hits: number;
+          id: string;
+          window_start: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          hits?: number;
+          id: string;
+          window_start?: string;
+        };
+        Update: {
+          hits?: number;
+          id?: string;
+          window_start?: string;
+        };
+        Relationships: [];
+      };
+      opening_hours: {
+        Row: {
+          closes: string;
+          id: number;
+          opens: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          closes: string;
+          id: number;
+          opens: string;
+        };
+        Update: {
+          closes?: string;
+          id?: number;
+          opens?: string;
         };
         Relationships: [];
       };
@@ -1561,6 +1846,45 @@ export type Database = {
           },
         ];
       };
+      reminders: {
+        Row: {
+          appointment_id: string;
+          channel: string;
+          created_at: string;
+          for_time: string;
+          id: string;
+          sent_by: string | null;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          appointment_id: string;
+          channel: string;
+          created_at?: string;
+          for_time: string;
+          id?: string;
+          sent_by?: string | null;
+          status: string;
+        };
+        Update: {
+          appointment_id?: string;
+          channel?: string;
+          created_at?: string;
+          for_time?: string;
+          id?: string;
+          sent_by?: string | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reminders_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: false;
+            referencedRelation: "appointments";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       services: {
         Row: {
           active: boolean;
@@ -1570,6 +1894,9 @@ export type Database = {
           id: string;
           kind: string;
           name: string;
+          online: boolean;
+          online_hint: string | null;
+          online_name: string | null;
           price_minor: number;
         };
         ComputedFields: never;
@@ -1581,6 +1908,9 @@ export type Database = {
           id?: string;
           kind?: string;
           name: string;
+          online?: boolean;
+          online_hint?: string | null;
+          online_name?: string | null;
           price_minor: number;
         };
         Update: {
@@ -1591,6 +1921,9 @@ export type Database = {
           id?: string;
           kind?: string;
           name?: string;
+          online?: boolean;
+          online_hint?: string | null;
+          online_name?: string | null;
           price_minor?: number;
         };
         Relationships: [];
@@ -1777,6 +2110,73 @@ export type Database = {
       };
     };
     Views: {
+      deposit_balances: {
+        Row: {
+          amount_minor: number;
+          booking_id: string | null;
+          checked_at: string | null;
+          created_at: string;
+          currency: string;
+          id: string;
+          left_minor: number | null;
+          method: string;
+          patient_id: string | null;
+          reference: string | null;
+          return_reason: string | null;
+          returned_at: string | null;
+          returned_minor: number | null;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor?: number | null;
+          booking_id?: string | null;
+          checked_at?: string | null;
+          created_at?: string | null;
+          currency?: string | null;
+          id?: string | null;
+          left_minor?: never;
+          method?: string | null;
+          patient_id?: string | null;
+          reference?: string | null;
+          return_reason?: string | null;
+          returned_at?: string | null;
+          returned_minor?: number | null;
+          status?: string | null;
+        };
+        Update: {
+          amount_minor?: number | null;
+          booking_id?: string | null;
+          checked_at?: string | null;
+          created_at?: string | null;
+          currency?: string | null;
+          id?: string | null;
+          left_minor?: never;
+          method?: string | null;
+          patient_id?: string | null;
+          reference?: string | null;
+          return_reason?: string | null;
+          returned_at?: string | null;
+          returned_minor?: number | null;
+          status?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "deposits_booking_id_fkey";
+            columns: ["booking_id"];
+            isOneToOne: false;
+            referencedRelation: "bookings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "deposits_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patients";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       invoice_balances: {
         Row: {
           currency: string;
@@ -1801,6 +2201,10 @@ export type Database = {
       };
     };
     Functions: {
+      add_day_off: {
+        Args: { p_day: string; p_doctor_id: string; p_reason: string };
+        Returns: number;
+      };
       add_walk_in: { Args: { p_emergency?: boolean; p_patient_id: string }; Returns: string };
       amend_note: { Args: { p_note_id: string }; Returns: string };
       answer_plan: { Args: { p_answer: string; p_plan_id: string }; Returns: undefined };
@@ -1839,10 +2243,47 @@ export type Database = {
         };
         Returns: string;
       };
+      booking_deposit: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          amount_minor: number;
+          currency: string;
+          pay_to: string;
+        }[];
+      };
+      booking_matches: {
+        Args: { p_booking_id: string };
+        Returns: {
+          date_of_birth: string;
+          first_name: string;
+          id: string;
+          last_name: string;
+          middle_name: string;
+          patient_number: string;
+          phone: string;
+          same_birth: boolean;
+          same_phone: boolean;
+        }[];
+      };
+      booking_ready: { Args: Record<PropertyKey, never>; Returns: boolean };
+      booking_slots: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          booking_doctor: string;
+          day: string;
+          doctor_id: string;
+          free: boolean;
+          starts_at: string;
+        }[];
+      };
       can_bill: { Args: Record<PropertyKey, never>; Returns: boolean };
       cancel_charge: { Args: { p_charge_id: string; p_reason: string }; Returns: undefined };
       charge_session: {
         Args: { p_queue_entry_id?: string; p_session_id: string };
+        Returns: undefined;
+      };
+      check_deposit: {
+        Args: { p_amount_minor?: number; p_deposit_id: string; p_found: boolean; p_note?: string };
         Returns: undefined;
       };
       check_in: { Args: { p_appointment_id: string }; Returns: string };
@@ -1862,6 +2303,7 @@ export type Database = {
         Args: { p_approve: boolean; p_note?: string; p_refund_id: string };
         Returns: number;
       };
+      deposit_left: { Args: { p_deposit_id: string }; Returns: number };
       doctors_load: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1954,7 +2396,12 @@ export type Database = {
         }[];
       };
       line_left: { Args: { p_line_id: string }; Returns: number };
+      link_booking: { Args: { p_booking_id: string; p_patient_id: string }; Returns: undefined };
       log_login: { Args: Record<PropertyKey, never>; Returns: undefined };
+      log_reminder: {
+        Args: { p_appointment_id: string; p_by?: string; p_channel: string; p_status: string };
+        Returns: string;
+      };
       log_view: { Args: { p_record_id: string; p_table_name: string }; Returns: undefined };
       make_plan: { Args: { p_encounter_id: string; p_items: Json }; Returns: string };
       mark_result_read: { Args: { p_result_id: string }; Returns: undefined };
@@ -1965,11 +2412,63 @@ export type Database = {
         }[];
       };
       next_document_number: { Args: { p_kind: string }; Returns: number };
+      online_book: {
+        Args: {
+          p_birth: string;
+          p_device: string;
+          p_doctor: string;
+          p_name: string;
+          p_phone: string;
+          p_reference: string;
+          p_service: string;
+          p_starts_at: string;
+        };
+        Returns: number;
+      };
+      online_cancel: { Args: { p_booking: string; p_device: string }; Returns: undefined };
+      online_mine: { Args: { p_device: string }; Returns: Json };
+      online_move: {
+        Args: { p_booking: string; p_device: string; p_doctor: string; p_starts_at: string };
+        Returns: undefined;
+      };
+      online_own: {
+        Args: { p_booking: string; p_device: string };
+        Returns: {
+          booking_id: string | null;
+          cancel_reason: string | null;
+          clinician_id: string;
+          created_at: string;
+          created_by: string | null;
+          duration_minutes: number;
+          id: string;
+          patient_id: string | null;
+          reason: string | null;
+          starts_at: string;
+          status: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "appointments";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      online_reference: {
+        Args: { p_booking: string; p_device: string; p_reference: string };
+        Returns: undefined;
+      };
+      online_times: { Args: { p_day: string; p_doctor: string }; Returns: Json };
+      online_welcome: { Args: Record<PropertyKey, never>; Returns: Json };
+      online_within_limit: {
+        Args: { p_key: string; p_limit: number; p_window_seconds: number };
+        Returns: boolean;
+      };
       order_service: {
         Args: { p_encounter_id: string; p_quantity?: number; p_service_id: string };
         Returns: string;
       };
       phone_key: { Args: { p_phone: string }; Returns: string };
+      plain_reference: { Args: { p_reference: string }; Returns: string };
       plan_balance: { Args: { p_plan_id: string }; Returns: Record<string, unknown> };
       plan_charges: {
         Args: { p_plan_ids: string[] };
@@ -2053,7 +2552,19 @@ export type Database = {
           waiting: boolean;
         }[];
       };
+      reminders_due: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          appointment_id: string;
+          name: string;
+          phone: string;
+          sms_failed: boolean;
+          starts_at: string;
+        }[];
+      };
+      remove_day_off: { Args: { p_id: string }; Returns: undefined };
       require_billing_role: { Args: Record<PropertyKey, never>; Returns: undefined };
+      return_deposit: { Args: { p_deposit_id: string; p_reason: string }; Returns: number };
       sees_patient_list: { Args: Record<PropertyKey, never>; Returns: boolean };
       sees_results: { Args: Record<PropertyKey, never>; Returns: boolean };
       sell_products: { Args: { p_items: Json; p_patient_id: string }; Returns: string };
@@ -2073,6 +2584,24 @@ export type Database = {
       };
       send_session_to_cashier: { Args: { p_session_id: string }; Returns: undefined };
       send_to_doctor: { Args: { p_doctor_id: string; p_queue_entry_id: string }; Returns: string };
+      set_booking_deposit: {
+        Args: { p_amount_minor: number; p_currency: string; p_number: string };
+        Returns: undefined;
+      };
+      set_booking_doctor: {
+        Args: { p_doctor_id: string; p_weekdays: number[] };
+        Returns: undefined;
+      };
+      set_booking_times: {
+        Args: {
+          p_bring_note: string;
+          p_days: number;
+          p_hours: Json;
+          p_notice_hours: number;
+          p_slot_minutes: number;
+        };
+        Returns: undefined;
+      };
       set_charge_done: { Args: { p_charge_id: string; p_done: boolean }; Returns: undefined };
       set_consultation_service: { Args: { p_service_id: string }; Returns: undefined };
       set_emergency: { Args: { p_on: boolean; p_queue_entry_id: string }; Returns: undefined };
@@ -2088,6 +2617,24 @@ export type Database = {
       stop_plan: { Args: { p_plan_id: string; p_reason: string }; Returns: undefined };
       take_payment: {
         Args: { p_currency: string; p_invoice_id: string; p_parts: Json; p_payment_id: string };
+        Returns: {
+          invoice_status: string;
+          receipt_id: string;
+          receipt_number: number;
+        }[];
+      };
+      take_slot: {
+        Args: {
+          p_appointment: string;
+          p_booking: string;
+          p_doctor: string;
+          p_reason: string;
+          p_starts_at: string;
+        };
+        Returns: undefined;
+      };
+      use_deposit: {
+        Args: { p_deposit_id: string; p_invoice_id: string; p_payment_id: string };
         Returns: {
           invoice_status: string;
           receipt_id: string;

@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**26 major** and **156 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church and the hospital and clinic upgrade.
+**26 major** and **167 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church and the hospital and clinic upgrade.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -364,6 +364,17 @@ Read these only if something in the demo looks odd.
 154.  **In parts means 2 to 12 payments with dates.** A payment that is not due yet waits in "Payments to come"; after its day it is marked as late. Nothing is blocked by itself when a patient pays late.
 155.  **Stopping a plan charges only what the patient received.** If more is on a bill already, the page shows how much and the cashier asks the Admin for it.
 156.  **Treatment plans cannot be switched off while a patient is in the middle of one.**
+157.  **Online booking opens only when three things are set:** opening hours, at least one doctor, and at least one service. Until then the page says to call the center.
+158.  **A patient sees only free and taken times,** never who took them or why a doctor is away.
+159.  **Patients can move or cancel their own booking** on the phone they booked with, until the visit. Another phone sees nothing.
+160.  **One phone can have five open bookings,** and one internet connection can make 20 an hour, so a family can book but nobody can fill the calendar as a joke.
+161.  **A booked patient cannot be checked in before reception has found or made the record.** The system shows records with the same number, name or birth date; a person decides.
+162.  **Reception can correct a wrong choice until check-in,** unless the deposit was already used on the other patient's bill.
+163.  **When the cashier does not find the money, the booking stays.** The patient sees "Not found" and can type the reference again.
+164.  **A deposit counts in the day the cashier confirmed it,** once. Using it on a bill later is not counted as new money.
+165.  **Only an Admin gives a deposit back,** and never the one who confirmed it. What is not used waits for the patient's next bill.
+166.  **A reminder says when and where, never why.** It goes out the day before: by WhatsApp with one press, or by SMS every morning if the client connected an SMS account.
+167.  **The demo keeps no real phone number and no birth date** typed on the booking page.
 
 ---
 
@@ -384,4 +395,4 @@ These wait in [your to-do list](owner-todo.md) and do not stop other work.
 What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
 
 - **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124. M-16: D127. M-22 to M-26: D142.
-- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144. 126 to 137: D145. 138 to 146: D146. 147 to 156: D147.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144. 126 to 137: D145. 138 to 146: D146. 147 to 156: D147. 157 to 167: D148.

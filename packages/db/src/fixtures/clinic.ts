@@ -106,6 +106,20 @@ export async function seedClinicFixture(
     );
   }
 
+  // Online booking is open every day, so the tests run on any weekday.
+  await sql.unsafe(
+    `insert into ${s}.opening_hours (id, opens, closes)
+     select d, '08:00', '16:00' from generate_series(1, 7) d;
+     insert into ${s}.booking_doctors (doctor_id, weekdays)
+     values ('${users.clinician.id}', '{1,2,3,4,5,6,7}');
+     update ${s}.services set online = true, online_name = 'See a doctor',
+       online_hint = 'General consultation' where code = 'CONS';
+     update ${s}.services set online = true, online_name = 'Pregnancy visit',
+       online_hint = 'Antenatal check' where code = 'ANC';
+     update ${s}.clinic_rules set slot_minutes = 30, bring_note = 'An ID card.',
+       deposit_minor = 500, deposit_currency = 'USD', deposit_number = '0770 000 000'`,
+  );
+
   // Attachments go to a private bucket named after the schema (CLN-06).
   const bucket = await admin.storage.createBucket(s, { public: false });
   if (bucket.error && !/already exists/i.test(bucket.error.message)) {

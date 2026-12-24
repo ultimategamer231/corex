@@ -33,6 +33,7 @@ export function SendList({
   log,
   text,
   stop,
+  whatsapp = true,
   demo,
   showText = false,
   empty,
@@ -44,6 +45,8 @@ export function SendList({
   text?: Action;
   /** Notes that this person wants no messages. */
   stop?: Action;
+  /** Off when the client sends text messages only. */
+  whatsapp?: boolean;
   /** The demo shows the message and opens nothing: its numbers could belong to someone. */
   demo: boolean;
   /** Shows the whole message under each name. */
@@ -139,7 +142,7 @@ export function SendList({
                       Send SMS<span className="sr-only"> to {m.name}</span>
                     </Button>
                   ) : null}
-                  {demo ? (
+                  {!whatsapp ? null : demo ? (
                     <Button
                       variant={showText ? "primary" : "secondary"}
                       disabled={busy === m.key}

@@ -242,7 +242,7 @@ test("the Cashier bills the visit, takes a partial payment and prints the receip
 
   // The daily cash report counts the payment.
   await open(page, "/reports");
-  await expect(page.getByRole("row", { name: /^Total/ })).toContainText("US$5.00");
+  await expect(page.getByRole("row", { name: /Esther Flomo.*US\$5\.00/ })).toBeVisible();
   for (const format of ["pdf", "xlsx"]) {
     const href =
       (await page

@@ -139,6 +139,18 @@ describe("CLN-09 features", () => {
     await switchTo("admin", "online_booking", false);
     expect(await on("booking_deposit")).toBe(false);
     await expect(switchTo("admin", "booking_deposit", true)).rejects.toThrow(/needs first/);
+    // Patients must find something to book.
+    await expect(switchTo("admin", "online_booking", true)).rejects.toThrow(/opening hours/);
+    await sql.unsafe(
+      `insert into ${s}.opening_hours (id, opens, closes) values (1, '08:00', '16:00')`,
+    );
+    await sql.unsafe(`insert into ${s}.booking_doctors (doctor_id, weekdays) values ($1, '{1}')`, [
+      users.doctor,
+    ]);
+    await sql.unsafe(
+      `insert into ${s}.services (name, code, price_minor, currency, online)
+       values ('Consultation', 'ONLINE', 1000, 'USD', true)`,
+    );
     await switchTo("admin", "online_booking", true);
     expect(await on("booking_deposit")).toBe(true);
   });

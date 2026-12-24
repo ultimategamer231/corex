@@ -1,6 +1,7 @@
 // What waits for somebody: the numbers in the menu.
 import { rows } from "@corex/product/queries";
 import { cache } from "react";
+import { bookingsWaiting, depositsToCheck } from "./bookings";
 import { getFeatures } from "./feature-state";
 import { currentRequest } from "./front-desk";
 import { ADMIN, BILL_VIEW, CLINICIAN, LAB, RECEPTION } from "./roles";
@@ -58,12 +59,14 @@ export const plansWaiting = cache(async (): Promise<number> => {
 
 export async function menuWaiting(): Promise<Waiting> {
   const { member } = await getSession();
-  const [refunds, patients, tests, plans] = await Promise.all([
+  const [refunds, patients, tests, plans, bookings, deposits] = await Promise.all([
     // The cashier cannot answer them, so only the Admin sees a number.
     memberHas(member, ADMIN) ? refundsWaiting() : 0,
     patientsWaiting(),
     labWaiting(),
     plansWaiting(),
+    bookingsWaiting(),
+    depositsToCheck(),
   ]);
   return {
     ...(refunds ? { "/refunds": { count: refunds, label: "waiting" } } : {}),
@@ -72,5 +75,7 @@ export async function menuWaiting(): Promise<Waiting> {
       ? { "/lab": { count: tests, label: memberHas(member, LAB) ? "to do" : "new results" } }
       : {}),
     ...(plans ? { "/plans": { count: plans, label: "waiting for an answer" } } : {}),
+    ...(bookings ? { "/appointments": { count: bookings, label: "booked online, to check" } } : {}),
+    ...(deposits ? { "/deposits": { count: deposits, label: "to check" } } : {}),
   };
 }

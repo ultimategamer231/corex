@@ -1,6 +1,7 @@
 // Public demos (SPEC.md 11.3-11.5): seed volumes, sample records protected from
 // visitors, settings and users locked, rate limits, demo passwords kept, and the
 // reset wiping visitors' records. Uses the real demo schema names on the local stack.
+import { randomUUID } from "node:crypto";
 import { DEMO_PASSWORD, DEMOS } from "@corex/core/demo";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -707,5 +708,56 @@ describe("clinic demo seed", () => {
     await expect(
       asUser(sql, await as("admin"), (tx) => tx.unsafe(`select ${k}.set_feature('wards', false)`)),
     ).rejects.toThrow(/cannot change features in the demo/);
+  });
+
+  it("has online bookings in every state, and keeps no number or birth date a visitor types", async () => {
+    for (const [status, n] of [
+      ["waiting", 2],
+      ["confirmed", 3],
+      ["not_found", 1],
+    ] as const)
+      expect(await count(`${k}.deposits where status = '${status}'`), status).toBe(n);
+    // One known patient waits for reception, one is on the record already.
+    expect(await count(`${k}.bookings where patient_id is null`)).toBe(5);
+
+    const book = async (phone: string) => {
+      const { at } = await one<{ at: string }>(
+        `select t ->> 'at' as at from jsonb_array_elements(${k}.online_times(null,
+           (${k}.online_times(null, null) -> 'days' ->> 3)::date) -> 'times') t
+         where (t ->> 'free')::boolean order by 1 desc limit 1`,
+      );
+      const { number } = await one<{ number: string }>(
+        `select ${k}.online_book($1, (select id from ${k}.services where code = 'CONS'), null,
+           $2, 'A Visitor', $3, '1990-01-01', 'REF 1') as number`,
+        [randomUUID().replaceAll("-", "").repeat(2), at, phone],
+      );
+      return one<{ phone: string; date_of_birth: string | null }>(
+        `select phone, date_of_birth from ${k}.bookings where number = $1`,
+        [number],
+      );
+    };
+    const typed = await book("+231770555121");
+    expect(typed.phone).toMatch(/^\+23100\d{8}$/);
+    expect(typed.date_of_birth).toBeNull();
+    // A sample patient's number stays, so reception finds the sample record.
+    const { phone } = await one<{ phone: string }>(
+      `select phone from ${k}.patients where phone is not null order by id limit 1`,
+    );
+    expect((await book(phone.replaceAll(" ", ""))).phone).toBe(phone.replaceAll(" ", ""));
+  });
+
+  it("does not let a visitor change what the booking page offers", async () => {
+    const adminId = await as("admin");
+    for (const change of [
+      `select ${k}.set_booking_times('[{"day":1,"opens":"08:00","closes":"09:00"}]', 20, 14, 2, '')`,
+      `select ${k}.set_booking_deposit(100, 'USD', '0770 111 111')`,
+      `select ${k}.add_day_off(current_date + 3, null, 'Closed')`,
+      `update ${k}.services set online = false where code = 'CONS'`,
+      `insert into ${k}.services (name, code, price_minor, currency, online) values ('X', 'XX', 1, 'USD', true)`,
+    ])
+      await expect(
+        asUser(sql, adminId, (tx) => tx.unsafe(change)),
+        change,
+      ).rejects.toThrow(/in the demo/);
   });
 });

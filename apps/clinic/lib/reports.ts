@@ -6,6 +6,7 @@ import { dateOf, dayBounds, METHODS, receiptNo, shiftDay } from "./clinic";
 import { personName } from "@corex/product/format";
 import { rows, selectAll, selectIn } from "@corex/product/queries";
 import type { Cell, MoneyCell, Period, ReportTable } from "@corex/product/report-table";
+import { depositMoves } from "./deposits";
 import type { ClinicDb } from "./supabase";
 
 export const REPORTS = {
@@ -65,6 +66,7 @@ type PaymentRow = {
   received_at: string;
   receipts: { number: number } | null;
   receipt_payments: { receipts: { number: number } | null } | null;
+  deposit_uses: { id: string } | null;
 };
 
 /**
@@ -78,13 +80,13 @@ export async function cashReport(
   timezone: string,
 ): Promise<ReportTable> {
   const b = bounds(period, timezone);
-  const [payments, refunds] = await Promise.all([
+  const [paid, refunds, deposits] = await Promise.all([
     selectAll<PaymentRow>(
       (from, to) =>
         db
           .from("payments")
           .select(
-            "id, invoice_id, amount_minor, currency, method, received_at, receipts(number), receipt_payments(receipts(number))",
+            "id, invoice_id, amount_minor, currency, method, received_at, receipts(number), receipt_payments(receipts(number)), deposit_uses(id)",
           )
           .eq("status", "posted")
           .gte("received_at", b.start)
@@ -104,7 +106,10 @@ export async function cashReport(
         .order("id")
         .range(from, to),
     ),
+    depositMoves(db, b.start, b.end),
   ]);
+  // A deposit is in the cash box since the day it was checked, not since it came off a bill.
+  const payments = paid.filter((p) => !p.deposit_uses);
   const entries = [
     ...payments.map((p) => {
       const receipt = p.receipts ?? p.receipt_payments?.receipts;
@@ -121,14 +126,15 @@ export async function cashReport(
       amount: -Number(r.paid_back_minor),
       ...r,
     })),
+    ...deposits.map((d) => ({ ...d, paper: d.amount < 0 ? "Deposit back" : "Deposit" })),
   ].sort((x, y) => Date.parse(x.at) - Date.parse(y.at));
   const bill = await billNames(
     db,
-    entries.map((e) => e.invoice_id),
+    entries.flatMap((e) => ("invoice_id" in e ? [e.invoice_id] : [])),
   );
   const totals: Record<string, number> = { USD: 0, LRD: 0 };
   for (const e of entries) totals[e.currency] = (totals[e.currency] ?? 0) + e.amount;
-  const back = refunds.length;
+  const count = (n: number, one: string) => (n ? `, ${n} ${one}${n === 1 ? "" : "s"}` : "");
   return {
     slug: "cash-report",
     title: REPORTS.cash,
@@ -144,13 +150,13 @@ export async function cashReport(
     rows: entries.map((e) => [
       formatDateTime(e.at, timezone),
       e.paper,
-      ...bill(e.invoice_id),
+      ...("invoice_id" in e ? bill(e.invoice_id) : ["-", e.name]),
       methodOf(e.method),
       ...perCurrency(e.amount, e.currency),
     ]),
     total: [
       "Total",
-      `${payments.length} payments${back ? `, ${back} refund${back === 1 ? "" : "s"}` : ""}`,
+      `${payments.length} payments${count(deposits.length, "deposit")}${count(refunds.length, "refund")}`,
       "",
       "",
       "",

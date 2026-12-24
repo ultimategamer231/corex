@@ -175,6 +175,11 @@ const screens: { role: string; path: string; heading: string | RegExp }[] = [
   { role: "Doctor", path: "/", heading: HOME },
   { role: "Doctor", path: "/my-patients", heading: "My patients" },
   { role: "Doctor", path: "/lab", heading: "Lab tests" },
+  { role: "Receptionist", path: "/appointments?tab=online", heading: "Appointments" },
+  { role: "Receptionist", path: "/appointments?tab=reminders", heading: "Appointments" },
+  { role: "Cashier", path: "/deposits", heading: "Deposits" },
+  { role: "Admin", path: "/deposits?tab=confirmed", heading: "Deposits" },
+  { role: "Admin", path: "/settings?tab=booking", heading: "Settings" },
   { role: "Receptionist", path: "/plans", heading: "Treatment plans" },
   { role: "Receptionist", path: "/plans?tab=running", heading: "Treatment plans" },
   { role: "Lab", path: "/", heading: HOME },
@@ -205,6 +210,35 @@ for (const screen of screens) {
     }
   });
 }
+
+test("a visitor books on the booking page and reception sees it (CLN-10)", async ({ page }) => {
+  const name = `Visitor Booker ${Date.now().toString(36)}`;
+  await setWidth(page, 390);
+  await open(page, "/book");
+  await page.getByRole("radio", { name: /Dental/ }).check({ force: true });
+  await page.getByRole("button", { name: "Choose a day" }).click();
+  await expect(page.getByRole("heading", { name: "When can you come?" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await expectNoSeriousA11yViolations(page);
+  await expectTouchTargets(page);
+  await page.locator("input[name=at]:enabled").last().check({ force: true });
+  await page.getByRole("button", { name: "Your details" }).click();
+  await expect(page.getByText("In this demo, send nothing: type any reference.")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Full name").fill(name);
+  await page.getByLabel("Phone or WhatsApp").fill("0770 555 121");
+  await page.getByLabel("Payment reference").fill("ANY 1");
+  await page.getByRole("button", { name: "Send my booking" }).click();
+  await expect(page.getByText(/^B-\d+$/)).toBeVisible();
+
+  await logInAs(page, "Receptionist");
+  await open(page, "/appointments?tab=online");
+  const row = page.getByRole("listitem").filter({ hasText: name });
+  await expect(row).toBeVisible();
+  // The typed number is not kept in the demo.
+  await expect(row).toContainText("+23100");
+  await expect(row).not.toContainText("555 121");
+});
 
 test("the Lab does the urgent test first and sends the result (CLN-15)", async ({ page }) => {
   await logInAs(page, "Lab");

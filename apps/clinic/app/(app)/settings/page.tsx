@@ -53,6 +53,8 @@ import {
   setServicePrice,
 } from "./actions";
 
+import { BookingSettings } from "./booking";
+
 export const metadata: Metadata = { title: "Settings" };
 
 const panel = "max-w-3xl rounded-xl border border-border bg-background p-5";
@@ -60,6 +62,7 @@ const panel = "max-w-3xl rounded-xl border border-border bg-background p-5";
 const TABS = {
   center: "Center",
   features: "Features",
+  booking: "Online booking",
   prices: "Price list",
   users: "Users",
 } as const;
@@ -71,8 +74,12 @@ export default async function SettingsPage({
   searchParams: Promise<{ tab?: string }>;
 }) {
   const session = await requireRoles(ADMIN);
-  const { tab } = await searchParams;
-  const open: Tab = tab && tab in TABS ? (tab as Tab) : "center";
+  const [{ tab }, { states }] = await Promise.all([searchParams, getFeatures()]);
+  // A center that did not buy online booking has nothing to set up for it.
+  const tabs = Object.entries(TABS).filter(
+    ([key]) => key !== "booking" || states.online_booking !== "ask",
+  );
+  const open = (tabs.find(([key]) => key === tab)?.[0] ?? "center") as Tab;
   const settings = await getSettings();
   // The demo shows the center, its features and users read-only (SPEC.md 11.3).
   const demo = demoInstance() !== null;
@@ -82,7 +89,7 @@ export default async function SettingsPage({
       <TabLinks
         label="Settings"
         className="mb-6"
-        tabs={Object.entries(TABS).map(([key, label]) => ({
+        tabs={tabs.map(([key, label]) => ({
           href: key === "center" ? "/settings" : `/settings?tab=${key}`,
           label,
           active: key === open,
@@ -97,6 +104,8 @@ export default async function SettingsPage({
         <Center />
       ) : open === "features" ? (
         <Features session={session} demo={demo} />
+      ) : open === "booking" ? (
+        <BookingSettings session={session} demo={demo} />
       ) : open === "prices" ? (
         <Prices session={session} />
       ) : (

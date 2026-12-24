@@ -138,7 +138,7 @@ Each block ends with tests, a check for faults and a push. The database rules co
 - [x] **H3. Money:** refunds with approval, payment in several ways, discounts, product sales, the "paid but not done" warning
 - [x] **H4. Lab:** the test list with normal values, asking, results, corrections, printing
 - [x] **H5. Prescriptions and treatment plans:** medicines as a list, the printed prescription, plans with sessions, paying in parts
-- [ ] **H6. Online booking:** the patient's pages, deposits, temporary records, WhatsApp and SMS reminders
+- [x] **H6. Online booking:** the patient's pages, deposits, temporary records, WhatsApp and SMS reminders
 - [ ] **H7. Wards:** wards and beds, admitting, the bed board, moving, cleaning, nights on the bill, deposits
 - [ ] **H8. Ward care:** the medicine chart, vital signs on time, ward notes, handing over, going home, referral letter
 - [ ] **H9. Pharmacy stock:** medicines, deliveries, dates, giving out, ward rounds, counting, what to order

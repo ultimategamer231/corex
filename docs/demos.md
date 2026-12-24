@@ -37,6 +37,10 @@ Open <http://localhost:3001/login> and pick a role. Running the seed again reset
 
 The demo layer is `packages/db/demo/migrations`, applied only by `pnpm demo:seed`, after the product's migrations.
 
+## The Hospital & Clinic demo
+
+Corex Medical Center: its own layer, `packages/db/clinic-demo/migrations`, also comes after the shared one. A phone number typed on the booking page is replaced with a made-up one, unless it belongs to a sample patient, and the birth date is not kept. Visitors cannot change what the booking page offers.
+
 ## The Loyalty demo
 
 Corex Restaurant and Bar: 240 sample guests, 11 tables, 20 dishes. Its own layer, `packages/db/loyalty-demo/migrations`, comes after the shared one.

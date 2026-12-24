@@ -4,6 +4,7 @@
 import { withoutDocuments } from "@corex/core/offline/worker";
 import { defaultCache } from "@serwist/turbopack/worker";
 import { NetworkOnly, type PrecacheEntry, Serwist, type SerwistGlobalConfig } from "serwist";
+import { isBookingPath } from "../lib/booking-paths";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -22,6 +23,8 @@ const NEVER_STORED: ((options: { url: URL; sameOrigin: boolean }) => boolean)[] 
   // records, which show the latest assessment and attachments to clinicians.
   ({ url: { pathname } }) =>
     pathname.startsWith("/encounters/") || /^\/patients\/[0-9a-f-]{36}(\/|$)/i.test(pathname),
+  // Free times are always the current ones, and a booking belongs to the patient.
+  ({ url: { pathname } }) => isBookingPath(pathname),
 ];
 
 const serwist = new Serwist({

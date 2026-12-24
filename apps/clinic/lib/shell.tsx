@@ -12,6 +12,7 @@ import {
   Stethoscope,
   Undo2,
   Users,
+  Wallet,
 } from "lucide-react";
 import type { FeatureId } from "./features";
 import {
@@ -96,6 +97,14 @@ const ENTRIES: Entry[] = [
     icon: <ShoppingBag />,
     roles: BILL_VIEW,
     feature: "product_sales",
+  },
+  {
+    href: "/deposits",
+    group: "Money",
+    label: "Deposits",
+    icon: <Wallet />,
+    roles: BILL_VIEW,
+    feature: "booking_deposit",
   },
   { href: "/refunds", group: "Money", label: "Refunds", icon: <Undo2 />, roles: BILL_VIEW },
   { href: "/reports", group: "Office", label: "Reports", icon: <ChartColumn />, roles: REPORTS },

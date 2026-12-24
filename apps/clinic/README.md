@@ -21,6 +21,14 @@ pnpm --filter @corex/clinic build
 pnpm test:e2e --project=clinic                          # from the repo root, after a build
 ```
 
+## Online booking
+
+Patients book at `/book` without a sign-in. The page opens when the client bought Online booking and the Admin set the hours, the doctors and the services in Settings, Online booking, where the link and a QR code to print are too. Every database call of these pages goes through service-role functions with a limit on tries; the answers never say whether a number or a name is known (CLN-11). A booking opens again only on the phone it was made with (a secret in a cookie, stored as a hash).
+
+## Text messages (SMS), optional
+
+Without SMS, reception sends reminders from Appointments, Reminders through WhatsApp. To connect a client's SMS account, set `APP_URL`, `CRON_SECRET`, `SMS_PROVIDER` and the values of the provider (see `.env.example`; the same as in [Corex Loyalty](../loyalty/README.md)) on the client's Vercel project and redeploy, and add `sms_messages` with `pnpm clinic:features`. Vercel calls `/api/texts` at 09:20 UTC and it reminds the patients of the next day. The public demo never sends anything.
+
 ## Deploy (Vercel)
 
 Each client instance and each demo is its own Vercel project created from this monorepo:

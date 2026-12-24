@@ -4,7 +4,7 @@
 // fictional, from a fixed random seed, dated relative to today.
 import { DEMOS } from "@corex/core/demo";
 import { LAB_TEMPLATES, type LabTemplate } from "@corex/core/lab-tests";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { address, firstName, person, phone, type Sex } from "./people.ts";
 import type { Random } from "./random.ts";
 import { addDays, asUser, day, insert, type Row, type SeedContext, userId } from "./seed.ts";
@@ -746,6 +746,162 @@ export async function seedClinic(ctx: SeedContext): Promise<void> {
   await seedMoney(ctx, openToday, closedToday);
   await seedLab(ctx, visits, openToday, todays[11] as Patient);
   await seedPlans(ctx, visits, openToday);
+  await seedBookings(ctx);
+}
+
+/** What patients can choose on their phone, in words they know. */
+const ONLINE: [Code, string, string][] = [
+  ["CONS", "See a doctor", "General consultation"],
+  ["ANC", "Pregnancy visit", "Antenatal check"],
+  ["CLEAN", "Dental", "Check-up or toothache"],
+  ["PHYS", "Physiotherapy", "Pain or injury"],
+];
+
+type BookingSeed = {
+  service: Code;
+  /** Somebody new, or null for a patient the center knows. */
+  name: string | null;
+  /** Which of the free times. */
+  slot: number;
+  /** Hours ago. */
+  sent: number;
+  reference: string;
+  /** What the cashier found; nothing while it waits. */
+  found?: boolean;
+  /** Reception has put it on the patient's record. */
+  linked?: boolean;
+  cancelled?: boolean;
+};
+const BOOKINGS: BookingSeed[] = [
+  { service: "CONS", name: "James Togba", slot: 4, sent: 1, reference: "OM-88213045" },
+  { service: "ANC", name: "Musu Flomo", slot: 11, sent: 2, reference: "MTN 4471 902" },
+  { service: "CONS", name: null, slot: 7, sent: 5, reference: "OM-88190722", found: true },
+  { service: "CLEAN", name: "Prince Dennis", slot: 19, sent: 20, reference: "0778", found: false },
+  {
+    service: "PHYS",
+    name: null,
+    slot: 26,
+    sent: 28,
+    reference: "OM-88107316",
+    found: true,
+    linked: true,
+  },
+  {
+    service: "CONS",
+    name: "Hawa Kollie",
+    slot: 14,
+    sent: 30,
+    reference: "MTN 4466 118",
+    found: true,
+    cancelled: true,
+  },
+];
+
+/** Online booking (docs/clinic-plan.md, H6): what is offered, and bookings in every state. */
+async function seedBookings(ctx: SeedContext): Promise<void> {
+  const { tx, schema: s, random: r } = ctx;
+  await insert(
+    ctx,
+    "opening_hours",
+    [1, 2, 3, 4, 5, 6].map((id) => ({ id, opens: "08:00", closes: id === 6 ? "13:00" : "16:00" })),
+  );
+  await insert(
+    ctx,
+    "booking_doctors",
+    [
+      { slug: "doctor", weekdays: [1, 2, 3, 4, 5, 6] },
+      { slug: "doctor2", weekdays: [1, 2, 3, 4, 5] },
+      { slug: "doctor3", weekdays: [1, 3, 5, 6] },
+    ].map(({ slug, weekdays }) => ({ doctor_id: userId(ctx, slug), weekdays })),
+  );
+  await tx.unsafe(
+    `update ${s}.clinic_rules set slot_minutes = 30, booking_days = 14, booking_notice_hours = 2,
+       bring_note = 'An ID card, and any medicine you take.', deposit_minor = 500,
+       deposit_currency = 'USD', deposit_number = '0770 000 000'`,
+  );
+  for (const [code, name, hint] of ONLINE)
+    await tx.unsafe(
+      `update ${s}.services set online = true, online_name = $2, online_hint = $3 where code = $1`,
+      [code, name, hint],
+    );
+
+  // Patients with an open bill in dollars: the deposit can come off it.
+  const known = await tx.unsafe<{ name: string; phone: string; id: string; birth: string }[]>(
+    `select p.id, p.first_name || ' ' || p.last_name as name, p.phone, p.date_of_birth::text as birth
+     from ${s}.patients p
+     where p.phone is not null and p.possible_duplicate_of is null and exists (
+       select 1 from ${s}.invoices i join ${s}.invoice_balances b on b.invoice_id = i.id
+       where i.party_id = p.id and i.currency = 'USD' and b.total_minor - b.paid_minor >= 500)
+       and not exists (select 1 from ${s}.appointments a where a.patient_id = p.id and a.status = 'booked')
+     order by p.created_at desc, p.id limit 2`,
+  );
+  const [row] = await tx.unsafe<{ days: string[] }[]>(
+    `select array(select jsonb_array_elements_text(${s}.online_times(null, null) -> 'days')) as days`,
+  );
+  const times: string[] = [];
+  for (const day of row?.days.slice(0, 4) ?? []) {
+    const [{ list } = { list: [] }] = await tx.unsafe<{ list: string[] }[]>(
+      `select array(select t ->> 'at' from jsonb_array_elements(${s}.online_times(null, $1::date) -> 'times') t
+                    where (t ->> 'free')::boolean) as list`,
+      [day],
+    );
+    times.push(...list);
+  }
+  for (const b of BOOKINGS) {
+    const patient = b.name ? undefined : known.shift();
+    const time = times[b.slot];
+    if (!time || (!b.name && !patient)) continue;
+    const [booking] = await tx.unsafe<{ number: string }[]>(
+      `select ${s}.online_book($1, (select id from ${s}.services where code = $2), null,
+         $3::timestamptz, $4, $5, $6::date, $7) as number`,
+      [
+        createHash("sha256").update(randomUUID()).digest("hex"),
+        b.service,
+        time,
+        b.name ?? patient?.name ?? "",
+        (patient?.phone ?? phone(r)).replace(/\s/g, ""),
+        patient?.birth ?? null,
+        b.reference,
+      ],
+    );
+    const [made] = await tx.unsafe<{ id: string; deposit: string; appointment: string }[]>(
+      `select b.id, d.id as deposit, a.id as appointment
+       from ${s}.bookings b join ${s}.deposits d on d.booking_id = b.id
+       join ${s}.appointments a on a.booking_id = b.id where b.number = $1`,
+      [Number(booking?.number)],
+    );
+    if (!made) continue;
+    if (b.found !== undefined)
+      await asUser(ctx, userId(ctx, "cashier"), () =>
+        tx.unsafe(`select ${s}.check_deposit($1, $2, $3, $4)`, [
+          made.deposit,
+          b.found ?? false,
+          b.found ? 500 : null,
+          b.found ? null : "Nothing with this reference today or yesterday",
+        ]),
+      );
+    if (b.linked && patient)
+      await asUser(ctx, userId(ctx, "reception"), () =>
+        tx.unsafe(`select ${s}.link_booking($1, $2)`, [made.id, patient.id]),
+      );
+    if (b.cancelled)
+      await tx.unsafe(
+        `update ${s}.appointments set status = 'cancelled', cancel_reason = 'Cancelled by the patient on the booking page' where id = $1`,
+        [made.appointment],
+      );
+    // Sent some hours ago, and checked a little later.
+    await tx.unsafe(
+      `update ${s}.bookings set created_at = now() - make_interval(hours => $2) where id = $1`,
+      [made.id, b.sent],
+    );
+    await tx.unsafe(
+      `update ${s}.deposits set created_at = now() - make_interval(hours => $2),
+         checked_at = case when checked_at is null then null
+                           else now() - make_interval(hours => $2) + interval '35 minutes' end
+       where booking_id = $1`,
+      [made.id, b.sent],
+    );
+  }
 }
 
 type PlanSeed = {

@@ -4,7 +4,7 @@
 import type { TransactionSql } from "postgres";
 import type { Random } from "./random.ts";
 
-export type Value = string | number | boolean | null | Record<string, unknown>;
+export type Value = string | number | boolean | null | number[] | Record<string, unknown>;
 export type Row = Record<string, Value>;
 
 export type SeedContext = {

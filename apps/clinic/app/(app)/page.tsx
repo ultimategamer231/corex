@@ -28,6 +28,7 @@ import { monthToDate } from "@corex/product/period";
 import { rows, selectAll } from "@corex/product/queries";
 import { LabBadge } from "@/components/lab-result";
 import { getFeatures } from "@/lib/feature-state";
+import { depositMoves } from "@/lib/deposits";
 import { labList } from "@/lib/lab";
 import { CLINICIAN, FRONT_DESK, LAB, PATIENT_LIST, REPORTS } from "@/lib/roles";
 import { getSession, memberHas, type Session } from "@/lib/session";
@@ -255,16 +256,19 @@ async function Money({
   const todayStart = dayBounds(today, timezone).start;
   type Pay = { amount_minor: number; currency: string; received_at: string };
   type Open = { invoice_id: string | null; total_minor: number | null; paid_minor: number | null };
-  const [payments, back, open] = await Promise.all([
-    selectAll<Pay>(
+  const [paid, back, open, deposits] = await Promise.all([
+    selectAll<Pay & { deposit_uses: { id: string } | null }>(
       (a, b) =>
         supabase
           .from("payments")
-          .select("amount_minor, currency, received_at")
+          .select("amount_minor, currency, received_at, deposit_uses(id)")
           .eq("status", "posted")
           .gte("received_at", start)
           .order("id")
-          .range(a, b) as unknown as PromiseLike<{ data: Pay[]; error: null }>,
+          .range(a, b) as unknown as PromiseLike<{
+          data: (Pay & { deposit_uses: { id: string } | null })[];
+          error: null;
+        }>,
     ),
     selectAll((a, b) =>
       supabase
@@ -288,6 +292,7 @@ async function Money({
           error: null;
         }>,
     ),
+    depositMoves(supabase, start),
   ]);
   const ids = open.map((i) => i.id);
   const balances: Open[] = [];
@@ -304,7 +309,9 @@ async function Money({
   const currencyOf = new Map(open.map((i) => [i.id, i.currency]));
   // Received less given back, as in the cash report.
   const moves: Pay[] = [
-    ...payments,
+    // A deposit counts on the day it came in, not again on the bill.
+    ...paid.filter((p) => !p.deposit_uses),
+    ...deposits.map((d) => ({ amount_minor: d.amount, currency: d.currency, received_at: d.at })),
     ...back.map((r) => ({
       amount_minor: -Number(r.paid_back_minor),
       currency: r.currency,
@@ -354,7 +361,9 @@ async function TodayAppointments({
   const { supabase, member } = session;
   let query = supabase
     .from("appointments")
-    .select("id, starts_at, clinician_id, status, patients(id, first_name, middle_name, last_name)")
+    .select(
+      "id, starts_at, clinician_id, status, bookings(full_name), patients(id, first_name, middle_name, last_name)",
+    )
     .gte("starts_at", bounds.start)
     .lt("starts_at", bounds.end)
     .neq("status", "cancelled")
@@ -386,7 +395,7 @@ async function TodayAppointments({
                     className="inline-flex min-h-11 items-center font-semibold text-primary underline"
                     href={`/appointments/${a.id}`}
                   >
-                    {a.patients ? personName(a.patients) : "Patient"}
+                    {a.patients ? personName(a.patients) : (a.bookings?.full_name ?? "Patient")}
                   </Link>
                   <span className="ml-2 text-sm text-muted">{name.get(a.clinician_id) ?? ""}</span>
                 </span>

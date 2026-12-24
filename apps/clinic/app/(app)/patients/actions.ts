@@ -14,13 +14,17 @@ import { CLINICAL, FRONT_DESK } from "@/lib/roles";
  * (same name and date of birth, or same phone), shown on the profile (CLN-08).
  */
 export async function registerPatient(_p: FormState, formData: FormData): Promise<FormState> {
-  let id: string | null = null;
+  let to: string | null = null;
   const result = await runAction(
     formData,
     {
       roles: FRONT_DESK,
-      schema: z.intersection(z.object({ id: z.uuid() }), details),
-      revalidate: ["/patients", "/"],
+      schema: z.intersection(
+        // `booking`: somebody who booked online becomes a patient.
+        z.object({ id: z.uuid(), booking: z.uuid().optional() }),
+        details,
+      ),
+      revalidate: ["/patients", "/appointments", "/deposits", "/"],
     },
     async (d, { supabase }) => {
       const existing = await supabase.from("patients").select("id").eq("id", d.id).maybeSingle();
@@ -31,10 +35,16 @@ export async function registerPatient(_p: FormState, formData: FormData): Promis
             .from("patients")
             .insert({ id: d.id, patient_number: "", ...patientRow(d) }),
         );
-      id = d.id;
+      to = `/patients/${d.id}?registered=1`;
+      if (!d.booking) return;
+      must(await supabase.rpc("link_booking", { p_booking_id: d.booking, p_patient_id: d.id }));
+      const appointment = must(
+        await supabase.from("appointments").select("id").eq("booking_id", d.booking).single(),
+      );
+      to = `/appointments/${appointment.id}?linked=1`;
     },
   );
-  if (id && result.status === "success") redirect(`/patients/${id}?registered=1`);
+  if (to && result.status === "success") redirect(to);
   return result;
 }
 

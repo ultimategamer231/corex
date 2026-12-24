@@ -22,6 +22,8 @@ import { isUuid } from "@corex/product/ids";
 import { invoiceStatus } from "@corex/product/invoices";
 import { getSettings } from "@/lib/org";
 import { rows } from "@corex/product/queries";
+import { patientDeposits } from "@/lib/deposits";
+import { putDepositOnBill } from "../../deposits/actions";
 import { ADMIN, BILL_VIEW, BILLING } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 import {
@@ -55,7 +57,7 @@ export default async function BillPage({ params, searchParams }: Props) {
   const bill = await supabase
     .from("invoices")
     .select(
-      "id, number, party_id, currency, status, issue_date, payer_type, payer_name, encounter_id, notes",
+      "id, number, party_type, party_id, currency, status, issue_date, payer_type, payer_name, encounter_id, notes",
     )
     .eq("id", id)
     .eq("party_type", "patient")
@@ -157,6 +159,10 @@ export default async function BillPage({ params, searchParams }: Props) {
       done: Boolean(l.done),
     }));
   const payable = ["issued", "partially_paid"].includes(bill.status) && due > 0;
+  const deposits =
+    payable && cashier && bill.party_type === "patient"
+      ? await patientDeposits(supabase, bill.party_id, c)
+      : { ready: [], waiting: 0 };
   const payer = `${PAYERS[bill.payer_type as keyof typeof PAYERS] ?? bill.payer_type}${bill.payer_name ? `: ${bill.payer_name}` : ""}`;
 
   const side = !draft && bill.status !== "void";
@@ -494,6 +500,42 @@ export default async function BillPage({ params, searchParams }: Props) {
                   currency={c}
                   due={due}
                 />
+              </Panel>
+            ) : null}
+            {payable && cashier && deposits.waiting ? (
+              <Alert tone="warning">
+                A deposit of this patient still waits for a check.{" "}
+                <Link className="inline-flex min-h-11 items-center underline" href="/deposits">
+                  Check it first
+                </Link>
+              </Alert>
+            ) : null}
+            {payable && cashier && deposits.ready.length ? (
+              <Panel title="Paid before the visit" id="deposit">
+                <ul className="flex flex-col divide-y divide-border">
+                  {deposits.ready.map((d) => (
+                    <li key={d.id} className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0">
+                      <div>
+                        <p className="font-semibold">Deposit of {money(d.left, c)}</p>
+                        {d.reference ? <p className="text-sm text-muted">{d.reference}</p> : null}
+                      </div>
+                      <ActionForm
+                        key={`${d.left} ${due}`}
+                        action={putDepositOnBill}
+                        aria-label="Use the deposit"
+                      >
+                        <input type="hidden" name="payment_id" value={crypto.randomUUID()} />
+                        <input type="hidden" name="deposit_id" value={d.id} />
+                        <input type="hidden" name="invoice_id" value={id} />
+                        <div>
+                          <SubmitButton>
+                            Take {money(Math.min(d.left, due), c)} off this bill
+                          </SubmitButton>
+                        </div>
+                      </ActionForm>
+                    </li>
+                  ))}
+                </ul>
               </Panel>
             ) : null}
             {payable && memberHas(member, ADMIN) ? (
