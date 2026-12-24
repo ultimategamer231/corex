@@ -56,6 +56,12 @@ export const hub = {
     demo: "Try a demo",
     whatsapp: "WhatsApp us",
   },
+  /** The database did not answer; ready-made pages stay as they were. */
+  error: {
+    title: "This page did not load",
+    text: "Something went wrong on our side. Please try again in a few minutes. A download link stays good, and nothing was used up.",
+    button: "Try again",
+  },
   notFound: {
     title: "We could not find that tool",
     text: "The address may be old or mistyped. Everything in the Business Hub is on one page.",

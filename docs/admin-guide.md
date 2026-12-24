@@ -39,7 +39,7 @@ You need three things: your email (or username), your password, and your phone w
 
 ## 2. Finding your way around
 
-- **Menu on the left** (on a phone: the bar at the bottom, and **More** for the rest): **Dashboard**, **Leads**, **Clients**, **Subscriptions**, **Invoices and receipts**, **Settings**, **Activity log**.
+- **Menu on the left** (on a phone: the bar at the bottom, and **More** for the rest): **Dashboard**, **Leads**, **Clients**, **Subscriptions**, **Invoices and receipts**, **Business Hub**, **Settings**, **Activity log**.
 - **Search** (top bar, or press **Ctrl K** on a computer): type a name, phone number, invoice number (for example `CX-26-11-001`) or receipt number, and pick a result.
 - **Bell** (top bar): new things that need you, such as a new website request or an overdue invoice. The red number is how many you have not seen.
 - **Your name** (top right): your account menu and **Sign out**.
@@ -210,6 +210,55 @@ The daily check runs by itself every morning. To run it at once (for example aft
 
 Numbers refresh every 15 minutes. If the page says it is not connected yet, follow `docs/seo.md`, step 5.
 
+## 7b. Business Hub
+
+**Business Hub** in the menu holds the templates and handbooks on corexlr.com/hub. The guides and calculators there are part of the website, so you do not see them here.
+
+### Publish a tool
+
+1. **Business Hub** → **Add a tool**. Type a title and choose **Template** or **Handbook** → **Add as a draft**. Nobody sees a draft.
+2. Under **Texts and price**, fill in **One line**, **Description** and **What is inside**. For a free file the price is 0. → **Save**.
+3. Under **File**, choose your Excel workbook or PDF → **Upload**. Files with macros or links to other files are refused. If the message names a person, the file still shows that name to everyone: remove it in Excel (**File → Info → Check for Issues → Inspect Document**) and upload the file again.
+4. Under **Pictures**, add one to four pictures of the sheets, with sample data only. Describe each one for people who cannot see it.
+5. **See the page** shows it as visitors will see it. That link works for one hour.
+6. **Publish**. If something is missing, the message says what.
+
+A change is on the website within 5 minutes. If you still see the old page, open it a second time.
+
+**The address** (for example corexlr.com/hub/susu-tracker) can only be changed before the first publishing.
+
+### Sell a file
+
+1. The buyer writes to you on WhatsApp. Tell them how to pay.
+2. **Look in your own account** that the money is there. A screenshot from the buyer is not enough.
+3. **Business Hub → Orders → New order**. Fill in the buyer, how they paid and the payment reference, and tick **I saw this money in our account** → **Make the order**.
+4. **Send on WhatsApp** opens the message with the buyer's own link. You see that link only once.
+
+The link works for 7 days and 5 downloads. If it has ended, press **New link** at the order. The old link then stops working.
+
+The same payment reference can be used only once. If Admin refuses it, someone already received a file for that payment.
+
+The money from orders is shown on the **Orders** page. It is not in **Billing** or in the **Money report**.
+
+### Correct a file
+
+1. Open the tool. Under **File**, upload the new version and write what changed. The website gives the new version from then on.
+2. The page now lists the **Buyers with an older version**. Press **New link** at each name and send them the message.
+
+### Refund
+
+1. Send the money back yourself, by mobile money or bank. Admin does not do this.
+2. **Business Hub → Orders** → **Refunded** at the order, with the reason. The buyer's link stops at once and cannot be started again.
+
+### Hide or delete
+
+- **Hide** takes a tool off the website. You can publish it again at any time. Links that buyers already have keep working.
+- **Delete** is for good: the tool, its pictures and every version of its file. Hide it first. A tool that somebody bought can only be hidden, because buyers may need a corrected version.
+
+### Keep your own copies
+
+**The nightly backup saves the records, not the files.** Keep a copy of each file on your computer or in your Drive. Every version can be downloaded from the tool's page.
+
 ## 8. Activity log
 
 **Activity log** lists every change made in the admin: who did it, what changed and when. That includes sign-ins, leads, clients, invoices, payments and settings.
@@ -262,4 +311,6 @@ Open **Settings** in the menu. Each section has its own **Save** button.
 | The **Email** button is greyed out             | Client emails are switched off for the admin. Use **Copy for WhatsApp** or **Download PDF**, and tell whoever manages the setup. |
 | An invoice was sent with a mistake             | **Void invoice** (with a reason), then create and send a corrected one.                                                          |
 | A payment was recorded by mistake              | Open the invoice → **Void payment** with a reason.                                                                               |
+| A buyer says the download link has ended       | **Business Hub → Orders → New link**, then send it to them.                                                                      |
+| A Business Hub file is refused                 | Save it in Excel as "Excel Workbook (.xlsx)" without macros and without links to other files, then upload it again.              |
 | You see a "Sample data" chip in the top bar    | Example data is loaded. Ask whoever manages the setup to remove it before real use.                                              |

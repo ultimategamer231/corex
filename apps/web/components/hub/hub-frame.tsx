@@ -5,14 +5,10 @@ import { PageMain } from "@/components/site-chrome";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { hubGroups } from "@/content/hub/copy";
 import { demoChoices } from "@/lib/demo";
-import { hubTools } from "@/lib/hub/catalog";
+import type { HubTool } from "@/lib/hub/types";
 
-// Ready-made pages, made again in the background at most every 2 minutes, so a change in
-// Corex Admin is on the website within 5 minutes without a new deployment.
-export const revalidate = 120;
-
-export default async function HubLayout({ children }: { children: React.ReactNode }) {
-  const tools = await hubTools();
+/** The hub's own header and footer around a page. */
+export function HubFrame({ tools, children }: { tools: HubTool[]; children: React.ReactNode }) {
   // A type without a tool has no place in the menu.
   const nav = hubGroups
     .map(({ id, title, text, type }) => ({

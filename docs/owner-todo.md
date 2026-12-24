@@ -285,6 +285,8 @@ Free tools and guides at corexlr.com/hub, and one paid file. Built on its own br
 
 - [ ] **The three guides,** together with somebody who knows susu and an accountant
 - [ ] **The new parts of the Terms and the Privacy policy**
+- [ ] **The decisions HUB-1 to HUB-17** in [decisions.md](decisions.md)
+- [ ] **How to publish and sell a file,** in section 7b of [admin-guide.md](admin-guide.md)
 
 ---
 

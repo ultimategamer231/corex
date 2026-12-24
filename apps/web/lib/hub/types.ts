@@ -1,10 +1,12 @@
 // The Business Hub (docs/business-hub-plan.md). Guides and calculators are kept in the
 // code; templates and handbooks come from Corex Admin's database (lib/hub/store.ts).
 
+import type { HubJob } from "@corex/core/hub";
+
 export type HubType = "template" | "guide" | "calculator" | "handbook";
 
 /** What a visitor wants to keep track of. */
-export type HubJob = "susu" | "currencies" | "fees";
+export type { HubJob } from "@corex/core/hub";
 
 /** What the list, the search and the links need to know about any tool. */
 export type HubTool = {
@@ -33,7 +35,15 @@ export type HubArt =
   | { kind: "picture"; src: string };
 
 /** A picture of one sheet or page. */
-export type HubPicture = { id: string; name: string; alt: string; width: number; height: number };
+export type HubPicture = {
+  id: string;
+  name: string;
+  alt: string;
+  /** Its address on this website. Files are in a private bucket. */
+  src: string;
+  width: number;
+  height: number;
+};
 
 /** A template or handbook published in Corex Admin. */
 export type HubFileTool = HubTool & {
@@ -45,4 +55,15 @@ export type HubFileTool = HubTool & {
   demo: string | null;
   pictures: HubPicture[];
   file: { extension: "xlsx" | "pdf"; bytes: number };
+};
+
+/** What the page of a buyer's personal link may say. */
+export type HubLink = {
+  state: "ready" | "used" | "expired" | "refunded";
+  /** The order number. */
+  number: string;
+  title: string;
+  expiresAt: string;
+  /** Downloads left. */
+  left: number;
 };

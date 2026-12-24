@@ -444,6 +444,22 @@ What Claude decided while building the hub. Say the number and what you want ins
 
 **HUB-9. For Loyalty and Church the visitor can also compare paying by the month,** with the prices you approved. No price was changed.
 
+**HUB-10. Money from sold files is not in Billing or in the Money report.** The Orders page shows the total. Orders have their own numbers, for example BH-26-12-001. Ask your accountant whether you want a receipt for each one.
+
+**HUB-11. A buyer's name and number are removed 2 years after the order.** The sale itself stays, without the name. The Privacy policy says so. The activity log never holds them, because nothing in it can be removed.
+
+**HUB-12. A hidden tool gives visitors nothing, but links that buyers already have keep working.** They paid for the file. A refund stops a link for good.
+
+**HUB-13. "See the page" gives a link that works for one hour,** also for people who are not signed in. Downloads and orders are switched off on it.
+
+**HUB-14. Files are opened and checked before they are accepted.** Refused: macros, links to other files, data connections, embedded files, a password on the file, and files that only have the right name. If the file's properties name a person, Admin tells you, because everyone who downloads the file can read it.
+
+**HUB-15. One internet connection can start 120 free downloads in an hour.** Many people in Liberia share one connection, so the limit only stops machines.
+
+**HUB-16. A corrected version reaches old links by itself.** A buyer who still has downloads left gets the newest version with the same link.
+
+**HUB-17. The price of an order can differ from the price of the tool,** for example when you give a discount. The order records what you received.
+
 ---
 
 ## What Claude always leaves to you

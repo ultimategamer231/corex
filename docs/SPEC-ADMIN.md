@@ -104,6 +104,7 @@ Money follows `SPEC.md` CORE-04/05: integer minor units plus currency; USD and L
 | `price_list_items` | `name`, `kind` (`product`/`addon`), `managed_year1_minor`, `renewal_minor`, `handover_minor`, `unit_label`, `active` |
 | `invoices`, `invoice_lines`, `payments`, `receipts` | **reuse the Version 1 core billing tables.** Add to `invoices`: `party_type = 'client'`, `contract_id`, `kind` (`milestone`/`renewal`/`custom`), `milestone_no`, `discount_type` (`percent`/`fixed`/null), `discount_value`, `discount_minor`, `discount_reason` (internal), `tax_rate_bp`, `tax_minor`, `note`, `sent_at`, `emailed_to`, `public_token_hash`, `public_expires_at` |
 | `email_log` | `to`, `cc`, `subject`, `template`, `entity_type`, `entity_id`, `resend_id`, `status` (`queued`/`sent`/`failed`/`skipped_disabled`), `error` |
+| `hub_tools`, `hub_files`, `hub_pictures`, `hub_orders`, `hub_links`, `hub_previews`, `hub_downloads`, `hub_retired_addresses` | Business Hub (Section 8.3); private bucket `{schema}_hub` |
 | `settings` | **reuse core table.** `config` holds: company details, tax ID, invoice and receipt prefixes, default terms (days), default currency, tax on/off and rate, payment methods (shown/hidden + text), renewal rules on/off, minimum renewal-to-hosting multiplier (default 3), session timeout |
 
 Every table has RLS enabled, readable and writable only by an `active` admin with a verified session (AUTH-01). The anon role reads nothing except through the client view link route (Section 9.5).
@@ -152,6 +153,7 @@ The mockup (`corex-admin-mockup.zip`) is the visual reference. Rebuild it with t
 | `/invoices` | `Invoices.dc.html` | Invoices and Receipts tabs; status chips; totals per currency |
 | `/invoices/new` | `InvoiceNew.dc.html` | Client, terms, currency, milestone picker, line items, price list, discount, note, live preview |
 | `/invoices/[id]` | `InvoiceDetail.dc.html`, `InvoiceDetailMobile.dc.html` | Document preview, download, email, WhatsApp text, client view link, record payment, receipts, history, void |
+| `/hub`, `/hub/orders`, `/hub/[id]` | — | Business Hub: tools, orders, one tool (Section 8.3) |
 | `/activity` | `ActivityLog.dc.html` | Section 5 |
 | `/settings/[section]` | `Settings.dc.html` | Company, Invoicing and payments, Price list, Renewals, Team, Security |
 | `/i/[token]` | `InvoiceDoc.dc.html` | Public client view of one invoice (Section 9.5) |
@@ -198,6 +200,28 @@ All figures come from the database through tested query functions, not computed 
 - Status shown in lists is derived, not stored: `setting up` (deployment not live), `active`, `renewal due` (within 30 days), `grace period` (renewal unpaid past due), `paused`, `ended`, `in warranty` (Handover, before `warranty_ends_on`).
 - Hosting-cost check: show a warning when the yearly renewal amount is below (monthly hosting cost × 12 × the multiplier from Settings). Compare only when both use the same currency; otherwise show "cannot compare".
 - Documents: PDF, JPG, PNG up to 10 MB in a private bucket; download through signed URLs.
+
+### 8.3 Business Hub (owner's decision, 24 December 2026)
+
+The owner publishes, edits and deletes the Business Hub's templates and handbooks here, free and paid. There is no private repository. Calculators and guides are part of the website's code. Plan: `docs/business-hub-plan.md`. Database: `packages/db/admin/migrations/0018_hub.sql`.
+
+| ID | Rule |
+| --- | --- |
+| HUBA-01 | A tool is a `draft`, `published` or `hidden`. Publishing needs a file, a title, one line, a description and one picture, and says what is missing |
+| HUBA-02 | The website shows a change within 5 minutes without a deployment, keeps the last good page when the database does not answer, and builds without a database |
+| HUBA-03 | The address cannot change after the first publishing. The address of a deleted tool that was public is never used again |
+| HUBA-04 | A published tool is hidden before it can be deleted. A sold tool cannot be deleted |
+| HUBA-05 | Files: `.xlsx` or PDF, at most 20 MB. The server opens each one and refuses macros, links to other files, data connections and anything that only has the right name. Every version is kept; one is current |
+| HUBA-06 | Pictures: up to four PNG or JPG, each with a description for screen readers |
+| HUBA-07 | A paid file has no public address. A guess, an old, used, expired or refunded link, a draft and a hidden tool give nothing |
+| HUBA-08 | A free file downloads through `/hub/download/<address>`: counted per tool and day without personal data, then a link that ends after 10 minutes |
+| HUBA-09 | An order is made after the money arrived. A payment reference works once. The order gets a personal link: 7 days, 5 downloads, only its hash is stored |
+| HUBA-10 | Opening a personal link uses nothing up; only its Download button does. A new link stops the old one and gives the newest version |
+| HUBA-11 | After a new version, the tool's page lists the buyers who have an older one |
+| HUBA-12 | A refund needs a reason and stops the link for good. Admin only records it |
+| HUBA-13 | Orders are not part of invoices, receipts or the Money report. Their total is on the Orders screen |
+| HUBA-14 | Buyers' names and numbers are removed 2 years after the order by the daily job, and are not written to the activity log |
+| HUBA-15 | Only a signed-in admin reads or writes these tables. The website's server has functions, not tables. Visitors have nothing |
 
 ---
 
@@ -268,6 +292,7 @@ Use the scheduler Version 1 already uses (GitHub Actions or Vercel Cron) to call
 | Grace | After the due date, the subscription is in grace for 30 days; nothing is switched off |
 | Pause flag | At 30 days overdue, show "Pause flag" on dashboard and subscription. An admin exports the client's data, sends it and pauses by hand; the job never pauses anything |
 | Warranties | Flag Handover warranties ending within 45 days |
+| Business Hub | Remove the name and number of buyers 2 years after their order (HUBA-14) |
 
 **[must]** The job is idempotent (running it twice in a day changes nothing the second time), each rule can be switched off in Settings, and every run is logged.
 

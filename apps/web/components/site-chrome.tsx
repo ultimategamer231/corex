@@ -5,7 +5,7 @@ import type * as React from "react";
 
 /**
  * The website's header and footer around every page except the Business Hub's, which has
- * its own (app/hub/layout.tsx). The root layout cannot do this itself: it does not know
+ * its own (components/hub/hub-frame.tsx). The root layout cannot do this itself: it does not know
  * the address.
  */
 export function SiteChrome({

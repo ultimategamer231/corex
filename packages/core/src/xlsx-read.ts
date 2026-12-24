@@ -15,8 +15,11 @@ export type SheetRow = {
   cells: string[];
 };
 
-/** The files inside, unpacked only when asked for. */
-function unzip(data: Buffer): (name: string) => string | null {
+/** The files inside a .xlsx, unpacked only when asked for; at most `maxBytes` in all. */
+export function openXlsx(
+  data: Buffer,
+  maxBytes = LIMITS.bytes,
+): { names: string[]; read: (name: string) => string | null } {
   // The list of files is at the end, before a comment of at most 65,535 bytes.
   let end = data.length - 22;
   const first = Math.max(0, end - 65_535);
@@ -37,8 +40,8 @@ function unzip(data: Buffer): (name: string) => string | null {
     });
     at += 46 + nameLength + data.readUInt16LE(at + 30) + data.readUInt16LE(at + 32);
   }
-  let left = LIMITS.bytes;
-  return (name) => {
+  let left = maxBytes;
+  const read = (name: string) => {
     const file = files.get(name.toLowerCase());
     if (!file) return null;
     const start = file.at + 30 + data.readUInt16LE(file.at + 26) + data.readUInt16LE(file.at + 28);
@@ -55,11 +58,12 @@ function unzip(data: Buffer): (name: string) => string | null {
     left -= out.length;
     return out.toString("utf8");
   };
+  return { names: [...files.keys()], read };
 }
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 
-function decode(text: string): string {
+export function decodeXml(text: string): string {
   return text
     .replace(/&(#x[0-9a-f]{1,6}|#[0-9]{1,7}|[a-z]{2,4});/gi, (all, name: string) => {
       if (!name.startsWith("#")) return ENTITIES[name] ?? all;
@@ -71,7 +75,7 @@ function decode(text: string): string {
 
 const attribute = (tag: string, name: string): string | null => {
   const match = new RegExp(`\\s${name}="([^"]*)"`).exec(tag);
-  return match ? decode(match[1] ?? "") : null;
+  return match ? decodeXml(match[1] ?? "") : null;
 };
 
 /** Each `<name ...>...</name>` or `<name .../>`; these never contain themselves in a sheet. */
@@ -95,7 +99,7 @@ function* elements(xml: string, name: string): Generator<{ tag: string; inner: s
 function textOf(xml: string): string {
   let out = "";
   const plain = xml.includes("rPh") ? xml.replace(/<rPh[\s>][^]*?<\/rPh>/g, "") : xml;
-  for (const { inner } of elements(plain, "t")) out += decode(inner);
+  for (const { inner } of elements(plain, "t")) out += decodeXml(inner);
   return out;
 }
 
@@ -136,7 +140,7 @@ export function readXlsx(data: Buffer): SheetRow[] {
   // Old .xls files and files with a password have another start.
   if (data.length < 22 || data.readUInt32LE(0) !== 0x04034b50) throw new SheetError(NOT_EXCEL);
   try {
-    const read = unzip(data);
+    const { read } = openXlsx(data);
     const shared: string[] = [];
     for (const { inner } of elements(read("xl/sharedStrings.xml") ?? "", "si"))
       shared.push(textOf(inner));
@@ -151,7 +155,7 @@ export function readXlsx(data: Buffer): SheetRow[] {
         if (at >= LIMITS.columns) break;
         const type = attribute(tag, "t");
         const [value] = elements(inner, "v");
-        const raw = decode(value?.inner ?? "");
+        const raw = decodeXml(value?.inner ?? "");
         let text = raw;
         if (type === "s") text = shared[Number(raw)] ?? "";
         else if (type === "inlineStr") text = textOf(inner);

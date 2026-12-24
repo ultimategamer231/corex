@@ -53,6 +53,9 @@ export async function runDailyJob(
       .update({ summary: result.summary as never })
       .eq("id", result.run_id);
   }
+  // Buyers' names and numbers go two years after their order (Privacy Policy, HUBA-14).
+  const buyers = await service.rpc("purge_hub_buyers", {});
+  if (buyers.error) throw new Error(buyers.error.message);
   if (trigger === "schedule") await notifyDaily(service);
   const emails = { sent: 0, failed: 0, noAddress: 0 };
   if (!email) return { runId: result.run_id, summary: result.summary, emails };

@@ -1,9 +1,11 @@
 // Structured data (schema.org JSON-LD) that search engines and AI assistants read to
 // understand who Corex is, what it sells and where. Built from the content files only.
+import { HUB_XLSX } from "@corex/core/hub";
 import { about } from "@/content/about";
 import { productOrder, products } from "@/content/products";
 import { serviceOrder, services } from "@/content/services";
 import { site } from "@/content/site";
+import type { HubFileTool } from "@/lib/hub/types";
 import { absoluteUrl, schemaIds, siteUrl } from "@/lib/seo";
 
 const phone = (digits: string) => `+${digits}`;
@@ -112,6 +114,28 @@ export function calculatorSchema(tool: { slug: string; title: string }, descript
     operatingSystem: "Any",
     isAccessibleForFree: true,
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    publisher: { "@id": schemaIds().organization },
+  };
+}
+
+/** A template or handbook with its price. */
+export function fileToolSchema(tool: HubFileTool) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "DigitalDocument",
+    name: tool.title,
+    description: tool.description,
+    url: absoluteUrl(`/hub/${tool.slug}`),
+    dateModified: tool.updated,
+    encodingFormat: tool.file.extension === "pdf" ? "application/pdf" : HUB_XLSX,
+    ...(tool.pictures[0] ? { image: absoluteUrl(tool.pictures[0].src) } : {}),
+    isAccessibleForFree: tool.priceCents === 0,
+    offers: {
+      "@type": "Offer",
+      price: (tool.priceCents / 100).toFixed(2),
+      priceCurrency: "USD",
+      availability: "https://schema.org/InStock",
+    },
     publisher: { "@id": schemaIds().organization },
   };
 }

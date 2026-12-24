@@ -40,7 +40,7 @@ export const metadata = pageMetadata({
   absoluteTitle: true,
 });
 
-// The Business Hub band shows files published in Corex Admin (app/hub/layout.tsx).
+// The Business Hub band shows files published in Corex Admin (app/hub/(tools)/layout.tsx).
 export const revalidate = 120;
 
 const trustIcons = { demo: Play, local: WifiOff, support: Headphones } as const;

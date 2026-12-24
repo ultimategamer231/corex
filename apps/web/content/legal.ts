@@ -17,7 +17,7 @@ export type LegalDoc = {
 };
 
 /** Shown as "Last updated" on every legal page. Change it whenever the text changes. */
-export const legalUpdated = { iso: "2026-11-17", label: "17 November 2026" };
+export const legalUpdated = { iso: "2026-12-24", label: "24 December 2026" };
 
 const contactLine = `email ${site.email.address}, call or WhatsApp +${site.whatsapp.primary}, or visit us at ${site.address.street}, ${site.address.city}, ${site.address.country}`;
 
@@ -188,7 +188,8 @@ export const legalDocs: Record<LegalSlug, LegalDoc> = {
             ],
           },
           "When you contact us by WhatsApp, phone or email, we keep the messages so we can reply and follow up.",
-          "When you visit the website, our hosting provider records technical information such as your IP address and browser type to deliver pages and protect the site. We use your IP address for one hour to stop the quote form being misused. We also count visits with Cloudflare Web Analytics, which does not use cookies and does not track you across other websites.",
+          "When you buy a file from the Business Hub, we record your name, your WhatsApp number, what you bought, how you paid and the payment reference. We need this to send you your download link, to give you a corrected version and to handle a refund. Free files need no name and no email. We only count how often each file is downloaded.",
+          "When you visit the website, our hosting provider records technical information such as your IP address and browser type to deliver pages and protect the site. We use your IP address for one hour to stop the quote form and the downloads being misused. We also count visits with Cloudflare Web Analytics, which does not use cookies and does not track you across other websites.",
           "This website does not use advertising or tracking cookies.",
         ],
       },
@@ -198,7 +199,7 @@ export const legalDocs: Record<LegalSlug, LegalDoc> = {
           {
             list: [
               "to reply to your request and prepare a quote",
-              "to provide, support and bill the services you buy from us",
+              "to provide, support and bill the services and files you buy from us",
               "to keep the website and our systems secure",
               "to understand which pages are useful, using visit counts only",
             ],
@@ -228,7 +229,8 @@ export const legalDocs: Record<LegalSlug, LegalDoc> = {
           {
             list: [
               "Quote requests that do not lead to a contract: deleted 1 year after our last contact.",
-              "Our internal activity log, which records changes to our records for security, keeps a copy of each request, including your contact details. Only Corex staff can see it, and it cannot be edited.",
+              "Orders for files from the Business Hub: your name and WhatsApp number are deleted 2 years after the order. The record of the sale stays without them.",
+              "Our internal activity log, which records changes to our records for security, keeps a copy of each quote request, including your contact details. Only Corex staff can see it, and it cannot be edited.",
               "Client records, contracts, invoices and receipts: kept as long as the law requires for business and tax records.",
               "Website visit counts: kept as summaries that do not identify you.",
             ],

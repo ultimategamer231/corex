@@ -13,7 +13,17 @@ const routes = [
   { path: "/hub", name: "hub" },
   { path: "/hub/loan-calculator", name: "loan calculator" },
   { path: "/hub/plan-cost", name: "plan cost" },
+  { path: "/hub/tuition-tracker", name: "free file" },
+  { path: "/hub/multi-currency-cashbook", name: "paid file" },
+  { path: `/hub/order/${link("ready", "look")}`, name: "download link" },
+  { path: `/hub/order/${link("expired")}`, name: "ended link" },
+  { path: `/hub/preview/${link("preview")}`, name: "preview" },
 ];
+
+/** A personal link of the test files (apps/web/lib/hub/memory-store.ts). */
+function link(state: "ready" | "used" | "expired" | "refunded" | "preview", use = "") {
+  return `test-${state}-${use}`.padEnd(43, "x");
+}
 
 /**
  * The build has no database, so ready-made pages first show without files. They are made
@@ -284,4 +294,109 @@ test("the plan calculator covers every system on the Pricing page", async ({ pag
   await page.getByLabel(/Years you will use it/).fill("7");
   await expect(result).toContainText("Handover costs");
   await expect(page.getByRole("table").getByRole("row")).toHaveCount(8);
+});
+
+test("a free file downloads through a plain link that nothing fetches early", async ({ page }) => {
+  const early: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/hub/download/")) early.push(request.url());
+  });
+  await page.goto("/hub/tuition-tracker");
+  await page.waitForLoadState("networkidle");
+  const button = page.getByRole("link", { name: "Download free for Excel" });
+  await button.hover();
+  await page.waitForTimeout(500);
+  expect(early).toEqual([]);
+  await expect(button).toHaveAttribute("rel", "nofollow");
+
+  const answer = await page.request.get("/hub/download/tuition-tracker", { maxRedirects: 0 });
+  expect(answer.status()).toBe(303);
+  expect(answer.headers()["location"]).toMatch(/tuition-tracker\.xlsx$/);
+  expect(answer.headers()["x-robots-tag"]).toContain("noindex");
+  expect(answer.headers()["cache-control"]).toBe("no-store");
+  expect(await (await page.request.get("/robots.txt")).text()).toContain("/hub/download/");
+  // A browser that fetches ahead does not count as a download.
+  const ahead = await page.request.get("/hub/download/tuition-tracker", {
+    maxRedirects: 0,
+    headers: { "Sec-Purpose": "prefetch" },
+  });
+  expect(ahead.status()).toBe(503);
+});
+
+test("a paid file is ordered by message and has no address of its own", async ({ page }) => {
+  await page.goto("/hub/multi-currency-cashbook");
+  const order = page.getByRole("link", { name: "Order on WhatsApp" });
+  const message = decodeURIComponent((await order.getAttribute("href")) ?? "");
+  expect(message).toContain("Multi-currency cashbook ($9)");
+  await expect(page.getByRole("link", { name: /download/i })).toHaveCount(0);
+  expect(await page.content()).not.toMatch(/\.example\.test|\/hub\/download\/multi/);
+  for (const address of ["multi-currency-cashbook", "draft-tool", "nope", "..%2f..%2fsecret"]) {
+    const answer = await page.request.get(`/hub/download/${address}`, { maxRedirects: 0 });
+    expect(answer.status(), address).toBe(303);
+    expect(answer.headers()["location"], address).toMatch(/^\/hub\/[a-z0-9.%-]+$/i);
+  }
+});
+
+test("a draft, a guess and an ended link give nothing", async ({ page }) => {
+  for (const path of [
+    "/hub/draft-tool",
+    "/hub/order/nope",
+    `/hub/order/${"A".repeat(43)}`,
+    `/hub/preview/${"A".repeat(43)}`,
+    "/hub/picture/00000000-0000-4000-8000-000000000000",
+  ])
+    expect((await page.request.get(path)).status(), path).toBe(404);
+  for (const [state, heading] of [
+    ["used", "All downloads are used"],
+    ["expired", "This link has ended"],
+    ["refunded", "This order was refunded"],
+  ] as const) {
+    await page.goto(`/hub/order/${link(state)}`);
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Download" })).toHaveCount(0);
+  }
+});
+
+test("only the Download button uses up a personal link", async ({ page }) => {
+  const path = `/hub/order/${link("ready", "button")}`;
+  // WhatsApp and people open the page as often as they like.
+  for (let i = 0; i < 3; i++) await page.goto(path);
+  await expect(page.getByText(/^5 downloads left/)).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await expect(page.locator('meta[name="referrer"]')).toHaveAttribute("content", "no-referrer");
+
+  await page.route("https://files.example.test/**", (route) =>
+    route.fulfill({
+      body: "a file",
+      headers: { "Content-Disposition": 'attachment; filename="multi-currency-cashbook.xlsx"' },
+    }),
+  );
+  await page.waitForLoadState("networkidle");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download" }).click();
+  expect((await download).suggestedFilename()).toBe("multi-currency-cashbook.xlsx");
+  await expect(page.getByText(/^Your download has started/)).toBeVisible();
+  await expect(page.getByText(/^4 downloads left/)).toBeVisible();
+});
+
+test("a preview shows the page of a draft with its buttons off", async ({ page }) => {
+  await page.goto(`/hub/preview/${link("preview")}`);
+  await expect(page.getByRole("heading", { level: 1, name: "A draft tool" })).toBeVisible();
+  await expect(page.getByText(/Only people with this link/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download free for Excel" })).toBeDisabled();
+  await expect(page.locator('a[href*="/hub/download/"]')).toHaveCount(0);
+});
+
+test("the sheets of a file open one at a time", async ({ page }) => {
+  await page.goto("/hub/tuition-tracker");
+  await page.waitForLoadState("networkidle");
+  const sheets = page.getByRole("group", { name: "Sheets" });
+  await expect(page.getByRole("region", { name: "Balances" })).toBeVisible();
+  await sheets.getByRole("button", { name: "Payments" }).click();
+  await expect(page.getByRole("region", { name: "Payments" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Balances" })).toBeHidden();
+  await expect(sheets.getByRole("button", { name: "Payments" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });

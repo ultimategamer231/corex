@@ -202,6 +202,10 @@ for (const width of [390, 768, 1440]) {
 }
 
 test("Try a live demo lets a visitor choose a system", async ({ page }, testInfo) => {
+  // Without this route Chromium answers the second visit from its own cache and refreshes
+  // it in the background, which "networkidle" waits for without end. Only the local server
+  // allows that: Vercel tells browsers to ask every time.
+  await page.route("**/*", (route) => route.continue());
   for (const width of [390, 1440]) {
     await setWidth(page, width);
     await page.goto("/");
