@@ -19,11 +19,13 @@ import { InvoiceDocument, type InvoicePdfData } from "./invoice";
 import { LabResultDocument, type LabResultPdfData } from "./lab-result";
 import { MemberCardsDocument, type MemberCardsPdfData } from "./member-cards";
 import { PatientCardDocument, type PatientCardPdfData } from "./patient-card";
+import { PrescriptionDocument, type PrescriptionPdfData } from "./prescription";
 import { ReferralDocument, type ReferralPdfData } from "./referral";
 import { ReportCardDocument, type ReportCardPdfData } from "./report-card";
 import { ReceiptDocument, type ReceiptPdfData } from "./receipt";
 import { StatementsDocument, type StatementsPdfData } from "./statement";
 import { TableCodesDocument, type TableCodesPdfData } from "./table-codes";
+import { TreatmentPlanDocument, type TreatmentPlanPdfData } from "./treatment-plan";
 
 export {
   type CourseResultRow,
@@ -49,11 +51,13 @@ export { LabResultDocument, type LabResultPdfData } from "./lab-result";
 export { Letterhead, type LetterheadData } from "./letterhead";
 export { MemberCardsDocument, type MemberCardsPdfData } from "./member-cards";
 export { PatientCardDocument, type PatientCardPdfData } from "./patient-card";
+export { PrescriptionDocument, type PrescriptionPdfData } from "./prescription";
 export { ReferralDocument, type ReferralPdfData } from "./referral";
 export { ReceiptDocument, type ReceiptPdfData } from "./receipt";
 export { ReportCardDocument, type ReportCardPdfData } from "./report-card";
 export { StatementsDocument, type StatementsPdfData } from "./statement";
 export { TableCodesDocument, type TableCodesPdfData } from "./table-codes";
+export { TreatmentPlanDocument, type TreatmentPlanPdfData } from "./treatment-plan";
 
 /** Renders an invoice PDF on the server (SPEC.md 2: generated server-side). */
 export function renderInvoicePdf(data: InvoicePdfData): Promise<Buffer> {
@@ -136,4 +140,14 @@ export function renderReferralPdf(data: ReferralPdfData): Promise<Buffer> {
 /** Renders a lab result with the normal values. */
 export function renderLabResultPdf(data: LabResultPdfData): Promise<Buffer> {
   return renderToBuffer(LabResultDocument({ data }) as ReactElement<DocumentProps>);
+}
+
+/** Renders the medicines of one visit. */
+export function renderPrescriptionPdf(data: PrescriptionPdfData): Promise<Buffer> {
+  return renderToBuffer(PrescriptionDocument({ data }) as ReactElement<DocumentProps>);
+}
+
+/** Renders the offer of a treatment plan. */
+export function renderTreatmentPlanPdf(data: TreatmentPlanPdfData): Promise<Buffer> {
+  return renderToBuffer(TreatmentPlanDocument({ data }) as ReactElement<DocumentProps>);
 }

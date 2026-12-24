@@ -17,10 +17,12 @@ import { getFeatures } from "@/lib/feature-state";
 import { ResultHistory } from "@/components/lab-result";
 import { labList, loadResults, resultWord } from "@/lib/lab";
 import { maxAttachmentBytes } from "@/lib/files";
-import { date, personName, todayIso } from "@corex/product/format";
+import { date, money, personName, todayIso } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
 import { invoiceStatus } from "@corex/product/invoices";
 import { getSettings } from "@/lib/org";
+import { patientPlans, PLAN_STATUS, planSummary, planTotal } from "@/lib/plans";
+import { MEDICINE_COLUMNS, medicineUse } from "@/lib/prescriptions";
 import { rows } from "@corex/product/queries";
 import { BILLING, CLINICAL, CLINICIAN, FRONT_DESK, PATIENT_LIST } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
@@ -128,6 +130,21 @@ export default async function PatientPage({ params, searchParams }: Props) {
     supabase,
     tests.map((t) => t.id),
   );
+  // Plans are names and prices; medicines are for doctors.
+  const [plans, medicines] = await Promise.all([
+    patientPlans(supabase, id),
+    clinician
+      ? supabase
+          .from("prescription_items")
+          .select(MEDICINE_COLUMNS)
+          .eq("patient_id", id)
+          .is("stopped_at", null)
+          .order("created_at", { ascending: false })
+          .order("id")
+          .limit(30)
+          .then(rows)
+      : Promise.resolve([]),
+  ]);
   const encounterIds = encounters.map((e) => e.id);
   const notes =
     clinician && encounterIds.length
@@ -272,6 +289,44 @@ export default async function PatientPage({ params, searchParams }: Props) {
         {clinical ? (
           <Section title="Recent vitals" id="vitals">
             <VitalsTable vitals={vitals} timezone={tz} />
+          </Section>
+        ) : null}
+
+        {plans.length ? (
+          <Section title="Treatment plans" id="plans" description="Most recent first.">
+            <ul className="flex max-w-3xl flex-col divide-y divide-border rounded-xl border border-border bg-background px-4">
+              {plans.map((x) => (
+                <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <div className="min-w-0">
+                    <Link className={link} href={`/plans/${x.id}`}>
+                      {planSummary(x.plan_items)}
+                    </Link>
+                    <p className="text-sm text-muted">
+                      {money(planTotal(x.plan_items), x.currency)}, {date(x.created_at, tz)}
+                    </p>
+                  </div>
+                  <Badge variant={PLAN_STATUS[x.status]?.variant}>
+                    {PLAN_STATUS[x.status]?.label}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        ) : null}
+
+        {medicines.length ? (
+          <Section title="Medicines" id="medicines" description="Prescribed here, newest first.">
+            <ul className="flex max-w-3xl flex-col divide-y divide-border rounded-xl border border-border bg-background px-4">
+              {medicines.map((m) => (
+                <li key={m.id} className="flex flex-wrap items-start justify-between gap-2 py-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold">{m.medicine}</p>
+                    <p className="text-sm text-ink-soft">{medicineUse(m)}</p>
+                  </div>
+                  <p className="text-sm whitespace-nowrap text-muted">{date(m.created_at, tz)}</p>
+                </li>
+              ))}
+            </ul>
           </Section>
         ) : null}
 

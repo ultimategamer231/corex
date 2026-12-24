@@ -5,11 +5,13 @@ import { EmptyState } from "@corex/ui/components/empty-state";
 import { Receipt } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { todayIso } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { ChargePicker } from "@/components/charge-picker";
 import { groupCharges, loadOpenCharges } from "@/lib/charges";
 import { PAYERS } from "@/lib/clinic";
+import { getSettings } from "@/lib/org";
 import { BILLING } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { billCharges } from "../actions";
@@ -25,6 +27,7 @@ export default async function ChargesPage({
   const { supabase } = await requireRoles(BILLING);
   const { patient, currency } = await searchParams;
   if (!isUuid(patient)) notFound();
+  const { timezone } = await getSettings();
   const group = groupCharges(await loadOpenCharges(supabase, patient), false).find(
     (g) => g.currency === currency,
   );
@@ -48,7 +51,7 @@ export default async function ChargesPage({
         aria-label="Make a bill"
         className="max-w-3xl rounded-xl border border-border bg-background p-5"
       >
-        <ChargePicker items={group.items} currency={group.currency} />
+        <ChargePicker items={group.items} currency={group.currency} today={todayIso(timezone)} />
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField name="payer_type" label="Who pays" required>
             <Select defaultValue="self">

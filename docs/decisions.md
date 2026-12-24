@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**26 major** and **146 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church and the hospital and clinic upgrade.
+**26 major** and **156 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church and the hospital and clinic upgrade.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -354,6 +354,16 @@ Read these only if something in the demo looks odd.
 144.  **A test for an emergency patient is urgent by itself,** and urgent tests are on top of the lab's list.
 145.  **The lab or the Admin sets what a test measures.** Results that were sent keep the normal values of their own day.
 146.  **Lab tests cannot be switched off while a test waits for a result.**
+147.  **The doctor ticks "I checked the allergies" for every single medicine** when the patient has an allergy. The system shows the allergy in red, but never says that a medicine is safe.
+148.  **Only doctors read prescriptions for now.** The pharmacist gets them with the pharmacy block, ward nurses with the wards block.
+149.  **A prescription is never changed.** A mistake is taken off with a reason and written again.
+150.  **The old text box for medicines is gone from new notes.** Old notes keep their text.
+151.  **The front desk, the doctor and the cashier see a plan's treatments, prices and the doctor's short note,** but never the diagnosis. The form tells the doctor who reads the note.
+152.  **The way of paying can change until something is on a bill.** After that only stopping the plan changes it.
+153.  **A patient who comes for a plan session pays that session, not a new consultation.**
+154.  **In parts means 2 to 12 payments with dates.** A payment that is not due yet waits in "Payments to come"; after its day it is marked as late. Nothing is blocked by itself when a patient pays late.
+155.  **Stopping a plan charges only what the patient received.** If more is on a bill already, the page shows how much and the cashier asks the Admin for it.
+156.  **Treatment plans cannot be switched off while a patient is in the middle of one.**
 
 ---
 
@@ -374,4 +384,4 @@ These wait in [your to-do list](owner-todo.md) and do not stop other work.
 What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
 
 - **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124. M-16: D127. M-22 to M-26: D142.
-- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144. 126 to 137: D145. 138 to 146: D146.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144. 126 to 137: D145. 138 to 146: D146. 147 to 156: D147.

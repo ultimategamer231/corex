@@ -104,6 +104,65 @@ export async function referPatient(_p: FormState, formData: FormData): Promise<F
   );
 }
 
+const medicineSchema = z.object({
+  encounter_id: uuid(),
+  medicine: requiredText("the medicine", 120),
+  dose: requiredText("how much", 80),
+  how_often: requiredText("how often", 80),
+  days: z
+    .union([
+      z.literal("").transform(() => null),
+      z.coerce
+        .number({ error: "Enter the number of days" })
+        .int("Enter whole days")
+        .min(1, "At least 1 day")
+        .max(365, "At most 365 days"),
+    ])
+    .optional(),
+  note: optionalText.pipe(z.string().max(300, "Use at most 300 characters").nullable()),
+  allergies_seen: z
+    .string()
+    .optional()
+    .transform((v) => v === "on"),
+});
+
+/** One medicine; with an allergy on record the database wants the tick every time (CLN-28). */
+export async function prescribe(_p: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    { roles: CLINICIAN, schema: medicineSchema, revalidate },
+    async (d, { supabase }) => {
+      must(
+        await supabase.rpc("prescribe", {
+          p_encounter_id: d.encounter_id,
+          p_medicine: d.medicine,
+          p_dose: d.dose,
+          p_how_often: d.how_often,
+          p_days: d.days ?? undefined,
+          p_note: d.note ?? undefined,
+          p_allergies_seen: d.allergies_seen,
+        }),
+      );
+      return "Added to the prescription.";
+    },
+  );
+}
+
+export async function stopMedicine(_p: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    {
+      roles: CLINICIAN,
+      schema: z.object({ id: uuid(), reason: requiredText("the reason", 300) }),
+      revalidate,
+    },
+    async (d, { supabase }) => {
+      must(await supabase.rpc("stop_medicine", { p_item_id: d.id, p_reason: d.reason }));
+      return "Taken off.";
+    },
+  );
+}
+
 const idSchema = z.object({ id: uuid() });
 
 export async function signNote(_p: FormState, formData: FormData): Promise<FormState> {

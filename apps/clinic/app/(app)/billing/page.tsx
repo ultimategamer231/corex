@@ -12,7 +12,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Section } from "@corex/product/components/section";
 import { AutoRefresh } from "@/components/auto-refresh";
-import { groupCharges, loadOpenCharges } from "@/lib/charges";
+import { groupCharges, loadOpenCharges, splitDue } from "@/lib/charges";
 import { getFeatures } from "@/lib/feature-state";
 import { balances, patientNames } from "@/lib/bills";
 import { dayBounds, PAYERS, shiftDay } from "@/lib/clinic";
@@ -63,7 +63,11 @@ export default async function BillingPage({ searchParams }: Props) {
     loadOpenCharges(supabase),
     getFeatures(),
   ]);
-  const toPay = groupCharges(openCharges, features.on.has("consultation_fee_first"));
+  const today = todayIso(tz);
+  const { now, later } = splitDue(openCharges, today);
+  const toPay = groupCharges(now, features.on.has("consultation_fee_first"), today);
+  // Payments of treatment plans that are not due yet, the next ones first.
+  const coming = [...later].sort((a, b) => (a.due_on ?? "").localeCompare(b.due_on ?? ""));
   const bills = rows(result);
   const billed = recent.length
     ? rows(
@@ -134,6 +138,11 @@ export default async function BillingPage({ searchParams }: Props) {
                           Waiting now
                         </Badge>
                       ) : null}
+                      {g.late ? (
+                        <Badge variant="danger" className="ml-2">
+                          Late since {date(g.late, "UTC")}
+                        </Badge>
+                      ) : null}
                     </p>
                     <p className="text-sm text-muted">
                       {g.items.length === 1
@@ -158,6 +167,38 @@ export default async function BillingPage({ searchParams }: Props) {
               ))}
             </ul>
           </Section>
+        ) : null}
+        {coming.length ? (
+          <details className="max-w-3xl rounded-xl border border-border bg-background px-4 py-2">
+            <summary className="min-h-11 cursor-pointer content-center font-semibold text-primary">
+              Payments to come ({coming.length})
+            </summary>
+            <ul className="flex flex-col divide-y divide-border">
+              {coming.slice(0, 50).map((x) => (
+                <li key={x.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold">
+                      {x.patients ? personName(x.patients) : "Patient"}, {date(x.due_on, "UTC")}
+                    </p>
+                    <p className="text-sm text-muted">
+                      {x.description}, {money(Number(x.unit_price_minor) * x.quantity, x.currency)}
+                    </p>
+                  </div>
+                  {cashier ? (
+                    <Link
+                      className={buttonVariants({ variant: "secondary", size: "sm" })}
+                      href={`/billing/charges?patient=${x.patient_id}&currency=${x.currency}`}
+                    >
+                      Pay early
+                      <span className="sr-only">
+                        : {x.patients ? personName(x.patients) : "patient"}
+                      </span>
+                    </Link>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </details>
         ) : null}
         <Section
           title="Visits to bill"

@@ -583,7 +583,33 @@ describe("clinic demo seed", () => {
     ).toBeGreaterThan(0);
     expect(await count(`${k}.queue_entries where status <> 'done'`)).toBeGreaterThan(3);
     // To pay: a consultation and a test, and both for the emergency, who is seen first.
-    expect(await count(`${k}.charges where invoice_id is null`)).toBe(4);
+    expect(
+      await count(
+        `${k}.charges where invoice_id is null and plan_id is null and cancelled_at is null`,
+      ),
+    ).toBe(4);
+    // Medicines as a list in the last months, before that a text in the note; nobody gets
+    // what they are allergic to (CLN-28).
+    expect(await count(`${k}.prescription_items`)).toBeGreaterThan(300);
+    expect(
+      await count(
+        `${k}.prescription_items x join ${k}.patients p on p.id = x.patient_id
+         where p.has_allergies and (x.allergies_seen is null
+           or (p.allergy_notes = 'Penicillin' and x.medicine ilike '%amoxicillin%'))`,
+      ),
+    ).toBe(0);
+    // Treatment plans in every state, one with a late payment and two to come (CLN-19).
+    for (const [status, n] of [
+      ["offered", 1],
+      ["thinking", 1],
+      ["accepted", 3],
+      ["declined", 1],
+      ["finished", 1],
+    ] as const)
+      expect(await count(`${k}.treatment_plans where status = '${status}'`), status).toBe(n);
+    expect(await count(`${k}.charges where source = 'plan_part' and invoice_id is null`)).toBe(3);
+    expect(await count(`${k}.charges where invoice_id is null and due_on < current_date`)).toBe(1);
+    expect(await count(`${k}.plan_sessions where appointment_id is not null`)).toBe(1);
     // The money page has something on every tab (CLN-30, CLN-32), and products wait.
     for (const [status, n] of [
       ["waiting", 2],

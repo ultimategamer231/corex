@@ -22,10 +22,14 @@ import { personName, todayIso } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
 import { type LabResult, labList, loadResults } from "@/lib/lab";
 import { getSettings } from "@/lib/org";
+import { patientPlans } from "@/lib/plans";
+import { MEDICINE_COLUMNS } from "@/lib/prescriptions";
 import { rows } from "@corex/product/queries";
 import { CLINICAL, CLINICIAN } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 import { VisitLab } from "@/components/visit-lab";
+import { VisitPlans } from "@/components/visit-plans";
+import { VisitPrescription } from "@/components/visit-prescription";
 import { VisitServices } from "@/components/visit-services";
 import { getFeatures } from "@/lib/feature-state";
 import { amendNote, closeVisit, deleteDraft, referPatient, saveNote, signNote } from "../actions";
@@ -77,37 +81,51 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
   const open = encounter.status === "open";
   const isClinician = memberHas(member, CLINICIAN);
   const { on } = await getFeatures();
-  const [vitals, notes, clinicians, referrals, charges, tests] = await Promise.all([
-    supabase
-      .from("vitals")
-      .select(
-        "id, recorded_at, temperature_c, pulse_bpm, bp_systolic, bp_diastolic, resp_rate, spo2, weight_kg, height_cm",
-      )
-      .eq("encounter_id", id)
-      .order("recorded_at", { ascending: false })
-      .then(rows),
-    isClinician
-      ? supabase
-          .from("clinical_notes")
-          .select(
-            "id, version, supersedes_id, author_id, signed_at, created_at, updated_at, complaints, history, examination, assessment, plan, prescriptions_text",
-          )
-          .eq("encounter_id", id)
-          .order("created_at")
-          .then((r) => rows(r) as Note[])
-      : Promise.resolve([] as Note[]),
-    loadClinicians(supabase),
-    isClinician
-      ? supabase
-          .from("referrals")
-          .select("id, from_doctor, to_doctor, to_place, letter, created_at")
-          .eq("encounter_id", id)
-          .order("created_at")
-          .then(rows)
-      : Promise.resolve([]),
-    supabase.rpc("visit_services", { p_encounter_id: id }).then(rows),
-    labList(supabase, { p_encounter_id: id, p_limit: 100 }),
-  ]);
+  const [vitals, notes, clinicians, referrals, charges, tests, plans, medicines, names] =
+    await Promise.all([
+      supabase
+        .from("vitals")
+        .select(
+          "id, recorded_at, temperature_c, pulse_bpm, bp_systolic, bp_diastolic, resp_rate, spo2, weight_kg, height_cm",
+        )
+        .eq("encounter_id", id)
+        .order("recorded_at", { ascending: false })
+        .then(rows),
+      isClinician
+        ? supabase
+            .from("clinical_notes")
+            .select(
+              "id, version, supersedes_id, author_id, signed_at, created_at, updated_at, complaints, history, examination, assessment, plan, prescriptions_text",
+            )
+            .eq("encounter_id", id)
+            .order("created_at")
+            .then((r) => rows(r) as Note[])
+        : Promise.resolve([] as Note[]),
+      loadClinicians(supabase),
+      isClinician
+        ? supabase
+            .from("referrals")
+            .select("id, from_doctor, to_doctor, to_place, letter, created_at")
+            .eq("encounter_id", id)
+            .order("created_at")
+            .then(rows)
+        : Promise.resolve([]),
+      supabase.rpc("visit_services", { p_encounter_id: id }).then(rows),
+      labList(supabase, { p_encounter_id: id, p_limit: 100 }),
+      patientPlans(supabase, p.id, { openOnly: true }),
+      isClinician
+        ? supabase
+            .from("prescription_items")
+            .select(MEDICINE_COLUMNS)
+            .eq("encounter_id", id)
+            .order("created_at")
+            .order("id")
+            .then(rows)
+        : Promise.resolve([]),
+      isClinician && open
+        ? supabase.rpc("medicine_names").then((r) => rows(r).map((n) => n.medicine))
+        : Promise.resolve([]),
+    ]);
   // The tests have their own panel.
   const testCharges = new Set(tests.map((t) => t.charge_id));
   const services = charges.filter((c) => !testCharges.has(c.id));
@@ -224,7 +242,10 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
                     </h3>
                     <input type="hidden" name="encounter_id" value={id} />
                     {myDraft ? <input type="hidden" name="note_id" value={myDraft.id} /> : null}
-                    {NOTE_FIELDS.map(([field, label, lines]) => (
+                    {NOTE_FIELDS.filter(
+                      // Medicines have their own list; a correction of an old note keeps its text.
+                      ([field]) => field !== "prescriptions_text" || myDraft?.prescriptions_text,
+                    ).map(([field, label, lines]) => (
                       <FormField key={field} name={field} label={label}>
                         <Textarea rows={lines} defaultValue={myDraft?.[field] ?? ""} />
                       </FormField>
@@ -284,6 +305,31 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
                 </details>
               ) : null}
             </Section>
+          ) : null}
+
+          {isClinician ? (
+            <VisitPrescription
+              encounterId={id}
+              medicines={medicines}
+              names={names}
+              open={open}
+              allergies={{ has: p.has_allergies, notes: p.allergy_notes }}
+            />
+          ) : null}
+
+          {plans.length || (isClinician && open && on.has("treatment_plans")) ? (
+            <VisitPlans
+              encounterId={id}
+              plans={plans}
+              choices={
+                isClinician && on.has("treatment_plans")
+                  ? offers.filter(
+                      (s) =>
+                        s.kind === "service" || (s.kind === "product" && on.has("product_sales")),
+                    )
+                  : []
+              }
+            />
           ) : null}
         </div>
         <div className="flex min-w-0 flex-col gap-10">

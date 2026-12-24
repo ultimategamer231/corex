@@ -133,7 +133,7 @@ export default async function BillPage({ params, searchParams }: Props) {
       .then(rows),
     supabase
       .from("charges")
-      .select("invoice_line_id, source, done_at")
+      .select("invoice_line_id, source, done_at, plan_id")
       .eq("invoice_id", id)
       .then(rows),
     supabase.rpc("refundable_lines", { p_invoice_id: id }).then(rows),
@@ -143,6 +143,7 @@ export default async function BillPage({ params, searchParams }: Props) {
   const due = total - paid;
   const draft = bill.status === "draft";
   const s = invoiceStatus(bill.status);
+  const plan = charges.find((x) => x.plan_id)?.plan_id;
   const care = new Map(charges.map((x) => [x.invoice_line_id, x]));
   const lineName = new Map(lines.map((l) => [l.id, l.description]));
   const receiptOf = (p: (typeof payments)[number]) => p.receipts ?? p.receipt_payments?.receipts;
@@ -176,6 +177,14 @@ export default async function BillPage({ params, searchParams }: Props) {
                 <Printer aria-hidden="true" />
                 Print the bill
               </a>
+            ) : null}
+            {plan ? (
+              <Link
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
+                href={`/plans/${plan}`}
+              >
+                Treatment plan
+              </Link>
             ) : null}
             {patient ? (
               <Link
@@ -243,7 +252,7 @@ export default async function BillPage({ params, searchParams }: Props) {
                                 {Number(l.quantity)} times {money(l.unit_amount_minor, c)}
                               </p>
                             )}
-                            {charge ? (
+                            {charge && charge.source !== "plan_part" ? (
                               <Badge variant={charge.done_at ? "brand" : "neutral"}>
                                 {charge.done_at ? (
                                   <Check aria-hidden="true" className="size-3.5" />

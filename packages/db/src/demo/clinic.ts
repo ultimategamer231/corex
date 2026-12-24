@@ -7,7 +7,7 @@ import { LAB_TEMPLATES, type LabTemplate } from "@corex/core/lab-tests";
 import { randomUUID } from "node:crypto";
 import { address, firstName, person, phone, type Sex } from "./people.ts";
 import type { Random } from "./random.ts";
-import { addDays, day, insert, type Row, type SeedContext, userId } from "./seed.ts";
+import { addDays, asUser, day, insert, type Row, type SeedContext, userId } from "./seed.ts";
 
 /** USD prices in cents, LRD prices in Liberian cents. */
 const SERVICES = [
@@ -26,6 +26,10 @@ const SERVICES = [
   ["XRAY", "X-ray", 1_500, "USD"],
   ["PREG", "Pregnancy test", 400, "USD"],
   ["STOOL", "Stool exam", 400, "USD"],
+  ["PHYS", "Physiotherapy session", 2_000, "USD"],
+  ["CLEAN", "Dental cleaning", 3_000, "USD"],
+  ["FILL", "Tooth filling", 4_000, "USD"],
+  ["ROOT", "Root canal", 15_000, "USD"],
 ] as const;
 type Code = (typeof SERVICES)[number][0];
 
@@ -49,11 +53,14 @@ const PRODUCTS = [
   ["NET", "Treated bed net", 150_000, "LRD"],
 ] as const;
 
+/** Name and strength, how much, how often, days, and a note for the patient. */
+type Medicine = [string, string, string, number | null, string?];
+
 type Diagnosis = {
   assessment: string;
   complaints: (r: Random) => string;
   plan: string;
-  prescriptions: string;
+  medicines: Medicine[];
   tests: Code[];
   fever?: boolean;
   /** Billed in LRD with LRD services. */
@@ -66,8 +73,10 @@ const ACUTE: [Diagnosis, number][] = [
       assessment: "Uncomplicated malaria, RDT positive",
       complaints: (r) => `Fever, headache and body pains for ${r.int(2, 5)} days`,
       plan: "Treat with ACT. Fluids and rest. Return if vomiting, confused or no better in 3 days.",
-      prescriptions:
-        "Artemether-lumefantrine 80/480 mg, 1 tablet twice daily for 3 days\nParacetamol 1 g three times daily for 3 days",
+      medicines: [
+        ["Artemether-lumefantrine 80/480 mg", "1 tablet", "Morning and evening", 3, "With food"],
+        ["Paracetamol 500 mg", "2 tablets", "Three times a day", 3],
+      ],
       tests: ["MRDT"],
       fever: true,
     },
@@ -78,7 +87,10 @@ const ACUTE: [Diagnosis, number][] = [
       assessment: "Upper respiratory tract infection",
       complaints: (r) => `Cough, runny nose and sore throat for ${r.int(3, 7)} days`,
       plan: "Supportive care. Steam inhalation. Review if breathing becomes difficult.",
-      prescriptions: "Paracetamol 500 mg three times daily for 3 days\nVitamin C 500 mg daily",
+      medicines: [
+        ["Paracetamol 500 mg", "1 tablet", "Three times a day", 3],
+        ["Vitamin C 500 mg", "1 tablet", "Once a day", 7],
+      ],
       tests: [],
     },
     18,
@@ -88,7 +100,10 @@ const ACUTE: [Diagnosis, number][] = [
       assessment: "Typhoid fever, suspected",
       complaints: (r) => `Fever and abdominal pain for ${r.int(5, 10)} days, poor appetite`,
       plan: "Start antibiotics. Safe water advice. Review in 5 days.",
-      prescriptions: "Ciprofloxacin 500 mg twice daily for 7 days\nParacetamol 1 g as needed",
+      medicines: [
+        ["Ciprofloxacin 500 mg", "1 tablet", "Morning and evening", 7],
+        ["Paracetamol 500 mg", "2 tablets", "Only when needed", null],
+      ],
       tests: ["WIDAL", "FBC"],
       fever: true,
     },
@@ -99,7 +114,10 @@ const ACUTE: [Diagnosis, number][] = [
       assessment: "Acute gastroenteritis",
       complaints: (r) => `Watery stool ${r.int(4, 8)} times a day since yesterday, mild cramps`,
       plan: "Oral rehydration. Zinc for children. Return if blood in stool or unable to drink.",
-      prescriptions: "ORS sachets, 1 after each loose stool\nZinc 20 mg daily for 10 days",
+      medicines: [
+        ["ORS sachets", "1 sachet in a liter of water", "After each loose stool", null],
+        ["Zinc 20 mg", "1 tablet", "Once a day", 10],
+      ],
       tests: [],
     },
     10,
@@ -109,7 +127,7 @@ const ACUTE: [Diagnosis, number][] = [
       assessment: "Urinary tract infection",
       complaints: () => "Burning on passing urine and lower abdominal pain",
       plan: "Antibiotics. Drink plenty of water. Review if fever develops.",
-      prescriptions: "Nitrofurantoin 100 mg twice daily for 5 days",
+      medicines: [["Nitrofurantoin 100 mg", "1 capsule", "Morning and evening", 5, "With food"]],
       tests: ["URIN"],
     },
     8,
@@ -119,7 +137,7 @@ const ACUTE: [Diagnosis, number][] = [
       assessment: "Infected wound, lower leg",
       complaints: (r) => `Painful swollen cut on the leg for ${r.int(3, 6)} days`,
       plan: "Wound cleaned and dressed. Antibiotics. Dressing change every 2 days.",
-      prescriptions: "Amoxicillin-clavulanate 625 mg twice daily for 5 days",
+      medicines: [["Amoxicillin-clavulanate 625 mg", "1 tablet", "Morning and evening", 5]],
       tests: [],
       lrd: ["CONS-L", "DRESS", "DISP"],
     },
@@ -130,7 +148,10 @@ const ACUTE: [Diagnosis, number][] = [
       assessment: "Iron deficiency anaemia",
       complaints: () => "Tiredness and dizziness for two weeks",
       plan: "Iron and folic acid. Diet advice. Repeat blood count in one month.",
-      prescriptions: "Ferrous sulphate 200 mg daily\nFolic acid 5 mg daily",
+      medicines: [
+        ["Ferrous sulphate 200 mg", "1 tablet", "Once a day", 30],
+        ["Folic acid 5 mg", "1 tablet", "Once a day", 30],
+      ],
       tests: ["FBC"],
     },
     5,
@@ -140,7 +161,7 @@ const ACUTE: [Diagnosis, number][] = [
       assessment: "Intestinal worms",
       complaints: () => "Abdominal discomfort and poor weight gain",
       plan: "Deworm. Hand washing and sanitation advice.",
-      prescriptions: "Albendazole 400 mg single dose",
+      medicines: [["Albendazole 400 mg", "1 tablet", "Once", 1]],
       tests: [],
       lrd: ["CONS-L", "DISP"],
     },
@@ -151,7 +172,10 @@ const ACUTE: [Diagnosis, number][] = [
       assessment: "Community-acquired pneumonia",
       complaints: (r) => `Cough with fever and chest pain for ${r.int(3, 6)} days`,
       plan: "Oral antibiotics. Review in 48 hours; refer if oxygen saturation falls.",
-      prescriptions: "Amoxicillin 1 g three times daily for 5 days\nParacetamol 1 g as needed",
+      medicines: [
+        ["Amoxicillin 500 mg", "2 capsules", "Three times a day", 5],
+        ["Paracetamol 500 mg", "2 tablets", "Only when needed", null],
+      ],
       tests: ["FBC"],
       fever: true,
     },
@@ -162,7 +186,7 @@ const ACUTE: [Diagnosis, number][] = [
       assessment: "Low back pain, mechanical",
       complaints: () => "Back pain after lifting at work",
       plan: "Pain relief and gentle exercise. Injection given for pain.",
-      prescriptions: "Ibuprofen 400 mg three times daily with food for 5 days",
+      medicines: [["Ibuprofen 400 mg", "1 tablet", "Three times a day", 5, "With food"]],
       tests: [],
       lrd: ["CONS-L", "INJ", "DISP"],
     },
@@ -174,7 +198,10 @@ const HYPERTENSION: Diagnosis = {
   assessment: "Essential hypertension, follow-up",
   complaints: () => "Routine blood pressure review. No headache or chest pain",
   plan: "Continue treatment. Reduce salt. Review in one month.",
-  prescriptions: "Amlodipine 10 mg daily\nHydrochlorothiazide 25 mg daily",
+  medicines: [
+    ["Amlodipine 10 mg", "1 tablet", "Once a day", 30],
+    ["Hydrochlorothiazide 25 mg", "1 tablet", "Once a day", 30],
+  ],
   tests: [],
 };
 
@@ -182,7 +209,7 @@ const DIABETES: Diagnosis = {
   assessment: "Type 2 diabetes, follow-up",
   complaints: () => "Routine diabetes review. Taking medication daily",
   plan: "Continue metformin. Diet and foot care advice. Review in one month.",
-  prescriptions: "Metformin 500 mg twice daily",
+  medicines: [["Metformin 500 mg", "1 tablet", "Morning and evening", 30]],
   tests: ["GLUC"],
 };
 
@@ -190,7 +217,10 @@ const ANTENATAL: Diagnosis = {
   assessment: "Normal pregnancy, antenatal visit",
   complaints: (r) => `Routine antenatal visit at ${r.int(14, 36)} weeks. No bleeding`,
   plan: "Iron and folic acid. Bed net use. Next visit in four weeks.",
-  prescriptions: "Ferrous sulphate with folic acid daily\nSulfadoxine-pyrimethamine (IPTp) given",
+  medicines: [
+    ["Ferrous sulphate with folic acid", "1 tablet", "Once a day", 30],
+    ["Sulfadoxine-pyrimethamine", "3 tablets", "Once", 1],
+  ],
   tests: ["MRDT"],
 };
 
@@ -214,6 +244,7 @@ type Patient = {
   dob: string;
   registered: string;
   chronic: "hypertension" | "diabetes" | null;
+  allergy: string | null;
 };
 
 type Visit = {
@@ -275,6 +306,31 @@ function vitalsFor(r: Random, p: Patient, v: Visit, nurse: string, recorded: Dat
   };
 }
 
+/** Never a medicine the patient is allergic to (CLN-28). */
+function medicinesFor(dx: Diagnosis, p: Patient): Medicine[] {
+  const avoid =
+    p.allergy === "Penicillin"
+      ? /amoxicillin/i
+      : p.allergy === "Sulfa drugs"
+        ? /sulfadoxine|thiazide/i
+        : p.allergy === "Aspirin"
+          ? /ibuprofen/i
+          : null;
+  return dx.medicines.map((m) => {
+    if (!avoid?.test(m[0])) return m;
+    if (p.allergy === "Penicillin") return ["Azithromycin 500 mg", "1 tablet", "Once a day", 3];
+    if (p.allergy === "Aspirin") return ["Paracetamol 500 mg", "2 tablets", "Three times a day", 5];
+    return m[0].startsWith("Hydro")
+      ? ["Losartan 50 mg", "1 tablet", "Once a day", 30]
+      : ["Treated bed net", "1", "Every night", null];
+  });
+}
+
+/** Before this many days ago the medicines were a text in the note, as in a real center. */
+const MEDICINE_LIST_DAYS = 90;
+const hasList = (v: Visit) =>
+  v.opened.getTime() >= Date.parse(day()) - MEDICINE_LIST_DAYS * 86_400_000;
+
 function note(r: Random, v: Visit, dx: Diagnosis, signed: Date): Row {
   const temp = dx.fever ? "Febrile, " : "Afebrile, ";
   return {
@@ -291,7 +347,15 @@ function note(r: Random, v: Visit, dx: Diagnosis, signed: Date): Row {
     examination: `${temp}${r.pick(["alert and well hydrated.", "mildly dehydrated.", "alert, not pale."])} Chest clear. Abdomen soft.`,
     assessment: dx.assessment,
     plan: dx.plan,
-    prescriptions_text: dx.prescriptions,
+    prescriptions_text: hasList(v)
+      ? null
+      : medicinesFor(dx, v.patient)
+          .map(([name, dose, often, days]) =>
+            [name, dose, often.toLowerCase(), days ? `${days} days` : null]
+              .filter(Boolean)
+              .join(", "),
+          )
+          .join("\n"),
     author_id: v.clinician,
     version: 1,
     supersedes_id: null,
@@ -366,7 +430,7 @@ export async function seedClinic(ctx: SeedContext): Promise<void> {
     const chronic =
       age >= 35 && r.chance(0.18) ? "hypertension" : age >= 40 && r.chance(0.1) ? "diabetes" : null;
     const allergy = r.chance(0.08) ? r.pick(ALLERGIES) : null;
-    const p: Patient = { id: randomUUID(), sex: who.sex, dob, registered, chronic };
+    const p: Patient = { id: randomUUID(), sex: who.sex, dob, registered, chronic, allergy };
     patients.push(p);
     patientRows.push({
       id: p.id,
@@ -539,6 +603,26 @@ export async function seedClinic(ctx: SeedContext): Promise<void> {
   await insert(ctx, "queue_entries", queue);
   await insert(ctx, "vitals", vitals);
   await insert(ctx, "clinical_notes", notes);
+  await insert(
+    ctx,
+    "prescription_items",
+    [...visits, openToday].flatMap((v) =>
+      v.closed && v.dx && hasList(v)
+        ? medicinesFor(v.dx, v.patient).map(([medicine, dose, how_often, days, forPatient], i) => ({
+            encounter_id: v.id,
+            patient_id: v.patient.id,
+            doctor_id: v.clinician,
+            medicine,
+            dose,
+            how_often,
+            days,
+            note: forPatient ?? null,
+            allergies_seen: v.patient.allergy,
+            created_at: iso(addMinutes(v.closed as Date, i - 5)),
+          }))
+        : [],
+    ),
+  );
 
   // From today the consultation is paid first: joining the queue adds the charge.
   await ctx.tx.unsafe(
@@ -661,6 +745,238 @@ export async function seedClinic(ctx: SeedContext): Promise<void> {
     $$`);
   await seedMoney(ctx, openToday, closedToday);
   await seedLab(ctx, visits, openToday, todays[11] as Patient);
+  await seedPlans(ctx, visits, openToday);
+}
+
+type PlanSeed = {
+  /** The visit was about this many days ago. */
+  days: number;
+  items: [Code | (typeof PRODUCTS)[number][0], number, string?][];
+  answer?: "accepted" | "thinking" | "declined";
+  pay?: "once" | "sessions" | "parts";
+  /** For parts: how many days ago the plan was arranged, one payment a month. */
+  parts?: number[];
+  /** Sessions done, days ago. */
+  done?: number[];
+  /** Payments made, from the first one. */
+  paid?: number;
+  /** The next session is booked, in this many days. */
+  next?: number;
+};
+
+/** Treatment plans in every state (docs/clinic-plan.md, H5), through the app's own functions. */
+async function seedPlans(ctx: SeedContext, visits: Visit[], open: Visit): Promise<void> {
+  const { tx, schema: s } = ctx;
+  const today = day();
+  const reception = userId(ctx, "reception");
+  const nurse = userId(ctx, "nurse");
+  const plans: PlanSeed[] = [
+    {
+      days: 0,
+      items: [
+        ["PHYS", 6, "Lower back, twice a week"],
+        ["BELT", 1],
+      ],
+    },
+    {
+      days: 3,
+      items: [
+        ["CLEAN", 1],
+        ["FILL", 2],
+      ],
+      answer: "thinking",
+    },
+    { days: 1, items: [["PHYS", 4, "Left shoulder"]], answer: "accepted" },
+    {
+      days: 16,
+      items: [
+        ["PHYS", 8, "After the knee injury"],
+        ["KNEE", 1],
+      ],
+      answer: "accepted",
+      pay: "sessions",
+      done: [12, 8, 4],
+      paid: 4,
+      next: 1,
+    },
+    {
+      days: 34,
+      items: [
+        ["ROOT", 1],
+        ["CLEAN", 1],
+        ["FILL", 1],
+      ],
+      answer: "accepted",
+      pay: "parts",
+      parts: [33, 3, -27, -58],
+      done: [30],
+      paid: 1,
+    },
+    {
+      days: 52,
+      items: [["PHYS", 5, "Neck and shoulders"]],
+      answer: "accepted",
+      pay: "once",
+      done: [49, 45, 42, 38, 35],
+      paid: 1,
+    },
+    { days: 24, items: [["ROOT", 1]], answer: "declined" },
+  ];
+  // One adult each, from different visits.
+  const used = new Set<string>([open.patient.id]);
+  const visitFor = (days: number): Visit => {
+    if (days === 0) return open;
+    const until = Date.parse(today) - (days - 1) * 86_400_000;
+    const found = visits.findLast(
+      (v) =>
+        v.closed &&
+        v.opened.getTime() < until &&
+        !used.has(v.patient.id) &&
+        ageOn(v.patient.dob, today) >= 18,
+    );
+    if (!found) throw new Error("No visit for a sample treatment plan.");
+    used.add(found.patient.id);
+    return found;
+  };
+  for (const [n, p] of plans.entries()) {
+    const v = visitFor(p.days);
+    const from = v.opened;
+    const ago = (days: number) => iso(at(addDays(today, -days), 10 * 60 + n * 7));
+    // Closed visits take no new plan in the app, so the offer itself is written here.
+    const [plan] = await tx.unsafe<{ id: string }[]>(
+      `with offer as (
+         insert into ${s}.treatment_plans (patient_id, encounter_id, doctor_id, currency, created_at)
+         values ($1, $2, $3, 'USD', $4) returning id
+       ), items as (
+         insert into ${s}.plan_items
+           (plan_id, position, service_id, kind, description, note, quantity, unit_price_minor)
+         select o.id, x.position, sv.id, sv.kind, sv.name || ' (' || sv.code || ')', x.line ->> 2,
+           (x.line ->> 1)::integer, sv.price_minor
+         from offer o, jsonb_array_elements($5::text::jsonb) with ordinality as x(line, position)
+         join ${s}.services sv on sv.code = x.line ->> 0
+         returning id, plan_id, kind, quantity
+       ), sessions as (
+         insert into ${s}.plan_sessions (plan_id, item_id, number)
+         select i.plan_id, i.id, k from items i, generate_series(1, i.quantity) k
+         where i.kind = 'service'
+       )
+       select id from offer`,
+      [
+        v.patient.id,
+        v.id,
+        v.clinician,
+        iso(addMinutes(from, 14)),
+        JSON.stringify(p.items.map(([code, times, words]) => [code, times, words ?? null])),
+      ],
+    );
+    const id = plan?.id ?? "";
+    if (!p.answer) continue;
+    await asUser(ctx, reception, async () => {
+      await tx.unsafe(`select ${s}.answer_plan($1, $2)`, [id, p.answer ?? ""]);
+      if (!p.pay) return;
+      const total = p.items.reduce((sum, [code, times]) => {
+        const row = [...SERVICES, ...PRODUCTS].find(([c]) => c === code);
+        return sum + (row?.[2] ?? 0) * times;
+      }, 0);
+      const count = p.parts?.length ?? 0;
+      const each = count ? Math.floor(total / count / 100) * 100 : 0;
+      const parts = p.parts?.map((_, i) => ({
+        due_on: addDays(today, i),
+        amount_minor: i === 0 ? total - each * (count - 1) : each,
+      }));
+      await tx.unsafe(`select ${s}.send_plan_to_cashier($1, $2, $3::text::jsonb)`, [
+        id,
+        p.pay,
+        parts ? JSON.stringify(parts) : null,
+      ]);
+    });
+    if (p.next !== undefined)
+      await asUser(ctx, reception, () =>
+        tx.unsafe(
+          `select ${s}.book_session(x.id, $2, $3, 30) from ${s}.plan_sessions x
+           where x.plan_id = $1 and x.number = $4`,
+          // Before the first appointments of the day, so it never meets another patient.
+          [
+            id,
+            v.clinician,
+            iso(at(addDays(today, p.next ?? 1), 7 * 60)),
+            (p.done?.length ?? 0) + 1,
+          ],
+        ),
+      );
+    await asUser(ctx, nurse, () =>
+      tx.unsafe(
+        `select ${s}.set_session_done(x.id, true) from (
+           select ps.id from ${s}.plan_sessions ps join ${s}.plan_items i on i.id = ps.item_id
+           where ps.plan_id = $1 order by i.position, ps.number limit $2) x`,
+        [id, p.done?.length ?? 0],
+      ),
+    );
+    if (p.done?.length)
+      await asUser(ctx, reception, () =>
+        tx.unsafe(
+          `select ${s}.set_plan_product_given(i.id, true) from ${s}.plan_items i
+           where i.plan_id = $1 and i.kind = 'product'`,
+          [id],
+        ),
+      );
+    // The dates of a real plan: arranged and paid on the day, a session every few days.
+    const days = p.parts ?? [p.days - 1, ...(p.pay === "sessions" ? (p.done ?? []) : [])];
+    await tx.unsafe(
+      `update ${s}.treatment_plans set answered_at = $2,
+         sent_at = case when sent_at is not null then $2::timestamptz end,
+         finished_at = case when finished_at is not null then $3::timestamptz end where id = $1`,
+      [id, ago(Math.max(p.days - 1, 0)), ago(p.done?.at(-1) ?? 0)],
+    );
+    for (const [i, when] of (p.done ?? []).entries())
+      await tx.unsafe(
+        `update ${s}.plan_sessions set done_at = $3 where id = (
+           select ps.id from ${s}.plan_sessions ps join ${s}.plan_items x on x.id = ps.item_id
+           where ps.plan_id = $1 order by x.position, ps.number offset $2 limit 1)`,
+        [id, i, ago(when)],
+      );
+    await tx.unsafe(
+      `update ${s}.plan_items set given_at = $2 where plan_id = $1 and given_at is not null`,
+      [id, ago(p.days - 1)],
+    );
+    if (p.parts)
+      for (const [i, when] of p.parts.entries()) {
+        const due = addDays(today, -when);
+        await tx.unsafe(
+          `with part as (update ${s}.plan_parts set due_on = $3 where plan_id = $1 and number = $2
+                         returning charge_id)
+           update ${s}.charges c set due_on = $3 from part where c.id = part.charge_id`,
+          [id, i + 1, due],
+        );
+      }
+    const charges = await tx.unsafe<{ id: string }[]>(
+      `select id from ${s}.charges where plan_id = $1 and cancelled_at is null
+       order by due_on, created_at, description, id`,
+      [id],
+    );
+    for (const [i, charge] of charges.entries()) {
+      const when = ago(Math.max(days[i] ?? days[0] ?? 0, 0));
+      await tx.unsafe(`update ${s}.charges set created_at = $2 where id = $1`, [charge.id, when]);
+      if (i >= (p.paid ?? 0)) continue;
+      const [bill] = await tx.unsafe<{ id: string }[]>(
+        `select ${s}.bill_charges(array[$1::uuid]) as id`,
+        [charge.id],
+      );
+      await tx.unsafe(
+        `select ${s}.record_payment(gen_random_uuid(), b.invoice_id, b.total_minor, b.currency,
+           'cash', null, $2) from ${s}.invoice_balances b where b.invoice_id = $1`,
+        [bill?.id ?? "", when],
+      );
+      await tx.unsafe(
+        `update ${s}.invoices set issue_date = ($2::timestamptz at time zone 'UTC')::date,
+           created_at = $2 where id = $1`,
+        [bill?.id ?? "", when],
+      );
+    }
+  }
+  await tx.unsafe(`update ${s}.payments set received_by = $1 where received_by is null`, [
+    userId(ctx, "cashier"),
+  ]);
 }
 
 /**

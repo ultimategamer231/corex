@@ -24,6 +24,7 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "lab", path: "/", heading: HOME },
   { role: "lab", path: "/lab?tab=sent", heading: "Lab tests" },
   { role: "clinician", path: "/lab", heading: "Lab tests" },
+  { role: "receptionist", path: "/plans", heading: "Treatment plans" },
   { role: "receptionist", path: "/", heading: HOME },
   { role: "receptionist", path: "/patients", heading: "Patient records" },
   { role: "receptionist", path: "/patients/new", heading: "Register patient" },

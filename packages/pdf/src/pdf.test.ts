@@ -9,6 +9,7 @@ import {
   renderIdCardsPdf,
   renderReceiptPdf,
   renderLabResultPdf,
+  renderPrescriptionPdf,
   renderReferralPdf,
   renderReportPdf,
   renderReportCardPdf,
@@ -16,6 +17,7 @@ import {
   renderStatementsPdf,
   renderTableCodesPdf,
   renderTranscriptPdf,
+  renderTreatmentPlanPdf,
 } from "./index";
 
 const org = {
@@ -680,6 +682,64 @@ describe("church papers", () => {
     expect((await getDocumentProxy(new Uint8Array(pdf))).numPages).toBe(3);
     const content = await text(pdf);
     for (const part of ["Giving statement", "Grace Toe 3", "Total given", "Moses Dennis"])
+      expect(content).toContain(part);
+  });
+});
+
+describe("prescription and treatment plan PDFs", () => {
+  it("prints every medicine with its use, and the allergies (CLN-28)", async () => {
+    const pdf = await renderPrescriptionPdf({
+      org,
+      timezone: "Africa/Monrovia",
+      writtenAt: "2026-12-24T10:00:00Z",
+      patient: { name: "Kebeh Kamara", detail: "PT-2026-00318, female", allergies: "Penicillin" },
+      medicines: [
+        { name: "Paracetamol 500 mg", use: "2 tablets, three times a day, 3 days" },
+        { name: "Zinc 20 mg", use: "1 tablet, once a day, 10 days", note: "With food" },
+      ],
+      doctor: "Dr. Martha Tamba",
+      generatedAt,
+    });
+    const content = (await text(pdf)).replace(/\s+/g, " ");
+    for (const part of [
+      "Allergies: Penicillin",
+      "Paracetamol 500 mg",
+      "2 tablets, three times a day, 3 days",
+      "With food",
+      "Dr. Martha Tamba",
+    ])
+      expect(content).toContain(part);
+  });
+
+  it("prints the offer with its total and what the patient signs (CLN-19)", async () => {
+    const pdf = await renderTreatmentPlanPdf({
+      org,
+      timezone: "Africa/Monrovia",
+      offeredAt: "2026-12-24T10:00:00Z",
+      patient: { name: "Boima Flomo", detail: "PT-2026-00301" },
+      doctor: "Dr. Martha Tamba",
+      rows: [
+        {
+          name: "Physiotherapy session",
+          note: "Lower back",
+          quantity: 6,
+          unit: "$20",
+          total: "$120",
+        },
+        { name: "Belt", quantity: 1, unit: "$12", total: "$12" },
+      ],
+      total: "$132",
+      payments: [{ when: "Payment 1, 24 December 2026", amount: "$40" }],
+      generatedAt,
+    });
+    const content = (await text(pdf)).replace(/\s+/g, " ");
+    for (const part of [
+      "Lower back",
+      "$132",
+      "Payment 1",
+      "Nothing is billed before the patient says yes",
+      "Patient or family",
+    ])
       expect(content).toContain(part);
   });
 });

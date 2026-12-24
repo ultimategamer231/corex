@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupCharges } from "./charges";
+import { groupCharges, splitDue } from "./charges";
 
 const row = (id: string, patient: string, over: object = {}) => ({
   id,
@@ -9,6 +9,7 @@ const row = (id: string, patient: string, over: object = {}) => ({
   unit_price_minor: 1500,
   currency: "USD",
   source: "consultation",
+  due_on: null as string | null,
   encounter_id: null,
   created_at: `2026-12-24T09:0${id}:00Z`,
   patients: { patient_number: `PT-${patient}`, first_name: "A", middle_name: null, last_name: "B" },
@@ -38,5 +39,19 @@ describe("what patients owe for", () => {
       ["b", false],
     ]);
     expect(groupCharges(rows, false).some((g) => g.waiting)).toBe(false);
+  });
+
+  it("keeps payments of a plan that come later apart, and names the late ones", () => {
+    const part = (id: string, due_on: string) => row(id, "a", { source: "plan_part", due_on });
+    const all = [
+      row("1", "a"),
+      part("2", "2026-12-20"),
+      part("3", "2026-12-24"),
+      part("4", "2027-01-24"),
+    ];
+    const { now, later } = splitDue(all, "2026-12-24");
+    expect([now.length, later.length]).toEqual([3, 1]);
+    expect(groupCharges(now, false, "2026-12-24")[0]?.late).toBe("2026-12-20");
+    expect(groupCharges(later, false, "2026-12-24")[0]?.late).toBeNull();
   });
 });

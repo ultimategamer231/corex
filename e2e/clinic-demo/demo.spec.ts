@@ -175,6 +175,8 @@ const screens: { role: string; path: string; heading: string | RegExp }[] = [
   { role: "Doctor", path: "/", heading: HOME },
   { role: "Doctor", path: "/my-patients", heading: "My patients" },
   { role: "Doctor", path: "/lab", heading: "Lab tests" },
+  { role: "Receptionist", path: "/plans", heading: "Treatment plans" },
+  { role: "Receptionist", path: "/plans?tab=running", heading: "Treatment plans" },
   { role: "Lab", path: "/", heading: HOME },
   { role: "Lab", path: "/lab", heading: "Lab tests" },
   { role: "Lab", path: "/lab/tests", heading: "Tests and normal values" },
@@ -197,7 +199,7 @@ for (const screen of screens) {
         await saveScreenshot(
           page,
           testInfo,
-          `clinic-demo-${screen.role.toLowerCase()}${screen.path.replaceAll("/", "-") || "-home"}-${width}`,
+          `clinic-demo-${screen.role.toLowerCase()}${screen.path.replace(/[/?=]/g, "-") || "-home"}-${width}`,
         );
       }
     }

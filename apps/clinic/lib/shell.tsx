@@ -2,6 +2,7 @@ import type { ShellNavItem } from "@corex/ui/shell";
 import {
   CalendarDays,
   ChartColumn,
+  ClipboardList,
   FlaskConical,
   LayoutDashboard,
   ListOrdered,
@@ -76,6 +77,15 @@ const ENTRIES: Entry[] = [
     icon: <FlaskConical />,
     roles: LAB_VIEW,
     feature: "lab_tests",
+  },
+  {
+    href: "/plans",
+    group: "Care",
+    label: "Treatment plans",
+    shortLabel: "Plans",
+    icon: <ClipboardList />,
+    roles: FRONT_DESK,
+    feature: "treatment_plans",
   },
   { href: "/billing", group: "Money", label: "Billing", icon: <Receipt />, roles: BILL_VIEW },
   {

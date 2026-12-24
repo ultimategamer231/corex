@@ -10,6 +10,8 @@ type Row = {
   unit_price_minor: number;
   currency: string;
   source: string;
+  /** A payment of a treatment plan with a date (docs/clinic-plan.md, H5). */
+  due_on: string | null;
   encounter_id: string | null;
   created_at: string;
   patients: {
@@ -33,14 +35,38 @@ export type OpenCharges = {
   /** Waits for this payment before seeing the doctor. */
   waiting: boolean;
   since: string;
-  items: { id: string; description: string; quantity: number; unit: number; amount: number }[];
+  /** The day the first of these was due, when that is in the past. */
+  late: string | null;
+  items: {
+    id: string;
+    description: string;
+    quantity: number;
+    unit: number;
+    amount: number;
+    dueOn: string | null;
+  }[];
 };
+
+/** What is to be paid now, and payments of treatment plans that come later. */
+export function splitDue<T extends Pick<Row, "due_on">>(
+  rows: readonly T[],
+  today: string,
+): { now: T[]; later: T[] } {
+  return {
+    now: rows.filter((r) => !r.due_on || r.due_on <= today),
+    later: rows.filter((r) => r.due_on && r.due_on > today),
+  };
+}
 
 /**
  * What patients owe for and is on no bill yet: one entry per patient and currency, since
  * dollars and Liberian dollars need separate bills. Whoever is waiting comes first.
  */
-export function groupCharges(rows: readonly Row[], feeFirst: boolean): OpenCharges[] {
+export function groupCharges(
+  rows: readonly Row[],
+  feeFirst: boolean,
+  today?: string,
+): OpenCharges[] {
   const groups = new Map<string, OpenCharges>();
   for (const r of rows) {
     const key = `${r.patient_id} ${r.currency}`;
@@ -60,16 +86,20 @@ export function groupCharges(rows: readonly Row[], feeFirst: boolean): OpenCharg
       total: 0,
       waiting: false,
       since: r.created_at,
+      late: null,
       items: [],
     };
     group.total += amount;
     group.waiting ||= waiting;
+    if (today && r.due_on && r.due_on < today && (!group.late || r.due_on < group.late))
+      group.late = r.due_on;
     group.items.push({
       id: r.id,
       description: r.description,
       quantity: r.quantity,
       unit: Number(r.unit_price_minor),
       amount,
+      dueOn: r.due_on,
     });
     groups.set(key, group);
   }
@@ -83,7 +113,7 @@ export async function loadOpenCharges(db: ClinicDb, patientId?: string): Promise
     let query = db
       .from("charges")
       .select(
-        "id, patient_id, description, quantity, unit_price_minor, currency, source, encounter_id, created_at, patients(patient_number, first_name, middle_name, last_name), queue_entries(status, encounter_id, emergency_at)",
+        "id, patient_id, description, quantity, unit_price_minor, currency, source, due_on, encounter_id, created_at, patients(patient_number, first_name, middle_name, last_name), queue_entries(status, encounter_id, emergency_at)",
       )
       .is("invoice_id", null)
       .is("cancelled_at", null);
