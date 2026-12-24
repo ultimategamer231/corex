@@ -13,9 +13,9 @@ Only the things that need you. Claude updates this list after every block of wor
 | 3. Small things          | No hurry           | Ready for you |
 | 4. Corex Loyalty         | After part 1       | Ready for you |
 | 5. Corex Church          | With part 4        | Ready for you |
-| 6. Hospital & Clinic     | After parts 1 to 5 | Ready soon    |
+| 6. Hospital & Clinic     | After part 1       | Ready for you |
 
-The new School demo, and the website pages for Loyalty and Church, went live on 24 December. The sample data for all six demos is in place.
+The new School demo, the hospital demo, and the website pages for Loyalty and Church went live on 24 December. The sample data for all six demos is in place.
 
 ---
 
@@ -241,7 +241,7 @@ Everything is built, tested and checked for security ([audit report](audits/chur
 
 ## 6. Hospital & Clinic Management
 
-The clinic demo grew into a hospital: lab, wards, pharmacy, online booking, treatment plans. Built on its own branch, tested and checked for security ([audit report](audits/hospital.md)). It waits until the other updates are live. **Start when Claude says it is live.** You do not have to run any SQL or change a setting.
+The clinic demo grew into a hospital: lab, wards, pharmacy, online booking, treatment plans. Tested and checked for security ([audit report](audits/hospital.md)). It is live since 24 December: on corexlr.com press **Try a live demo** and choose the hospital. You do not have to run any SQL or change a setting.
 
 ### Try it
 
