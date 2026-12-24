@@ -113,7 +113,7 @@ export function GlobalSearch({ search, groups, description, placeholder }: Globa
           Ctrl K
         </kbd>
       </Button>
-      <DialogContent className="top-[10vh] translate-y-0 gap-3 sm:max-w-xl">
+      <DialogContent className="top-[10vh] max-h-[calc(90dvh-1rem)] translate-y-0 gap-3 sm:max-w-xl">
         <DialogTitle>Search</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
         <input

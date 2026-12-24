@@ -6,16 +6,16 @@ Running log for the Corex MVP build. Read this first at the start of every sessi
 
 Updated 24 December 2026. The release with the School demo upgrade, Corex Loyalty and Corex Church is merged (#62) and live: all six Vercel projects deployed, the six demo databases rebuilt, admin migrations 0015 and 0016 applied. The hospital (H1 to H13) followed the same day (#63) and is live too, with admin migration 0017. Autopilot is on (`CLAUDE.md`, `docs/decisions.md`).
 
-| Part                                                   | State                                                                                    | Where to read more                               |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Website, School, Clinic, Finance and four public demos | Live since November 2026; new School demo live since 24 December                         | `docs/go-live.md`, `docs/demos.md`               |
-| Corex Admin (`admin.corexlr.com`)                      | Live; blocks A1 to A6 and the audit round done                                           | `docs/SPEC-ADMIN.md`, `docs/admin-guide.md`      |
-| Corex Loyalty (new product)                            | Built and audited (L1 to L8); the demo waits for its Vercel project (owner-todo part 4)  | `docs/loyalty-plan.md`, `apps/loyalty/README.md` |
-| Corex Church (new product)                             | Built and audited (C1 to C12); the demo waits for its Vercel project (owner-todo part 5) | `docs/church-plan.md`, `apps/church/README.md`   |
-| Hospital & Clinic Management (upgrade of Clinic)       | Mock-ups approved, plan written; blocks H1 to H13 done and live since 24 December        | `docs/clinic-plan.md`, `docs/clinic-upgrade.md`  |
-| Corex Admin for Android                                | Blocks M1 to M4 built and merged; **not yet run on a real phone**; M5 remains            | `docs/admin-android-plan.md` (status at the top) |
+| Part                                                   | State                                                                             | Where to read more                               |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Website, School, Clinic, Finance and four public demos | Live since November 2026; new School demo live since 24 December                  | `docs/go-live.md`, `docs/demos.md`               |
+| Corex Admin (`admin.corexlr.com`)                      | Live; blocks A1 to A6 and the audit round done                                    | `docs/SPEC-ADMIN.md`, `docs/admin-guide.md`      |
+| Corex Loyalty (new product)                            | Built and audited (L1 to L8); demo live since 24 December                         | `docs/loyalty-plan.md`, `apps/loyalty/README.md` |
+| Corex Church (new product)                             | Built and audited (C1 to C12); demo live since 24 December                        | `docs/church-plan.md`, `apps/church/README.md`   |
+| Hospital & Clinic Management (upgrade of Clinic)       | Mock-ups approved, plan written; blocks H1 to H13 done and live since 24 December | `docs/clinic-plan.md`, `docs/clinic-upgrade.md`  |
+| Corex Admin for Android                                | Blocks M1 to M4 built and merged; **not yet run on a real phone**; M5 remains     | `docs/admin-android-plan.md` (status at the top) |
 
-**What is next:** the owner tries the School and hospital demos (owner-todo parts 1 and 6) and puts the Loyalty and Church demos online (parts 4 and 5); after that remove their `soon` text in `apps/web/content/products.ts` and add their WhatsApp templates in Admin. Then the College upgrade, when the owner has chosen from the ideas.
+**What is next:** the owner tries the demos (owner-todo parts 1, 4, 5 and 6). Then the College upgrade, when the owner has chosen from the ideas.
 
 **Paused: the Android app, in order**
 
@@ -168,6 +168,7 @@ Updated 24 December 2026. The release with the School demo upgrade, Corex Loyalt
 - **Release of 24 December** (2026-12-24) #62 merged to `main` (`fff172e`): School upgrade, Loyalty, Church. All six deployments, **Demo reset** and **Website database** succeeded. Checked live: the School demo as Admin, Principal, Teacher and Finance Admin, every page in the menu; the website's software and pricing pages. Not checked live: Registrar, Student and Parent, because Vercel's bot protection stopped the automated browser (it asks for slower checks); the browser tests cover those roles. `main` merged into `claude/hospital` without conflicts. The full browser run on `main` had 610 passed and 2 failed: Church **Pledges** was 1 pixel too wide at 768px, because large LRD totals did not fit side by side. Fixed on `claude/hospital` (one column until 1024px).
 - **Release of the hospital** (2026-12-24) #63 merged to `main` (`2f0af51`). All six deployments, **Demo reset** and **Website database** succeeded. Checked live: Admin (dashboard, wards, pharmacy, reports, settings), Doctor, Lab, the booking page on a phone, and the website's new name. The other roles are covered by the browser tests.
 - **Business Hub** (2026-12-24, another session, branch `claude/business-hub`) Reviewed for the owner, who asked that it follow the review: eight tools first, the handbook and email sign-up in a second release. Owner's answers the same day: no private repository; the owner publishes, edits and deletes the hub's files (free and paid) in Corex Admin, with a private bucket and personal download links for paid files (admin migration `0018_hub` is reserved for that branch); the cashbook costs $9; 7 days to report a broken file. That session never merges; it stops after its audit, then the final verification and the merge happen here.
+- **Loyalty and Church demos online** (2026-12-24) The owner created both Vercel projects and addresses. Checked live before the website change: Church as Pastor (dashboard, 486 members) and Member (own page with QR card); Loyalty's sign-in page, database connection and the page a guest opens from a table's QR code. Website: both products now have **Try the demo**, and **Try a live demo** offers all five systems; Admin has their WhatsApp message with the demo link. Fixed on the way: windows (dialogs) taller than a small phone could not be scrolled, in every app.
 
 ## Owner answers (2026-10-23, 2026-10-24)
 

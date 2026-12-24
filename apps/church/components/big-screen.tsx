@@ -70,7 +70,7 @@ export function BigScreen({
           else return;
           e.preventDefault();
         }}
-        className="inset-0 flex h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 bg-primary-darker p-4 text-white md:p-8"
+        className="inset-0 flex h-dvh max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 bg-primary-darker p-4 text-white md:p-8"
       >
         <div className="flex items-center justify-between gap-4">
           <DialogTitle className="font-display text-xl font-extrabold text-white md:text-4xl">
