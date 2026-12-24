@@ -51,3 +51,13 @@ export function demoChoices(env?: Record<string, string | undefined>): DemoChoic
       return { slug, name, audience, href: demoUrl(demos[0], env) };
     });
 }
+
+/** The demo at a subdomain, with its product and its link; undefined when there is none. */
+export function demoBySubdomain(subdomain: string) {
+  for (const slug of productOrder) {
+    const product = products[slug];
+    const demo = product.demos.find((d) => d.subdomain === subdomain);
+    if (demo) return { product, demo, link: demoLink(product, demo) };
+  }
+  return undefined;
+}

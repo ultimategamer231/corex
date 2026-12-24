@@ -10,10 +10,10 @@ import { formatPhone, telLink, whatsappLink } from "@/lib/contact";
 import { demoChoices } from "@/lib/demo";
 import { TryDemoDialog } from "./try-demo";
 
-const linkClass =
+export const footerLinkClass =
   "group inline-flex min-h-11 items-center gap-3 text-[15px] text-on-dark transition-colors hover:text-white xl:whitespace-nowrap";
 
-function Column({
+export function Column({
   id,
   title,
   children,
@@ -36,10 +36,10 @@ function Column({
   );
 }
 
-function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
+export function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <li>
-      <Link href={href} className={linkClass}>
+      <Link href={href} className={footerLinkClass}>
         <CircleArrowRight
           className="size-[18px] shrink-0 text-accent-on-dark transition-transform group-hover:translate-x-0.5"
           aria-hidden="true"
@@ -50,8 +50,52 @@ function FooterLink({ href, children }: { href: string; children: React.ReactNod
   );
 }
 
-export function SiteFooter({ showWork }: { showWork: boolean }) {
+/** Phone numbers, email and address, as in every footer. */
+export function ContactColumn() {
   const [primary, ...others] = site.phones;
+  return (
+    <Column id="footer-contact" title="Get in touch" as="div">
+      <ul className="flex flex-col">
+        {primary ? (
+          <li>
+            <a href={whatsappLink()} className={footerLinkClass}>
+              <MessageCircle
+                className="size-[18px] shrink-0 text-accent-on-dark"
+                aria-hidden="true"
+              />
+              <span>
+                {formatPhone(primary)}
+                <span className="sr-only"> on WhatsApp</span>
+              </span>
+            </a>
+          </li>
+        ) : null}
+        {others.map((phone) => (
+          <li key={phone}>
+            <a href={telLink(phone)} className={footerLinkClass}>
+              <Phone className="size-[18px] shrink-0 text-accent-on-dark" aria-hidden="true" />
+              {formatPhone(phone)}
+            </a>
+          </li>
+        ))}
+        <li>
+          <a href={`mailto:${site.email.address}`} className={footerLinkClass}>
+            <Mail className="size-[18px] shrink-0 text-accent-on-dark" aria-hidden="true" />
+            {site.email.address}
+          </a>
+        </li>
+        <li className="flex items-start gap-3 py-2.5 text-[15px] leading-relaxed text-on-dark">
+          <MapPin className="mt-0.5 size-[18px] shrink-0 text-accent-on-dark" aria-hidden="true" />
+          <span>
+            {site.address.street}, {site.address.city}, {site.address.country}
+          </span>
+        </li>
+      </ul>
+    </Column>
+  );
+}
+
+export function SiteFooter({ showWork }: { showWork: boolean }) {
   return (
     <footer className="dark-surface relative isolate overflow-hidden bg-primary-darker pt-[clamp(48px,6vw,80px)] pb-6 text-white">
       {/* Soft diagonal light in the corner (decorative). */}
@@ -113,55 +157,13 @@ export function SiteFooter({ showWork }: { showWork: boolean }) {
               <FooterLink href="/">Home</FooterLink>
               <FooterLink href="/about">About us</FooterLink>
               {showWork ? <FooterLink href="/work">Our work</FooterLink> : null}
+              <FooterLink href="/hub">Business Hub</FooterLink>
               <FooterLink href="/pricing">Pricing</FooterLink>
               <FooterLink href="/contact">Contact</FooterLink>
             </ul>
           </Column>
 
-          <Column id="footer-contact" title="Get in touch" as="div">
-            <ul className="flex flex-col">
-              {primary ? (
-                <li>
-                  <a href={whatsappLink()} className={linkClass}>
-                    <MessageCircle
-                      className="size-[18px] shrink-0 text-accent-on-dark"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      {formatPhone(primary)}
-                      <span className="sr-only"> on WhatsApp</span>
-                    </span>
-                  </a>
-                </li>
-              ) : null}
-              {others.map((phone) => (
-                <li key={phone}>
-                  <a href={telLink(phone)} className={linkClass}>
-                    <Phone
-                      className="size-[18px] shrink-0 text-accent-on-dark"
-                      aria-hidden="true"
-                    />
-                    {formatPhone(phone)}
-                  </a>
-                </li>
-              ))}
-              <li>
-                <a href={`mailto:${site.email.address}`} className={linkClass}>
-                  <Mail className="size-[18px] shrink-0 text-accent-on-dark" aria-hidden="true" />
-                  {site.email.address}
-                </a>
-              </li>
-              <li className="flex items-start gap-3 py-2.5 text-[15px] leading-relaxed text-on-dark">
-                <MapPin
-                  className="mt-0.5 size-[18px] shrink-0 text-accent-on-dark"
-                  aria-hidden="true"
-                />
-                <span>
-                  {site.address.street}, {site.address.city}, {site.address.country}
-                </span>
-              </li>
-            </ul>
-          </Column>
+          <ContactColumn />
         </div>
 
         <div className="flex flex-col gap-3 border-t border-white/15 pt-6 text-sm text-on-dark-muted md:flex-row md:items-center md:justify-between">

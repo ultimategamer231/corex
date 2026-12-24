@@ -170,10 +170,12 @@ test("Church Management is a system of its own, with its prices and a demonstrat
   await expect(page.locator("#f-product")).toHaveValue("church");
 });
 
-test("the home page shows three systems, and the rest without leaving it", async ({
-  page,
-}, testInfo) => {
-  for (const width of [390, 768, 1440]) {
+// One test for each width, so each starts with an empty browser cache: the home page is
+// refreshed in the background, and Chromium never reports that second request as finished.
+for (const width of [390, 768, 1440]) {
+  test(`the home page shows three systems, and the rest without leaving it, at ${width}px`, async ({
+    page,
+  }, testInfo) => {
     await setWidth(page, width);
     await page.goto("/");
     await page.waitForLoadState("networkidle");
@@ -196,8 +198,8 @@ test("the home page shows three systems, and the rest without leaving it", async
     await saveScreenshot(page, testInfo, `systems-${width}`);
     await fewer.click();
     await expect(church).toBeHidden();
-  }
-});
+  });
+}
 
 test("Try a live demo lets a visitor choose a system", async ({ page }, testInfo) => {
   for (const width of [390, 1440]) {

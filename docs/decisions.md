@@ -432,6 +432,12 @@ What Claude decided while building the hub. Say the number and what you want ins
 
 **HUB-3. The susu guide leads to the free tracker** until the handbook exists.
 
+**HUB-4. Hub pages look for changes every 2 minutes.** The first visitor after that starts the refresh, and the next one sees the change. That keeps it inside the 5 minutes you asked for.
+
+**HUB-5. The pages promise only what is there.** Until you publish a template, the hub and the homepage speak of guides and calculators only. The Templates menu item appears with the first template.
+
+**HUB-6. "Home" leaves the website's menu when there is no room for it.** With Business Hub added, the menu no longer fits on one line on small laptops. The logo still leads home, and the phone menu still has Home.
+
 ---
 
 ## What Claude always leaves to you
