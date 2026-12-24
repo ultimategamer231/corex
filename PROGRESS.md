@@ -12,6 +12,7 @@ Updated 23 December 2026. The School demo upgrade (S1 to S9) is merged (#61) and
 | Corex Admin (`admin.corexlr.com`)                      | Live; blocks A1 to A6 and the audit round done                                           | `docs/SPEC-ADMIN.md`, `docs/admin-guide.md`      |
 | Corex Loyalty (new product)                            | Built and audited (L1 to L8); the demo waits for its Vercel project (owner-todo part 4)  | `docs/loyalty-plan.md`, `apps/loyalty/README.md` |
 | Corex Church (new product)                             | Built and audited (C1 to C12); the demo waits for its Vercel project (owner-todo part 5) | `docs/church-plan.md`, `apps/church/README.md`   |
+| Hospital & Clinic Management (upgrade of Clinic)       | Mock-ups approved, plan written; block H1 starts after the 24 December release           | `docs/clinic-plan.md`, `docs/clinic-upgrade.md`  |
 | Corex Admin for Android                                | Blocks M1 to M4 built and merged; **not yet run on a real phone**; M5 remains            | `docs/admin-android-plan.md` (status at the top) |
 
 **What is next: the final stage of the School demo upgrade** (`docs/school-upgrade-plan.md`, Section 8). The owner looks at the screenshots, then one merge with the owner's yes, then Claude resets and checks the live demos and the owner tries each role. Goals, decisions and checklist: `docs/school-upgrade.md`.
@@ -151,6 +152,7 @@ Updated 23 December 2026. The School demo upgrade (S1 to S9) is merged (#61) and
 - **Church C12** (2026-12-23) Security audit, report in `docs/audits/church.md`. Fixed in church migration 0013: receipts only through their function and the unused shared tables closed; a forgotten person's phone number and second records go too; one waiting correction for each gift; at most 30 counts per person and offering; nothing new in a closed branch. The role matrix (every table and function as eight kinds of visitor) held. Owner's steps are in `docs/owner-todo.md`, part 5. Decisions 108 to 110 (D140).
 - **Website, three systems first** (2026-12-23) The copy names churches; sample screens on small cards show two figures instead of cut-off ones; the home page shows three systems and the other two with one press (`components/software-list.tsx`). Decision: D141.
 - **Hospital and clinic upgrade, decisions and mock-ups** (2026-12-23) The owner's feature document compared with our system and six decisions recorded in `docs/clinic-upgrade.md`; 14 mock-up screens wait for the owner. Built after the 24 December release.
+- **Hospital and clinic upgrade, plan** (2026-12-24) The owner approved the mock-ups, added beds and wards, and wants features each client can choose. Plan with rules CLN-09 to CLN-33 and blocks H1 to H13 in `docs/clinic-plan.md`; five more mock-up screens. Decisions M-22 to M-26 (D142). Building starts after the 24 December release, so no half-built migration reaches the live clinic demo.
 
 ## Owner answers (2026-10-23, 2026-10-24)
 

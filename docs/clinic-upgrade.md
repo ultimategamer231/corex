@@ -1,14 +1,15 @@
 # Hospital and clinic upgrade
 
-What we want to achieve, what the owner decided, and where we stand. Last updated: 23 December 2026.
+What we want to achieve, what the owner decided, and where we stand. Last updated: 24 December 2026.
 
 ## Where we stand
 
 1. Compare the owner's document with our system: done (23 December 2026).
 2. Owner's decisions: done, all six recommendations accepted (23 December 2026).
-3. Mock-ups, 14 screens: made (23 December 2026), waiting for the owner.
-4. Name on the website: suggested, waiting for the owner.
-5. Detailed plan, build, security audit: next, in that order.
+3. Mock-ups: 14 screens approved (24 December 2026). Five more made after that: bed board, a patient in the ward, going home, pharmacy, choosing the features.
+4. Name on the website: Hospital & Clinic Management (M-22).
+5. Detailed plan: [clinic-plan.md](clinic-plan.md), blocks H1 to H13.
+6. Build, then security audit: next.
 
 This work starts after the 24 December release and is not part of it.
 
@@ -18,8 +19,9 @@ This work starts after the 24 December release and is not part of it.
 2. **Consultation fee first:** a setting each center can turn on. An emergency never waits for payment.
 3. **Treatment prices:** they come from the price list. Only the Admin gives a discount.
 4. **Lab tests:** included, with a new Lab role.
-5. **Pharmacy stock and admitted patients (beds):** later, each as its own project.
+5. **Beds and wards:** included (24 December; before, this was for later). Pharmacy stock comes with it (M-24).
 6. **The demo** stays a general medical center, with dental and physiotherapy to show treatment plans.
+7. **Every client chooses their features** (24 December). The more there is to choose from, the better.
 
 ## What we add
 
@@ -34,8 +36,11 @@ This work starts after the 24 December release and is not part of it.
 - [ ] Product sales with their own receipt, no stock counting.
 - [ ] One payment split across cash and mobile money.
 - [ ] Dashboards by day, week and month, in the look of the School demo.
-- [ ] WhatsApp reminders for appointments.
+- [ ] WhatsApp reminders for appointments, SMS as an extra.
 - [ ] Fix: a signed note can be corrected after the visit is closed. The database allows it; the screen has no button.
+- [ ] Feature switches for each client.
+- [ ] Wards and beds: bed board, admitting, moving, medicines given, ward notes, handing over, going home, nights on the bill.
+- [ ] Pharmacy stock: deliveries, dates, giving out, counting, and a Pharmacist role.
 
 ## Who sees what
 

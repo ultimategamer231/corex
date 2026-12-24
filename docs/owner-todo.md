@@ -2,7 +2,7 @@
 
 Only the things that need you. Claude updates this list after every block of work.
 
-**Last updated:** 23 December 2026
+**Last updated:** 24 December 2026
 
 ## At a glance
 
@@ -136,6 +136,7 @@ Nothing breaks while this waits. Do the steps in order. The full guide is [admin
 - [ ] **Vercel Pro:** pay for it before you promote the demos widely?
 - [ ] **Invoices:** add a "Project" line? It is a small change.
 - [ ] **Client logos:** the website promises them, but they do not exist yet. You set this aside on 23 December.
+- [ ] **Set the prices of the hospital and clinic features.** Which are in the basic price, and what does each extra cost? Claude suggests packages in the chat. Needed before the website shows them, not before building.
 
 ---
 
