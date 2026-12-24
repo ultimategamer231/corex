@@ -9,7 +9,7 @@ What we want to achieve, what the owner decided, and where we stand. Last update
 3. Mock-ups: 14 screens approved (24 December 2026). Five more made after that: bed board, a patient in the ward, going home, pharmacy, choosing the features.
 4. Name on the website: Hospital & Clinic Management (M-22).
 5. Detailed plan: [clinic-plan.md](clinic-plan.md), blocks H1 to H13.
-6. Build: block H1 done (24 December 2026), H2 is next. The security audit comes last (H13).
+6. Build: blocks H1 to H4 done (24 December 2026), H5 is next. The security audit comes last (H13).
 
 This work is on its own branch, `claude/hospital`, and is not part of the 24 December release.
 
@@ -26,15 +26,16 @@ This work is on its own branch, `claude/hospital`, and is not part of the 24 Dec
 ## What we add
 
 - [ ] Online booking from a phone; a new patient has a temporary record until reception checks it.
-- [ ] Reception sends a patient to a doctor and sees how busy each one is; the doctor accepts or declines.
+- [x] Reception sends a patient to a doctor and sees how busy each one is; the doctor accepts or declines.
 - [ ] Treatment plans: sessions, the patient's answer, payment at once, per session or in parts.
-- [ ] A warning before a patient leaves with a paid service that is not done.
-- [ ] Refunds: the cashier asks, the Admin approves. Today the cashier can void a payment alone.
-- [ ] Lab tests: request, result, correction next to the result.
-- [ ] Printable patient card with a QR code (only the patient number), and a printed prescription.
-- [ ] Referral to another doctor or department, with notes.
-- [ ] Product sales with their own receipt, no stock counting.
-- [ ] One payment split across cash and mobile money.
+- [x] A warning before a patient leaves with a paid service that is not done.
+- [x] Refunds: the cashier asks, the Admin approves. Before, the cashier could void a payment alone.
+- [x] Lab tests: request, result, correction next to the result.
+- [x] Printable patient card with a QR code (only the patient number).
+- [ ] A printed prescription.
+- [x] Referral to another doctor or department, with notes.
+- [x] Product sales with their own receipt, no stock counting.
+- [x] One payment split across cash and mobile money.
 - [ ] Dashboards by day, week and month, in the look of the School demo.
 - [ ] WhatsApp reminders for appointments, SMS as an extra.
 - [x] Fix: a signed note can be corrected after the visit is closed.

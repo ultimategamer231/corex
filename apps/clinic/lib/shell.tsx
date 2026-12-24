@@ -2,6 +2,7 @@ import type { ShellNavItem } from "@corex/ui/shell";
 import {
   CalendarDays,
   ChartColumn,
+  FlaskConical,
   LayoutDashboard,
   ListOrdered,
   Receipt,
@@ -12,7 +13,16 @@ import {
   Users,
 } from "lucide-react";
 import type { FeatureId } from "./features";
-import { ADMIN, BILL_VIEW, CLINICIAN, FRONT_DESK, hasAnyRole, REPORTS, type Role } from "./roles";
+import {
+  ADMIN,
+  BILL_VIEW,
+  CLINICIAN,
+  FRONT_DESK,
+  hasAnyRole,
+  LAB_VIEW,
+  REPORTS,
+  type Role,
+} from "./roles";
 
 type Entry = ShellNavItem & {
   roles: readonly Role[] | "all";
@@ -57,6 +67,15 @@ const ENTRIES: Entry[] = [
     shortLabel: "Patients",
     icon: <Users />,
     roles: ["admin", ...FRONT_DESK],
+  },
+  {
+    href: "/lab",
+    group: "Care",
+    label: "Lab tests",
+    shortLabel: "Lab",
+    icon: <FlaskConical />,
+    roles: LAB_VIEW,
+    feature: "lab_tests",
   },
   { href: "/billing", group: "Money", label: "Billing", icon: <Receipt />, roles: BILL_VIEW },
   {

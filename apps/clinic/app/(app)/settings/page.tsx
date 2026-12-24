@@ -24,6 +24,7 @@ import {
   Wallet,
 } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import type * as React from "react";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { FeatureSwitch } from "@/components/feature-switch";
@@ -159,6 +160,7 @@ async function Features({ session: { supabase }, demo }: { session: Session; dem
       .from("services")
       .select("id, name, price_minor, currency")
       .eq("active", true)
+      .eq("kind", "service")
       .order("name")
       .then(rows),
     supabase.from("clinic_rules").select("consultation_service_id").maybeSingle().then(rows),
@@ -258,9 +260,12 @@ async function Features({ session: { supabase }, demo }: { session: Session; dem
   );
 }
 
+const KINDS = { service: "Service", product: "Product", lab: "Lab test" } as const;
+
 async function Prices({ session: { supabase } }: { session: Session }) {
-  const [settings, services] = await Promise.all([
+  const [settings, { on }, services] = await Promise.all([
     getSettings(),
+    getFeatures(),
     supabase
       .from("services")
       .select("id, name, code, price_minor, currency, active, kind")
@@ -270,6 +275,14 @@ async function Prices({ session: { supabase } }: { session: Session }) {
   const offered = services.filter((s) => s.active);
   return (
     <div className="flex flex-col gap-6">
+      {on.has("lab_tests") ? (
+        <Link
+          className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline"
+          href="/lab/tests"
+        >
+          What each lab test measures, with its normal values
+        </Link>
+      ) : null}
       {services.length === 0 ? (
         <p className="text-muted">No services yet.</p>
       ) : (
@@ -298,7 +311,7 @@ async function Prices({ session: { supabase } }: { session: Session }) {
                     )}
                   </Td>
                   <Td>{s.code}</Td>
-                  <Td>{s.kind === "product" ? "Product" : "Service"}</Td>
+                  <Td>{KINDS[s.kind as keyof typeof KINDS] ?? KINDS.service}</Td>
                   <Td className="text-right whitespace-nowrap">
                     {money(s.price_minor, s.currency)}
                   </Td>
@@ -324,7 +337,7 @@ async function Prices({ session: { supabase } }: { session: Session }) {
         </TableScroll>
       )}
       <ActionForm action={addService} aria-label="Add a service" className={panel}>
-        <h2 className="text-lg font-bold">Add a service or product</h2>
+        <h2 className="text-lg font-bold">Add a service, product or lab test</h2>
         <div className="grid gap-4 sm:grid-cols-6 sm:*:col-span-2 sm:[&>:nth-child(-n+2)]:col-span-3">
           <FormField name="name" label="Name" required>
             <Input autoComplete="off" />
@@ -334,8 +347,11 @@ async function Prices({ session: { supabase } }: { session: Session }) {
           </FormField>
           <FormField name="kind" label="Kind" required>
             <Select defaultValue="service">
-              <option value="service">Service</option>
-              <option value="product">Product</option>
+              {Object.entries(KINDS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
             </Select>
           </FormField>
           <FormField name="currency" label="Currency" required>

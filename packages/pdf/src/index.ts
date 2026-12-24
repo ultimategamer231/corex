@@ -16,6 +16,7 @@ import { CertificateDocument, type CertificatePdfData } from "./certificate";
 import { BillingDocument, type BillingDocData } from "./corex-billing";
 import { IdCardDocument, type IdCardPdfData } from "./id-card";
 import { InvoiceDocument, type InvoicePdfData } from "./invoice";
+import { LabResultDocument, type LabResultPdfData } from "./lab-result";
 import { MemberCardsDocument, type MemberCardsPdfData } from "./member-cards";
 import { PatientCardDocument, type PatientCardPdfData } from "./patient-card";
 import { ReferralDocument, type ReferralPdfData } from "./referral";
@@ -44,6 +45,7 @@ export {
 export { documentNumber } from "./format";
 export { IdCardDocument, type IdCardPdfData } from "./id-card";
 export { InvoiceDocument, type InvoicePdfData } from "./invoice";
+export { LabResultDocument, type LabResultPdfData } from "./lab-result";
 export { Letterhead, type LetterheadData } from "./letterhead";
 export { MemberCardsDocument, type MemberCardsPdfData } from "./member-cards";
 export { PatientCardDocument, type PatientCardPdfData } from "./patient-card";
@@ -129,4 +131,9 @@ export function renderPatientCardPdf(data: PatientCardPdfData): Promise<Buffer> 
 /** Renders a doctor's referral letter. */
 export function renderReferralPdf(data: ReferralPdfData): Promise<Buffer> {
   return renderToBuffer(ReferralDocument({ data }) as ReactElement<DocumentProps>);
+}
+
+/** Renders a lab result with the normal values. */
+export function renderLabResultPdf(data: LabResultPdfData): Promise<Buffer> {
+  return renderToBuffer(LabResultDocument({ data }) as ReactElement<DocumentProps>);
 }

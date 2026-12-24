@@ -20,10 +20,12 @@ import { VitalsTable } from "@/components/vitals-table";
 import { ageText, loadClinicians, SEX } from "@/lib/clinic";
 import { personName, todayIso } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
+import { type LabResult, labList, loadResults } from "@/lib/lab";
 import { getSettings } from "@/lib/org";
 import { rows } from "@corex/product/queries";
 import { CLINICAL, CLINICIAN } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
+import { VisitLab } from "@/components/visit-lab";
 import { VisitServices } from "@/components/visit-services";
 import { getFeatures } from "@/lib/feature-state";
 import { amendNote, closeVisit, deleteDraft, referPatient, saveNote, signNote } from "../actions";
@@ -72,9 +74,10 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
   const logged = await supabase.rpc("log_view", { p_table_name: "encounters", p_record_id: id });
   if (logged.error) throw new Error(logged.error.message);
 
+  const open = encounter.status === "open";
   const isClinician = memberHas(member, CLINICIAN);
   const { on } = await getFeatures();
-  const [vitals, notes, clinicians, referrals, services] = await Promise.all([
+  const [vitals, notes, clinicians, referrals, charges, tests] = await Promise.all([
     supabase
       .from("vitals")
       .select(
@@ -103,15 +106,32 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
           .then(rows)
       : Promise.resolve([]),
     supabase.rpc("visit_services", { p_encounter_id: id }).then(rows),
+    labList(supabase, { p_encounter_id: id, p_limit: 100 }),
   ]);
-  const notDone = services.filter((x) => x.state === "paid");
+  // The tests have their own panel.
+  const testCharges = new Set(tests.map((t) => t.charge_id));
+  const services = charges.filter((c) => !testCharges.has(c.id));
+  const results = isClinician
+    ? await loadResults(
+        supabase,
+        tests.map((t) => t.id),
+      )
+    : new Map<string, LabResult[]>();
+  const offers = open
+    ? await supabase
+        .from("services")
+        .select("id, name, price_minor, currency, kind")
+        .eq("active", true)
+        .order("name")
+        .then(rows)
+    : [];
+  const notDone = charges.filter((x) => x.state === "paid");
   const name = new Map(clinicians.map((c) => [c.id, c.name]));
   const supersededBy = new Map(
     notes.filter((n) => n.supersedes_id).map((n) => [n.supersedes_id, n]),
   );
   const myDraft = notes.find((n) => !n.signed_at && n.author_id === member.userId);
   const current = notes.filter((n) => n.signed_at && !supersededBy.get(n.id)?.signed_at);
-  const open = encounter.status === "open";
   const facts = [
     p.sex ? SEX[p.sex as keyof typeof SEX] : null,
     ageText(p.date_of_birth, todayIso(tz)),
@@ -267,21 +287,30 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
           ) : null}
         </div>
         <div className="flex min-w-0 flex-col gap-10">
+          {on.has("lab_tests") || tests.length ? (
+            <VisitLab
+              encounterId={id}
+              tests={tests}
+              results={results}
+              choices={on.has("lab_tests") ? offers.filter((s) => s.kind === "lab") : []}
+              open={open}
+              doctor={isClinician}
+              mine={encounter.clinician_id === member.userId || !name.has(encounter.clinician_id)}
+              timezone={tz}
+            />
+          ) : null}
+
           <VisitServices
             encounterId={id}
             open={open}
             services={services}
-            choices={
-              open
-                ? await supabase
-                    .from("services")
-                    .select("id, name, price_minor, currency, kind")
-                    .eq("active", true)
-                    .in("kind", on.has("product_sales") ? ["service", "product"] : ["service"])
-                    .order("name")
-                    .then(rows)
-                : []
-            }
+            choices={offers.filter(
+              (s) =>
+                s.kind === "service" ||
+                (s.kind === "product" && on.has("product_sales")) ||
+                // Without the lab, a test is a service like the others.
+                (s.kind === "lab" && !on.has("lab_tests")),
+            )}
           />
 
           {isClinician && (open || referrals.length) ? (

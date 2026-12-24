@@ -582,8 +582,8 @@ describe("clinic demo seed", () => {
       ),
     ).toBeGreaterThan(0);
     expect(await count(`${k}.queue_entries where status <> 'done'`)).toBeGreaterThan(3);
-    // One patient still has to pay the consultation, one a test; one waits for a doctor's answer.
-    expect(await count(`${k}.charges where invoice_id is null`)).toBe(2);
+    // To pay: a consultation and a test, and both for the emergency, who is seen first.
+    expect(await count(`${k}.charges where invoice_id is null`)).toBe(4);
     // The money page has something on every tab (CLN-30, CLN-32), and products wait.
     for (const [status, n] of [
       ["waiting", 2],
@@ -599,6 +599,17 @@ describe("clinic demo seed", () => {
       await count(`${k}.charges where source = 'consultation' and invoice_id is not null`),
     ).toBe(5);
     expect(await count(`${k}.doctor_requests where answer = 'waiting'`)).toBe(1);
+    // The lab: five tests to do, one of them urgent, new results for the doctor, a correction.
+    expect(await count(`${k}.lab_requests where sent_at is null`)).toBe(5);
+    expect(await count(`${k}.lab_requests where urgent`)).toBe(1);
+    expect(await count(`${k}.lab_results`)).toBeGreaterThan(100);
+    expect(await count(`${k}.lab_results where read_at is null`)).toBeGreaterThan(0);
+    expect(await count(`${k}.lab_results where version = 2`)).toBe(1);
+    expect(
+      await count(
+        `${k}.lab_requests r join ${k}.charges c on c.id = r.charge_id where (r.sent_at is null) <> (c.done_at is null)`,
+      ),
+    ).toBe(0);
     expect(await count(`${k}.services`)).toBeGreaterThan(8);
     const states = await sql.unsafe<{ status: string }[]>(
       `select distinct status from ${k}.invoices`,

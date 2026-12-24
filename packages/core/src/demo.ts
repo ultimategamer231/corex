@@ -57,6 +57,7 @@ const SUMMARIES: Record<string, string> = {
   "clinic:doctor": "Opens visits, writes notes, diagnoses and prescriptions.",
   "clinic:nurse": "Records vital signs and prepares patients for the doctor.",
   "clinic:reception": "Registers patients, books appointments and runs the queue.",
+  "clinic:lab": "Sees the tests that doctors ask for and sends the results.",
   "clinic:cashier": "Bills visits, takes payments and prints receipts.",
   "finance:owner": "Sees everything: balances, reports, payroll and settings.",
   "finance:accountant": "Records income and expenses, invoices customers, runs payroll.",
@@ -195,6 +196,7 @@ export const DEMOS: Record<DemoName, DemoInstance> = {
         "receptionist",
         "Mamie Cooper",
       ),
+      account("clinic.demo.corex.test", "lab", "Lab", "lab", "Samuel Kerkula"),
       account("clinic.demo.corex.test", "cashier", "Cashier", "cashier", "Joseph Harris"),
     ],
     staff: [

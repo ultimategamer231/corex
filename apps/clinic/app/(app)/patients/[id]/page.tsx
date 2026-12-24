@@ -14,6 +14,8 @@ import { Section } from "@corex/product/components/section";
 import { VitalsTable } from "@/components/vitals-table";
 import { ageText, appointmentStatus, loadClinicians, SEX } from "@/lib/clinic";
 import { getFeatures } from "@/lib/feature-state";
+import { ResultHistory } from "@/components/lab-result";
+import { labList, loadResults, resultWord } from "@/lib/lab";
 import { maxAttachmentBytes } from "@/lib/files";
 import { date, personName, todayIso } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
@@ -117,6 +119,14 @@ export default async function PatientPage({ params, searchParams }: Props) {
         : Promise.resolve([]),
       loadClinicians(supabase),
     ],
+  );
+  // Results stay readable when the lab is switched off (CLN-09), for doctors only (CLN-18).
+  const tests = clinician
+    ? (await labList(supabase, { p_patient_id: id, p_limit: 30 })).filter((t) => t.version)
+    : [];
+  const results = await loadResults(
+    supabase,
+    tests.map((t) => t.id),
   );
   const encounterIds = encounters.map((e) => e.id);
   const notes =
@@ -262,6 +272,45 @@ export default async function PatientPage({ params, searchParams }: Props) {
         {clinical ? (
           <Section title="Recent vitals" id="vitals">
             <VitalsTable vitals={vitals} timezone={tz} />
+          </Section>
+        ) : null}
+
+        {tests.length ? (
+          <Section title="Lab results" id="lab" description="Most recent first.">
+            <ul className="flex max-w-3xl flex-col gap-3">
+              {tests.map((t) => {
+                const found = results.get(t.id) ?? [];
+                return (
+                  <li key={t.id} className="rounded-xl border border-border bg-background p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p>
+                        <span className="font-semibold">{t.test_name}</span>{" "}
+                        <span className="text-muted">{date(t.result_at, tz)}</span>
+                      </p>
+                      {found[0] ? (
+                        <Badge variant={found[0].abnormal ? "danger" : "brand"}>
+                          {resultWord(found[0])}
+                        </Badge>
+                      ) : null}
+                    </div>
+                    <details>
+                      <summary className="min-h-11 cursor-pointer content-center font-semibold text-primary">
+                        See the result<span className="sr-only">: {t.test_name}</span>
+                      </summary>
+                      <ResultHistory results={found} timezone={tz} />
+                      <a
+                        className={link}
+                        href={`/lab/${t.id}/print`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Print the result<span className="sr-only"> (opens a new tab)</span>
+                      </a>
+                    </details>
+                  </li>
+                );
+              })}
+            </ul>
           </Section>
         ) : null}
 

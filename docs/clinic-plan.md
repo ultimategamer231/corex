@@ -136,7 +136,7 @@ Each block ends with tests, a check for faults and a push. The database rules co
 - [x] **H1. Foundation:** the feature switches, the Lab and Pharmacist roles, the new menu and look, the missing "correct a note" button, the name inside the app
 - [x] **H2. Front desk:** send to a doctor, accept or say no, how busy each doctor is, referrals, emergencies, consultation fee first, patient cards and scanning
 - [x] **H3. Money:** refunds with approval, payment in several ways, discounts, product sales, the "paid but not done" warning
-- [ ] **H4. Lab:** the test list with normal values, asking, results, corrections, printing
+- [x] **H4. Lab:** the test list with normal values, asking, results, corrections, printing
 - [ ] **H5. Prescriptions and treatment plans:** medicines as a list, the printed prescription, plans with sessions, paying in parts
 - [ ] **H6. Online booking:** the patient's pages, deposits, temporary records, WhatsApp and SMS reminders
 - [ ] **H7. Wards:** wards and beds, admitting, the bed board, moving, cleaning, nights on the bill, deposits

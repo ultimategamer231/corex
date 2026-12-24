@@ -8,6 +8,7 @@ import {
   renderPayslipPdf,
   renderIdCardsPdf,
   renderReceiptPdf,
+  renderLabResultPdf,
   renderReferralPdf,
   renderReportPdf,
   renderReportCardPdf,
@@ -592,6 +593,41 @@ describe("hospital papers", () => {
     });
     const content = (await text(pdf)).replace(/\s+/g, " ");
     for (const part of ["County hospital", "Allergies: Penicillin", "hernia", "Dr. Martha Tamba"])
+      expect(content).toContain(part);
+  });
+});
+
+describe("lab result PDF (CLN-17)", () => {
+  it("prints what was found next to the normal values, and says that it is a correction", async () => {
+    const pdf = await renderLabResultPdf({
+      org,
+      timezone: "Africa/Monrovia",
+      test: "Full blood count",
+      patient: { name: "Kebeh Kamara", detail: "PT-2026-00318, female, 34 years" },
+      doctor: "Dr. Martha Tamba",
+      askedAt: "2026-12-24T10:00:00Z",
+      sampleAt: "2026-12-24T10:10:00Z",
+      sentAt: "2026-12-24T11:00:00Z",
+      sentBy: "Samuel Kerkula",
+      rows: [
+        { name: "Hemoglobin", value: "10.8 g/dL", normal: "12 to 15.5", flag: "Low" },
+        { name: "White cells", value: "7.2 x10⁹/L", normal: "4 to 11", flag: null },
+      ],
+      note: "Repeat in a week.",
+      correction: { version: 2, reason: "Wrong tube" },
+      generatedAt,
+    });
+    const content = (await text(pdf)).replace(/\s+/g, " ");
+    for (const part of [
+      "10.8 g/dL",
+      "12 to 15.5",
+      "Low",
+      "x10^9/L",
+      "version 2",
+      "Wrong tube",
+      "Samuel Kerkula",
+      "Repeat in a week",
+    ])
       expect(content).toContain(part);
   });
 });

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ActionError, must, runAction, uuid } from "@/lib/action";
 import { patientDetails as details, patientRow } from "@/lib/schemas";
-import { uploadPatientFile } from "@/lib/files";
+import { uploadFile } from "@/lib/files";
 import type { FormState } from "@corex/product/form-state";
 import { CLINICAL, FRONT_DESK } from "@/lib/roles";
 
@@ -68,7 +68,7 @@ export async function attachFile(_p: FormState, formData: FormData): Promise<For
       const file = raw.get("file");
       if (!(file instanceof File) || file.size === 0)
         throw new ActionError("Choose a file to attach.");
-      await uploadPatientFile(supabase, file, d.patient_id);
+      await uploadFile(supabase, file, d.patient_id);
       return `${file.name} attached.`;
     },
   );

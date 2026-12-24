@@ -94,7 +94,6 @@ export default async function RefundsPage({ searchParams }: Props) {
                         <Link
                           className="inline-flex min-h-11 items-center font-semibold text-primary underline"
                           href={`${href({ ...(page > 1 ? { page: String(page) } : {}), open: r.id })}#refund`}
-                          scroll={false}
                           aria-current={r.id === open.id ? "true" : undefined}
                         >
                           {r.patient.name}

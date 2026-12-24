@@ -394,6 +394,20 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "Add patients as they arrive, see how busy each doctor is and send. Emergencies never wait for payment.",
       ),
     ],
+    lab: [
+      stop(
+        "/",
+        "The lab at a glance",
+        "Start here every morning",
+        "What waits, what is urgent and what you sent today.",
+      ),
+      stop(
+        "/lab",
+        "Tests and results",
+        "From the doctor to the lab and back",
+        "Open a test and fill in what you found. Low and high show up while you type. Your own normal values are under Tests and normal values.",
+      ),
+    ],
     cashier: [
       stop(
         "/",

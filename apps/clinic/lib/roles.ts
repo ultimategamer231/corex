@@ -53,6 +53,11 @@ export const ADMIN: readonly Role[] = ["admin"];
 export const CLINICIAN: readonly Role[] = ["clinician"];
 /** Vitals, intake and patient attachments. */
 export const CLINICAL: readonly Role[] = ["clinician", "nurse"];
+/** Tests to do and their results: the Lab, and the doctors who asked. */
+export const LAB_VIEW: readonly Role[] = ["lab", "clinician"];
+export const LAB: readonly Role[] = ["lab"];
+/** What a test measures and its normal values. */
+export const LAB_SETUP: readonly Role[] = ["lab", "admin"];
 /** Patients, appointments and the queue. */
 export const FRONT_DESK: readonly Role[] = ["receptionist", "clinician", "nurse"];
 /** Bills, payments and receipts. */

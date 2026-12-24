@@ -33,15 +33,16 @@ describe("clinic navigation", () => {
 });
 
 it("shows the Lab and the Pharmacist no patients, appointments or money", () => {
-  for (const role of ["lab", "pharmacist"])
-    expect(navFor([role], ALL).map((i) => i.href)).toEqual(["/"]);
+  expect(navFor(["lab"], ALL).map((i) => i.href)).toEqual(["/", "/lab"]);
+  expect(navFor(["lab"], new Set()).map((i) => i.href)).toEqual(["/"]);
+  expect(navFor(["pharmacist"], ALL).map((i) => i.href)).toEqual(["/"]);
 });
 
 describe("the demo's tour", () => {
   it.each(DEMOS.clinic.accounts)("shows the $label only pages in their menu", (account) => {
     const stops = DEMO_TOURS.clinic[account.slug] ?? [];
     const menu = navFor([account.role], ALL).map((i) => i.href);
-    expect(stops.length).toBeGreaterThanOrEqual(3);
+    expect(stops.length).toBeGreaterThanOrEqual(Math.min(3, menu.length));
     expect(stops.length).toBeLessThanOrEqual(6);
     for (const stop of stops) expect(menu).toContain(stop.href);
   });

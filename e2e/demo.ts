@@ -182,7 +182,7 @@ export function demoTests({ demo, home, quote }: Options) {
         for (const [i, stop] of stops.entries()) {
           const card = page.getByRole("dialog", { name: stop.title });
           await expect(card).toContainText(`Stop ${i + 1} of ${stops.length + 1}`);
-          await expect(page).toHaveURL(new RegExp(`${stop.href}$`), { timeout: 15_000 });
+          await expect(page).toHaveURL(new RegExp(`${stop.href}(\\?|$)`), { timeout: 15_000 });
           await expect(card).toBeInViewport({ ratio: 1 });
           await expectPointsAtMenu(page, stop.href);
           await expect(card).toHaveCSS("z-index", "60");

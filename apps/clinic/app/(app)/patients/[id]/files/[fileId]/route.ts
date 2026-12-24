@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { signedPatientFileUrl } from "@/lib/files";
+import { signedFileUrl } from "@/lib/files";
 import { isUuid } from "@corex/product/ids";
 import { CLINICAL } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
@@ -12,7 +12,7 @@ export async function GET(
   const { supabase } = await requireRoles(CLINICAL);
   const { id, fileId } = await params;
   if (!isUuid(id) || !isUuid(fileId)) notFound();
-  const url = await signedPatientFileUrl(supabase, id, fileId);
+  const url = await signedFileUrl(supabase, id, fileId);
   if (!url) notFound();
   redirect(url);
 }

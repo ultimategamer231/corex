@@ -13,7 +13,7 @@ const TEXTS = {
 };
 
 /** Finds the patient whose card is in front of the camera. */
-export function ScanCard({ to }: { to: "queue" | "patient" }) {
+export function ScanCard({ to }: { to: "queue" | "patient" | "lab" }) {
   const router = useRouter();
   return (
     <ScanButton
@@ -24,6 +24,9 @@ export function ScanCard({ to }: { to: "queue" | "patient" }) {
         return code ? { code } : { hint: "This is not a patient card of this center." };
       }}
       onCode={(code) => {
+        // The lab has no patient list: it finds the tests of this card.
+        if (to === "lab")
+          return router.push(`/lab?${new URLSearchParams({ tab: "all", q: code })}`);
         void (async () => {
           const id = await findByCard(code).catch(() => undefined);
           if (id === undefined) toast.error("The patient could not be found. Check the internet.");

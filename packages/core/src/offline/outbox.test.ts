@@ -61,6 +61,14 @@ describe("Outbox (SPEC.md 10.2)", () => {
     expect(seen).toEqual([a.id, b.id]);
   });
 
+  it("keeps the order of records saved in the same millisecond", async () => {
+    const outbox = newOutbox();
+    const items = await Promise.all(
+      Array.from({ length: 20 }, (_, n) => outbox.enqueue("attendance", { n })),
+    );
+    expect((await outbox.list()).map((i) => i.id)).toEqual(items.map((i) => i.id));
+  });
+
   it("sends what is saved during a run, and not what is discarded", async () => {
     const outbox = newOutbox();
     const first = await outbox.enqueue("check_ins", { n: 1 });

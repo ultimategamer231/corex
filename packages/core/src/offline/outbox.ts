@@ -35,6 +35,7 @@ export function outboxName(app: string, userId: string): string {
 export class Outbox {
   private readonly db: OutboxDatabase;
   private syncing: Promise<SyncSummary> | null = null;
+  private lastCreated = 0;
 
   constructor(readonly name: string) {
     this.db = new OutboxDatabase(name);
@@ -46,11 +47,13 @@ export class Outbox {
     payload: Record<string, unknown>,
     id: string = crypto.randomUUID(),
   ): Promise<OutboxItem> {
+    // Two records of the same millisecond would be sent in any order.
+    this.lastCreated = Math.max(Date.now(), this.lastCreated + 1);
     const item: OutboxItem = {
       id,
       table,
       payload: { ...payload, id },
-      createdAt: new Date().toISOString(),
+      createdAt: new Date(this.lastCreated).toISOString(),
       attempts: 0,
       lastError: null,
       status: "pending",

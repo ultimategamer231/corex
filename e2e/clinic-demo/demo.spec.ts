@@ -174,6 +174,10 @@ const screens: { role: string; path: string; heading: string | RegExp }[] = [
   { role: "Receptionist", path: "/queue", heading: "Front desk" },
   { role: "Doctor", path: "/", heading: HOME },
   { role: "Doctor", path: "/my-patients", heading: "My patients" },
+  { role: "Doctor", path: "/lab", heading: "Lab tests" },
+  { role: "Lab", path: "/", heading: HOME },
+  { role: "Lab", path: "/lab", heading: "Lab tests" },
+  { role: "Lab", path: "/lab/tests", heading: "Tests and normal values" },
   { role: "Admin", path: "/refunds", heading: "Refunds" },
   { role: "Cashier", path: "/billing", heading: "Billing" },
   { role: "Cashier", path: "/products", heading: "Product sales" },
@@ -199,6 +203,24 @@ for (const screen of screens) {
     }
   });
 }
+
+test("the Lab does the urgent test first and sends the result (CLN-15)", async ({ page }) => {
+  await logInAs(page, "Lab");
+  // On a phone the state stands under the test, and choosing a patient goes to the form.
+  await setWidth(page, 390);
+  await open(page, "/lab");
+  const first = page.getByRole("region", { name: "To do" }).getByRole("row").nth(1);
+  await expect(first.getByText("Urgent").filter({ visible: true })).toBeInViewport({ ratio: 1 });
+  await expect(first).toContainText("Malaria rapid test");
+  await first.getByRole("link").click();
+  await expect(page.getByRole("heading", { name: "Malaria rapid test" })).toBeInViewport();
+  await page.waitForLoadState("networkidle");
+  const form = page.getByRole("form", { name: "Result" });
+  await form.getByRole("combobox", { name: "Result" }).selectOption("Positive");
+  await expect(form.getByText("Normal negative. Not normal")).toBeVisible();
+  await form.getByRole("button", { name: "Send to Dr. Zayzay" }).click();
+  await expect(page.getByText("Not read yet.")).toBeVisible();
+});
 
 test("the Doctor sees a sample visit's signed notes and vitals", async ({ page }) => {
   await logInAs(page, "Doctor");

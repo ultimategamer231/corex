@@ -6,7 +6,8 @@ import { getFeatures } from "@/lib/feature-state";
 import { cardNumber } from "@/lib/front-desk";
 import { searchPatients, searchTerm } from "@/lib/patients";
 import { rows } from "@corex/product/queries";
-import { hasAnyRole, PATIENT_LIST } from "@/lib/roles";
+import { labList } from "@/lib/lab";
+import { hasAnyRole, LAB, PATIENT_LIST } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import { navFor } from "@/lib/shell";
 
@@ -19,13 +20,30 @@ export async function searchAll(text: string): Promise<SearchHit[]> {
   if (term.length < 2) return [];
   const { supabase, member } = await getSession();
   const lower = term.toLowerCase();
-  const pages: SearchHit[] = navFor(member.roles, (await getFeatures()).on)
+  const { on } = await getFeatures();
+  const pages: SearchHit[] = navFor(member.roles, on)
     .filter((n) => n.label.toLowerCase().includes(lower))
     .map((n) => ({ kind: "page", id: n.href, title: n.label, detail: "Page", href: n.href }));
   const patients = hasAnyRole(member.roles, PATIENT_LIST)
     ? rows(await searchPatients(supabase, term, 8))
     : [];
+  // The lab has no patient list: it finds the tests of a patient, one line for each patient.
+  const tested =
+    hasAnyRole(member.roles, LAB) && on.has("lab_tests") && patients.length === 0
+      ? await labList(supabase, { p_search: term, p_limit: 40 })
+      : [];
+  const seen = new Set<string>();
   return [
+    ...tested
+      .filter((t) => !seen.has(t.patient_number) && seen.add(t.patient_number))
+      .slice(0, 8)
+      .map((t) => ({
+        kind: "patient",
+        id: t.patient_number,
+        title: personName(t),
+        detail: `${t.patient_number} · lab tests`,
+        href: `/lab?${new URLSearchParams({ tab: "all", q: t.patient_number })}`,
+      })),
     ...patients.map((p) => ({
       kind: "patient",
       id: p.id,

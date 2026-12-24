@@ -3,6 +3,7 @@
 // today's queue, a service price list and bills in every payment state. Fully
 // fictional, from a fixed random seed, dated relative to today.
 import { DEMOS } from "@corex/core/demo";
+import { LAB_TEMPLATES, type LabTemplate } from "@corex/core/lab-tests";
 import { randomUUID } from "node:crypto";
 import { address, firstName, person, phone, type Sex } from "./people.ts";
 import type { Random } from "./random.ts";
@@ -23,8 +24,21 @@ const SERVICES = [
   ["INJ", "Injection", 50_000, "LRD"],
   ["DISP", "Dispensing fee", 25_000, "LRD"],
   ["XRAY", "X-ray", 1_500, "USD"],
+  ["PREG", "Pregnancy test", 400, "USD"],
+  ["STOOL", "Stool exam", 400, "USD"],
 ] as const;
 type Code = (typeof SERVICES)[number][0];
+
+/** Done in the lab, with what each one measures. */
+const LAB: Partial<Record<Code, LabTemplate>> = {
+  MRDT: "malaria",
+  FBC: "blood_count",
+  WIDAL: "typhoid",
+  URIN: "urinalysis",
+  GLUC: "glucose_random",
+  PREG: "pregnancy",
+  STOOL: "stool",
+};
 
 /** Sold at the desk, with or without a visit. */
 const PRODUCTS = [
@@ -322,9 +336,14 @@ export async function seedClinic(ctx: SeedContext): Promise<void> {
       name,
       price_minor: price,
       currency,
-      kind: i < SERVICES.length ? "service" : "product",
+      kind: i >= SERVICES.length ? "product" : LAB[code as Code] ? "lab" : "service",
     })),
   );
+  for (const [code, template] of Object.entries(LAB))
+    await ctx.tx.unsafe(
+      `select ${ctx.schema}.set_lab_fields(id, $2::text::jsonb) from ${ctx.schema}.services where code = $1`,
+      [code, JSON.stringify(LAB_TEMPLATES[template].fields)],
+    );
   await ctx.tx.unsafe(
     `insert into ${ctx.schema}.clinic_rules (consultation_service_id)
      select id from ${ctx.schema}.services where code = 'CONS'`,
@@ -641,6 +660,7 @@ export async function seedClinic(ctx: SeedContext): Promise<void> {
     end;
     $$`);
   await seedMoney(ctx, openToday, closedToday);
+  await seedLab(ctx, visits, openToday, todays[11] as Patient);
 }
 
 /**
@@ -649,7 +669,6 @@ export async function seedClinic(ctx: SeedContext): Promise<void> {
  */
 async function seedMoney(ctx: SeedContext, open: Visit, closed: Visit[]): Promise<void> {
   const { tx, schema: s } = ctx;
-  const doctor = open.clinician;
   const order = async (v: Visit, code: Code, minutes: number) => {
     const [row] = await tx.unsafe<{ id: string }[]>(
       `insert into ${s}.charges
@@ -661,34 +680,19 @@ async function seedMoney(ctx: SeedContext, open: Visit, closed: Visit[]): Promis
     );
     return row?.id ?? "";
   };
-  const pay = async (charges: string[], method: string) => {
-    const [bill] = await tx.unsafe<{ id: string }[]>(`select ${s}.bill_charges($1) as id`, [
-      charges,
-    ]);
-    await tx.unsafe(
-      `select ${s}.record_payment(gen_random_uuid(), b.invoice_id, b.total_minor, b.currency, $2)
-       from ${s}.invoice_balances b where b.invoice_id = $1`,
-      [bill?.id ?? "", method],
-    );
-  };
 
-  const test = await order(open, "MRDT", 8);
   const xray = await order(open, "XRAY", 9);
+  await payNow(ctx, [xray, await order(open, "MRDT", 8), await order(open, "FBC", 8)]);
   await order(open, "URIN", 12);
-  await pay([test, xray], "cash");
-  await tx.unsafe(`update ${s}.charges set done_at = now(), done_by = $2 where id = $1`, [
-    test,
-    doctor,
-  ]);
 
   const waiting: [Visit | undefined, Code, string][] = [
     [closed[0], "XRAY", "The X-ray machine is being repaired"],
-    [closed[1], "FBC", "Paid twice for the same test"],
+    [closed[1], "XRAY", "Paid twice for the same thing"],
   ];
   for (const [visit, code, reason] of waiting) {
     if (!visit) continue;
     const charge = await order(visit, code, 10);
-    await pay([charge], "cash");
+    await payNow(ctx, [charge]);
     await tx.unsafe(
       `select ${s}.ask_refund(c.invoice_line_id, c.unit_price_minor, 'cash', $2)
        from ${s}.charges c where c.id = $1`,
@@ -742,6 +746,228 @@ async function seedMoney(ctx: SeedContext, open: Visit, closed: Visit[]): Promis
   ]);
   await tx.unsafe(`update ${s}.bill_reductions set created_by = $1`, [userId(ctx, "admin")]);
   await tx.unsafe(`update ${s}.payments set received_by = $1`, [userId(ctx, "cashier")]);
+}
+
+/** Bills these charges and takes the money, as the cashier does at the desk. */
+async function payNow({ tx, schema: s }: SeedContext, charges: string[]): Promise<void> {
+  const [bill] = await tx.unsafe<{ id: string }[]>(`select ${s}.bill_charges($1) as id`, [charges]);
+  await tx.unsafe(
+    `select ${s}.record_payment(gen_random_uuid(), b.invoice_id, b.total_minor, b.currency, 'cash')
+     from ${s}.invoice_balances b where b.invoice_id = $1`,
+    [bill?.id ?? ""],
+  );
+}
+
+/** What the lab found, by the name of each row; it fits the doctor's diagnosis. */
+function findingsFor(r: Random, code: Code, dx: Diagnosis | null, p: Patient): Row {
+  const is = (word: string) => Boolean(dx?.assessment.includes(word));
+  switch (code) {
+    case "MRDT":
+      return { Result: !dx || is("malaria") ? "Positive" : "Negative" };
+    case "FBC": {
+      const anaemic = is("anaemia");
+      const hemoglobin = anaemic
+        ? r.normal(8.6, 0.8, 6.5, 10.4, 0.1)
+        : r.normal(p.sex === "male" ? 14.4 : 13, 0.7, 11.2, 16.8, 0.1);
+      return {
+        Hemoglobin: hemoglobin.toFixed(1),
+        "White cells": (is("pneumonia")
+          ? r.normal(15.2, 1.8, 12, 21, 0.1)
+          : r.normal(7, 1.3, 4.1, 10.8, 0.1)
+        ).toFixed(1),
+        Platelets: String(r.int(160, 380)),
+        Hematocrit: String(Math.round(hemoglobin * 3)),
+      };
+    }
+    case "WIDAL":
+      return { "O titer": "1:320 or more", "H titer": r.pick(["1:80", "1:160"]) };
+    case "URIN":
+      return {
+        Color: "Cloudy yellow",
+        pH: r.pick(["6", "6.5", "7"]),
+        "Specific gravity": r.pick(["1.015", "1.02", "1.025"]),
+        Protein: "Trace",
+        Glucose: "Negative",
+        Blood: r.pick(["Trace", "1+"]),
+        "White cells": r.pick(["2+", "3+"]),
+        Nitrite: "Positive",
+      };
+    case "GLUC":
+      return { Glucose: String(r.int(118, 262)) };
+    default:
+      return {};
+  }
+}
+
+/**
+ * The lab (docs/clinic-plan.md, H4): the results of the last three months for the tests on
+ * the bills, one of them corrected, and what the lab still has to do today.
+ */
+async function seedLab(
+  ctx: SeedContext,
+  visits: Visit[],
+  open: Visit,
+  urgent: Patient,
+): Promise<void> {
+  const { random: r, tx, schema: s } = ctx;
+  const today = day();
+  const doctor = open.clinician;
+  const lab = userId(ctx, "lab");
+
+  // A child with a high fever, brought in as an emergency by another doctor's team.
+  const [rush] = await tx.unsafe<{ id: string }[]>(
+    `insert into ${s}.encounters (patient_id, clinician_id, status, opened_at)
+     values ($1, $2, 'open', $3) returning id`,
+    [urgent.id, userId(ctx, "doctor2"), iso(at(today, 10 * 60 + 10))],
+  );
+  await tx.unsafe(
+    `insert into ${s}.queue_entries
+       (patient_id, arrived_at, status, encounter_id, created_by, emergency_at, emergency_by)
+     values ($1, $2, 'with_clinician', $3, $4, $2, $4)`,
+    [urgent.id, iso(at(today, 10 * 60 + 5)), rush?.id ?? "", userId(ctx, "reception")],
+  );
+  const extra: [string, string, Code, number, boolean, string | null][] = [
+    [rush?.id ?? "", urgent.id, "MRDT", 10 * 60 + 12, true, "Fever of 40, very weak"],
+  ];
+  // Paid at the counter this morning and still in the lab.
+  const [first, second] = visits.slice(-3, -1);
+  if (first) extra.push([first.id, first.patient.id, "GLUC", 9 * 60 + 5, false, "Ate at 7"]);
+  if (second) extra.push([second.id, second.patient.id, "STOOL", 9 * 60 + 20, false, null]);
+  for (const [encounter, patient, code, minutes, now] of extra) {
+    const [charge] = await tx.unsafe<{ id: string }[]>(
+      `insert into ${s}.charges
+         (patient_id, service_id, description, unit_price_minor, currency, source, encounter_id,
+          created_by, created_at)
+       select $1, sv.id, sv.name || ' (' || code || ')', price_minor, currency, 'order', $2,
+         e.clinician_id, $3
+       from ${s}.services sv, ${s}.encounters e where sv.code = $4 and e.id = $2
+       returning id`,
+      [patient, encounter, iso(at(today, minutes)), code],
+    );
+    // An emergency pays later (CLN-15).
+    if (!now) await payNow(ctx, [charge?.id ?? ""]);
+  }
+  await tx.unsafe(`update ${s}.payments set received_by = $1 where received_by is null`, [
+    userId(ctx, "cashier"),
+  ]);
+
+  const since = Date.parse(today) - 90 * 86_400_000;
+  const jobs: Row[] = [];
+  for (const v of visits) {
+    if (!v.dx || !v.closed || v.opened.getTime() < since) continue;
+    for (const code of v.dx.tests) {
+      const asked = addMinutes(v.opened, 6);
+      const sent = addMinutes(asked, r.int(12, 40));
+      const recent = v.opened.getTime() >= Date.parse(today);
+      jobs.push({
+        encounter_id: v.id,
+        code,
+        found: JSON.stringify(findingsFor(r, code, v.dx, v.patient)),
+        note: code === "WIDAL" ? "Repeat in 10 days to compare." : null,
+        asked_at: iso(asked),
+        sample_at: iso(addMinutes(asked, 5)),
+        sent_at: iso(sent),
+        // The results of this morning are still new for the doctor.
+        read_at: recent ? null : iso(addMinutes(sent, r.int(3, 25))),
+      });
+    }
+  }
+  jobs.push({
+    encounter_id: open.id,
+    code: "MRDT",
+    found: JSON.stringify({ Result: "Positive" }),
+    note: null,
+    asked_at: iso(addMinutes(open.opened, 8)),
+    sample_at: iso(addMinutes(open.opened, 12)),
+    sent_at: iso(addMinutes(open.opened, 26)),
+    read_at: null,
+  });
+  await tx.unsafe(`create temp table demo_lab (
+    encounter_id uuid, code text, found text, note text, asked_at timestamptz,
+    sample_at timestamptz, sent_at timestamptz, read_at timestamptz
+  ) on commit drop`);
+  await tx`insert into demo_lab ${tx(jobs)}`;
+  await tx.unsafe(`
+    do $$
+    declare
+      j record;
+      v_charge uuid;
+      v_request uuid;
+      v_result uuid;
+      v_values jsonb;
+    begin
+      -- Results are dated in the past here, which nobody can do in the app.
+      alter table ${s}.lab_results disable trigger lab_results_guard;
+      -- The tests on past bills are done; a refunded one was not.
+      insert into ${s}.charges (patient_id, service_id, description, unit_price_minor, currency,
+        source, encounter_id, invoice_id, invoice_line_id, created_at, created_by, done_at, done_by)
+      select e.patient_id, sv.id, l.description, l.unit_amount_minor, i.currency, 'order', e.id,
+        i.id, l.id, t.asked_at, e.clinician_id, t.sent_at, '${lab}'
+      from pg_temp.demo_lab t
+      join ${s}.encounters e on e.id = t.encounter_id
+      join ${s}.services sv on sv.code = t.code
+      join ${s}.invoices i on i.encounter_id = e.id and i.status <> 'void'
+      join ${s}.invoice_lines l on l.invoice_id = i.id and l.description like '%(' || t.code || ')'
+      where not exists (select 1 from ${s}.refunds f where f.invoice_line_id = l.id and f.status = 'approved')
+        and not exists (select 1 from ${s}.charges c where c.invoice_line_id = l.id);
+      insert into ${s}.lab_requests
+        (charge_id, encounter_id, patient_id, service_id, test_name, asked_by, asked_at)
+      select c.id, c.encounter_id, c.patient_id, c.service_id, sv.name, e.clinician_id, c.created_at
+      from ${s}.charges c
+      join ${s}.services sv on sv.id = c.service_id and sv.kind = 'lab'
+      join ${s}.encounters e on e.id = c.encounter_id
+      where c.source = 'order';
+      for j in select * from pg_temp.demo_lab order by asked_at loop
+        select r.id, r.charge_id into v_request, v_charge
+        from ${s}.lab_requests r join ${s}.services sv on sv.id = r.service_id
+        where r.encounter_id = j.encounter_id and sv.code = j.code;
+        continue when not found;
+        update ${s}.lab_requests set sample_at = j.sample_at, sample_by = '${lab}' where id = v_request;
+        select jsonb_object_agg(f.id, j.found::jsonb ->> f.name) into v_values
+        from ${s}.lab_fields f join ${s}.lab_requests r on r.service_id = f.service_id
+        where r.id = v_request and j.found::jsonb ? f.name;
+        v_result := ${s}.send_lab_result(v_request, v_values, 0, j.note);
+        update ${s}.lab_requests set sent_at = j.sent_at where id = v_request;
+        update ${s}.charges set done_at = j.sent_at, done_by = '${lab}' where id = v_charge;
+        update ${s}.lab_results x
+        set sent_at = j.sent_at, sent_by = '${lab}', read_at = j.read_at,
+            read_by = case when j.read_at is not null then e.clinician_id end
+        from ${s}.encounters e where x.id = v_result and e.id = j.encounter_id;
+      end loop;
+      -- One was read too early and corrected the same hour (CLN-17).
+      select r.id into v_request
+      from ${s}.lab_requests r
+      join ${s}.encounters e on e.id = r.encounter_id and e.clinician_id = '${doctor}'
+      join ${s}.lab_results x on x.request_id = r.id and x.read_at is not null
+      where r.test_name = 'Malaria rapid test' and x.findings -> 0 ->> 'value' = 'Positive'
+      order by r.asked_at desc limit 1;
+      update ${s}.lab_results x
+      set findings = jsonb_set(jsonb_set(x.findings, '{0,value}', '"Negative"'), '{0,flag}', '"normal"'),
+          abnormal = false
+      where x.request_id = v_request;
+      select jsonb_build_object(f.id, 'Positive') into v_values
+      from ${s}.lab_fields f join ${s}.lab_requests r on r.service_id = f.service_id
+      where r.id = v_request;
+      v_result := ${s}.send_lab_result(v_request, v_values, 1, null, 'Read too early, the line came later');
+      update ${s}.lab_results x
+      set sent_at = o.sent_at + interval '20 minutes', sent_by = '${lab}',
+          read_at = o.sent_at + interval '28 minutes', read_by = '${doctor}'
+      from ${s}.lab_results o where x.id = v_result and o.request_id = v_request and o.version = 1;
+      alter table ${s}.lab_results enable trigger lab_results_guard;
+    end;
+    $$`);
+  await tx.unsafe(
+    `update ${s}.lab_requests r set urgent = $2, note = $3, sample_at = $4, sample_by = $5
+     from ${s}.services sv where sv.id = r.service_id and sv.code = 'MRDT' and r.encounter_id = $1`,
+    [rush?.id ?? "", true, extra[0]?.[5] ?? null, null, null],
+  );
+  if (first)
+    await tx.unsafe(
+      `update ${s}.lab_requests r set note = $2, sample_at = $3, sample_by = $4
+       from ${s}.services sv where sv.id = r.service_id and sv.code = 'GLUC' and r.encounter_id = $1
+         and r.sent_at is null`,
+      [first.id, "Ate at 7", iso(at(today, 9 * 60 + 12)), lab],
+    );
 }
 
 function addMinutes(d: Date, minutes: number): Date {

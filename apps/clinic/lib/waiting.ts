@@ -1,8 +1,9 @@
 // What waits for somebody: the numbers in the menu.
 import { rows } from "@corex/product/queries";
 import { cache } from "react";
+import { getFeatures } from "./feature-state";
 import { currentRequest } from "./front-desk";
-import { ADMIN, BILL_VIEW, CLINICIAN } from "./roles";
+import { ADMIN, BILL_VIEW, CLINICIAN, LAB } from "./roles";
 import { getSession, memberHas } from "./session";
 import type { Waiting } from "./shell";
 
@@ -34,15 +35,28 @@ const patientsWaiting = cache(async (): Promise<number> => {
   }).length;
 });
 
+/** Tests without a result for the Lab; results that were not read yet for a doctor. */
+export const labWaiting = cache(async (): Promise<number> => {
+  const { supabase, member } = await getSession();
+  const list = memberHas(member, LAB) ? "todo" : memberHas(member, CLINICIAN) ? "new" : null;
+  if (!list || !(await getFeatures()).on.has("lab_tests")) return 0;
+  const found = await supabase.rpc("lab_list", { p_list: list, p_limit: 1 }).then(rows);
+  return Number(found[0]?.total ?? 0);
+});
+
 export async function menuWaiting(): Promise<Waiting> {
   const { member } = await getSession();
-  const [refunds, patients] = await Promise.all([
+  const [refunds, patients, tests] = await Promise.all([
     // The cashier cannot answer them, so only the Admin sees a number.
     memberHas(member, ADMIN) ? refundsWaiting() : 0,
     patientsWaiting(),
+    labWaiting(),
   ]);
   return {
     ...(refunds ? { "/refunds": { count: refunds, label: "waiting" } } : {}),
     ...(patients ? { "/my-patients": { count: patients, label: "waiting for your answer" } } : {}),
+    ...(tests
+      ? { "/lab": { count: tests, label: memberHas(member, LAB) ? "to do" : "new results" } }
+      : {}),
   };
 }

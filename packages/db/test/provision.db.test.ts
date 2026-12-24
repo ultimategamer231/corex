@@ -88,6 +88,7 @@ describe("db:provision (SPEC.md 4.4)", () => {
         "clinic/0003_features",
         "clinic/0004_front_desk",
         "clinic/0005_money",
+        "clinic/0006_lab",
         ...core,
       ],
     };

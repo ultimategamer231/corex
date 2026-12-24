@@ -684,6 +684,195 @@ export type Database = {
           },
         ];
       };
+      lab_fields: {
+        Row: {
+          child_high: number | null;
+          child_low: number | null;
+          choices: string[] | null;
+          female_high: number | null;
+          female_low: number | null;
+          high: number | null;
+          id: string;
+          kind: string;
+          low: number | null;
+          name: string;
+          normal_choice: string | null;
+          position: number;
+          service_id: string;
+          unit: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          child_high?: number | null;
+          child_low?: number | null;
+          choices?: string[] | null;
+          female_high?: number | null;
+          female_low?: number | null;
+          high?: number | null;
+          id?: string;
+          kind: string;
+          low?: number | null;
+          name: string;
+          normal_choice?: string | null;
+          position: number;
+          service_id: string;
+          unit?: string | null;
+        };
+        Update: {
+          child_high?: number | null;
+          child_low?: number | null;
+          choices?: string[] | null;
+          female_high?: number | null;
+          female_low?: number | null;
+          high?: number | null;
+          id?: string;
+          kind?: string;
+          low?: number | null;
+          name?: string;
+          normal_choice?: string | null;
+          position?: number;
+          service_id?: string;
+          unit?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lab_fields_service_id_fkey";
+            columns: ["service_id"];
+            isOneToOne: false;
+            referencedRelation: "services";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      lab_requests: {
+        Row: {
+          asked_at: string;
+          asked_by: string | null;
+          charge_id: string;
+          encounter_id: string;
+          id: string;
+          note: string | null;
+          patient_id: string;
+          sample_at: string | null;
+          sample_by: string | null;
+          sent_at: string | null;
+          service_id: string;
+          test_name: string;
+          urgent: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          asked_at?: string;
+          asked_by?: string | null;
+          charge_id: string;
+          encounter_id: string;
+          id?: string;
+          note?: string | null;
+          patient_id: string;
+          sample_at?: string | null;
+          sample_by?: string | null;
+          sent_at?: string | null;
+          service_id: string;
+          test_name: string;
+          urgent?: boolean;
+        };
+        Update: {
+          asked_at?: string;
+          asked_by?: string | null;
+          charge_id?: string;
+          encounter_id?: string;
+          id?: string;
+          note?: string | null;
+          patient_id?: string;
+          sample_at?: string | null;
+          sample_by?: string | null;
+          sent_at?: string | null;
+          service_id?: string;
+          test_name?: string;
+          urgent?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lab_requests_charge_id_fkey";
+            columns: ["charge_id"];
+            isOneToOne: true;
+            referencedRelation: "charges";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lab_requests_encounter_id_fkey";
+            columns: ["encounter_id"];
+            isOneToOne: false;
+            referencedRelation: "encounters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lab_requests_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lab_requests_service_id_fkey";
+            columns: ["service_id"];
+            isOneToOne: false;
+            referencedRelation: "services";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      lab_results: {
+        Row: {
+          abnormal: boolean;
+          correction_reason: string | null;
+          findings: NonNullable<Json>;
+          id: string;
+          note: string | null;
+          read_at: string | null;
+          read_by: string | null;
+          request_id: string;
+          sent_at: string;
+          sent_by: string | null;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          abnormal: boolean;
+          correction_reason?: string | null;
+          findings: NonNullable<Json>;
+          id?: string;
+          note?: string | null;
+          read_at?: string | null;
+          read_by?: string | null;
+          request_id: string;
+          sent_at?: string;
+          sent_by?: string | null;
+          version: number;
+        };
+        Update: {
+          abnormal?: boolean;
+          correction_reason?: string | null;
+          findings?: NonNullable<Json>;
+          id?: string;
+          note?: string | null;
+          read_at?: string | null;
+          read_by?: string | null;
+          request_id?: string;
+          sent_at?: string;
+          sent_by?: string | null;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lab_results_request_id_fkey";
+            columns: ["request_id"];
+            isOneToOne: false;
+            referencedRelation: "lab_requests";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       memberships: {
         Row: {
           created_at: string;
@@ -1291,6 +1480,10 @@ export type Database = {
         Args: { p_accept: boolean; p_note?: string; p_request_id: string };
         Returns: undefined;
       };
+      ask_lab_test: {
+        Args: { p_encounter_id: string; p_note?: string; p_service_id: string; p_urgent?: boolean };
+        Returns: string;
+      };
       ask_payment_cancel: { Args: { p_payment_id: string; p_reason: string }; Returns: string };
       ask_refund: {
         Args: {
@@ -1361,11 +1554,67 @@ export type Database = {
       is_clinical: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_clinician: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_front_desk: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_lab: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_member: { Args: Record<PropertyKey, never>; Returns: boolean };
       issue_invoice: { Args: { p_invoice_id: string }; Returns: number };
+      lab_list: {
+        Args: {
+          p_encounter_id?: string;
+          p_limit?: number;
+          p_list?: string;
+          p_offset?: number;
+          p_patient_id?: string;
+          p_request_id?: string;
+          p_search?: string;
+          p_since?: string;
+        };
+        Returns: {
+          abnormal: boolean;
+          asked_at: string;
+          charge_id: string;
+          date_of_birth: string;
+          doctor_id: string;
+          doctor_name: string;
+          encounter_id: string;
+          first_name: string;
+          id: string;
+          last_name: string;
+          middle_name: string;
+          note: string;
+          paid: boolean;
+          patient_number: string;
+          result_at: string;
+          sample_at: string;
+          service_id: string;
+          sex: string;
+          state: string;
+          test_name: string;
+          total: number;
+          unread: boolean;
+          urgent: boolean;
+          version: number;
+        }[];
+      };
+      lab_results_of: {
+        Args: { p_request_ids: string[] };
+        Returns: {
+          abnormal: boolean;
+          correction_reason: string;
+          findings: Json;
+          id: string;
+          note: string;
+          read_at: string;
+          read_by_name: string;
+          request_id: string;
+          sent_at: string;
+          sent_by_name: string;
+          version: number;
+        }[];
+      };
       line_left: { Args: { p_line_id: string }; Returns: number };
       log_login: { Args: Record<PropertyKey, never>; Returns: undefined };
       log_view: { Args: { p_record_id: string; p_table_name: string }; Returns: undefined };
+      mark_result_read: { Args: { p_result_id: string }; Returns: undefined };
       next_document_number: { Args: { p_kind: string }; Returns: number };
       order_service: {
         Args: { p_encounter_id: string; p_quantity?: number; p_service_id: string };
@@ -1428,12 +1677,25 @@ export type Database = {
       };
       require_billing_role: { Args: Record<PropertyKey, never>; Returns: undefined };
       sees_patient_list: { Args: Record<PropertyKey, never>; Returns: boolean };
+      sees_results: { Args: Record<PropertyKey, never>; Returns: boolean };
       sell_products: { Args: { p_items: Json; p_patient_id: string }; Returns: string };
+      send_lab_result: {
+        Args: {
+          p_after_version?: number;
+          p_correction_reason?: string;
+          p_note?: string;
+          p_request_id: string;
+          p_values: Json;
+        };
+        Returns: string;
+      };
       send_to_doctor: { Args: { p_doctor_id: string; p_queue_entry_id: string }; Returns: string };
       set_charge_done: { Args: { p_charge_id: string; p_done: boolean }; Returns: undefined };
       set_consultation_service: { Args: { p_service_id: string }; Returns: undefined };
       set_emergency: { Args: { p_on: boolean; p_queue_entry_id: string }; Returns: undefined };
       set_feature: { Args: { p_id: string; p_on: boolean }; Returns: undefined };
+      set_lab_fields: { Args: { p_fields: Json; p_service_id: string }; Returns: undefined };
+      set_sample_taken: { Args: { p_request_id: string; p_taken: boolean }; Returns: undefined };
       sign_note: { Args: { p_note_id: string }; Returns: string };
       start_encounter: { Args: { p_queue_entry_id: string }; Returns: string };
       take_payment: {

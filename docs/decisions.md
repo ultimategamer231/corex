@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**26 major** and **137 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church and the hospital and clinic upgrade.
+**26 major** and **146 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church and the hospital and clinic upgrade.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -345,6 +345,15 @@ Read these only if something in the demo looks odd.
 135.  **The Admin sees bills but does not take payments.** Whoever approves refunds should not hold the cash box.
 136.  **The cash report shows money given back as its own line, below zero,** on the day it was approved. The total is what must be in the cash box.
 137.  **Products are part of the price list,** marked "Product". A sale in dollars and one in Liberian dollars are two bills.
+138.  **The nurse sees that a result is there, not what it says.** Only the doctors and the lab read results. A nurse gets them for patients in a bed, when the wards are built.
+139.  **Women and children can have their own normal values.** A child is under 13. When a test has no values for children, the system shows no "low" or "high" for a child instead of guessing.
+140.  **Fifteen common tests come with usual normal values as a start.** Every lab must compare them with its own machine before using them. The page says so.
+141.  **The lab can send a result that is not paid yet,** after a clear "Pay first" on the screen. The system does not hold back a result a doctor needs.
+142.  **A test counts as done when the lab sends the result.** Nobody ticks it by hand, and the same test cannot wait twice in one visit.
+143.  **The doctor of the visit marks a result as read.** When that doctor no longer works there, any other doctor can.
+144.  **A test for an emergency patient is urgent by itself,** and urgent tests are on top of the lab's list.
+145.  **The lab or the Admin sets what a test measures.** Results that were sent keep the normal values of their own day.
+146.  **Lab tests cannot be switched off while a test waits for a result.**
 
 ---
 
@@ -365,4 +374,4 @@ These wait in [your to-do list](owner-todo.md) and do not stop other work.
 What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
 
 - **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124. M-16: D127. M-22 to M-26: D142.
-- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144. 126 to 137: D145.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144. 126 to 137: D145. 138 to 146: D146.
