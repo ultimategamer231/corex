@@ -21,10 +21,28 @@ export const planOptions = [
   { value: "unsure", label: "Not sure yet" },
 ] as const;
 
+/** Our working hours and how fast we answer. The owner gives them before the release. */
+const replyTime = "[REPLY TIME]";
+export const answerTimes = {
+  hours: "[DAYS AND HOURS]",
+  whatsapp: replyTime,
+  email: replyTime,
+  /** From the moment the money is there until a paid file is sent. */
+  delivery: "[DELIVERY TIME]",
+};
+
 export const contactCopy = {
   pageTitle: "Contact our team.",
   pageLead:
     "Ask about our software, arrange a demonstration, or tell us what your organization needs and we will send a quote.",
+  answers: {
+    title: "When we answer",
+    rows: [
+      { name: "Working hours", text: `${answerTimes.hours}, Monrovia time` },
+      { name: "WhatsApp", text: `Usually within ${answerTimes.whatsapp} in working hours` },
+      { name: "Email and quote form", text: `Within ${answerTimes.email}` },
+    ],
+  },
   support: {
     title: "Already using a Corex system?",
     text: "Include your organization's name and the system you use when asking for support. Never share passwords or confidential records.",

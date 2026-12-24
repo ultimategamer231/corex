@@ -1,6 +1,8 @@
 // Text on the pages of templates and handbooks, whose own words come from Corex Admin, and
 // on the page behind a buyer's personal link.
 import { HUB_LINK_DAYS, HUB_LINK_DOWNLOADS } from "@corex/core/hub";
+import { answerTimes } from "@/content/contact";
+import { orList, waysToPay } from "@/content/pricing";
 import { priceLabel } from "@/lib/hub/price";
 import type { HubFileTool } from "@/lib/hub/types";
 
@@ -26,11 +28,11 @@ export const fileCopy = {
       },
       {
         title: `Pay ${priceLabel(cents)} once`,
-        text: "By Orange Money, MTN Mobile Money or bank transfer. Send us the reference of your payment.",
+        text: `By ${orList(waysToPay.liberia)}. Send us the reference of your payment.`,
       },
       {
         title: "Open your own link",
-        text: `When the money is there, we send you a download link. It works for ${HUB_LINK_DAYS} days and ${HUB_LINK_DOWNLOADS} downloads.`,
+        text: `We send you a download link within ${answerTimes.delivery} after the money arrives. It works for ${HUB_LINK_DAYS} days and ${HUB_LINK_DOWNLOADS} downloads.`,
       },
     ],
   },
@@ -42,6 +44,8 @@ export const fileCopy = {
   privacy: {
     strong: "Your file is yours to protect.",
     text: "Set a password on it, and do not send names or amounts in a WhatsApp group.",
+    link: "What you may do with this file",
+    href: "/legal/terms#files",
   },
   next: "More from the Business Hub",
   preview: {

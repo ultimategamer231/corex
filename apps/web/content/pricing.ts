@@ -212,11 +212,32 @@ export const paymentSchedule = [
   { percent: 30, when: "when we deliver the finished system and you approve it" },
 ] as const;
 
+/** How clients pay. Pricing, the Terms and the Business Hub all read this list. */
+export const waysToPay = {
+  liberia: ["Orange Money", "MTN Mobile Money", "USD bank transfer", "cash"],
+  abroad: ["bank wire", "USDT"],
+} as const;
+
+/** "Orange Money, MTN Mobile Money or cash" */
+export function orList(items: readonly string[]): string {
+  return items.length < 2
+    ? items.join("")
+    : `${items.slice(0, -1).join(", ")} or ${items.at(-1) ?? ""}`;
+}
+
 export const paymentMethods = [
-  "In Liberia: Orange Money, MTN Mobile Money, or USD bank transfer",
-  "International: bank wire or another method we agree on",
+  `In Liberia: ${orList(waysToPay.liberia)}`,
+  `From abroad: ${orList(waysToPay.abroad)}`,
   "Every payment gets an invoice and a receipt",
 ];
+
+/** Links to the Business Hub's calculator, under the starting prices. */
+export const compareCost = {
+  title: "Not sure which plan costs less?",
+  text: "Add your own hosting and support costs and compare both plans over several years.",
+  button: "Compare the plans",
+  href: "/hub/plan-cost",
+} as const;
 
 export const pricingFaqs = [
   {

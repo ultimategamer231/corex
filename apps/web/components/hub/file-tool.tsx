@@ -1,6 +1,7 @@
 import { Button } from "@corex/ui/components/button";
 import { Download, MessageCircle } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { Container } from "@/components/layout";
 import { fileCopy } from "@/content/hub/files";
 import { whatsappLink } from "@/lib/contact";
@@ -141,10 +142,16 @@ export function FileToolPage({ tool, preview = false }: { tool: HubFileTool; pre
       ) : null}
 
       <section>
-        <Container className="py-12">
-          <p className="max-w-[760px] text-[clamp(18px,1.5vw,20px)] leading-normal text-ink">
+        <Container className="flex flex-wrap items-center gap-x-12 gap-y-3 py-12">
+          <p className="max-w-[760px] flex-[1_1_420px] text-[clamp(18px,1.5vw,20px)] leading-normal text-ink">
             <strong>{fileCopy.privacy.strong}</strong> {fileCopy.privacy.text}
           </p>
+          <Link
+            href={fileCopy.privacy.href}
+            className="inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-4"
+          >
+            {fileCopy.privacy.link}
+          </Link>
         </Container>
       </section>
     </>

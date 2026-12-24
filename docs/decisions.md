@@ -478,6 +478,12 @@ What Claude decided while building the hub. Say the number and what you want ins
 
 **HUB-26. A guide shows its Excel file only after you publish the file.** Before that, the orange part with the file is simply not there.
 
+**HUB-27. Cash and USDT are now on the Pricing page too.** The Terms already named them, the Pricing page did not. Both pages and the file pages now read one list (`waysToPay` in `apps/web/content/pricing.ts`). Bank transfer is "USD bank transfer", as on the Pricing page before.
+
+**HUB-28. The Terms have a section for files, and the 7 days are an exception in the Payments section.** A paid file that does not open or is not what we described is fixed or paid back when the buyer tells you within 7 days of getting the link. All other delivered work is still not refunded.
+
+**HUB-29. The short address corexlr.com/terms works.** It leads to the Terms. The cashbook has this address on its first page.
+
 ---
 
 ## What Claude always leaves to you

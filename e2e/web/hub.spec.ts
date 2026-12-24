@@ -437,3 +437,27 @@ test("the susu guide links to the Central Bank and to the free tracker, not to a
   await expect(bank).toHaveAttribute("href", "https://www.cbl.org.lr/contact");
   await expect(page.getByText(/handbook/i)).toHaveCount(0);
 });
+
+test("Contact, Pricing and the Terms have their part for the hub", async ({ page }) => {
+  await page.goto("/contact");
+  await expect(page.getByRole("heading", { name: "When we answer" })).toBeVisible();
+  await expect(page.getByText("Monrovia time")).toBeVisible();
+
+  await page.goto("/pricing");
+  await expect(page.getByText("USD bank transfer or cash")).toBeVisible();
+  await page.getByRole("link", { name: "Compare the plans" }).click();
+  await expect(page).toHaveURL("/hub/plan-cost");
+
+  // The address in the workbooks.
+  await page.goto("/terms#files");
+  await expect(page).toHaveURL("/legal/terms#files");
+  const files = page.getByRole("heading", { name: "Files from the Business Hub" });
+  await expect(files).toBeInViewport();
+  await expect(page.locator("#files")).toContainText("within 7 days of getting your link");
+
+  await page.goto("/hub/multi-currency-cashbook");
+  await expect(page.getByRole("link", { name: "What you may do with this file" })).toHaveAttribute(
+    "href",
+    "/legal/terms#files",
+  );
+});

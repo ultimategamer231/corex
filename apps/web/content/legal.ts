@@ -1,7 +1,8 @@
 // The website's legal pages (SPEC.md 6.1): terms of service, privacy policy and the
 // Handover software license. Plain English, written from how Corex works today.
-import { paymentSchedule } from "@/content/pricing";
+import { orList, paymentSchedule, waysToPay } from "@/content/pricing";
 import { site } from "@/content/site";
+import { HUB_LINK_DAYS, HUB_LINK_DOWNLOADS } from "@corex/core/hub";
 
 export type LegalSlug = "terms" | "privacy" | "license";
 
@@ -13,7 +14,12 @@ export type LegalDoc = {
   /** Short text for search results (160 characters or fewer). */
   description: string;
   intro: string;
-  sections: { heading: string; body: LegalBlock[] }[];
+  sections: {
+    heading: string;
+    /** An address of its own, for links from other pages and from our files. */
+    id?: string;
+    body: LegalBlock[];
+  }[];
 };
 
 /** Shown as "Last updated" on every legal page. Change it whenever the text changes. */
@@ -25,7 +31,7 @@ export const legalDocs: Record<LegalSlug, LegalDoc> = {
   terms: {
     title: "Terms of service",
     description:
-      "The terms for using the Corex website, live demos, software and services: quotes, payments, renewals, support and responsibilities.",
+      "The terms for using the Corex website, live demos, software and services: quotes, payments, files, renewals, support and responsibilities.",
     intro: `These terms apply when you use the ${site.name} website and demos, ask us for a quote, or buy software or services from us. Your signed contract or accepted quote can add to these terms; where they differ, the contract wins.`,
     sections: [
       {
@@ -62,8 +68,25 @@ export const legalDocs: Record<LegalSlug, LegalDoc> = {
           {
             list: paymentSchedule.map((p) => `${p.percent}% ${p.when}.`),
           },
-          "We invoice in US dollars (USD) or Liberian dollars (LRD). You can pay by Orange Money, MTN Mobile Money, bank transfer, international wire, cash or USDT. We send a receipt for every payment. Transfer and mobile money fees are paid by the sender.",
+          `We invoice in US dollars (USD) or Liberian dollars (LRD). In Liberia you can pay by ${orList(waysToPay.liberia)}. From abroad you can pay by ${orList(waysToPay.abroad)}. We send a receipt for every payment. Transfer and mobile money fees are paid by the sender.`,
           "Payments already made are not refunded for work that has been delivered. If a project stops before delivery, we will agree a fair settlement for the work done so far.",
+          "There is one exception. If a paid file from the Business Hub does not open or is not what we described, and you tell us within 7 days, we fix it or return your money, as set out in the next section.",
+        ],
+      },
+      {
+        heading: "Files from the Business Hub",
+        id: "files",
+        body: [
+          "The Business Hub offers Excel templates and other files, some free and some paid. These rules apply to all of them.",
+          {
+            list: [
+              "Who may use a file: you and the people in your own organization, on as many devices as you need. You may change it for your own work.",
+              "What you may not do: sell it, share it publicly, or publish it as your own work. This is also true for free files.",
+              `Your download link: a paid file comes through a link that is only for you. It works for ${HUB_LINK_DAYS} days and ${HUB_LINK_DOWNLOADS} downloads. Ask us for a new link if you need one.`,
+              "Returns: if a paid file does not open or is not what we described, tell us within 7 days of getting your link. We will fix it or return your money.",
+              "Your responsibility: check results before you act on them, keep a copy, and protect the names and amounts you type in. A template, a guide or a calculator does not replace an accountant or a lawyer.",
+            ],
+          },
         ],
       },
       {

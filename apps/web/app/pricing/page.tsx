@@ -1,4 +1,6 @@
+import { Button } from "@corex/ui/components/button";
 import { Badge } from "@corex/ui/components/badge";
+import Link from "next/link";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { CheckList } from "@/components/check-list";
 import { CtaBand } from "@/components/cta-band";
@@ -9,6 +11,7 @@ import { Reveal } from "@/components/reveal";
 import { TableScroll } from "@/components/table-scroll";
 import {
   addOns,
+  compareCost,
   comparison,
   formatUsd,
   paymentMethods,
@@ -158,6 +161,17 @@ export default function PricingPage() {
             </table>
           </TableScroll>
           <PriceExtras rows={prices} />
+          <div className="dark-surface mt-4 flex flex-wrap items-center justify-between gap-x-12 gap-y-6 rounded-[20px] bg-primary-dark p-[clamp(28px,4vw,48px)] text-white">
+            <div className="max-w-[520px]">
+              <h3 className="text-[clamp(26px,2.8vw,36px)] leading-[1.1] font-extrabold tracking-[-0.03em]">
+                {compareCost.title}
+              </h3>
+              <p className="mt-3 text-[17px] leading-relaxed text-on-dark">{compareCost.text}</p>
+            </div>
+            <Button asChild variant="accent" size="lg">
+              <Link href={compareCost.href}>{compareCost.button}</Link>
+            </Button>
+          </div>
         </Container>
       </Section>
 
