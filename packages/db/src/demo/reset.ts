@@ -3,16 +3,24 @@
 // transaction empties every data table and seeds it again. Visitors never see a
 // half-built demo: until the transaction commits they keep the old data.
 import { randomBytes } from "node:crypto";
-import { DEMO_PASSWORD, DEMOS, type DemoInstance, type DemoName } from "@corex/core/demo";
+import {
+  DEMO_PASSWORD,
+  DEMOS,
+  type DemoInstance,
+  type DemoName,
+  signInAccounts,
+} from "@corex/core/demo";
 import type { Sql } from "postgres";
 import { loadMigrations, migrateSchema, type MigrateResult } from "../migrations.ts";
 import { exposeSchemaLocally } from "../provision.ts";
 import { assertSchemaName } from "../schema-name.ts";
 import type { AdminClient } from "../supabase-admin.ts";
 import { seededRandom } from "./random.ts";
+import { seedChurch } from "./church.ts";
 import { seedClinic } from "./clinic.ts";
 import { seedFinance } from "./finance.ts";
 import { seedHighSchool, seedHighSchoolActivity } from "./highschool.ts";
+import { seedLoyalty } from "./loyalty.ts";
 import { seedCollege } from "./school.ts";
 import type { SeedContext } from "./seed.ts";
 
@@ -32,6 +40,8 @@ const SEEDERS: Record<DemoName, (ctx: SeedContext) => Promise<void>> = {
   highschool: seedHighSchool,
   clinic: seedClinic,
   finance: seedFinance,
+  loyalty: seedLoyalty,
+  church: seedChurch,
 };
 
 /** What the staff did in the last days, for demos that show the activity log. */
@@ -45,6 +55,8 @@ const MAIN_TABLE: Record<DemoName, string> = {
   highschool: "students",
   clinic: "patients",
   finance: "transactions",
+  loyalty: "guests",
+  church: "members",
 };
 
 export type ResetResult = {
@@ -64,7 +76,7 @@ export async function ensureDemoUsers(
   admin: AdminClient,
   demo: DemoInstance,
 ): Promise<Record<string, string>> {
-  const accounts = [...demo.accounts, ...demo.staff];
+  const accounts = signInAccounts(demo);
   const emails = accounts.map((a) => a.email);
   const existing = await sql<{ id: string; email: string }[]>`
     select id, email from auth.users where email = any(${emails})`;
@@ -128,7 +140,7 @@ export async function resetDemo(
        select (a ->> 'id')::uuid, a ->> 'role', a ->> 'name' from jsonb_array_elements($1::text::jsonb) a`,
       [
         JSON.stringify(
-          [...demo.accounts, ...demo.staff].map((a) => ({
+          signInAccounts(demo).map((a) => ({
             id: users[a.slug],
             role: a.role,
             name: a.name,

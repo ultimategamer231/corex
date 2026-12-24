@@ -192,6 +192,8 @@ export function createProduct<Db, Role extends string>({ app }: { app: ProductAp
   async function receiveSync(
     form: FormData,
     handlersFor: (ctx: SyncContext<Db, Role>) => Record<string, ItemHandler>,
+    /** False: do not send the whole open page back with the answer to every record. */
+    { revalidate = true }: { revalidate?: boolean } = {},
   ): Promise<SyncResponse> {
     const supabase = await getSupabase();
     let member: CurrentMember;
@@ -226,7 +228,7 @@ export function createProduct<Db, Role extends string>({ app }: { app: ProductAp
       },
     });
     const result = await receiveOutboxItem(form, handlers);
-    if (result.status === "created") revalidatePath("/", "layout");
+    if (revalidate && result.status === "created") revalidatePath("/", "layout");
     return result;
   }
 

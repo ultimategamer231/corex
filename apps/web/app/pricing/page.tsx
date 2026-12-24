@@ -4,6 +4,7 @@ import { CheckList } from "@/components/check-list";
 import { CtaBand } from "@/components/cta-band";
 import { Faq } from "@/components/faq";
 import { Container, Section, SectionTitle } from "@/components/layout";
+import { PriceExtras } from "@/components/price-extras";
 import { Reveal } from "@/components/reveal";
 import { TableScroll } from "@/components/table-scroll";
 import {
@@ -19,7 +20,7 @@ import {
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "Pricing for School, Clinic and Finance Software",
+  title: "Pricing for School, Clinic, Finance and Church Software",
   description:
     "Managed (we host it) or Handover (you host it). Starting prices in US dollars, add-ons and payment terms.",
   path: "/pricing",
@@ -156,6 +157,7 @@ export default function PricingPage() {
               </tbody>
             </table>
           </TableScroll>
+          <PriceExtras rows={prices} />
         </Container>
       </Section>
 

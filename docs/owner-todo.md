@@ -1,96 +1,259 @@
 # Your to-do list
 
-What only you can do, in order. Claude updates this list at the end of every block. A box is
-ticked only when you confirm it or Claude has checked it. Last updated: 23 December 2026,
-with the School demo built and audited.
+Only the things that need you. Claude updates this list after every block of work.
 
-## Now: the School demo upgrade
+**Last updated:** 24 December 2026
 
-**Goal:** someone who clicks "Try the demo" is inside within two clicks, is shown around, and
-sees a full school from Kindergarten to Grade 12. The full list is in `docs/school-upgrade.md`.
+## At a glance
 
-**Where we stand:** everything in the plan is built, tested and checked for security. The
-audit found two important problems and both are fixed (`docs/audits/school-upgrade.md`). You asked Claude to carry on without waiting, so it goes live now.
+| Part                     | When               | Status             |
+| ------------------------ | ------------------ | ------------------ |
+| 1. Check the School demo | After it goes live | Waiting for Claude |
+| 2. Android app           | When you have time | Ready for you      |
+| 3. Small things          | No hurry           | Ready for you      |
+| 4. Corex Loyalty         | After part 1       | Ready soon         |
+| 5. Corex Church          | With part 4        | Ready soon         |
 
-- [x] **You:** approve the plan, `docs/school-upgrade-plan.md`
-- [x] **Claude:** build blocks S1 to S9, the security audit included
+The new School demo is finished but not live yet: Vercel's free daily limit was used up. Claude plans to bring it live on 24 December and will tell you.
 
-**Final stage (you), in this order:**
+---
 
-- [x] Approve the merge into `main` (your "auto pilot" message, 23 December 2026)
-- [ ] Look at the screenshots Claude sent, or the live demo, and say what to change
-- [ ] Read `docs/decisions.md`: what Claude decided for you. Start with the seven major ones
-- [ ] Only if Claude asks: raise the sign-in limit of the demo project in Supabase
-- [ ] Try each role on a computer and a phone, with the checklist below
-- [ ] Show it to one or two schools and tell Claude what confused them
-- [ ] Say it is finished, or what to fix
+## 1. Check the School demo
 
-### Checklist: trying the School demo
+Start when Claude says it is live.
 
-Open corexlr.com, press **Try a live demo**, choose School. Tick what works and tell Claude what
-does not, or what confused you. What you change is cleared every night.
+- [ ] **Try each role**, with the checklist below
+- [ ] **Read the major decisions** in [decisions.md](decisions.md)
+- [ ] **Show the demo to one or two schools** and tell Claude what confused them
+- [ ] **Tell Claude** it is finished, or what to change
 
-- [ ] **Getting in:** two clicks from the website to a dashboard; the tour starts by itself and
-      can be skipped; the role switcher at the top changes to another person.
-- [ ] **Registrar:** admit a new student with two guardians; find the student in the list; print
-      the ID card.
-- [ ] **Teacher:** take attendance with **Mark all present**; open the grade sheet that was sent
-      back, correct a grade and submit it.
-- [ ] **Principal:** approve one grade sheet, send another back with a reason; write a remark.
-- [ ] **Finance Admin:** record a mobile money payment and see that the balance does not change;
-      confirm it and open the receipt; reject another one with a reason.
-- [ ] **Parent:** switch between the children; see grades, fees and the report card.
-- [ ] **Student:** see only your own grades, attendance and timetable.
-- [ ] **Admin:** open **Activity** and find the payment you confirmed; open **Reports** and
-      download one; open the WhatsApp message on a student (a preview only).
-- [ ] **On a phone:** repeat the Teacher and Parent steps.
+Claude may also ask you to raise the demo's sign-in limit in Supabase. Skip this unless it asks.
 
-## Android app, when you have time
+### Checklist for each role
 
-Nothing breaks while this waits. When you are ready, start at step 1. After step 7, tell
-Claude "I did the checklist", with what worked and what did not.
+Go to corexlr.com, press **Try a live demo** and choose School. What you change there is cleared every night.
 
-### Get the app onto your phone
+**Getting in**
 
-- [ ] **1. Update the live database.** In GitHub: **Actions**, **Website database**, **Run
-      workflow**. It should finish green. (It also runs by itself on Mondays and Thursdays, so
-      it may be done already; running it again does no harm.) Without it, **Set up this
-      phone** fails and Settings shows no phones.
-- [ ] **2. Check the team's phones** (about 5). Each needs Android 9 or newer and a PIN,
-      pattern or password. Look in **Settings, About phone, Android version**.
-- [ ] **3. Install Android Studio** on your computer: `docs/admin-android.md`, step 1.
-- [ ] **4. Connect notifications**: step 1a. Create the free Firebase project, put
-      `google-services.json` in the app's folder, and add three settings in Vercel
-      (`FCM_SERVICE_ACCOUNT`, `LEAD_NOTIFY_SECRET`, `LEAD_NOTIFY_URL`). Do this before
-      building, or the app gets no notifications.
-- [ ] **5. Create the signing key** and save the file and its passwords in your password
-      manager: step 2. If it is lost, everyone has to uninstall and install again.
-- [ ] **6. Build the APK and install it on your own phone**: steps 3 and 4.
-- [ ] **7. Run the checklist** in step 6 and tell Claude what did not work: the app itself,
-      the app lock (is your face offered?) and notifications (does the test arrive?).
-- [ ] **8. Then send the APK to the rest of the team**, once your phone passes.
+- [ ] You reach a dashboard in two clicks
+- [ ] The tour starts by itself, and you can skip it
+- [ ] The role switcher at the top changes to another person
 
-## From earlier work, no hurry
+**Registrar**
 
-- [ ] **Client logos, student photos and Excel import** are promised on the website but do not
-      exist yet. Logos are set aside (your choice, 23 December 2026).
-- [ ] **Delete the unused Cloudflare API token** made while testing analytics (Cloudflare,
-      **My Profile**, **API Tokens**). Keep the one the admin uses.
-- [ ] **Send `BUSINESS.md`** or confirm the prices on the website, which still come from the
-      first mock-up.
-- [ ] **Decide on Vercel Pro** before promoting the demos widely.
-- [ ] **Say yes to moving the status and daily checks** to Supabase's free scheduler in block
-      M5. GitHub runs them hours late, so "system down" alerts arrive late too.
-- [ ] **Say whether grade weights should be locked** once grades are published. Today a
-      technically skilled Registrar or Admin could still change them; it would be recorded
-      (`docs/audits/school-upgrade.md`, Known limits).
-- [ ] **Decide on a "Project" line on invoices** (a small database change).
+- [ ] Admit a new student with two guardians
+- [ ] Find that student in the list
+- [ ] Print the ID card
+
+**Teacher**
+
+- [ ] Take attendance with **Mark all present**
+- [ ] Open the grade sheet that was sent back, correct a grade and submit it
+
+**Principal**
+
+- [ ] Approve one grade sheet
+- [ ] Send another one back with a reason
+- [ ] Write a remark
+
+**Finance Admin**
+
+- [ ] Record a mobile money payment: the balance does not change yet
+- [ ] Confirm the payment and open the receipt
+- [ ] Reject another payment with a reason
+
+**Parent**
+
+- [ ] Switch between the children
+- [ ] See grades, fees and the report card
+
+**Student**
+
+- [ ] See only your own grades, attendance and timetable
+
+**Admin**
+
+- [ ] Open **Activity** and find the payment you confirmed
+- [ ] Open **Reports** and download one
+- [ ] Open the WhatsApp message on a student (a preview only)
+
+**On a phone**
+
+- [ ] Repeat the Teacher steps
+- [ ] Repeat the Parent steps
+
+---
+
+## 2. Android app
+
+Nothing breaks while this waits. Do the steps in order. The full guide is [admin-android.md](admin-android.md).
+
+### Prepare
+
+- [ ] **Step 1. Update the live database**
+  - In GitHub, open **Actions**, then **Website database**, then **Run workflow**. It should finish green.
+  - It also runs by itself on Mondays and Thursdays. Running it again does no harm.
+  - Without it, **Set up this phone** fails.
+- [ ] **Step 2. Check the team's phones** (about 5)
+  - Each needs Android 9 or newer, and a PIN, pattern or password.
+  - Find the version in **Settings**, then **About phone**.
+- [ ] **Step 3. Install Android Studio** on your computer
+  - Guide: step 1.
+
+### Build
+
+- [ ] **Step 4. Connect notifications**, before you build the app
+  - Guide: step 1a.
+  - Create the free Firebase project.
+  - Put `google-services.json` in the app's folder.
+  - Add three settings in Vercel: `FCM_SERVICE_ACCOUNT`, `LEAD_NOTIFY_SECRET` and `LEAD_NOTIFY_URL`.
+- [ ] **Step 5. Create the signing key**
+  - Guide: step 2.
+  - Save the file and its passwords in your password manager. If they are lost, everyone has to uninstall and install again.
+- [ ] **Step 6. Build the app and install it on your own phone**
+  - Guide: steps 3 and 4.
+
+### Test and share
+
+- [ ] **Step 7. Run the checklist on your phone**
+  - Guide: step 6.
+  - Tell Claude "I did the checklist", with what worked and what did not.
+- [ ] **Step 8. Send the app to the rest of the team**, once your phone passes
+
+---
+
+## 3. Small things
+
+**To do**
+
+- [ ] **Delete the unused Cloudflare API token** from the analytics test
+  - In Cloudflare: **My Profile**, then **API Tokens**. Keep the one the admin uses.
+- [ ] **Confirm the website prices**, or send `BUSINESS.md`
+  - The prices still come from the first mock-up.
+
+**To decide**
+
+- [ ] **Vercel Pro:** pay for it before you promote the demos widely?
+- [ ] **Invoices:** add a "Project" line? It is a small change.
+- [ ] **Client logos:** the website promises them, but they do not exist yet. You set this aside on 23 December.
+- [ ] **Set the prices of the hospital and clinic features.** Which are in the basic price, and what does each extra cost? Claude suggests packages in the chat. Needed before the website shows them, not before building.
+
+---
+
+## 4. Corex Loyalty
+
+The new product for restaurants. Details: [loyalty.md](loyalty.md).
+
+Everything is built, tested and checked for security ([audit report](audits/loyalty.md)). What is left is putting the demo online, about 20 minutes. **Start when Claude says the update is live.**
+
+### Put the demo online
+
+- [ ] **Step 1. Let the app reach its data**
+  - In Supabase, open the **demo** project, then **Project Settings**, then **Data API**.
+  - Under **Exposed schemas** add `demo_loyalty` and save.
+  - It is in the list only after Claude has run the demo reset.
+- [ ] **Step 2. Create the project in Vercel**
+  - **Add New**, then **Project**, then import `corex` again.
+  - Name: `corex-demo-loyalty`. Root Directory: `apps/loyalty`.
+- [ ] **Step 3. Add its settings**, before you press **Deploy**
+  - Copy these four from `corex-demo-finance`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `NEXT_PUBLIC_ROOT_DOMAIN`.
+  - Also copy `DEMO_VISITS_URL` and `DEMO_VISITS_SECRET` if they are there.
+  - Vercel hides secret values. The Supabase ones are also in Supabase, under **API Keys**.
+  - Add `DEMO_MODE` with the value `true`.
+  - Add `NEXT_PUBLIC_DB_SCHEMA` with the value `demo_loyalty`.
+  - Add `NEXT_PUBLIC_STORAGE_BUCKET` with the value `demo_loyalty`.
+  - Add `APP_URL` with the value `https://demo-loyalty.corexlr.com`. The QR codes use it.
+- [ ] **Step 4. Give it its address**
+  - In Vercel: the project, **Settings**, **Domains**, add `demo-loyalty.corexlr.com`.
+  - In Cloudflare: add a **CNAME** named `demo-loyalty` to the address Vercel shows, with a grey cloud.
+- [ ] **Step 5. Allow its address for sign-in**
+  - In Supabase, the demo project: **Authentication**, **URL Configuration**, **Redirect URLs**.
+  - Add `https://demo-loyalty.corexlr.com/**`.
+- [ ] **Step 6. Tell Claude it is online**
+  - Claude checks it and changes the website's buttons to **Try the demo**.
+
+### Try it with two phones
+
+- [ ] Open presenter mode on a computer and scan the QR code with your phone
+- [ ] Sign in as **Waiter** on a second phone and scan the guest's code
+- [ ] The stamp appears on the first phone by itself
+- [ ] Press **Next visit**, add another stamp and use the 50% reward
+- [ ] Ask the menu assistant a question
+- [ ] Open the **Owner** screens: guests, messages, stamp card
+
+### For the first real client
+
+- [ ] **Live AI for the menu:** create a key for that client in the Anthropic console, with a spending limit. This costs money, so only when a client asks.
+- [ ] **SMS:** the client opens their own account with a provider. WhatsApp works without it.
+
+---
+
+## 5. Corex Church
+
+The new product for churches. Details: [church.md](church.md).
+
+Everything is built, tested and checked for security ([audit report](audits/church.md)). What is left is putting the demo online, about 20 minutes. It is the same work as for Loyalty, so do both on one day. **Start when Claude says the update is live.**
+
+### Put the demo online
+
+- [ ] **Step 1. Let the app reach its data**
+  - In Supabase, the demo project: **Project Settings**, **Data API**, **Exposed schemas**.
+  - Add `demo_church` and save.
+- [ ] **Step 2. Create the project in Vercel**
+  - **Add New**, **Project**, and choose the `corex` repository.
+  - Name: `corex-demo-church`
+  - Root Directory: `apps/church`
+- [ ] **Step 3. Add its settings**, before you press **Deploy**
+  - Copy these four from `corex-demo-finance`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `NEXT_PUBLIC_ROOT_DOMAIN`.
+  - Also copy `DEMO_VISITS_URL` and `DEMO_VISITS_SECRET` if they are there.
+  - Add `DEMO_MODE` with the value `true`.
+  - Add `NEXT_PUBLIC_DB_SCHEMA` with the value `demo_church`.
+  - Add `NEXT_PUBLIC_STORAGE_BUCKET` with the value `demo_church`.
+  - Add `APP_URL` with the value `https://demo-church.corexlr.com`. The QR codes and links use it.
+- [ ] **Step 4. Give it its address**
+  - In Vercel: the project, **Settings**, **Domains**, add `demo-church.corexlr.com`.
+  - In Cloudflare: add a **CNAME** named `demo-church` to the address Vercel shows, with a grey cloud.
+- [ ] **Step 5. Allow its address for sign-in**
+  - In Supabase, the demo project: **Authentication**, **URL Configuration**, **Redirect URLs**.
+  - Add `https://demo-church.corexlr.com/**`.
+- [ ] **Step 6. Tell Claude it is online**
+  - Claude checks it and changes the website's buttons to **Try the demo**.
+
+### Try it with two phones
+
+- [ ] Open **Member** on your phone: the card with the QR code, giving, pledges, events
+- [ ] Sign in as **Usher** on a second phone and scan that code at the door
+- [ ] Turn the usher's internet off, check somebody in, turn it on again: the check-in is saved
+- [ ] On the member's page, write down a mobile money payment
+- [ ] Sign in as **Treasurer** and check that payment: only then does it count
+- [ ] Look around as **Head pastor**, **Secretary** and **Department head**
+- [ ] Open the Bible page and search a word
+
+### Read these three decisions
+
+- [ ] [M-17, M-18 and M-19](decisions.md#corex-church): who sees giving, how the two counts work, and how a member's giving is opened
+
+### For the first real client
+
+- [ ] **Receipt photos** need a private storage place for that client. Claude's setup command makes it.
+- [ ] **SMS:** the church opens its own account with a provider. WhatsApp works without it.
+
+---
 
 ## Done
 
-- [x] School demo: comparison, decisions, mock-ups and the four choices (23 December 2026)
-- [x] New Corex demo names approved for `main` (23 December 2026)
-- [x] Clean-up block merged into `main` and the live demos reset (23 December 2026)
-- [x] Confirmed the payment terms: 70% and 30% (23 December 2026)
-- [x] Approved the Android app plan and mock-ups (22 December 2026)
-- [x] Blocks M1, M2, M3 and M4 merged into `main` (22 December 2026)
+**23 December 2026**
+
+- [x] Corex Church: mock-ups and prices approved
+- [x] Corex Loyalty: mock-ups, price and the demo's name approved
+- [x] School demo: comparison, decisions, mock-ups and plan approved
+- [x] School upgrade: merge into `main` approved
+- [x] New Corex demo names approved
+- [x] Clean-up block merged and the live demos reset
+- [x] Payment terms confirmed: 70% and 30%
+- [x] Autopilot: Claude decides and keeps the list in [decisions.md](decisions.md)
+
+**22 December 2026**
+
+- [x] Android app: plan and mock-ups approved
+- [x] Android app: blocks M1 to M4 merged into `main`

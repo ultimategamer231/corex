@@ -49,13 +49,19 @@ function readFolder(root: string, folder: string): Migration[] {
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
+/** Products whose public demo needs more than the shared demo layer. */
+const DEMO_EXTRA: Partial<Record<MigrationTarget, string[]>> = {
+  loyalty: ["loyalty-demo"],
+  church: ["church-demo"],
+};
+
 /** Migration folders of a target, in the order they apply. */
 export function migrationFolders(product: MigrationTarget, options: { demo?: boolean } = {}) {
   // corex_web started as website leads only; the admin adds the core tables after them,
   // so a new schema and the live one apply the folders in the same order.
   if (product === "web") return ["web"];
   if (product === "admin") return ["web", "core", "admin"];
-  return ["core", product, ...(options.demo ? ["demo"] : [])];
+  return ["core", product, ...(options.demo ? ["demo", ...(DEMO_EXTRA[product] ?? [])] : [])];
 }
 
 /**

@@ -10,6 +10,8 @@ export const CONTRACT_PRODUCTS = [
   ["school_highschool", "School: High School"],
   ["clinic", "Clinic Management"],
   ["finance", "Financial Management"],
+  ["loyalty", "Customer Loyalty"],
+  ["church", "Church Management"],
   ["custom", "Built on request"],
 ] as const;
 export type ContractProduct = (typeof CONTRACT_PRODUCTS)[number][0];
@@ -33,6 +35,10 @@ export function productFromLead(product: string | null): ContractProduct {
       return "clinic";
     case "finance":
       return "finance";
+    case "loyalty":
+      return "loyalty";
+    case "church":
+      return "church";
     default:
       return "custom";
   }

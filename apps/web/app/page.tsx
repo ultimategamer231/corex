@@ -21,10 +21,11 @@ import { CtaBand } from "@/components/cta-band";
 import { Faq } from "@/components/faq";
 import { Container, Eyebrow, Section, SectionHeader } from "@/components/layout";
 import { Reveal } from "@/components/reveal";
+import { SoftwareList } from "@/components/software-list";
 import { TryDemoDialog } from "@/components/try-demo";
 import { home } from "@/content/home";
 import { plans } from "@/content/pricing";
-import { productOrder } from "@/content/products";
+import { productOrder, products } from "@/content/products";
 import { whatsappLink } from "@/lib/contact";
 import { demoChoices } from "@/lib/demo";
 import { pageMetadata } from "@/lib/seo";
@@ -33,7 +34,7 @@ import { allWork } from "@/lib/work";
 export const metadata = pageMetadata({
   title: "School, Clinic and Finance Software in Liberia | Corex Digital Solutions",
   description:
-    "Software for schools, colleges, clinics, businesses and NGOs in Liberia. Try a live demo first, then we set it up, train your team and support you.",
+    "Software for schools, colleges, clinics, churches, businesses and NGOs in Liberia. Try a live demo first, then we set it up, train your team and support you.",
   path: "/",
   absoluteTitle: true,
 });
@@ -160,13 +161,13 @@ export default function HomePage() {
             />
             <ArrowLink href="/software">View all software</ArrowLink>
           </div>
-          <ul id="demos" className="grid scroll-mt-24 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {productOrder.map((slug, i) => (
-              <Reveal as="li" key={slug} delay={i * 0.08}>
-                <ProductCard slug={slug} />
-              </Reveal>
-            ))}
-          </ul>
+          <SoftwareList
+            items={productOrder.map((slug) => ({
+              key: slug,
+              name: products[slug].name,
+              card: <ProductCard slug={slug} />,
+            }))}
+          />
 
           <Reveal className="mt-6 grid items-center gap-8 rounded-3xl border border-border bg-surface p-[clamp(24px,3.5vw,40px)] lg:grid-cols-[1fr_2fr]">
             <div className="flex flex-col gap-3">

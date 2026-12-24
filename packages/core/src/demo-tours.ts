@@ -495,4 +495,260 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
       ),
     ],
   },
+  church: {
+    pastor: [
+      stop(
+        "/",
+        "How the church is doing",
+        "Your church in one look",
+        "Who came on Sunday, who has stayed away, what was given, and what waits for you.",
+      ),
+      stop(
+        "/members",
+        "Every member",
+        "Nobody gets lost",
+        "Search a name and open it: family, departments, attendance, and a button to write on WhatsApp.",
+      ),
+      stop(
+        "/soul-winning",
+        "Following up new people",
+        "From the first visit to the baptism",
+        "Everybody your church meets has somebody who calls and visits them. You see who is waiting.",
+      ),
+      stop(
+        "/expenses",
+        "Approving expenses",
+        "Nobody approves their own spending",
+        "The treasurer asks, you approve, and only then it is paid. Try it with one that waits.",
+      ),
+      stop(
+        "/certificates",
+        "Certificates",
+        "Sign it with one press",
+        "Baptism, dedication, marriage and membership. A code on the paper shows that it is real.",
+      ),
+      stop(
+        "/reports",
+        "Reports",
+        "Ready for the church meeting",
+        "Attendance, giving, spending and growth, as PDF or Excel. Two currencies are never added together.",
+      ),
+    ],
+    secretary: [
+      stop(
+        "/members",
+        "The members",
+        "Goodbye, notebook",
+        "Add a member in a minute, or bring in your whole list from Excel. Print a card for each of them.",
+      ),
+      stop(
+        "/attendance",
+        "Who came",
+        "Who came, and who did not",
+        "Every service with its numbers, and the members nobody has seen for six weeks.",
+      ),
+      stop(
+        "/events",
+        "Events",
+        "Know who is coming",
+        "Members answer on their own phone. You see the names, and who does what on the day.",
+      ),
+      stop(
+        "/messages",
+        "Messages",
+        "The message is already written",
+        "Birthdays, new guests and members who stayed away. One press opens WhatsApp.",
+      ),
+      stop(
+        "/certificates",
+        "Certificates",
+        "Prepare it, the pastor signs it",
+        "Choose the member and the day. The certificate waits for the pastor, then you print it.",
+      ),
+    ],
+    treasurer: [
+      stop(
+        "/giving",
+        "Counting the offering",
+        "Two people count, on their own",
+        "Start a day and enter what you counted. Then switch to the Secretary and count again: the day closes only when both agree.",
+      ),
+      stop(
+        "/pledges",
+        "Pledges",
+        "Promised, paid and left",
+        "Each gift for the building fund counts by itself. You see who is nearly there.",
+      ),
+      stop(
+        "/expenses",
+        "Expenses",
+        "Ask, wait, pay",
+        "Write down what is needed. The pastor approves it, and you record what was really paid.",
+      ),
+      stop(
+        "/reports",
+        "Giving statements",
+        "A statement for every member",
+        "What each member gave in the year, as PDF, one by one or all together.",
+      ),
+    ],
+    usher: [
+      stop(
+        "/door",
+        "Checking people in",
+        "Scan the card, done",
+        "No card? Type the first letters of the name. It works without internet and sends itself later.",
+      ),
+      stop(
+        "/door/guests",
+        "Welcoming a guest",
+        "A guest in ten seconds",
+        "Name, phone and what they would like. Somebody calls them during the week.",
+      ),
+      stop(
+        "/door/today",
+        "Who is in",
+        "Pressed the wrong name?",
+        "Take it back here. You see names only, never phone numbers or giving.",
+      ),
+    ],
+    head: [
+      stop(
+        "/departments",
+        "The choir",
+        "Only your own department",
+        "Your members, how to reach them, and who came to practice.",
+      ),
+      stop(
+        "/soul-winning",
+        "Your visits",
+        "The people you look after",
+        "Write down a call or a visit, and choose what comes next. Late ones are on top.",
+      ),
+      stop(
+        "/bible",
+        "The Bible",
+        "Read it on the big screen",
+        "All 66 books of the King James Version, with search. It opens large for a projector.",
+      ),
+    ],
+    member: [
+      stop(
+        "/my",
+        "Your card",
+        "No app and no password",
+        "The secretary sends a link, and this page opens. The usher scans this code at the door.",
+      ),
+      stop(
+        "/my/giving",
+        "Your giving",
+        "Only you and the treasurer",
+        "What you gave this year, what is left of your pledge, and a statement as PDF.",
+      ),
+      stop(
+        "/my/events",
+        "Events",
+        "Say if you are coming",
+        "Answer with one press, and see what you were asked to do.",
+      ),
+      stop(
+        "/my/bible",
+        "The Bible",
+        "Your Bible, without internet",
+        "It stays on the phone once it was opened, so it also works where there is no network.",
+      ),
+    ],
+  },
+  loyalty: {
+    guest: [
+      stop(
+        "/me",
+        "Your stamp card",
+        "No app and no password",
+        "Guests scan the code on the table, type a name, and this card opens. They show the code when they pay.",
+      ),
+      stop(
+        "/me/menu",
+        "Asking about the menu",
+        "Ask, and get an answer at once",
+        'Try "I have $10 and I don\'t eat meat". It answers from the menu, and knows what is sold out.',
+      ),
+      stop(
+        "/me/rate",
+        "Rating a visit",
+        "The owner hears it first",
+        "One to five stars and a few words. It goes to the owner, and guests can also leave a Google review.",
+      ),
+      stop(
+        "/me/invite",
+        "Bringing a friend",
+        "Friends bring friends",
+        "A guest sends this link. When the friend comes for the first time, the guest gets a free drink.",
+      ),
+    ],
+    waiter: [
+      stop(
+        "/stamp",
+        "Adding a stamp",
+        "One scan, one stamp",
+        "Scan the code on the guest's phone or type it, enter the bill, done. Your own guest in this demo is on this page.",
+      ),
+      stop(
+        "/redeem",
+        "Giving a reward",
+        "The discount is worked out for you",
+        "Scan the reward and enter the bill. You see what to charge, and the code cannot be used twice.",
+      ),
+      stop(
+        "/today",
+        "Today's stamps",
+        "Everything you did today",
+        "Pressed the wrong guest? Cancel the stamp here, with a reason the owner can read.",
+      ),
+      stop(
+        "/menu",
+        "What is sold out",
+        "Tell every guest at once",
+        "Switch a dish to sold out, and the assistant stops suggesting it from that moment.",
+      ),
+    ],
+    owner: [
+      stop(
+        "/",
+        "Who comes back",
+        "Is it working? Look here",
+        "How many guests come back, what they spend, and what the rewards cost you.",
+      ),
+      stop(
+        "/guests",
+        "Every guest",
+        "You know your guests",
+        "Their visits, their rewards and their birthday month. Search a name, and open it to see everything.",
+      ),
+      stop(
+        "/messages",
+        "Messages",
+        "The message is already written",
+        "Guests with a reward or a birthday, and guests you have not seen for a while. One press opens WhatsApp.",
+      ),
+      stop(
+        "/ratings",
+        "Ratings",
+        "What guests really think",
+        "Every rating with its comment, so you can put something right the same day.",
+      ),
+      stop(
+        "/card",
+        "The stamp card",
+        "You decide the rewards",
+        "Move the sliders and see the card change, with what it would cost you per guest.",
+      ),
+      stop(
+        "/tables",
+        "QR codes for the tables",
+        "Print it, put it on the table",
+        "One code per table, four to a page. Try it: scan one with your own phone and join.",
+      ),
+    ],
+  },
 };

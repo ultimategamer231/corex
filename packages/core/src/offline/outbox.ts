@@ -71,7 +71,7 @@ export class Outbox {
   /**
    * Sends every item in creation order. Success or "already exists" removes it; a
    * failure keeps it with the error so the user can retry or discard. Concurrent
-   * calls share one run.
+   * calls share one run, which also sends what was saved after it began.
    */
   sync(send: Sender): Promise<SyncSummary> {
     this.syncing ??= this.runSync(send).finally(() => {
@@ -82,7 +82,11 @@ export class Outbox {
 
   private async runSync(send: Sender): Promise<SyncSummary> {
     const summary: SyncSummary = { sent: 0, failed: 0 };
-    for (const item of await this.list()) {
+    const tried = new Set<string>();
+    // Read again for every item: one saved meanwhile is sent too, one discarded is not.
+    const next = async () => (await this.list()).find((i) => !tried.has(i.id));
+    for (let item = await next(); item; item = await next()) {
+      tried.add(item.id);
       try {
         await send(item);
         await this.db.outbox.delete(item.id);
@@ -140,4 +144,21 @@ export function startAutoSync(
     target.document.removeEventListener("visibilitychange", onVisible);
     target.clearInterval(timer);
   };
+}
+
+/**
+ * Deletes the outboxes of every user of this app on the device. With `keepUnsent`, one that
+ * still holds records stays. Returns the number of records kept.
+ */
+export async function clearOutboxes(app: string, keepUnsent: boolean): Promise<number> {
+  let kept = 0;
+  for (const name of await Dexie.getDatabaseNames()) {
+    if (!name.startsWith(outboxName(app, ""))) continue;
+    const db = new OutboxDatabase(name);
+    const waiting = keepUnsent ? await db.outbox.count() : 0;
+    if (waiting === 0) await db.delete();
+    else db.close();
+    kept += waiting;
+  }
+  return kept;
 }

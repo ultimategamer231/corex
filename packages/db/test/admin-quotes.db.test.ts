@@ -110,6 +110,12 @@ describe("demo visits", () => {
       { role: "bursar", sign_ins: 1 },
       { role: "registrar", sign_ins: 2 },
     ]);
+    await asServiceRole(sql, (tx) =>
+      tx.unsafe(`select ${schema}.record_demo_visit('loyalty', 'guest')`),
+    );
+    await asServiceRole(sql, (tx) =>
+      tx.unsafe(`select ${schema}.record_demo_visit('church', 'member')`),
+    );
     await expect(
       asAdmin((tx) => tx.unsafe(`select ${schema}.record_demo_visit('college', 'admin')`)),
     ).rejects.toThrow(/permission denied/);

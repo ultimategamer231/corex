@@ -57,6 +57,8 @@ Every morning at 07:00 Monrovia time the GitHub workflow `Admin daily check` cal
 
 Every 10 minutes the GitHub workflow `Admin status check` calls `POST /api/cron/status` with the same secret. It checks the website, the four demos (or the list in `STATUS_CHECK_URLS`) and each client system that is live or in staging and has an app address, keeps 30 days of results, and emails active admins when a site goes down or comes back. Only public `https://` addresses are checked, redirects are not followed, and an answer below 500 counts as up. System status shows the results and has a Check now button; the dashboard shows a red line while a site is down.
 
+**On time.** GitHub's schedule can be hours late, so the database calls both checks itself: `pnpm admin:schedule --project web` (run by the **Website database** workflow twice a week, or by hand) sets up Supabase's scheduler (`pg_cron`, `pg_net`) with `ADMIN_URL` and `CRON_SECRET` kept in its Vault. Run it again after changing either; `--off true` removes it. GitHub's two workflows stay as a second line: running a check twice changes nothing.
+
 The admin is installable (Install app in Chrome or Edge, Add to Home Screen on a phone). It has no service worker, so nothing is kept on the device.
 
 ## Deploy (Vercel)

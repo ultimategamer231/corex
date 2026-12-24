@@ -2517,6 +2517,10 @@ export type Database = {
       };
       school_rule: { Args: { p_name: string }; Returns: boolean };
       school_today: { Args: Record<PropertyKey, never>; Returns: string };
+      set_student_photo: {
+        Args: { p_path?: string; p_size_bytes?: number; p_student_id: string };
+        Returns: string;
+      };
       staff_directory: {
         Args: Record<PropertyKey, never>;
         Returns: {

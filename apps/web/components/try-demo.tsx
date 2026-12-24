@@ -8,11 +8,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@corex/ui/components/dialog";
-import { ArrowRight, ChartColumn, GraduationCap, Stethoscope } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type * as React from "react";
 import type { ProductSlug } from "@/content/products";
-
-const icons = { school: GraduationCap, clinic: Stethoscope, finance: ChartColumn } as const;
+import { productIcons } from "./product-icons";
 
 export type DemoChoice = { slug: ProductSlug; name: string; audience: string; href: string };
 
@@ -43,7 +42,7 @@ export function TryDemoDialog({
         </div>
         <ul className="flex flex-col gap-2.5">
           {choices.map((choice) => {
-            const Icon = icons[choice.slug];
+            const Icon = productIcons[choice.slug];
             return (
               <li key={choice.slug}>
                 <a

@@ -42,6 +42,8 @@ export const PRODUCTS = [
   ["school-highschool", "School: High School"],
   ["clinic", "Clinic Management"],
   ["finance", "Financial Management"],
+  ["loyalty", "Customer Loyalty"],
+  ["church", "Church Management"],
   ["on-request", "Built on request"],
   ["website", "Website"],
   ["ai-automation", "AI Automation"],

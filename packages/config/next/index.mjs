@@ -9,6 +9,8 @@ import { fileURLToPath } from "node:url";
  * @property {string[]} [imgSrc] Extra image origins.
  * @property {string[]} [scriptSrc] Extra script origins (for example a privacy-friendly analytics beacon).
  * @property {string} [supabaseUrl] Supabase project URL: allowed for API calls, realtime (wss) and Storage images such as the org logo.
+ * @property {boolean} [camera] Lets the app's own pages use the camera, to scan codes. Off by default.
+ * @property {boolean} [ownFrames] Lets pages of the same app show this one in a frame. Off by default.
  * @property {boolean} [dev] Development mode: allows eval for React Fast Refresh and skips upgrade-insecure-requests.
  */
 
@@ -25,6 +27,7 @@ export function contentSecurityPolicy({
   imgSrc = [],
   scriptSrc = [],
   supabaseUrl,
+  ownFrames = false,
   dev = false,
 } = {}) {
   const supabase = supabaseUrl ? new URL(supabaseUrl).origin : undefined;
@@ -43,7 +46,7 @@ export function contentSecurityPolicy({
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
     "form-action": ["'self'"],
-    "frame-ancestors": ["'none'"],
+    "frame-ancestors": [ownFrames ? "'self'" : "'none'"],
   };
   const parts = Object.entries(directives).map(([key, values]) => `${key} ${values.join(" ")}`);
   if (!dev) parts.push("upgrade-insecure-requests");
@@ -62,10 +65,10 @@ export function securityHeaders(options = {}) {
     { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-    { key: "X-Frame-Options", value: "DENY" },
+    { key: "X-Frame-Options", value: options.ownFrames ? "SAMEORIGIN" : "DENY" },
     {
       key: "Permissions-Policy",
-      value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()",
+      value: `camera=(${options.camera ? "self" : ""}), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()`,
     },
     { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   ];

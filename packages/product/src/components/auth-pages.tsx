@@ -63,6 +63,7 @@ export function SignInForm({
   params,
   signIn,
   enterDemo,
+  demoExtra,
 }: {
   app: ProductApp;
   product: string;
@@ -73,6 +74,8 @@ export function SignInForm({
   signIn: Action;
   /** One-click sign-in for the public demos. */
   enterDemo: EnterDemo;
+  /** Another way into the demo, under the roles. */
+  demoExtra?: React.ReactNode;
 }) {
   const { next, reason, role } = params;
   const notice =
@@ -108,6 +111,7 @@ export function SignInForm({
             next={next}
             selected={demo.accounts.find((a) => a.slug === role)?.slug}
           />
+          {demoExtra}
           <details className="group">
             <summary className="inline-flex min-h-11 cursor-pointer list-none items-center font-semibold text-primary hover:underline [&::-webkit-details-marker]:hidden">
               Sign in with an email and password instead

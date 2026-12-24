@@ -18,6 +18,16 @@ describe("securityHeaders", () => {
     expect(contentSecurityPolicy()).toContain("frame-ancestors 'none'");
   });
 
+  it("opens the camera and same-app frames only where an app asks for them", () => {
+    /** @param {import("./index.mjs").CspOptions} options @param {string} key */
+    const value = (options, key) => securityHeaders(options).find((h) => h.key === key)?.value;
+    expect(value({}, "Permissions-Policy")).toContain("camera=()");
+    expect(value({ camera: true }, "Permissions-Policy")).toContain("camera=(self)");
+    expect(value({}, "X-Frame-Options")).toBe("DENY");
+    expect(value({ ownFrames: true }, "X-Frame-Options")).toBe("SAMEORIGIN");
+    expect(contentSecurityPolicy({ ownFrames: true })).toContain("frame-ancestors 'self'");
+  });
+
   it("only allows eval in development", () => {
     expect(contentSecurityPolicy({ dev: false })).not.toContain("unsafe-eval");
     expect(contentSecurityPolicy({ dev: true })).toContain("unsafe-eval");

@@ -14,14 +14,21 @@ const { values } = parseArgs({
   options: { schema: { type: "string" }, edition: { type: "string" }, app: { type: "string" } },
 });
 const app = values.app ?? "school";
-const PORTS = { school: 3001, finance: 3003, clinic: 3002, admin: 3008 };
+const PORTS = {
+  school: 3001,
+  finance: 3003,
+  clinic: 3002,
+  admin: 3008,
+  loyalty: 3010,
+  church: 3012,
+};
 if (!(app in PORTS)) {
-  console.error("--app must be school, finance, clinic or admin");
+  console.error("--app must be school, finance, clinic, loyalty, church or admin");
   process.exit(2);
 }
 if (!values.schema || !/^[a-z][a-z0-9_]{2,62}$/.test(values.schema)) {
   console.error(
-    "Usage: node scripts/school-env.mjs --schema <name> [--app school|finance|clinic|admin] [--edition college|highschool]",
+    "Usage: node scripts/school-env.mjs --schema <name> [--app school|finance|clinic|loyalty|church|admin] [--edition college|highschool]",
   );
   process.exit(2);
 }

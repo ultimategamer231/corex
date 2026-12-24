@@ -28,6 +28,8 @@ export type AppShellProps = {
   banner?: React.ReactNode;
   /** Extra user-menu items. */
   userMenuItems?: React.ReactNode;
+  /** A control beside the organization's name, from md up. */
+  orgActions?: React.ReactNode;
   /** Controls in the top bar before the user menu, for example search and notifications. */
   topBarActions?: React.ReactNode;
   onSignOut?: () => void | Promise<void>;
@@ -47,6 +49,7 @@ export function AppShell({
   layout = "sidebar",
   banner,
   userMenuItems,
+  orgActions,
   topBarActions,
   onSignOut,
   children,
@@ -61,7 +64,7 @@ export function AppShell({
       {/* On paper only the page itself. */}
       <div className="contents print:hidden">
         {banner}
-        <TopBar org={org}>
+        <TopBar org={org} beside={orgActions}>
           {topBarActions}
           {showConnection ? <OnlineStatus pendingCount={pendingSyncCount} /> : null}
           <UserMenu user={user} onSignOut={onSignOut}>

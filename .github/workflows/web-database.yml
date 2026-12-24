@@ -55,3 +55,18 @@ jobs:
             exit 1
           fi
           pnpm db:migrate --schema corex_web --product "$product" --project web
+
+      # The status check every 10 minutes and the 07:00 check run from this database
+      # (apps/admin/README.md); GitHub's own schedule is hours late at times and stays as
+      # a second line. Repeating this step refreshes the address and the secret.
+      - name: Schedule the admin's checks
+        if: vars.WEB_DB_PRODUCT == 'admin'
+        env:
+          ADMIN_URL: ${{ vars.ADMIN_URL }}
+          CRON_SECRET: ${{ secrets.ADMIN_CRON_SECRET }}
+        run: |
+          if [ -z "$ADMIN_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::notice::ADMIN_URL or ADMIN_CRON_SECRET is not set; the checks were not scheduled."
+            exit 0
+          fi
+          pnpm admin:schedule --project web

@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./phone": "./src/phone.ts",
     "./money": "./src/money.ts",
     "./billing": "./src/billing.ts",
     "./auth": "./src/auth.ts",
@@ -16,6 +17,8 @@
     "./demo": "./src/demo.ts",
     "./demo-tours": "./src/demo-tours.ts",
     "./xlsx": "./src/xlsx.ts",
+    "./xlsx-read": "./src/xlsx-read.ts",
+    "./csv": "./src/csv.ts",
     "./offline/react": "./src/offline/react.tsx",
     "./offline/transport": "./src/offline/transport.ts",
     "./offline/server": "./src/offline/server.ts",

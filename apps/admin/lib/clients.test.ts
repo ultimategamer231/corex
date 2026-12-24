@@ -135,6 +135,8 @@ describe("new client form (LEAD-06)", () => {
 
   it("maps a lead's interest to a contract product", () => {
     expect(productFromLead("school-highschool")).toBe("school_highschool");
+    expect(productFromLead("loyalty")).toBe("loyalty");
+    expect(productFromLead("church")).toBe("church");
     expect(productFromLead("website")).toBe("custom");
     expect(productFromLead(null)).toBe("custom");
   });

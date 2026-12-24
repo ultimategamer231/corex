@@ -150,7 +150,7 @@ export default async function ServicePage({ params }: Props) {
               {
                 href: "/software",
                 name: "Our software",
-                sub: "School, Clinic and Finance systems",
+                sub: "School, Clinic, Finance, Loyalty and Church systems",
               },
             ].map((item) => (
               <li key={item.href}>

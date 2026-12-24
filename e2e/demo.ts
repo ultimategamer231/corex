@@ -15,7 +15,7 @@ import {
 
 type Options = {
   demo: DemoName;
-  /** Heading of the first page after signing in. */
+  /** Heading of the first page of the first role with a sign-in. */
   home: string | RegExp;
   /** Product prefilled on the website's quote page. */
   quote: string;
@@ -83,7 +83,8 @@ async function expectPointsAtMenu(page: Page, href: string) {
 
 export function demoTests({ demo, home, quote }: Options) {
   const { accounts, orgName, pitch } = DEMOS[demo];
-  const first = accounts[0];
+  // Guests of the Loyalty demo have no sign-in, so its first member of staff is used here.
+  const first = accounts.find((a) => !a.guest);
   if (!first) throw new Error("A demo needs accounts");
 
   test("the sign-in page offers every role and nothing about resets", async ({
@@ -152,7 +153,7 @@ export function demoTests({ demo, home, quote }: Options) {
   }, testInfo) => {
     test.setTimeout(180_000);
     await clickRole(page, first.label);
-    for (const account of accounts) {
+    for (const account of [first, ...accounts.filter((a) => a !== first)]) {
       const stops = DEMO_TOURS[demo][account.slug] ?? [];
       await setWidth(page, 1440);
       const welcome = page.getByRole("dialog", { name: `You are the ${account.label}` });

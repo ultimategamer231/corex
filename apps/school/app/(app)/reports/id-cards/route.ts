@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { requireEdition } from "@/lib/edition";
 import { letterhead } from "@/lib/org";
+import { studentPhotos } from "@/lib/photo";
 import { currentTerm, rows } from "@/lib/queries";
 import { GRADES_OFFICE } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
@@ -30,6 +31,10 @@ export async function GET(request: NextRequest) {
   );
   const first = placements[0];
   if (!first) notFound();
+  const photos = await studentPhotos(
+    supabase,
+    placements.map((p) => p.students.id),
+  );
   const cards: IdCardPdfData["cards"] = placements
     .map(({ students: s, sections }) => {
       const main = [...s.student_guardians].sort(
@@ -49,6 +54,7 @@ export async function GET(request: NextRequest) {
         name: `${s.first_name} ${s.last_name}`,
         className: `${sections.grade_levels?.name ?? ""} ${sections.name}`.trim(),
         studentNumber: s.student_number,
+        photo: photos.get(s.id),
         emergency: contact && {
           name: [contact.name, contact.relation?.toLowerCase()].filter(Boolean).join(", ") || null,
           phone: contact.phone,

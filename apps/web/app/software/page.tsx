@@ -10,13 +10,13 @@ import { Container, Section, SectionHeader } from "@/components/layout";
 import { Reveal } from "@/components/reveal";
 import { onRequestSystems } from "@/content/on-request";
 import { productOrder, products } from "@/content/products";
-import { demoUrl } from "@/lib/demo";
+import { demoLink } from "@/lib/demo";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "School, Clinic and Finance Software with Live Demos",
+  title: "School, Clinic, Finance and Church Software",
   description:
-    "School, Clinic and Financial Management systems with live demos, plus systems we build on request.",
+    "School, clinic, finance, customer loyalty and church systems with demos to try, plus systems we build on request.",
   path: "/software",
 });
 
@@ -30,8 +30,8 @@ export default function SoftwarePage() {
             Systems you can try today
           </h1>
           <p className="max-w-[620px] text-[clamp(17px,1.5vw,19px)] leading-relaxed text-muted">
-            Each system has a live demo with sample data. Choose who you want to be and work through
-            it the way your staff would.
+            Open a live demo with sample data, choose who you want to be, and work through it the
+            way your staff would.
           </p>
         </Container>
       </section>
@@ -67,15 +67,18 @@ export default function SoftwarePage() {
                     <p className="text-base leading-relaxed text-muted">{p.catalog.description}</p>
                     <CheckList items={p.catalog.highlights} />
                     <div className="flex flex-wrap gap-2.5">
-                      {p.demos.map((demo, n) => (
-                        <Button
-                          key={demo.subdomain}
-                          asChild
-                          variant={n === 0 ? "accent" : "outline"}
-                        >
-                          <a href={demoUrl(demo)}>{demo.button}</a>
-                        </Button>
-                      ))}
+                      {p.demos.map((demo, n) => {
+                        const link = demoLink(p, demo);
+                        return (
+                          <Button
+                            key={demo.subdomain}
+                            asChild
+                            variant={n === 0 ? "accent" : "outline"}
+                          >
+                            <a href={link.href}>{link.label}</a>
+                          </Button>
+                        );
+                      })}
                       <Button asChild variant="secondary">
                         <Link href={`/software/${slug}`} aria-label={`Learn more about ${p.name}`}>
                           Learn more
