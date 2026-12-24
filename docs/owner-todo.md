@@ -6,22 +6,22 @@ Only the things that need you. Claude updates this list after every block of wor
 
 ## At a glance
 
-| Part                     | When               | Status             |
-| ------------------------ | ------------------ | ------------------ |
-| 1. Check the School demo | After it goes live | Waiting for Claude |
-| 2. Android app           | When you have time | Ready for you      |
-| 3. Small things          | No hurry           | Ready for you      |
-| 4. Corex Loyalty         | After part 1       | Ready soon         |
-| 5. Corex Church          | With part 4        | Ready soon         |
-| 6. Hospital & Clinic     | After parts 1 to 5 | Ready soon         |
+| Part                     | When               | Status        |
+| ------------------------ | ------------------ | ------------- |
+| 1. Check the School demo | Now                | Ready for you |
+| 2. Android app           | When you have time | Ready for you |
+| 3. Small things          | No hurry           | Ready for you |
+| 4. Corex Loyalty         | After part 1       | Ready for you |
+| 5. Corex Church          | With part 4        | Ready for you |
+| 6. Hospital & Clinic     | After parts 1 to 5 | Ready soon    |
 
-The new School demo is finished but not live yet: Vercel's free daily limit was used up. Claude plans to bring it live on 24 December and will tell you.
+The new School demo, and the website pages for Loyalty and Church, went live on 24 December. The sample data for all six demos is in place.
 
 ---
 
 ## 1. Check the School demo
 
-Start when Claude says it is live.
+It is live since 24 December.
 
 - [ ] **Try each role**, with the checklist below
 - [ ] **Read the major decisions** in [decisions.md](decisions.md)
@@ -144,14 +144,13 @@ Nothing breaks while this waits. Do the steps in order. The full guide is [admin
 
 The new product for restaurants. Details: [loyalty.md](loyalty.md).
 
-Everything is built, tested and checked for security ([audit report](audits/loyalty.md)). What is left is putting the demo online, about 20 minutes. **Start when Claude says the update is live.**
+Everything is built, tested and checked for security ([audit report](audits/loyalty.md)). What is left is putting the demo online, about 20 minutes. **You can start now.**
 
 ### Put the demo online
 
 - [ ] **Step 1. Let the app reach its data**
   - In Supabase, open the **demo** project, then **Project Settings**, then **Data API**.
   - Under **Exposed schemas** add `demo_loyalty` and save.
-  - It is in the list only after Claude has run the demo reset.
 - [ ] **Step 2. Create the project in Vercel**
   - **Add New**, then **Project**, then import `corex` again.
   - Name: `corex-demo-loyalty`. Root Directory: `apps/loyalty`.
@@ -192,7 +191,7 @@ Everything is built, tested and checked for security ([audit report](audits/loya
 
 The new product for churches. Details: [church.md](church.md).
 
-Everything is built, tested and checked for security ([audit report](audits/church.md)). What is left is putting the demo online, about 20 minutes. It is the same work as for Loyalty, so do both on one day. **Start when Claude says the update is live.**
+Everything is built, tested and checked for security ([audit report](audits/church.md)). What is left is putting the demo online, about 20 minutes. It is the same work as for Loyalty, so do both on one day. **You can start now.**
 
 ### Put the demo online
 
