@@ -88,7 +88,7 @@ export default async function LegalPage({ params }: Props) {
               {doc.sections.map((s, i) => (
                 <li key={s.heading}>
                   <a
-                    href={`#s${i + 1}`}
+                    href={`#${s.id ?? `s${i + 1}`}`}
                     className="inline-flex min-h-11 items-center text-[15px] text-primary hover:underline"
                   >
                     {i + 1}. {s.heading}
@@ -100,7 +100,7 @@ export default async function LegalPage({ params }: Props) {
           <div className="flex max-w-[720px] flex-col gap-8">
             <p className="text-lg leading-relaxed text-ink-soft">{doc.intro}</p>
             {doc.sections.map((s, i) => (
-              <section key={s.heading} id={`s${i + 1}`} className="scroll-mt-6">
+              <section key={s.heading} id={s.id ?? `s${i + 1}`} className="scroll-mt-6">
                 <h2 className="mb-3 text-xl font-bold">
                   {i + 1}. {s.heading}
                 </h2>

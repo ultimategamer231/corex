@@ -1,17 +1,22 @@
 // /llms.txt: a plain summary of Corex for AI assistants and AI search (llmstxt.org).
 // Built from the same content files as the website, so it never drifts from the pages.
 import { about } from "@/content/about";
+import { hub, typeNames } from "@/content/hub/copy";
 import { home } from "@/content/home";
 import { formatUsd, prices } from "@/content/pricing";
 import { productOrder, products } from "@/content/products";
 import { serviceOrder, services } from "@/content/services";
 import { site } from "@/content/site";
 import { formatPhone } from "@/lib/contact";
+import { hubTools } from "@/lib/hub/catalog";
+import { priceLabel } from "@/lib/hub/price";
 import { absoluteUrl } from "@/lib/seo";
 
 export const dynamic = "force-static";
+export const revalidate = 120;
 
-export function GET() {
+export async function GET() {
+  const tools = await hubTools();
   const lines = [
     `# ${site.name}`,
     "",
@@ -30,6 +35,12 @@ export function GET() {
     ...serviceOrder.map(
       (slug) =>
         `- [${services[slug].name}](${absoluteUrl(`/services/${slug}`)}): ${services[slug].tagline}`,
+    ),
+    "",
+    `## ${hub.name}`,
+    ...tools.map(
+      (tool) =>
+        `- [${tool.title}](${absoluteUrl(`${hub.path}/${tool.slug}`)}): ${typeNames[tool.type]}, ${priceLabel(tool.priceCents)}. ${tool.line}`,
     ),
     "",
     "## Pricing (starting prices, US dollars)",

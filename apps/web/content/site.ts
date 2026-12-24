@@ -21,6 +21,12 @@ export const site = {
     city: "Monrovia",
     country: "Liberia",
   },
+  /** When visitors find somebody in the office, for search engines. In words: contact.ts. */
+  officeHours: {
+    dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+    opens: "09:00",
+    closes: "18:00",
+  },
   /** Social profiles; the footer shows only the ones that are set (SPEC.md 6.2). */
   social: [] as { label: string; href: string }[],
   foundedYear: 2026,

@@ -11,6 +11,7 @@ export const AREAS = [
   ["payments", "Payments"],
   ["subscriptions", "Subscriptions"],
   ["settings", "Settings"],
+  ["hub", "Business Hub"],
   ["system", "System"],
 ] as const;
 

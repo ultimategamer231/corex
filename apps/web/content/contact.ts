@@ -21,10 +21,31 @@ export const planOptions = [
   { value: "unsure", label: "Not sure yet" },
 ] as const;
 
+/** When the office is open and how fast we answer, as given by the owner on 24 December 2026. */
+export const answerTimes = {
+  office: "Monday to Saturday, 9:00 to 18:00",
+  /** WhatsApp, email and the quote form, at any time of any day. */
+  reply: "1 hour",
+  /** From the moment the money is there until a paid file is sent. */
+  delivery: "3 hours",
+} as const;
+
 export const contactCopy = {
   pageTitle: "Contact our team.",
   pageLead:
     "Ask about our software, arrange a demonstration, or tell us what your organization needs and we will send a quote.",
+  answers: {
+    title: "When we answer",
+    rows: [
+      { name: "WhatsApp", text: `Typically within ${answerTimes.reply}, day and night` },
+      {
+        name: "Email and quote form",
+        text: `Typically within ${answerTimes.reply}, day and night`,
+      },
+      { name: "Office visits", text: `${answerTimes.office}, Monrovia time` },
+      { name: "Sunday", text: "The office is closed" },
+    ],
+  },
   support: {
     title: "Already using a Corex system?",
     text: "Include your organization's name and the system you use when asking for support. Never share passwords or confidential records.",

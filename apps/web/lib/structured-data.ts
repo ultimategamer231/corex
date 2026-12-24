@@ -1,9 +1,13 @@
 // Structured data (schema.org JSON-LD) that search engines and AI assistants read to
 // understand who Corex is, what it sells and where. Built from the content files only.
+import { HUB_XLSX } from "@corex/core/hub";
 import { about } from "@/content/about";
+import { guideAuthors } from "@/content/hub/guides";
 import { productOrder, products } from "@/content/products";
 import { serviceOrder, services } from "@/content/services";
 import { site } from "@/content/site";
+import type { Guide } from "@/lib/hub/guide";
+import type { HubFileTool } from "@/lib/hub/types";
 import { absoluteUrl, schemaIds, siteUrl } from "@/lib/seo";
 
 const phone = (digits: string) => `+${digits}`;
@@ -33,6 +37,10 @@ export function siteGraph() {
           streetAddress: site.address.street,
           addressLocality: site.address.city,
           addressCountry: "LR",
+        },
+        openingHoursSpecification: {
+          "@type": "OpeningHoursSpecification",
+          ...site.officeHours,
         },
         areaServed: [
           { "@type": "Country", name: "Liberia" },
@@ -97,6 +105,60 @@ export function siteGraph() {
         publisher: { "@id": ids.organization },
       },
     ],
+  };
+}
+
+/** A free calculator in the Business Hub. */
+export function calculatorSchema(tool: { slug: string; title: string }, description: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: tool.title,
+    description,
+    url: absoluteUrl(`/hub/${tool.slug}`),
+    applicationCategory: "FinanceApplication",
+    operatingSystem: "Any",
+    isAccessibleForFree: true,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    publisher: { "@id": schemaIds().organization },
+  };
+}
+
+/** A guide with the people who wrote it. */
+export function guideSchema({ tool, copy }: Guide) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: tool.title,
+    description: copy.description,
+    mainEntityOfPage: absoluteUrl(`/hub/${tool.slug}`),
+    image: absoluteUrl("/opengraph-image"),
+    inLanguage: "en",
+    dateModified: tool.updated,
+    author: guideAuthors.map((name) => ({ "@type": "Person", name })),
+    publisher: { "@id": schemaIds().organization },
+  };
+}
+
+/** A template or handbook with its price. */
+export function fileToolSchema(tool: HubFileTool) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "DigitalDocument",
+    name: tool.title,
+    description: tool.description,
+    url: absoluteUrl(`/hub/${tool.slug}`),
+    dateModified: tool.updated,
+    encodingFormat: tool.file.extension === "pdf" ? "application/pdf" : HUB_XLSX,
+    ...(tool.pictures[0] ? { image: absoluteUrl(tool.pictures[0].src) } : {}),
+    isAccessibleForFree: tool.priceCents === 0,
+    offers: {
+      "@type": "Offer",
+      price: (tool.priceCents / 100).toFixed(2),
+      priceCurrency: "USD",
+      availability: "https://schema.org/InStock",
+    },
+    publisher: { "@id": schemaIds().organization },
   };
 }
 

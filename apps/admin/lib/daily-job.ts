@@ -29,10 +29,24 @@ async function notifyDaily(service: AdminDb): Promise<void> {
 }
 
 /**
+ * The Privacy Policy's promises: quote requests with no contact for a year are deleted (F5),
+ * and buyers' names and numbers go two years after their order (HUBA-14).
+ */
+async function removeOldDetails(service: AdminDb) {
+  const leads = await service.rpc("purge_stale_leads", {});
+  const buyers = await service.rpc("purge_hub_buyers", {});
+  return {
+    leadsDeleted: leads.data ?? 0,
+    problems: [leads.error?.message, buyers.error?.message].filter((m) => m !== undefined),
+  };
+}
+
+/**
  * The daily job (SPEC-ADMIN.md 10). The database does the work in one transaction
  * (daily_job: renewal invoices, reminders, flags, the run log); this then emails what it
  * sent or queued, only when client email is on. Running it twice in a day changes
- * nothing the second time.
+ * nothing the second time, so a clean-up that fails is reported last: the reminders of the
+ * day would otherwise never go out.
  */
 export async function runDailyJob(
   service: AdminDb,
@@ -43,20 +57,29 @@ export async function runDailyJob(
   const { data, error } = await service.rpc("daily_job", { p_email: email, p_trigger: trigger });
   if (error) throw new Error(error.message);
   const result = data as unknown as JobResult;
-  // Quote requests with no contact for a year are deleted (Privacy Policy, F5).
-  const purged = await service.rpc("purge_stale_leads", {});
-  if (purged.error) throw new Error(purged.error.message);
-  if (purged.data) {
-    result.summary = { ...result.summary, stale_leads_deleted: purged.data };
+  const { leadsDeleted, problems } = await removeOldDetails(service);
+  if (leadsDeleted) {
+    result.summary = { ...result.summary, stale_leads_deleted: leadsDeleted };
     await service
       .from("job_runs")
       .update({ summary: result.summary as never })
       .eq("id", result.run_id);
   }
   if (trigger === "schedule") await notifyDaily(service);
-  const emails = { sent: 0, failed: 0, noAddress: 0 };
-  if (!email) return { runId: result.run_id, summary: result.summary, emails };
+  const emails = email
+    ? await emailClients(service, result, context)
+    : { sent: 0, failed: 0, noAddress: 0 };
+  if (problems.length > 0) throw new Error(problems.join("; "));
+  return { runId: result.run_id, summary: result.summary, emails };
+}
 
+/** Emails the renewal invoices and reminders of this run to the clients. */
+async function emailClients(
+  service: AdminDb,
+  result: JobResult,
+  context?: RequestContext,
+): Promise<DailyJobOutcome["emails"]> {
+  const emails = { sent: 0, failed: 0, noAddress: 0 };
   const clientOf = async (invoiceId: string) => {
     const { data: row } = await service
       .from("invoices")
@@ -94,7 +117,7 @@ export async function runDailyJob(
       .update({ status: status === "sent" ? "sent" : "failed", sent_to: to })
       .eq("id", r.reminder_id);
   }
-  return { runId: result.run_id, summary: result.summary, emails };
+  return emails;
 }
 
 /** Constant-time comparison of the cron secret. */

@@ -24,7 +24,7 @@ type NavLink = { href: string; label: string; match: string };
 
 /** Desktop nav item: the current page is marked with an orange underline. */
 const navLinkClass =
-  "relative inline-flex min-h-11 items-center rounded-md px-3 text-[15px] font-semibold text-ink transition-colors hover:text-primary after:absolute after:inset-x-3 after:bottom-0.5 after:h-[3px] after:rounded-full after:bg-accent after:opacity-0 after:transition-opacity aria-[current=page]:text-primary aria-[current=page]:after:opacity-100 data-[active=true]:text-primary data-[active=true]:after:opacity-100";
+  "relative inline-flex min-h-11 items-center rounded-md px-2 text-[15px] font-semibold whitespace-nowrap text-ink transition-colors after:absolute after:inset-x-2 after:bottom-0.5 after:h-[3px] after:rounded-full after:bg-accent after:opacity-0 after:transition-opacity hover:text-primary aria-[current=page]:text-primary aria-[current=page]:after:opacity-100 data-[active=true]:text-primary data-[active=true]:after:opacity-100 lg:max-xl:group-data-[full=true]/nav:px-1.5 lg:max-xl:group-data-[full=true]/nav:text-sm";
 
 function NavMenu({
   label,
@@ -197,6 +197,7 @@ export function SiteHeader({ showWork, demos }: { showWork: boolean; demos: Demo
   }, []);
 
   const links: NavLink[] = [
+    { href: "/hub", label: "Business Hub", match: "/hub" },
     ...(showWork ? [{ href: "/work", label: "Our work", match: "/work" }] : []),
     { href: "/pricing", label: "Pricing", match: "/pricing" },
     { href: "/about", label: "About", match: "/about" },
@@ -244,11 +245,13 @@ export function SiteHeader({ showWork, demos }: { showWork: boolean; demos: Demo
 
         <nav
           aria-label="Main"
-          className="hidden items-center gap-0.5 lg:flex lg:border-l lg:border-border lg:pl-3"
+          data-full={showWork}
+          className="group/nav hidden items-center gap-0.5 lg:flex lg:border-l lg:border-border lg:pl-3"
         >
+          {/* The logo is the way home where the menu would not fit on one line. */}
           <Link
             href="/"
-            className={navLinkClass}
+            className={cn(navLinkClass, showWork ? "hidden" : "max-xl:hidden")}
             aria-current={isCurrent("/") ? "page" : undefined}
           >
             Home

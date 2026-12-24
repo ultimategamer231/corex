@@ -64,3 +64,24 @@ add "$R/insecure" insecure-defaults
 
 R="$(fetch juliusbrussee/caveman c5fea1e0b4f1a619f1c92f0ca5faa78d746bff97)"
 add "$R/skills/caveman" caveman
+
+# Second group, chosen by the owner on 24 December 2026 and shortened the same day to what
+# the website and the Business Hub need: React, page design, Excel, copywriting and SEO.
+# The same rule: guidance only. No hooks and no installers.
+R="$(fetch vercel-labs/agent-skills 18e8440f8e9eebe072fe1617bf19af957e942a97)"
+add "$R/skills/react-best-practices" vercel-react-best-practices
+
+R="$(fetch anthropics/skills 719bc4d770751e89b8937629f83a2f87bcdef070)"
+for s in xlsx frontend-design; do add "$R/skills/$s" "$s"; done
+
+R="$(fetch skillsaas/microsoft-excel 72394b7bd320ee3933e98b2aec47fbbf28473292)"
+rm -rf "$R/.git" "$R/.github" "$R/tests"
+add "$R" microsoft-excel
+
+R="$(fetch coreyhaines31/marketingskills 52e78c716af775e50b80f72025413872aa0b09b5)"
+for s in copywriting copy-editing; do add "$R/skills/$s" "$s"; done
+
+R="$(fetch AgriciDaniel/claude-seo f599db7b1f4dbc3208ae0991792fc4b52181290a)"
+for s in seo seo-audit seo-content seo-local seo-page seo-schema seo-technical; do
+  add "$R/skills/$s" "$s"
+done

@@ -19,6 +19,7 @@ import { ProductCard, WorkCard } from "@/components/cards";
 import { CheckList } from "@/components/check-list";
 import { CtaBand } from "@/components/cta-band";
 import { Faq } from "@/components/faq";
+import { HubBand } from "@/components/hub/hub-band";
 import { Container, Eyebrow, Section, SectionHeader } from "@/components/layout";
 import { Reveal } from "@/components/reveal";
 import { SoftwareList } from "@/components/software-list";
@@ -38,6 +39,9 @@ export const metadata = pageMetadata({
   path: "/",
   absoluteTitle: true,
 });
+
+// The Business Hub band shows files published in Corex Admin (app/hub/(tools)/layout.tsx).
+export const revalidate = 120;
 
 const trustIcons = { demo: Play, local: WifiOff, support: Headphones } as const;
 const stepIcons = [Search, Settings2, Users, Rocket] as const;
@@ -304,7 +308,10 @@ export default function HomePage() {
         </Section>
       ) : null}
 
-      {/* 7. FAQ */}
+      {/* 7. Business Hub: help for visitors who are not ready for software */}
+      <HubBand />
+
+      {/* 8. FAQ */}
       <Section tone="surface" aria-labelledby="faq-title" className="border-b-0">
         <div className="mx-auto flex w-full max-w-[860px] flex-col gap-8 px-[clamp(16px,4vw,40px)]">
           <SectionHeader titleId="faq-title" eyebrow={home.faq.eyebrow} title={home.faq.title} />
@@ -312,7 +319,7 @@ export default function HomePage() {
         </div>
       </Section>
 
-      {/* 8. Final call to action (footer follows in the layout) */}
+      {/* 9. Final call to action (footer follows in the layout) */}
       <CtaBand
         title={home.finalCta.title}
         lead={home.finalCta.lead}
