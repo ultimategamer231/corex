@@ -23,7 +23,7 @@ You need three things: your email (or username), your password, and your phone w
 
 **Forgot your password?** On the sign-in page click **Forgot password**, type your email or username, and follow the link in the email you receive.
 
-**Too many wrong passwords?** After 5 wrong attempts, sign-in pauses for 15 minutes. Wait, then try again.
+**Too many wrong passwords?** After 5 wrong attempts, sign-in pauses for 15 minutes. Wait, then try again. Only wrong details count; if the page says sign-in is not answering, try again after a moment.
 
 **Lost or changed your phone?** Ask another admin to open **Settings → Team** and reset your authenticator. You then set it up again the next time you sign in.
 

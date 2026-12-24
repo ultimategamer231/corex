@@ -423,7 +423,7 @@ Read these only if something in the demo looks odd.
 ### The sidebar in every system
 
 212.  **A long name at the foot of the sidebar stays on one line.** The full name shows when it fits, otherwise the first name and an initial ("Emmanuel S."), or the title and last name ("Dr. Kpan"). Pointing at it, or opening the account menu, shows the whole name.
-213.  **When the sign-in service does not answer, the page says so.** It used to say the email or password was not correct, also when both were right.
+213.  **When the sign-in service does not answer, the page says so.** It used to say the email or password was not correct, also when both were right. In Corex Admin such a try also no longer counts towards the 15-minute pause (you approved this on 24 December); wrong passwords and codes count as before, and the activity log shows both.
 
 ---
 

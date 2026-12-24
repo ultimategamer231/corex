@@ -1,6 +1,6 @@
 // Sign-in, sign-out and password reset (SPEC.md 5.3), the same in every product. Each
 // app's app/(auth)/actions.ts exposes these as server actions.
-import { safeRedirectPath } from "@corex/core/auth";
+import { authDidNotAnswer, safeRedirectPath } from "@corex/core/auth";
 import {
   DEMO_PASSWORD,
   demoAccount,
@@ -40,11 +40,6 @@ const NO_ANSWER: FormState = {
   status: "error",
   message: "Sign-in is not answering right now. Wait a moment and try again.",
 };
-
-/** The service was down, slow or busy, so its answer says nothing about the person's details. */
-function noAnswer(error: { status?: number }): boolean {
-  return !error.status || error.status === 429 || error.status >= 500;
-}
 
 const signInSchema = z.object({
   email: z.email("Enter your email address"),
@@ -114,7 +109,7 @@ export function createSignIn(options: Options) {
       email: who.email,
       password: who.password,
     });
-    if (error && noAnswer(error)) return NO_ANSWER;
+    if (authDidNotAnswer(error)) return NO_ANSWER;
     if (error) return { status: "error", message: "The email or password is not correct." };
 
     // A valid login without an active membership here is refused (SPEC.md 5.3).
@@ -197,7 +192,7 @@ export function createSignIn(options: Options) {
     if (error?.code === "same_password") {
       return { status: "error", fieldErrors: { password: "This is your current password" } };
     }
-    if (error && noAnswer(error)) return NO_ANSWER;
+    if (authDidNotAnswer(error)) return NO_ANSWER;
     if (error) {
       return { status: "error", message: "The reset link has expired. Request a new one." };
     }

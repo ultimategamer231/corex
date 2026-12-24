@@ -115,13 +115,10 @@ describe("what a person is told when signing in fails", () => {
     expect((await signIn()).message).toBe("The email or password is not correct.");
   });
 
-  it.each([undefined, 0, 429, 500, 504])(
-    "does not blame the password (status %s)",
-    async (status) => {
-      signInWithPassword.mockResolvedValue({ error: { status } });
-      expect((await signIn()).message).toContain("not answering");
-    },
-  );
+  it.each([0, 429, 500, 504])("does not blame the password (status %s)", async (status) => {
+    signInWithPassword.mockResolvedValue({ error: { status } });
+    expect((await signIn()).message).toContain("not answering");
+  });
 
   it("refuses and signs out a login without access, and one that could not be checked", async () => {
     member.mockResolvedValue({ error: { code: "42501" } });

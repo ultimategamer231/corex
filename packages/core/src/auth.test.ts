@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   type AuthClient,
+  authDidNotAnswer,
   AuthError,
   isSessionExpired,
   requireMember,
@@ -95,5 +96,22 @@ describe("safeRedirectPath (security scan, 2026-11-17)", () => {
       expect(safeRedirectPath(next), String(next)).toBe("/");
     }
     expect(safeRedirectPath("//evil.example", "/dashboard")).toBe("/dashboard");
+  });
+});
+
+describe("authDidNotAnswer", () => {
+  it("knows a service that was down, slow or busy", () => {
+    for (const status of [0, 429, 500, 503, 504, 522]) {
+      expect(authDidNotAnswer({ status }), String(status)).toBe(true);
+    }
+    expect(authDidNotAnswer({ name: "AuthUnknownError" })).toBe(true);
+  });
+
+  it("treats everything else as a refusal, so it still counts", () => {
+    expect(authDidNotAnswer(null)).toBe(false);
+    expect(authDidNotAnswer(new Error("unknown"))).toBe(false);
+    for (const status of [400, 401, 403, 404, 422]) {
+      expect(authDidNotAnswer({ status }), String(status)).toBe(false);
+    }
   });
 });
