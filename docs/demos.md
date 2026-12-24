@@ -39,7 +39,7 @@ The demo layer is `packages/db/demo/migrations`, applied only by `pnpm demo:seed
 
 ## The Hospital & Clinic demo
 
-Corex Medical Center: its own layer, `packages/db/clinic-demo/migrations`, also comes after the shared one. A phone number typed on the booking page is replaced with a made-up one, unless it belongs to a sample patient, and the birth date is not kept. Visitors cannot change what the booking page offers.
+Corex Medical Center: its own layer, `packages/db/clinic-demo/migrations`, also comes after the shared one. A phone number typed on the booking page is replaced with a made-up one, unless it belongs to a sample patient, and the birth date is not kept. Visitors cannot change what the booking page offers. The sample wards (`packages/db/src/demo/clinic-wards.ts`) have 24 beds: 15 in use, 2 being cleaned, 2 patients waiting. Visitors give beds, move patients and mark beds clean, but cannot change the wards.
 
 ## The Loyalty demo
 

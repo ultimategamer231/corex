@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**26 major** and **167 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church and the hospital and clinic upgrade.
+**26 major** and **177 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church and the hospital and clinic upgrade.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -375,6 +375,16 @@ Read these only if something in the demo looks odd.
 165.  **Only an Admin gives a deposit back,** and never the one who confirmed it. What is not used waits for the patient's next bill.
 166.  **A reminder says when and where, never why.** It goes out the day before: by WhatsApp with one press, or by SMS every morning if the client connected an SMS account.
 167.  **The demo keeps no real phone number and no birth date** typed on the booking page.
+168.  **A night belongs to the ward where the patient is at midnight.** The system adds it by itself, with the price of that day. Nobody types nights by hand.
+169.  **Somebody who comes and goes home on the same day pays one night.** Each center can change this to nothing.
+170.  **The doctor asks for a ward, the front desk chooses the bed.** It may be a bed in another ward when the first one is full.
+171.  **After every patient the bed waits for cleaning,** and nobody can get it until the front desk or a nurse presses "It is clean".
+172.  **Only a doctor lets a patient go.** A nurse can write down only that somebody leaves against medical advice.
+173.  **The bed board says "Going home" or "Leaving", never why.** Reception and the cashier see names and beds; the reason for the stay is for doctors and nurses.
+174.  **A visit stays open while the patient is in a ward,** so everything of the stay is in one place.
+175.  **Money paid when a patient gets a bed counts at once,** because the cashier has it in the hand. It has its own printed receipt and comes off the bill later.
+176.  **The cashier can make a bill during the stay.** New nights then go on the next bill.
+177.  **A ward or a bed with a patient cannot be closed,** and the wards cannot be switched off while somebody is in a bed or waits for one.
 
 ---
 
@@ -395,4 +405,4 @@ These wait in [your to-do list](owner-todo.md) and do not stop other work.
 What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
 
 - **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124. M-16: D127. M-22 to M-26: D142.
-- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144. 126 to 137: D145. 138 to 146: D146. 147 to 156: D147. 157 to 167: D148.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144. 126 to 137: D145. 138 to 146: D146. 147 to 156: D147. 157 to 167: D148. 168 to 177: D149.

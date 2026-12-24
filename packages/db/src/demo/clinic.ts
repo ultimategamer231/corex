@@ -8,6 +8,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { address, firstName, person, phone, type Sex } from "./people.ts";
 import type { Random } from "./random.ts";
 import { addDays, asUser, day, insert, type Row, type SeedContext, userId } from "./seed.ts";
+import { seedWards } from "./clinic-wards.ts";
 
 /** USD prices in cents, LRD prices in Liberian cents. */
 const SERVICES = [
@@ -379,7 +380,7 @@ export async function seedClinic(ctx: SeedContext): Promise<void> {
       address: "Tubman Boulevard, Sinkor, Monrovia",
       phone: "+231 770 000 200",
       email: "frontdesk@clinic.demo.corex.test",
-      letterhead_text: "Outpatient care, laboratory and maternal health",
+      letterhead_text: "Outpatient care, wards, laboratory and maternal health",
       base_currency: "USD",
     },
   ]);
@@ -747,6 +748,7 @@ export async function seedClinic(ctx: SeedContext): Promise<void> {
   await seedLab(ctx, visits, openToday, todays[11] as Patient);
   await seedPlans(ctx, visits, openToday);
   await seedBookings(ctx);
+  await seedWards(ctx);
 }
 
 /** What patients can choose on their phone, in words they know. */

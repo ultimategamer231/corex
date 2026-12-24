@@ -23,8 +23,9 @@ import { invoiceStatus } from "@corex/product/invoices";
 import { getSettings } from "@/lib/org";
 import { patientPlans, PLAN_STATUS, planSummary, planTotal } from "@/lib/plans";
 import { MEDICINE_COLUMNS, medicineUse } from "@/lib/prescriptions";
+import { leavingText, staysOf } from "@/lib/wards";
 import { rows } from "@corex/product/queries";
-import { BILLING, CLINICAL, CLINICIAN, FRONT_DESK, PATIENT_LIST } from "@/lib/roles";
+import { BILLING, CLINICAL, CLINICIAN, FRONT_DESK, PATIENT_LIST, WARDS_VIEW } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 import { attachFile } from "../actions";
 
@@ -131,8 +132,9 @@ export default async function PatientPage({ params, searchParams }: Props) {
     tests.map((t) => t.id),
   );
   // Plans are names and prices; medicines are for doctors.
-  const [plans, medicines] = await Promise.all([
+  const [plans, stays, medicines] = await Promise.all([
     patientPlans(supabase, id),
+    staysOf(supabase, { patient: id }),
     clinician
       ? supabase
           .from("prescription_items")
@@ -285,6 +287,37 @@ export default async function PatientPage({ params, searchParams }: Props) {
             </ol>
           )}
         </Section>
+
+        {stays.length ? (
+          <Section title="Stays in a ward" id="stays" description="Most recent first.">
+            <ul className="flex max-w-3xl flex-col divide-y divide-border rounded-xl border border-border bg-background px-4">
+              {stays.map((s) => (
+                <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold">
+                      {s.bed
+                        ? `Bed ${s.bed.name}, ${s.bed.wards?.name ?? ""}`
+                        : (s.bed_stays.at(-1)?.beds?.wards?.name ?? s.wards?.name)}
+                    </p>
+                    <p className="text-sm text-muted">
+                      {s.left_at
+                        ? `${date(s.admitted_at, tz)} to ${date(s.left_at, tz)}`
+                        : s.admitted_at
+                          ? `Since ${date(s.admitted_at, tz)}`
+                          : "Waiting for a bed"}
+                    </p>
+                  </div>
+                  {memberHas(member, WARDS_VIEW) ? (
+                    <Link className={link} href={`/wards/${s.id}`}>
+                      {s.left_at ? leavingText(s.leaving, true) : "Open the stay"}
+                      <span className="sr-only">, stay of {date(s.asked_at, tz)}</span>
+                    </Link>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </Section>
+        ) : null}
 
         {clinical ? (
           <Section title="Recent vitals" id="vitals">

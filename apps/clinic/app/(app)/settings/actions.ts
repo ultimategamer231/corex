@@ -44,7 +44,7 @@ const serviceSchema = z.object({
     .trim()
     .transform((v) => v.toUpperCase())
     .pipe(z.string().regex(/^[A-Z0-9-]{2,12}$/, "Use 2 to 12 letters, digits or dashes")),
-  kind: z.enum(["service", "product", "lab"], { error: "Choose the kind" }),
+  kind: z.enum(["service", "product", "lab", "night"], { error: "Choose the kind" }),
   currency: z.enum(["USD", "LRD"], { error: "Choose the currency" }),
   price: amountText,
 });

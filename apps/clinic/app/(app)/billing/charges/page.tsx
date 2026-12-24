@@ -14,6 +14,7 @@ import { PAYERS } from "@/lib/clinic";
 import { getSettings } from "@/lib/org";
 import { BILLING } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
+import { refreshNights } from "@/lib/wards";
 import { billCharges } from "../actions";
 
 export const metadata: Metadata = { title: "Make a bill" };
@@ -28,6 +29,7 @@ export default async function ChargesPage({
   const { patient, currency } = await searchParams;
   if (!isUuid(patient)) notFound();
   const { timezone } = await getSettings();
+  await refreshNights(supabase);
   const group = groupCharges(await loadOpenCharges(supabase, patient), false).find(
     (g) => g.currency === currency,
   );

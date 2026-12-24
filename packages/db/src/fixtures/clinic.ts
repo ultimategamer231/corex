@@ -120,6 +120,21 @@ export async function seedClinicFixture(
        deposit_minor = 500, deposit_currency = 'USD', deposit_number = '0770 000 000'`,
   );
 
+  // Two small wards: four beds for women, two private rooms.
+  await sql.unsafe(
+    `insert into ${s}.services (name, code, price_minor, currency, kind) values
+       ('Night in a ward', 'NIGHT', 2000, 'USD', 'night'),
+       ('Night in a private room', 'NIGHTP', 5000, 'USD', 'night');
+     insert into ${s}.wards (name, night_service_id, created_at)
+     select 'Women''s ward', id, now() - interval '1 minute' from ${s}.services where code = 'NIGHT';
+     insert into ${s}.wards (name, night_service_id)
+     select 'Private rooms', id from ${s}.services where code = 'NIGHTP';
+     insert into ${s}.beds (ward_id, name)
+     select w.id, 'W' || n from ${s}.wards w, generate_series(1, 4) n where w.name = 'Women''s ward';
+     insert into ${s}.beds (ward_id, name)
+     select w.id, 'P' || n from ${s}.wards w, generate_series(1, 2) n where w.name = 'Private rooms'`,
+  );
+
   // Attachments go to a private bucket named after the schema (CLN-06).
   const bucket = await admin.storage.createBucket(s, { public: false });
   if (bucket.error && !/already exists/i.test(bucket.error.message)) {

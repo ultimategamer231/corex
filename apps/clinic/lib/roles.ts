@@ -60,6 +60,8 @@ export const LAB: readonly Role[] = ["lab"];
 export const LAB_SETUP: readonly Role[] = ["lab", "admin"];
 /** Patients, appointments and the queue. */
 export const FRONT_DESK: readonly Role[] = ["receptionist", "clinician", "nurse"];
+/** Who is in which bed. Why somebody is there stays with doctors and nurses. */
+export const WARDS_VIEW: readonly Role[] = ["admin", ...FRONT_DESK];
 /** Asks the patients for an answer to a treatment plan. */
 export const RECEPTION: readonly Role[] = ["receptionist"];
 /** Bills, payments and receipts. */

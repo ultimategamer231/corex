@@ -17,6 +17,7 @@ import { rows } from "@corex/product/queries";
 import { CLINICIAN } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import type { ClinicDb } from "@/lib/supabase";
+import { openStays } from "@/lib/wards";
 import { answerRequest, sendToDoctor, startVisit } from "../queue/actions";
 
 export const metadata: Metadata = { title: "My patients" };
@@ -42,7 +43,7 @@ export default async function MyPatientsPage() {
   const { supabase, member } = await requireRoles(CLINICIAN);
   const { timezone: tz } = await getSettings();
   const today = todayIso(tz);
-  const [entries, fees, clinicians, visits] = await Promise.all([
+  const [entries, fees, clinicians, visits, stays] = await Promise.all([
     loadEntries(supabase),
     loadFees(supabase),
     loadClinicians(supabase),
@@ -54,7 +55,9 @@ export default async function MyPatientsPage() {
       .order("opened_at", { ascending: false })
       .limit(50)
       .then(rows),
+    openStays(supabase),
   ]);
+  const ward = new Map(stays.map((s) => [s.encounter_id, s]));
   const doctor = new Map(clinicians.map((c) => [c.id, c.name]));
   const waiting = entries.filter((e) => !e.encounter_id);
   const mine = (answer: string) =>
@@ -189,7 +192,10 @@ export default async function MyPatientsPage() {
                   <div>
                     <p className="font-semibold">{v.patients ? personName(v.patients) : ""}</p>
                     <p className="text-sm text-muted">
-                      {v.patients?.patient_number}, since {timeOf(v.opened_at, tz)}
+                      {v.patients?.patient_number},{" "}
+                      {ward.has(v.id)
+                        ? bedText(ward.get(v.id)?.bed?.name)
+                        : `since ${timeOf(v.opened_at, tz)}`}
                     </p>
                   </div>
                   <Link
@@ -244,3 +250,5 @@ function Decline({ id, label }: { id: string; label: string }) {
     />
   );
 }
+
+const bedText = (bed: string | undefined) => (bed ? `bed ${bed}` : "waiting for a bed");

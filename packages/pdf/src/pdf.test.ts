@@ -84,6 +84,26 @@ describe("receipt PDF (CORE-10)", () => {
     expect(await text(pdf)).toContain("VOID: Wrong student");
   });
 
+  it("prints a receipt for a deposit, before there is a bill", async () => {
+    const pdf = await renderReceiptPdf({
+      org,
+      timezone: "Africa/Monrovia",
+      number: 1004,
+      invoiceNumber: null,
+      purpose: "Stay in a ward",
+      receivedFrom: "Jartu Kollie",
+      amount: { amountMinor: 5000n, currency: "USD" },
+      method: "cash",
+      receivedAt: "2026-10-23T14:05:00Z",
+      balanceAfter: null,
+      generatedAt,
+    });
+    const content = await text(pdf);
+    for (const expected of ["Deposit receipt", "DEP-001004", "US$50.00", "Stay in a ward"])
+      expect(content).toContain(expected);
+    expect(content).not.toMatch(/invoice|Balance/);
+  });
+
   it("lists each way of paying on one receipt (CLN-33)", async () => {
     const pdf = await renderReceiptPdf({
       org,

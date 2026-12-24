@@ -5,7 +5,7 @@ import { money } from "@corex/product/format";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ActionError, must, optionalText, requiredText, runAction, uuid } from "@/lib/action";
-import { amountText, toMinor } from "@/lib/clinic";
+import { amountText, METHOD_IDS, toMinor } from "@/lib/clinic";
 import { ADMIN, BILLING } from "@/lib/roles";
 
 const PAGES = ["/deposits", "/appointments", "/billing", "/reports", "/"];
@@ -33,6 +33,44 @@ export async function confirmDeposit(_p: FormState, formData: FormData): Promise
       return `${money(minor, d.currency)} received. It comes off the patient's bill.`;
     },
   );
+}
+
+const takeSchema = z
+  .object({
+    id: uuid(),
+    admission_id: uuid("the patient"),
+    currency: z.enum(["USD", "LRD"], { error: "Choose the currency" }),
+    amount: amountText,
+    method: z.enum(METHOD_IDS, { error: "Choose how the patient paid" }),
+    reference: optionalText.pipe(z.string().max(60, "Use at most 60 characters").nullable()),
+  })
+  .refine((d) => d.method === "cash" || d.reference, {
+    path: ["reference"],
+    message: "Type the reference of the payment",
+  });
+
+/** Money paid when a patient gets a bed: it counts at once and comes off the bill later. */
+export async function takeDeposit(_p: FormState, formData: FormData): Promise<FormState> {
+  let taken: string | null = null;
+  const result = await runAction(
+    formData,
+    { roles: BILLING, schema: takeSchema, revalidate: PAGES },
+    async (d, { supabase }) => {
+      must(
+        await supabase.rpc("take_deposit", {
+          p_id: d.id,
+          p_admission_id: d.admission_id,
+          p_amount_minor: toMinor(d.amount, d.currency),
+          p_currency: d.currency,
+          p_method: d.method,
+          p_reference: d.reference ?? undefined,
+        }),
+      );
+      taken = `/deposits?tab=confirmed&open=${d.id}`;
+    },
+  );
+  if (taken && result.status === "success") redirect(taken);
+  return result;
 }
 
 export async function depositNotFound(_p: FormState, formData: FormData): Promise<FormState> {

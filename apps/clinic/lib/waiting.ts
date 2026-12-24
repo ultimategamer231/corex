@@ -7,6 +7,7 @@ import { currentRequest } from "./front-desk";
 import { ADMIN, BILL_VIEW, CLINICIAN, LAB, RECEPTION } from "./roles";
 import { getSession, memberHas } from "./session";
 import type { Waiting } from "./shell";
+import { wardsWaiting } from "./wards";
 
 /** Refunds without an answer. */
 export const refundsWaiting = cache(async (): Promise<number> => {
@@ -59,7 +60,7 @@ export const plansWaiting = cache(async (): Promise<number> => {
 
 export async function menuWaiting(): Promise<Waiting> {
   const { member } = await getSession();
-  const [refunds, patients, tests, plans, bookings, deposits] = await Promise.all([
+  const [refunds, patients, tests, plans, bookings, deposits, beds] = await Promise.all([
     // The cashier cannot answer them, so only the Admin sees a number.
     memberHas(member, ADMIN) ? refundsWaiting() : 0,
     patientsWaiting(),
@@ -67,6 +68,7 @@ export async function menuWaiting(): Promise<Waiting> {
     plansWaiting(),
     bookingsWaiting(),
     depositsToCheck(),
+    wardsWaiting(),
   ]);
   return {
     ...(refunds ? { "/refunds": { count: refunds, label: "waiting" } } : {}),
@@ -76,6 +78,7 @@ export async function menuWaiting(): Promise<Waiting> {
       : {}),
     ...(plans ? { "/plans": { count: plans, label: "waiting for an answer" } } : {}),
     ...(bookings ? { "/appointments": { count: bookings, label: "booked online, to check" } } : {}),
+    ...(beds ? { "/wards": { count: beds, label: "waiting for a bed" } } : {}),
     ...(deposits ? { "/deposits": { count: deposits, label: "to check" } } : {}),
   };
 }

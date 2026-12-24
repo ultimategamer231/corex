@@ -586,9 +586,29 @@ describe("clinic demo seed", () => {
     // To pay: a consultation and a test, and both for the emergency, who is seen first.
     expect(
       await count(
-        `${k}.charges where invoice_id is null and plan_id is null and cancelled_at is null`,
+        `${k}.charges where invoice_id is null and plan_id is null and cancelled_at is null
+           and source <> 'night'`,
       ),
     ).toBe(4);
+    // The wards: fifteen of 24 beds in use, two being cleaned, two patients waiting for a bed.
+    expect(await count(`${k}.beds`)).toBe(24);
+    expect(await count(`${k}.beds where cleaning_since is not null`)).toBe(2);
+    for (const [status, n] of [
+      ["in", 15],
+      ["waiting", 2],
+      ["left", 8],
+    ] as const)
+      expect(await count(`${k}.admissions where status = '${status}'`), status).toBe(n);
+    expect(await count(`${k}.admissions where leaving is not null and status = 'in'`)).toBe(2);
+    // Each night once, and the last one before today (CLN-24).
+    expect(
+      await count(
+        `${k}.admissions a where a.admitted_at is not null
+         and (select count(*) from ${k}.charges c where c.admission_id = a.id)
+             <> coalesce(a.left_at::date, current_date) - a.admitted_at::date`,
+      ),
+    ).toBe(0);
+    expect(await count(`${k}.deposits where admission_id is not null`)).toBe(3);
     // Medicines as a list in the last months, before that a text in the note; nobody gets
     // what they are allergic to (CLN-28).
     expect(await count(`${k}.prescription_items`)).toBeGreaterThan(300);
@@ -706,7 +726,9 @@ describe("clinic demo seed", () => {
     expect(await count(`${k}.features where bought`)).toBe(10);
     expect(await count(`${k}.features where not bought and id = 'sms_messages'`)).toBe(1);
     await expect(
-      asUser(sql, await as("admin"), (tx) => tx.unsafe(`select ${k}.set_feature('wards', false)`)),
+      asUser(sql, await as("admin"), (tx) =>
+        tx.unsafe(`select ${k}.set_feature('consultation_fee_first', false)`),
+      ),
     ).rejects.toThrow(/cannot change features in the demo/);
   });
 
@@ -716,7 +738,10 @@ describe("clinic demo seed", () => {
       ["confirmed", 3],
       ["not_found", 1],
     ] as const)
-      expect(await count(`${k}.deposits where status = '${status}'`), status).toBe(n);
+      expect(
+        await count(`${k}.deposits where booking_id is not null and status = '${status}'`),
+        status,
+      ).toBe(n);
     // One known patient waits for reception, one is on the record already.
     expect(await count(`${k}.bookings where patient_id is null`)).toBe(5);
 
@@ -744,6 +769,33 @@ describe("clinic demo seed", () => {
       `select phone from ${k}.patients where phone is not null order by id limit 1`,
     );
     expect((await book(phone.replaceAll(" ", ""))).phone).toBe(phone.replaceAll(" ", ""));
+  });
+
+  it("lets a visitor give a bed and mark one clean, but not change the wards", async () => {
+    const reception = await as("reception");
+    const adminId = await as("admin");
+    await asUser(sql, reception, (tx) =>
+      tx.unsafe(
+        `select ${k}.give_bed((select id from ${k}.admissions where status = 'waiting' order by asked_at limit 1),
+           (select id from ${k}.beds where name = 'M6'))`,
+      ),
+    );
+    await asUser(sql, reception, (tx) =>
+      tx.unsafe(`select ${k}.set_bed_clean((select id from ${k}.beds where name = 'W6'), true)`),
+    );
+    for (const change of [
+      `select ${k}.set_ward(null, 'Mine')`,
+      `select ${k}.set_ward((select id from ${k}.wards order by name limit 1), 'Mine')`,
+      `select ${k}.add_beds((select id from ${k}.wards order by name limit 1), 'X', 1)`,
+      `select ${k}.set_bed((select id from ${k}.beds where name = 'W3'), 'Mine', true)`,
+    ])
+      await expect(
+        asUser(sql, adminId, (tx) => tx.unsafe(change)),
+        change,
+      ).rejects.toThrow(/cannot change the wards in the demo/);
+    await expect(
+      asUser(sql, adminId, (tx) => tx.unsafe(`select ${k}.set_day_stay(false)`)),
+    ).rejects.toThrow(/in the demo|sample/);
   });
 
   it("does not let a visitor change what the booking page offers", async () => {

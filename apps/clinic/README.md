@@ -25,6 +25,10 @@ pnpm test:e2e --project=clinic                          # from the repo root, af
 
 Patients book at `/book` without a sign-in. The page opens when the client bought Online booking and the Admin set the hours, the doctors and the services in Settings, Online booking, where the link and a QR code to print are too. Every database call of these pages goes through service-role functions with a limit on tries; the answers never say whether a number or a name is known (CLN-11). A booking opens again only on the phone it was made with (a secret in a cookie, stored as a hash).
 
+## Wards and beds
+
+The Admin sets up wards, beds and the price of a night in Settings, Wards and beds (a night is a price list entry of the kind "Night in a ward"). Nights are added when the board or Billing opens (`refresh_nights`), unique for each stay and date, so no timer is needed (CLN-24). The reason for a stay is in `admission_details`, which only doctors and nurses can read (CLN-01).
+
 ## Text messages (SMS), optional
 
 Without SMS, reception sends reminders from Appointments, Reminders through WhatsApp. To connect a client's SMS account, set `APP_URL`, `CRON_SECRET`, `SMS_PROVIDER` and the values of the provider (see `.env.example`; the same as in [Corex Loyalty](../loyalty/README.md)) on the client's Vercel project and redeploy, and add `sms_messages` with `pnpm clinic:features`. Vercel calls `/api/texts` at 09:20 UTC and it reminds the patients of the next day. The public demo never sends anything.

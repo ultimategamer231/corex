@@ -1,5 +1,6 @@
 import type { ShellNavItem } from "@corex/ui/shell";
 import {
+  BedDouble,
   CalendarDays,
   ChartColumn,
   ClipboardList,
@@ -24,12 +25,13 @@ import {
   LAB_VIEW,
   REPORTS,
   type Role,
+  WARDS_VIEW,
 } from "./roles";
 
 type Entry = ShellNavItem & {
   roles: readonly Role[] | "all";
-  /** Shown only while this feature is on (CLN-09). */
-  feature?: FeatureId;
+  /** Shown only while this feature, or one of these, is on (CLN-09). */
+  feature?: FeatureId | readonly FeatureId[];
 };
 
 const ENTRIES: Entry[] = [
@@ -88,6 +90,14 @@ const ENTRIES: Entry[] = [
     roles: FRONT_DESK,
     feature: "treatment_plans",
   },
+  {
+    href: "/wards",
+    group: "Care",
+    label: "Wards",
+    icon: <BedDouble />,
+    roles: WARDS_VIEW,
+    feature: "wards",
+  },
   { href: "/billing", group: "Money", label: "Billing", icon: <Receipt />, roles: BILL_VIEW },
   {
     href: "/products",
@@ -104,7 +114,8 @@ const ENTRIES: Entry[] = [
     label: "Deposits",
     icon: <Wallet />,
     roles: BILL_VIEW,
-    feature: "booking_deposit",
+    // Sent with a booking, or paid when a patient gets a bed.
+    feature: ["booking_deposit", "wards"],
   },
   { href: "/refunds", group: "Money", label: "Refunds", icon: <Undo2 />, roles: BILL_VIEW },
   { href: "/reports", group: "Office", label: "Reports", icon: <ChartColumn />, roles: REPORTS },
@@ -121,7 +132,9 @@ export function navFor(
   waiting: Waiting = {},
 ): ShellNavItem[] {
   const mine = ENTRIES.filter(
-    (e) => (e.roles === "all" || hasAnyRole(roles, e.roles)) && (!e.feature || on.has(e.feature)),
+    (e) =>
+      (e.roles === "all" || hasAnyRole(roles, e.roles)) &&
+      (!e.feature || [e.feature].flat().some((f) => on.has(f))),
   );
   return mine.map(({ roles: _roles, feature: _feature, ...item }, i) => ({
     ...item,

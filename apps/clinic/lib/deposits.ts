@@ -11,7 +11,7 @@ export const DEPOSIT_TABS = {
 export type DepositTab = keyof typeof DEPOSIT_TABS;
 
 const COLUMNS =
-  "id, amount_minor, currency, method, reference, status, created_at, checked_at, checked_by, check_note, returned_minor, returned_at, return_reason, patients(id, patient_number, first_name, middle_name, last_name), bookings(id, number, full_name, phone, appointments(id, starts_at, status))";
+  "id, number, amount_minor, currency, method, reference, status, created_at, checked_at, checked_by, check_note, returned_minor, returned_at, return_reason, admission_id, patients(id, patient_number, first_name, middle_name, last_name), bookings(id, number, full_name, phone, appointments(id, starts_at, status))";
 
 export async function loadDeposits(db: ClinicDb, tab: DepositTab, from: number, to: number) {
   const query = db
@@ -32,6 +32,7 @@ export async function loadDeposits(db: ClinicDb, tab: DepositTab, from: number, 
     count: result.count ?? 0,
     list: list.map((d) => ({
       ...d,
+      number: depositNo(d.number),
       amount_minor: Number(d.amount_minor),
       left: left.get(d.id) ?? 0,
       name: d.patients ? personName(d.patients) : (d.bookings?.full_name ?? ""),
@@ -68,6 +69,9 @@ export async function patientDeposits(db: ClinicDb, patientId: string, currency:
     waiting: list.filter((d) => d.status === "waiting").length,
   };
 }
+
+/** "DEP-001001", as on the slip. */
+export const depositNo = (n: number) => `DEP-${String(n).padStart(6, "0")}`;
 
 type Move = {
   at: string;

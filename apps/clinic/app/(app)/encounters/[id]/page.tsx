@@ -31,7 +31,9 @@ import { VisitLab } from "@/components/visit-lab";
 import { VisitPlans } from "@/components/visit-plans";
 import { VisitPrescription } from "@/components/visit-prescription";
 import { VisitServices } from "@/components/visit-services";
+import { VisitWard } from "@/components/visit-ward";
 import { getFeatures } from "@/lib/feature-state";
+import { freeBeds, loadWards, openStays, staysOf } from "@/lib/wards";
 import { amendNote, closeVisit, deleteDraft, referPatient, saveNote, signNote } from "../actions";
 
 export const metadata: Metadata = { title: "Visit" };
@@ -143,6 +145,12 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
         .order("name")
         .then(rows)
     : [];
+  const stays = await staysOf(supabase, { visit: id });
+  const inWard = stays.some((x) => x.status === "waiting" || x.status === "in");
+  const canAskBed = open && isClinician && !inWard && on.has("wards");
+  const [wards, taken] = canAskBed
+    ? await Promise.all([loadWards(supabase), openStays(supabase)])
+    : [[], []];
   const notDone = charges.filter((x) => x.state === "paid");
   const name = new Map(clinicians.map((c) => [c.id, c.name]));
   const supersededBy = new Map(
@@ -333,6 +341,17 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
           ) : null}
         </div>
         <div className="flex min-w-0 flex-col gap-10">
+          {stays.length || (canAskBed && wards.length) ? (
+            <VisitWard
+              encounterId={id}
+              stays={stays}
+              wards={wards}
+              free={new Map(freeBeds(wards, taken).map((w) => [w.id, w.beds.length]))}
+              canAsk={canAskBed && wards.length > 0}
+              timezone={tz}
+            />
+          ) : null}
+
           {on.has("lab_tests") || tests.length ? (
             <VisitLab
               encounterId={id}
@@ -437,7 +456,11 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
             </Section>
           ) : null}
 
-          {isClinician && open ? (
+          {isClinician && open && inWard ? (
+            <Alert tone="info" className="max-w-3xl">
+              This patient is in a ward or waits for a bed. The visit closes after that.
+            </Alert>
+          ) : isClinician && open ? (
             <div>
               {notes.some((n) => !n.signed_at) ? (
                 <Alert tone="info" className="mb-3 max-w-3xl">

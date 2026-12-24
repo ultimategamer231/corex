@@ -54,6 +54,7 @@ import {
 } from "./actions";
 
 import { BookingSettings } from "./booking";
+import { WardSettings } from "./wards";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -63,6 +64,7 @@ const TABS = {
   center: "Center",
   features: "Features",
   booking: "Online booking",
+  wards: "Wards and beds",
   prices: "Price list",
   users: "Users",
 } as const;
@@ -75,9 +77,11 @@ export default async function SettingsPage({
 }) {
   const session = await requireRoles(ADMIN);
   const [{ tab }, { states }] = await Promise.all([searchParams, getFeatures()]);
-  // A center that did not buy online booking has nothing to set up for it.
+  // A center that did not buy online booking or wards has nothing to set up for them.
   const tabs = Object.entries(TABS).filter(
-    ([key]) => key !== "booking" || states.online_booking !== "ask",
+    ([key]) =>
+      (key !== "booking" || states.online_booking !== "ask") &&
+      (key !== "wards" || states.wards !== "ask"),
   );
   const open = (tabs.find(([key]) => key === tab)?.[0] ?? "center") as Tab;
   const settings = await getSettings();
@@ -106,6 +110,8 @@ export default async function SettingsPage({
         <Features session={session} demo={demo} />
       ) : open === "booking" ? (
         <BookingSettings session={session} demo={demo} />
+      ) : open === "wards" ? (
+        <WardSettings session={session} on={states.wards === "on"} demo={demo} />
       ) : open === "prices" ? (
         <Prices session={session} />
       ) : (
@@ -269,7 +275,12 @@ async function Features({ session: { supabase }, demo }: { session: Session; dem
   );
 }
 
-const KINDS = { service: "Service", product: "Product", lab: "Lab test" } as const;
+const KINDS = {
+  service: "Service",
+  product: "Product",
+  lab: "Lab test",
+  night: "Night in a ward",
+} as const;
 
 async function Prices({ session: { supabase } }: { session: Session }) {
   const [settings, { on }, services] = await Promise.all([
@@ -346,7 +357,7 @@ async function Prices({ session: { supabase } }: { session: Session }) {
         </TableScroll>
       )}
       <ActionForm action={addService} aria-label="Add a service" className={panel}>
-        <h2 className="text-lg font-bold">Add a service, product or lab test</h2>
+        <h2 className="text-lg font-bold">Add to the price list</h2>
         <div className="grid gap-4 sm:grid-cols-6 sm:*:col-span-2 sm:[&>:nth-child(-n+2)]:col-span-3">
           <FormField name="name" label="Name" required>
             <Input autoComplete="off" />
@@ -356,11 +367,13 @@ async function Prices({ session: { supabase } }: { session: Session }) {
           </FormField>
           <FormField name="kind" label="Kind" required>
             <Select defaultValue="service">
-              {Object.entries(KINDS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
+              {Object.entries(KINDS)
+                .filter(([value]) => value !== "night" || on.has("wards"))
+                .map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
             </Select>
           </FormField>
           <FormField name="currency" label="Currency" required>

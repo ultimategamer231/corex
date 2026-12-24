@@ -182,6 +182,9 @@ const screens: { role: string; path: string; heading: string | RegExp }[] = [
   { role: "Admin", path: "/settings?tab=booking", heading: "Settings" },
   { role: "Receptionist", path: "/plans", heading: "Treatment plans" },
   { role: "Receptionist", path: "/plans?tab=running", heading: "Treatment plans" },
+  { role: "Receptionist", path: "/wards", heading: "Wards and beds" },
+  { role: "Doctor", path: "/wards", heading: "Wards and beds" },
+  { role: "Admin", path: "/settings?tab=wards", heading: "Settings" },
   { role: "Lab", path: "/", heading: HOME },
   { role: "Lab", path: "/lab", heading: "Lab tests" },
   { role: "Lab", path: "/lab/tests", heading: "Tests and normal values" },
@@ -269,4 +272,26 @@ test("the Doctor sees a sample visit's signed notes and vitals", async ({ page }
   await expect(page.getByRole("heading", { level: 1, name: /^Visit: / })).toBeVisible();
   await expect(page.getByText(/Version \d, signed by Dr\./).first()).toBeVisible();
   await expectNoSeriousA11yViolations(page);
+});
+
+test("reception gives a waiting patient a bed, and the Admin cannot change the wards", async ({
+  page,
+}) => {
+  await logInAs(page, "Receptionist");
+  await open(page, "/wards");
+  const waiting = page.getByRole("region", { name: "Waiting for a bed" });
+  await expect(waiting.getByRole("listitem")).toHaveCount(2);
+  await page.getByRole("link", { name: "Give a patient a bed" }).click();
+  const give = page.getByRole("form", { name: /^Choose a bed for / });
+  await expect(give).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await give.getByRole("combobox", { name: "Bed" }).selectOption({ label: "M8" });
+  await give.getByRole("button", { name: "Give this bed" }).click();
+  await expect(waiting.getByRole("listitem")).toHaveCount(1);
+
+  await page.context().clearCookies();
+  await logInAs(page, "Admin");
+  await open(page, "/settings?tab=wards");
+  await expect(page.getByRole("region", { name: "Women's ward" })).toContainText("8 beds");
+  await expect(page.getByRole("form", { name: "Add a ward" })).toHaveCount(0);
 });

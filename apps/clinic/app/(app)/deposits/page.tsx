@@ -2,6 +2,7 @@ import { formatDateTime } from "@corex/core/dates";
 import { ConfirmAction } from "@corex/product/components/confirm-action";
 import { money } from "@corex/product/format";
 import { Badge } from "@corex/ui/components/badge";
+import { buttonVariants } from "@corex/ui/components/button";
 import { EmptyState } from "@corex/ui/components/empty-state";
 import { Input } from "@corex/ui/components/input";
 import { PageHeader } from "@corex/ui/components/page-header";
@@ -9,7 +10,7 @@ import { PAGE_SIZE, Pagination, pageFrom } from "@corex/ui/components/pagination
 import { TabLinks } from "@corex/ui/components/tab-links";
 import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import { cn } from "@corex/ui/lib/utils";
-import { Info, Wallet } from "lucide-react";
+import { Info, Printer, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type * as React from "react";
@@ -52,7 +53,7 @@ export default async function DepositsPage({ searchParams }: Props) {
     `/deposits?${new URLSearchParams({ ...(tab === "waiting" ? {} : { tab }), ...values })}`;
   return (
     <>
-      <PageHeader title="Deposits" description="Money patients sent before their visit." />
+      <PageHeader title="Deposits" description="Money patients paid before there was a bill." />
       <AutoRefresh />
       <TabLinks
         label="Deposits"
@@ -89,7 +90,7 @@ export default async function DepositsPage({ searchParams }: Props) {
                         </Link>
                         <p className="text-sm text-muted">{d.who}</p>
                       </Td>
-                      <Td className="break-words">{d.reference}</Td>
+                      <Td className="break-words">{d.reference ?? methodLabel(d.method)}</Td>
                       <Td className="hidden whitespace-nowrap md:table-cell">
                         {formatDateTime(d.created_at, timezone)}
                       </Td>
@@ -164,9 +165,15 @@ function Detail({
       </div>
       <p className="font-display text-4xl font-extrabold">{money(d.amount_minor, d.currency)}</p>
       <dl className="flex flex-col divide-y divide-border">
-        <Fact label="Reference">{d.reference ?? "-"}</Fact>
-        <Fact label="Sent by">{methodLabel(d.method)}</Fact>
-        <Fact label="Sent">{formatDateTime(d.created_at, timezone)}</Fact>
+        {d.admission_id ? <Fact label="Number">{d.number}</Fact> : null}
+        {d.admission_id ? <Fact label="For">A stay in a ward</Fact> : null}
+        {d.reference || !d.admission_id ? (
+          <Fact label="Reference">{d.reference ?? "-"}</Fact>
+        ) : null}
+        <Fact label={d.admission_id ? "Paid by" : "Sent by"}>{methodLabel(d.method)}</Fact>
+        <Fact label={d.admission_id ? "Received" : "Sent"}>
+          {formatDateTime(d.created_at, timezone)}
+        </Fact>
         {d.bookings ? <Fact label="Phone">{phoneText(d.bookings.phone)}</Fact> : null}
         {appointment ? (
           <Fact label="Appointment">
@@ -188,7 +195,7 @@ function Detail({
         ) : (
           <Fact label="Patient record">Reception has not checked who it is yet</Fact>
         )}
-        {d.checked_at ? (
+        {d.checked_at && !d.admission_id ? (
           <Fact label="Checked">{formatDateTime(d.checked_at, timezone)}</Fact>
         ) : null}
         {d.check_note ? <Fact label="Note">{d.check_note}</Fact> : null}
@@ -202,6 +209,18 @@ function Detail({
           </>
         ) : null}
       </dl>
+      {d.admission_id && cashier ? (
+        <a
+          className={cn(buttonVariants({ variant: "secondary" }), "self-start")}
+          href={`/deposits/${d.id}/slip`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <Printer aria-hidden="true" />
+          Print the receipt
+          <span className="sr-only"> (opens a new tab)</span>
+        </a>
+      ) : null}
       {waiting && cashier ? (
         <div className="flex flex-col gap-4">
           <ActionForm

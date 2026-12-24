@@ -110,6 +110,8 @@ export default async function BillPage({ params, searchParams }: Props) {
       .select("id, name, code, price_minor")
       .eq("currency", c)
       .eq("active", true)
+      // Nights in a ward are counted by the system, never added by hand.
+      .neq("kind", "night")
       .order("name")
       .then(rows),
     bill.encounter_id
@@ -511,7 +513,7 @@ export default async function BillPage({ params, searchParams }: Props) {
               </Alert>
             ) : null}
             {payable && cashier && deposits.ready.length ? (
-              <Panel title="Paid before the visit" id="deposit">
+              <Panel title="Paid in before" id="deposit">
                 <ul className="flex flex-col divide-y divide-border">
                   {deposits.ready.map((d) => (
                     <li key={d.id} className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0">

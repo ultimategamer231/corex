@@ -21,6 +21,8 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "admin", path: "/settings?tab=features", heading: "Settings" },
   { role: "admin", path: "/settings?tab=prices", heading: "Settings" },
   { role: "admin", path: "/settings?tab=users", heading: "Settings" },
+  { role: "admin", path: "/settings?tab=wards", heading: "Settings" },
+  { role: "admin", path: "/wards", heading: "Wards and beds" },
   { role: "lab", path: "/", heading: HOME },
   { role: "lab", path: "/lab?tab=sent", heading: "Lab tests" },
   { role: "clinician", path: "/lab", heading: "Lab tests" },
@@ -114,6 +116,8 @@ test("the Admin switches a feature off and on, and asks Corex for one (CLN-09)",
   await expect(pharmacy).toHaveAttribute("aria-checked", "true");
   await pharmacy.click();
   await expect(pharmacy).toHaveAttribute("aria-checked", "false");
+  // The switch moves at once; the server answers a moment later.
+  await expect(pharmacy).toHaveAttribute("aria-busy", "false");
   // Saved, and the role that works with it is no longer offered.
   await open(page, "/settings?tab=users");
   const role = page
@@ -125,6 +129,7 @@ test("the Admin switches a feature off and on, and asks Corex for one (CLN-09)",
   await expect(pharmacy).toHaveAttribute("aria-checked", "false");
   await pharmacy.click();
   await expect(pharmacy).toHaveAttribute("aria-checked", "true");
+  await expect(pharmacy).toHaveAttribute("aria-busy", "false");
   // A feature that needs another one waits for it.
   const booking = page.getByRole("switch", { name: "Online booking" });
   const deposit = page.getByRole("switch", { name: "Booking deposit" });

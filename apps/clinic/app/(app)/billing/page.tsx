@@ -12,6 +12,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Section } from "@corex/product/components/section";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { WardBills } from "@/components/ward-bills";
 import { groupCharges, loadOpenCharges, splitDue } from "@/lib/charges";
 import { getFeatures } from "@/lib/feature-state";
 import { balances, patientNames } from "@/lib/bills";
@@ -22,6 +23,7 @@ import { getSettings } from "@/lib/org";
 import { rows } from "@corex/product/queries";
 import { BILL_VIEW, BILLING } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
+import { openStays, refreshNights } from "@/lib/wards";
 
 export const metadata: Metadata = { title: "Billing" };
 
@@ -49,7 +51,8 @@ export default async function BillingPage({ searchParams }: Props) {
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (status) query = query.eq("status", status);
   const since = dayBounds(shiftDay(todayIso(tz), -7), tz).start;
-  const [result, recent, openCharges, features] = await Promise.all([
+  await refreshNights(supabase);
+  const [result, recent, openCharges, features, stays] = await Promise.all([
     query,
     supabase
       .from("encounters")
@@ -62,10 +65,14 @@ export default async function BillingPage({ searchParams }: Props) {
       .then(rows),
     loadOpenCharges(supabase),
     getFeatures(),
+    openStays(supabase),
   ]);
   const today = todayIso(tz);
   const { now, later } = splitDue(openCharges, today);
-  const toPay = groupCharges(now, features.on.has("consultation_fee_first"), today);
+  // Patients in the wards have their own list, because their bill grows every day.
+  const inWard = new Set(stays.map((s) => s.patient_id));
+  const groups = groupCharges(now, features.on.has("consultation_fee_first"), today);
+  const toPay = groups.filter((g) => !inWard.has(g.patientId));
   // Payments of treatment plans that are not due yet, the next ones first.
   const coming = [...later].sort((a, b) => (a.due_on ?? "").localeCompare(b.due_on ?? ""));
   const bills = rows(result);
@@ -95,7 +102,7 @@ export default async function BillingPage({ searchParams }: Props) {
       )
     : [];
   const billedIds = new Set([...billed, ...charged].map((b) => b.encounter_id));
-  const toBill = recent.filter((e) => !billedIds.has(e.id));
+  const toBill = recent.filter((e) => !billedIds.has(e.id) && !inWard.has(e.patients?.id ?? ""));
   const [names, totals] = await Promise.all([
     patientNames(
       supabase,
@@ -167,6 +174,16 @@ export default async function BillingPage({ searchParams }: Props) {
               ))}
             </ul>
           </Section>
+        ) : null}
+        {stays.length ? (
+          <WardBills
+            db={supabase}
+            stays={stays}
+            charges={groups}
+            cashier={cashier}
+            today={today}
+            timezone={tz}
+          />
         ) : null}
         {coming.length ? (
           <details className="max-w-3xl rounded-xl border border-border bg-background px-4 py-2">
