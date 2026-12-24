@@ -16,15 +16,15 @@ import { getSettings } from "@/lib/org";
 import { searchPatients } from "@/lib/patients";
 import { PendingRecords } from "@/components/pending";
 import { rows } from "@corex/product/queries";
-import { FRONT_DESK } from "@/lib/roles";
-import { getSession, memberHas } from "@/lib/session";
+import { FRONT_DESK, PATIENT_LIST } from "@/lib/roles";
+import { memberHas, requireRoles } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Patients" };
+export const metadata: Metadata = { title: "Patient records" };
 
 type Props = { searchParams: Promise<{ q?: string; page?: string }> };
 
 export default async function PatientsPage({ searchParams }: Props) {
-  const { supabase, member } = await getSession();
+  const { supabase, member } = await requireRoles(PATIENT_LIST);
   const frontDesk = memberHas(member, FRONT_DESK);
   const settings = await getSettings();
   const today = todayIso(settings.timezone);
@@ -37,7 +37,7 @@ export default async function PatientsPage({ searchParams }: Props) {
   return (
     <>
       <PageHeader
-        title="Patients"
+        title="Patient records"
         description="Search by name, patient number or phone."
         actions={
           frontDesk ? (

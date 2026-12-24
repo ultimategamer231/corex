@@ -2,8 +2,10 @@
 
 import type { SearchHit } from "@corex/ui/shell";
 import { personName } from "@corex/product/format";
+import { getFeatures } from "@/lib/feature-state";
 import { searchPatients, searchTerm } from "@/lib/patients";
 import { rows } from "@corex/product/queries";
+import { hasAnyRole, PATIENT_LIST } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import { navFor } from "@/lib/shell";
 
@@ -16,10 +18,12 @@ export async function searchAll(text: string): Promise<SearchHit[]> {
   if (term.length < 2) return [];
   const { supabase, member } = await getSession();
   const lower = term.toLowerCase();
-  const pages: SearchHit[] = navFor(member.roles)
+  const pages: SearchHit[] = navFor(member.roles, (await getFeatures()).on)
     .filter((n) => n.label.toLowerCase().includes(lower))
     .map((n) => ({ kind: "page", id: n.href, title: n.label, detail: "Page", href: n.href }));
-  const patients = rows(await searchPatients(supabase, term, 8));
+  const patients = hasAnyRole(member.roles, PATIENT_LIST)
+    ? rows(await searchPatients(supabase, term, 8))
+    : [];
   return [
     ...patients.map((p) => ({
       kind: "patient",

@@ -3,12 +3,21 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Sql } from "postgres";
+import { setBoughtFeatures } from "../clinic-features.ts";
 import { migrateSchema } from "../migrations.ts";
 import { exposeSchemaLocally } from "../provision.ts";
 import { assertSchemaName } from "../schema-name.ts";
 import { FIXTURE_PASSWORD } from "./school.ts";
 
-export const CLINIC_ROLES = ["admin", "clinician", "nurse", "receptionist", "cashier"] as const;
+export const CLINIC_ROLES = [
+  "admin",
+  "clinician",
+  "nurse",
+  "receptionist",
+  "cashier",
+  "lab",
+  "pharmacist",
+] as const;
 export type ClinicRole = (typeof CLINIC_ROLES)[number];
 
 /** Sign-in email for a role, for example nurse@e2e-clinic.corex.test. */
@@ -22,6 +31,8 @@ const NAMES: Record<ClinicRole, string> = {
   nurse: "Watta Sumo",
   receptionist: "Garmai Tarr",
   cashier: "Darius Nyumah",
+  lab: "Alphonso Tweh",
+  pharmacist: "Comfort Wesseh",
 };
 
 export type ClinicFixture = {
@@ -49,6 +60,8 @@ export async function seedClinicFixture(
     `insert into ${s}.settings (org_name, address, phone, letterhead_text, base_currency)
      values ('Sample Health Clinic', 'Broad Street, Monrovia', '+231 770 000 400', 'Caring for every family', 'USD')`,
   );
+  // Everything except SMS, which needs an account of its own: the screens show both kinds.
+  await setBoughtFeatures(sql, s, { add: "all", remove: ["sms_messages"] });
   const users = {} as ClinicFixture["users"];
   for (const role of CLINIC_ROLES) {
     const email = clinicEmail(s, role);

@@ -299,7 +299,7 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
     admin: [
       stop(
         "/",
-        "The clinic at a glance",
+        "The center at a glance",
         "Start here every morning",
         "Patients seen, appointments, the queue and money in, for today.",
       ),

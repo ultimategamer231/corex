@@ -15,7 +15,7 @@ export const APPOINTMENT_STATUS = {
 export const QUEUE_STATUS = {
   waiting: { label: "Waiting", variant: "warning" },
   with_nurse: { label: "With nurse", variant: "info" },
-  with_clinician: { label: "With clinician", variant: "brand" },
+  with_clinician: { label: "With doctor", variant: "brand" },
   done: { label: "Done", variant: "neutral" },
 } as const;
 
@@ -135,3 +135,10 @@ export async function loadClinicians(db: ClinicDb): Promise<{ id: string; name: 
 
 export const PATIENT_COLUMNS =
   "id, patient_number, first_name, middle_name, last_name, sex, date_of_birth, phone, has_allergies, allergy_notes, possible_duplicate_of";
+
+/** What to call somebody in a greeting: "Dr. Tamba" for a doctor, else the first name. */
+export function shortName(displayName: string): string {
+  const words = displayName.trim().split(/\s+/);
+  const title = /^(Dr|Prof)\.?$/i.test(words[0] ?? "") && words.length > 1;
+  return title ? `${words[0]} ${words.at(-1)}` : (words[0] ?? "");
+}

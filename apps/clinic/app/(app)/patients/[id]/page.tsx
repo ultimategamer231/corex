@@ -19,8 +19,8 @@ import { isUuid } from "@corex/product/ids";
 import { invoiceStatus } from "@corex/product/invoices";
 import { getSettings } from "@/lib/org";
 import { rows } from "@corex/product/queries";
-import { BILLING, CLINICAL, CLINICIAN, FRONT_DESK } from "@/lib/roles";
-import { getSession, memberHas } from "@/lib/session";
+import { BILLING, CLINICAL, CLINICIAN, FRONT_DESK, PATIENT_LIST } from "@/lib/roles";
+import { memberHas, requireRoles } from "@/lib/session";
 import { attachFile } from "../actions";
 
 export const metadata: Metadata = { title: "Patient" };
@@ -33,7 +33,7 @@ type Props = {
 const link = "inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline";
 
 export default async function PatientPage({ params, searchParams }: Props) {
-  const { supabase, member } = await getSession();
+  const { supabase, member } = await requireRoles(PATIENT_LIST);
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const { registered } = await searchParams;
@@ -234,7 +234,7 @@ export default async function PatientPage({ params, searchParams }: Props) {
                     </Badge>
                   </div>
                   <p className="text-[15px] text-ink-soft">
-                    {doctor.get(e.clinician_id) ?? "Former clinician"}
+                    {doctor.get(e.clinician_id) ?? "Former doctor"}
                   </p>
                   {clinician && assessment.get(e.id) ? (
                     <p className="mt-1">
@@ -266,7 +266,7 @@ export default async function PatientPage({ params, searchParams }: Props) {
                 <thead>
                   <tr>
                     <Th>When</Th>
-                    <Th>Clinician</Th>
+                    <Th>Doctor</Th>
                     <Th>Reason</Th>
                     <Th>Status</Th>
                   </tr>
@@ -281,7 +281,7 @@ export default async function PatientPage({ params, searchParams }: Props) {
                             {formatDateTime(a.starts_at, tz)}
                           </Link>
                         </Td>
-                        <Td>{doctor.get(a.clinician_id) ?? "Former clinician"}</Td>
+                        <Td>{doctor.get(a.clinician_id) ?? "Former doctor"}</Td>
                         <Td>
                           {a.reason ?? "-"}
                           {a.cancel_reason ? (

@@ -11,9 +11,9 @@ import {
   setWidth,
   widths,
 } from "../helpers";
-import { open } from "../clinic/helpers";
+import { HOME, open } from "../clinic/helpers";
 
-const demo = { demo: "clinic", home: "Today", quote: "clinic" } as const;
+const demo = { demo: "clinic", home: HOME, quote: "clinic" } as const;
 const logInAs = demoLogin(demo);
 
 demoTests(demo);
@@ -46,9 +46,7 @@ test("sample appointments cannot be cancelled, the visitor's own can", async ({ 
   await page.getByRole("link", { name: "Book appointment" }).click();
   const book = page.getByRole("form", { name: "Book appointment" });
   await page.waitForLoadState("networkidle");
-  await book
-    .getByRole("combobox", { name: "Clinician" })
-    .selectOption({ label: "Dr. Martha Tamba" });
+  await book.getByRole("combobox", { name: "Doctor" }).selectOption({ label: "Dr. Martha Tamba" });
   await book.getByLabel("Time").fill("07:00");
   await book.getByRole("button", { name: "Book appointment" }).click();
   await expect(page.getByText("Appointment booked.")).toBeVisible();
@@ -87,16 +85,18 @@ test("the Cashier takes a payment on a sample bill but cannot void sample paymen
   await expect(dialog.getByText(/cannot change sample records/)).toBeVisible();
 });
 
-test("organization settings and users are read-only, long exports are refused", async ({
-  page,
-}) => {
+test("settings, features and users are read-only, long exports are refused", async ({ page }) => {
   await logInAs(page, "Admin");
   await open(page, "/settings");
-  await expect(
-    page.getByText("Organization settings, users and roles cannot be changed in the demo."),
-  ).toBeVisible();
-  await expect(page.getByRole("form", { name: "Organization settings" })).toHaveCount(0);
+  await expect(page.getByText("Changing it is turned off in the demo.")).toBeVisible();
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(page.getByText("This is turned off in the demo.")).toBeVisible();
+  await open(page, "/settings?tab=features");
+  await expect(page.getByRole("switch", { name: "Wards and beds" })).toBeDisabled();
+  await open(page, "/settings?tab=users");
+  await expect(page.getByRole("region", { name: "Users" })).toBeVisible();
   await expect(page.getByRole("form", { name: "Add a user" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Suspend/ })).toHaveCount(0);
 
   await open(page, "/reports?report=cash&from=2020-01-01");
   await expect(
@@ -106,11 +106,11 @@ test("organization settings and users are read-only, long exports are refused", 
 });
 
 const screens: { role: string; path: string; heading: string | RegExp }[] = [
-  { role: "Admin", path: "/", heading: "Today" },
+  { role: "Admin", path: "/", heading: HOME },
   { role: "Admin", path: "/reports", heading: "Reports" },
   { role: "Receptionist", path: "/appointments", heading: "Appointments" },
-  { role: "Receptionist", path: "/queue", heading: "Queue" },
-  { role: "Doctor", path: "/", heading: "Today" },
+  { role: "Receptionist", path: "/queue", heading: "Front desk" },
+  { role: "Doctor", path: "/", heading: HOME },
   { role: "Cashier", path: "/billing", heading: "Billing" },
 ];
 

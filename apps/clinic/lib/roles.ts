@@ -1,14 +1,52 @@
-// Clinic roles (SPEC.md 8.1).
-export const ROLES = ["admin", "clinician", "nurse", "receptionist", "cashier"] as const;
+import type { FeatureId } from "./features";
+
+// Roles (SPEC.md 8.1, docs/clinic-plan.md). People see "Doctor"; the stored role is
+// `clinician`.
+export const ROLES = [
+  "admin",
+  "clinician",
+  "nurse",
+  "receptionist",
+  "lab",
+  "pharmacist",
+  "cashier",
+] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABEL: Record<Role, string> = {
   admin: "Admin",
-  clinician: "Clinician",
+  clinician: "Doctor",
   nurse: "Nurse",
   receptionist: "Receptionist",
+  lab: "Lab",
+  pharmacist: "Pharmacist",
   cashier: "Cashier",
 };
+
+/** What each role is for, where the Admin chooses one. */
+export const ROLE_DETAIL: Record<Role, string> = {
+  admin: "Settings, users and reports. Sees no medical notes.",
+  clinician: "Visits, notes and everything medical. Takes no money.",
+  nurse: "Vital signs and the queue. Does not see the doctor's notes.",
+  receptionist: "Patients, appointments and the queue.",
+  lab: "Tests that were asked for, and their results.",
+  pharmacist: "Prescriptions to give out, and the medicine stock.",
+  cashier: "Bills, payments and receipts.",
+};
+
+/** Roles with work only while a feature is on. */
+export const ROLE_FEATURE: Partial<Record<Role, FeatureId>> = {
+  lab: "lab_tests",
+  pharmacist: "pharmacy",
+};
+
+/** The roles an Admin can give, with the features that are on. */
+export function rolesFor(on: ReadonlySet<FeatureId>): Role[] {
+  return ROLES.filter((r) => {
+    const needs = ROLE_FEATURE[r];
+    return !needs || on.has(needs);
+  });
+}
 
 export const ADMIN: readonly Role[] = ["admin"];
 /** Notes and full history. */
@@ -21,8 +59,14 @@ export const FRONT_DESK: readonly Role[] = ["receptionist", "clinician", "nurse"
 export const BILLING: readonly Role[] = ["cashier"];
 /** Operational reports: the Admin and the Cashier. */
 export const REPORTS: readonly Role[] = ["admin", "cashier"];
-/** Everyone: patient lists and the day's appointments. */
-export const MEMBERS: readonly Role[] = ROLES;
+/** Look at the patient list and the appointments: not the Lab or the Pharmacist. */
+export const PATIENT_LIST: readonly Role[] = [
+  "admin",
+  "clinician",
+  "nurse",
+  "receptionist",
+  "cashier",
+];
 
 export function hasAnyRole(roles: readonly string[], allowed: readonly Role[]): boolean {
   return allowed.some((r) => roles.includes(r));

@@ -82,7 +82,12 @@ describe("db:provision (SPEC.md 4.4)", () => {
         "school/0013_weights",
         "school/0014_photos",
       ],
-      [clinicSchema]: ["clinic/0001_clinic", "clinic/0002_workflow_guards", ...core],
+      [clinicSchema]: [
+        "clinic/0001_clinic",
+        "clinic/0002_workflow_guards",
+        "clinic/0003_features",
+        ...core,
+      ],
     };
     for (const [schema, ids] of Object.entries(expected)) {
       const rows = await sql.unsafe<{ id: string }[]>(

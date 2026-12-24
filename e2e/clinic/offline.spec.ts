@@ -4,7 +4,7 @@
 // (OFF-04).
 import { expect, type Page, test } from "@playwright/test";
 import { outboxItems } from "../helpers";
-import { confirm, open, signInAs } from "./helpers";
+import { confirm, HOME, open, signInAs } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -102,7 +102,7 @@ test("vitals recorded offline at intake sync to the patient", async ({ page, con
 
 async function newSignIn(admin: Page): Promise<{ email: string; password: string }> {
   const email = `offline-${suffix}@e2e-clinic.corex.test`;
-  await open(admin, "/settings");
+  await open(admin, "/settings?tab=users");
   const form = admin.getByRole("form", { name: "Add a user" });
   await form.getByRole("textbox", { name: "Name" }).fill(`Offline Tester ${suffix}`);
   await form.getByRole("textbox", { name: "Email" }).fill(email);
@@ -128,13 +128,13 @@ test("a member suspended while offline cannot sync, and signing out clears the d
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: HOME })).toBeVisible();
   await open(page, "/patients/new");
   await context.setOffline(true);
   await registerOffline(page, "Kumba", `Suspended${suffix}`);
 
   // The Admin suspends the account while the device is offline.
-  await open(admin, "/settings");
+  await open(admin, "/settings?tab=users");
   await confirm(admin, `Suspend Offline Tester ${suffix}`, "Suspend");
   await expect(
     admin.getByRole("button", { name: `Restore Offline Tester ${suffix}` }),

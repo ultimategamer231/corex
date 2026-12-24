@@ -1,55 +1,67 @@
 import type { ShellNavItem } from "@corex/ui/shell";
 import {
   CalendarDays,
-  FileBarChart,
+  ChartColumn,
   LayoutDashboard,
   ListOrdered,
   Receipt,
   Settings,
   Users,
 } from "lucide-react";
+import type { FeatureId } from "./features";
 import { ADMIN, BILLING, FRONT_DESK, hasAnyRole, REPORTS, type Role } from "./roles";
 
-type Item = ShellNavItem & { roles?: readonly Role[] };
+type Entry = ShellNavItem & {
+  roles: readonly Role[] | "all";
+  /** Shown only while this feature is on (CLN-09). */
+  feature?: FeatureId;
+};
 
-const ITEMS: Item[] = [
-  { href: "/", label: "Today", icon: <LayoutDashboard />, primary: true, exact: true },
-  { href: "/patients", group: "Front desk", label: "Patients", icon: <Users />, primary: true },
+const ENTRIES: Entry[] = [
   {
-    href: "/appointments",
-    group: "Front desk",
-    label: "Appointments",
-    icon: <CalendarDays />,
-    primary: true,
+    href: "/",
+    label: "Dashboard",
+    shortLabel: "Home",
+    icon: <LayoutDashboard />,
+    exact: true,
+    roles: "all",
   },
   {
     href: "/queue",
-    group: "Front desk",
-    label: "Queue",
+    group: "Patients",
+    label: "Front desk",
     icon: <ListOrdered />,
-    primary: true,
     roles: FRONT_DESK,
   },
   {
-    href: "/billing",
-    group: "Money",
-    label: "Billing",
-    icon: <Receipt />,
-    primary: true,
-    roles: BILLING,
+    href: "/appointments",
+    group: "Patients",
+    label: "Appointments",
+    icon: <CalendarDays />,
+    roles: ["admin", ...FRONT_DESK],
   },
-  { href: "/reports", group: "Money", label: "Reports", icon: <FileBarChart />, roles: REPORTS },
-  { href: "/settings", group: "Clinic", label: "Settings", icon: <Settings />, roles: ADMIN },
+  {
+    href: "/patients",
+    group: "Patients",
+    label: "Patient records",
+    shortLabel: "Patients",
+    icon: <Users />,
+    roles: ["admin", ...FRONT_DESK],
+  },
+  { href: "/billing", group: "Money", label: "Billing", icon: <Receipt />, roles: BILLING },
+  { href: "/reports", group: "Office", label: "Reports", icon: <ChartColumn />, roles: REPORTS },
+  { href: "/settings", group: "Office", label: "Settings", icon: <Settings />, roles: ADMIN },
 ];
 
-/** Navigation for the member's roles (SPEC.md 8.1, 8.4); at most four in the bottom bar. */
-export function navFor(roles: readonly string[]): ShellNavItem[] {
-  let primary = 0;
-  return ITEMS.filter((i) => !i.roles || hasAnyRole(roles, i.roles)).map(
-    ({ roles: _r, ...item }) => {
-      if (!item.primary) return item;
-      primary += 1;
-      return primary <= 4 ? item : { ...item, primary: false };
-    },
+/** The menu for the member's roles and the client's features; the first four in the bottom bar. */
+export function navFor(roles: readonly string[], on: ReadonlySet<FeatureId>): ShellNavItem[] {
+  const mine = ENTRIES.filter(
+    (e) => (e.roles === "all" || hasAnyRole(roles, e.roles)) && (!e.feature || on.has(e.feature)),
   );
+  return mine.map(({ roles: _roles, feature: _feature, ...item }, i) => ({
+    ...item,
+    // A short menu stays a plain list.
+    group: mine.length > 6 ? item.group : undefined,
+    primary: i < 4,
+  }));
 }

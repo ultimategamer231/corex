@@ -14,8 +14,8 @@ import { date, personName, todayIso } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
 import { getSettings } from "@/lib/org";
 import { rows } from "@corex/product/queries";
-import { FRONT_DESK } from "@/lib/roles";
-import { getSession, memberHas } from "@/lib/session";
+import { FRONT_DESK, PATIENT_LIST } from "@/lib/roles";
+import { memberHas, requireRoles } from "@/lib/session";
 import { cancelAppointment, checkIn, markNoShow } from "./actions";
 
 export const metadata: Metadata = { title: "Appointments" };
@@ -23,7 +23,7 @@ export const metadata: Metadata = { title: "Appointments" };
 type Props = { searchParams: Promise<{ date?: string; clinician?: string; booked?: string }> };
 
 export default async function AppointmentsPage({ searchParams }: Props) {
-  const { supabase, member } = await getSession();
+  const { supabase, member } = await requireRoles(PATIENT_LIST);
   const frontDesk = memberHas(member, FRONT_DESK);
   const settings = await getSettings();
   const tz = settings.timezone;
@@ -100,9 +100,9 @@ export default async function AppointmentsPage({ searchParams }: Props) {
             <Input id="date" name="date" type="date" defaultValue={day} />
           </div>
           <div className="flex w-56 max-w-full flex-col gap-1.5">
-            <Label htmlFor="clinician">Clinician</Label>
+            <Label htmlFor="clinician">Doctor</Label>
             <Select id="clinician" name="clinician" defaultValue={only ?? ""}>
-              <option value="">All clinicians</option>
+              <option value="">All doctors</option>
               {clinicians.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -179,7 +179,7 @@ export default async function AppointmentsPage({ searchParams }: Props) {
                               triggerLabel="Check in"
                               triggerVariant="primary"
                               title="Check in this patient?"
-                              description="They join the queue for their clinician."
+                              description="They join the queue for their doctor."
                               confirmLabel="Check in"
                               variant="primary"
                             />

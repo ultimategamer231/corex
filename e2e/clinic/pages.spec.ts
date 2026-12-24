@@ -8,19 +8,23 @@ import {
   setWidth,
   widths,
 } from "../helpers";
-import { open, type Role, signInAs } from "./helpers";
+import { HOME, open, type Role, signInAs } from "./helpers";
 
 const screens: { role: Role; path: string; heading: string | RegExp }[] = [
-  { role: "admin", path: "/", heading: "Today" },
+  { role: "admin", path: "/", heading: HOME },
   { role: "admin", path: "/reports", heading: "Reports" },
   { role: "admin", path: "/reports?report=services", heading: "Reports" },
   { role: "admin", path: "/settings", heading: "Settings" },
-  { role: "receptionist", path: "/", heading: "Today" },
-  { role: "receptionist", path: "/patients", heading: "Patients" },
+  { role: "admin", path: "/settings?tab=features", heading: "Settings" },
+  { role: "admin", path: "/settings?tab=prices", heading: "Settings" },
+  { role: "admin", path: "/settings?tab=users", heading: "Settings" },
+  { role: "lab", path: "/", heading: HOME },
+  { role: "receptionist", path: "/", heading: HOME },
+  { role: "receptionist", path: "/patients", heading: "Patient records" },
   { role: "receptionist", path: "/patients/new", heading: "Register patient" },
   { role: "receptionist", path: "/appointments", heading: "Appointments" },
   { role: "receptionist", path: "/appointments/new?q=Kamara", heading: "Book appointment" },
-  { role: "receptionist", path: "/queue", heading: "Queue" },
+  { role: "receptionist", path: "/queue", heading: "Front desk" },
   { role: "cashier", path: "/billing", heading: "Billing" },
   { role: "cashier", path: "/billing/new", heading: "New bill" },
 ];
@@ -75,4 +79,41 @@ test("roles without access get 404 for other sections", async ({ page }) => {
   for (const path of ["/billing", "/reports", "/settings"]) {
     expect((await page.goto(path))?.status()).toBe(404);
   }
+  await page.context().clearCookies();
+  await signInAs(page, "pharmacist");
+  for (const path of ["/patients", "/appointments", "/queue", "/billing", "/settings"]) {
+    expect((await page.goto(path))?.status()).toBe(404);
+  }
+});
+
+test("the Admin switches a feature off and on, and asks Corex for one (CLN-09)", async ({
+  page,
+}) => {
+  await signInAs(page, "admin");
+  await open(page, "/settings?tab=features");
+  const labTests = page.getByRole("switch", { name: "Lab tests" });
+  await expect(labTests).toHaveAttribute("aria-checked", "true");
+  await labTests.click();
+  await expect(labTests).toHaveAttribute("aria-checked", "false");
+  // Saved, and the role that works with it is no longer offered.
+  await open(page, "/settings?tab=users");
+  const role = page
+    .getByRole("form", { name: "Add a user" })
+    .getByRole("combobox", { name: "Role" });
+  await expect(role.getByRole("option", { name: "Lab" })).toHaveCount(0);
+  await expect(role.getByRole("option", { name: "Pharmacist" })).toHaveCount(1);
+  await open(page, "/settings?tab=features");
+  await expect(labTests).toHaveAttribute("aria-checked", "false");
+  await labTests.click();
+  await expect(labTests).toHaveAttribute("aria-checked", "true");
+  // A feature that needs another one waits for it.
+  const booking = page.getByRole("switch", { name: "Online booking" });
+  const deposit = page.getByRole("switch", { name: "Booking deposit" });
+  await booking.click();
+  await expect(deposit).toBeDisabled();
+  await booking.click();
+  await expect(deposit).toBeEnabled();
+  await expect(deposit).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("switch", { name: "SMS messages" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Ask Corex about SMS messages/ })).toBeVisible();
 });

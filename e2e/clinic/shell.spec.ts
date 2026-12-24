@@ -7,10 +7,13 @@ import {
   setWidth,
   widths,
 } from "../helpers";
-import { emailFor, PASSWORD, signInAs } from "./helpers";
+import { emailFor, HOME, PASSWORD, signInAs } from "./helpers";
 
 /** A section that exists in every app's navigation. */
 const section = { path: "/reports", label: "Reports" };
+
+/** A section behind "More" on a phone. */
+const inMore = { path: "/settings", label: "Settings" };
 
 function mainNav(page: Page) {
   return page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
@@ -70,7 +73,7 @@ test.describe("app shell", () => {
     const more = page.getByRole("button", { name: "More" });
     await more.click();
     const sheet = page.getByRole("dialog", { name: "More" });
-    await expect(sheet.getByRole("link", { name: section.label })).toBeVisible();
+    await expect(sheet.getByRole("link", { name: inMore.label })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
@@ -78,10 +81,10 @@ test.describe("app shell", () => {
     await more.click();
     await page
       .getByRole("dialog", { name: "More" })
-      .getByRole("link", { name: section.label })
+      .getByRole("link", { name: inMore.label })
       .click();
-    await expect(page).toHaveURL(new RegExp(`${section.path}$`));
-    await expect(page.getByRole("heading", { level: 1, name: section.label })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`${inMore.path}$`));
+    await expect(page.getByRole("heading", { level: 1, name: inMore.label })).toBeVisible();
   });
 
   test("shows the offline state when the connection drops", async ({ page, context }) => {
@@ -127,7 +130,7 @@ test("a sign-in link cannot send the person to another website (security scan)",
   await page.getByLabel("Email").fill(emailFor("receptionist"));
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible({
+  await expect(page.getByRole("heading", { level: 1, name: HOME })).toBeVisible({
     timeout: 15_000,
   });
   expect(new URL(page.url()).hostname).toBe("localhost");

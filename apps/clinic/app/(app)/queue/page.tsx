@@ -19,7 +19,7 @@ import { CLINICAL, CLINICIAN, FRONT_DESK } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 import { addWalkIn, setQueueStatus, startVisit } from "./actions";
 
-export const metadata: Metadata = { title: "Queue" };
+export const metadata: Metadata = { title: "Front desk" };
 
 type Props = { searchParams: Promise<{ patient?: string; q?: string }> };
 
@@ -49,7 +49,7 @@ export default async function QueuePage({ searchParams }: Props) {
   return (
     <>
       <PageHeader
-        title="Queue"
+        title="Front desk"
         description={`${active.length} waiting or being seen. Patients with appointments join when checked in.`}
       />
       <div className="flex flex-col gap-10">

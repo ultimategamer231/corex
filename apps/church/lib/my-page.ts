@@ -1,6 +1,5 @@
 // What a member's phone shows, and the words around it. Used in the browser too.
 import type { Currency } from "@corex/core/money";
-import { minutesNow } from "./door";
 import { type Statement, type StatementLine, statements } from "./statements";
 
 export type MyPhone = { id: string; label: string; opened_on: string; giving_open: boolean };
@@ -62,10 +61,7 @@ export type MyGiving = {
   types: { id: string; name: string }[];
 };
 
-export function greeting(now: Date, timezone: string): string {
-  const minutes = minutesNow(now, timezone);
-  return minutes < 12 * 60 ? "Good morning" : minutes < 17 * 60 ? "Good afternoon" : "Good evening";
-}
+export { greeting } from "@corex/product/format";
 
 /** "482 913": easier to read out loud. */
 export const spokenCode = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`;

@@ -105,7 +105,7 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
     <>
       <PageHeader
         title={`Visit: ${personName(p)}`}
-        description={`${p.patient_number}${facts.length ? ` · ${facts.join(", ")}` : ""} · opened ${formatDateTime(encounter.opened_at, tz)} · ${name.get(encounter.clinician_id) ?? "Former clinician"}`}
+        description={`${p.patient_number}${facts.length ? ` · ${facts.join(", ")}` : ""} · opened ${formatDateTime(encounter.opened_at, tz)} · ${name.get(encounter.clinician_id) ?? "Former doctor"}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={open ? "brand" : "neutral"}>{open ? "Open" : "Closed"}</Badge>
@@ -140,26 +140,33 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
               >
                 <NoteBody note={n} />
                 <p className="mt-3 text-sm text-muted">
-                  Version {n.version}, signed by {name.get(n.author_id) ?? "former clinician"} on{" "}
+                  Version {n.version}, signed by {name.get(n.author_id) ?? "former doctor"} on{" "}
                   {formatDateTime(n.signed_at ?? n.created_at, tz)}
                 </p>
-                {open && !supersededBy.get(n.id) ? (
+                {supersededBy.get(n.id) ? (
+                  supersededBy.get(n.id)?.author_id === member.userId ? null : (
+                    <p className="mt-3 text-sm font-semibold text-ink-soft">
+                      {name.get(supersededBy.get(n.id)?.author_id ?? "") ?? "Another doctor"} is
+                      correcting this note.
+                    </p>
+                  )
+                ) : (
                   <div className="mt-3">
                     <ConfirmAction
                       action={amendNote}
                       fields={{ id: n.id }}
-                      triggerLabel="Add a correction"
+                      triggerLabel="Correct this note"
                       title="Correct this signed note?"
                       description="A new draft version starts from this note. The signed version stays in the history."
                       confirmLabel="Start correction"
                       variant="primary"
                     />
                   </div>
-                ) : null}
+                )}
               </article>
             ))}
 
-            {open ? (
+            {open || myDraft ? (
               <div className="flex max-w-3xl flex-col gap-3">
                 <ActionForm
                   action={saveNote}
@@ -223,7 +230,7 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
                   {notes.map((n) => (
                     <li key={n.id} className="rounded-xl border border-border bg-surface p-4">
                       <p className="mb-2 text-sm font-semibold">
-                        Version {n.version} by {name.get(n.author_id) ?? "former clinician"}:{" "}
+                        Version {n.version} by {name.get(n.author_id) ?? "former doctor"}:{" "}
                         {n.signed_at ? `signed ${formatDateTime(n.signed_at, tz)}` : "draft"}
                         {supersededBy.get(n.id)
                           ? `, corrected by version ${supersededBy.get(n.id)?.version}`

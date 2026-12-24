@@ -40,9 +40,7 @@ async function book(page: Page, search: string, choose: RegExp, time: string) {
   const form = page.getByRole("form", { name: "Book appointment" });
   await expect(form).toBeVisible();
   await page.waitForLoadState("networkidle");
-  await form
-    .getByRole("combobox", { name: "Clinician" })
-    .selectOption({ label: "Dr. Samuel Dolo" });
+  await form.getByRole("combobox", { name: "Doctor" }).selectOption({ label: "Dr. Samuel Dolo" });
   await form.getByLabel("Time").fill(time);
   await form.getByRole("textbox", { name: "Reason" }).fill("Fever for three days");
   await form.getByRole("button", { name: "Book appointment" }).click();
@@ -68,7 +66,7 @@ test("the Receptionist books, a clash is refused, and the patient is checked in"
   await book(page, "Kamara", /^Choose Kebeh Kamara$/, "22:10");
   await expect(
     page.getByText(
-      "This clinician already has an appointment from 22:00 to 22:20. Choose another time.",
+      "This doctor already has an appointment from 22:00 to 22:20. Choose another time.",
     ),
   ).toBeVisible();
 
@@ -125,7 +123,7 @@ test("the Clinician opens the visit, signs a note and corrects it", async ({ pag
   await expect(page.getByText(/Version 1, signed by Dr\. Samuel Dolo/)).toBeVisible();
 
   // A correction is a new version; the signed one stays in the history (CLN-03).
-  await confirm(page, "Add a correction", "Start correction");
+  await confirm(page, "Correct this note", "Start correction");
   const draft = page.getByRole("form", { name: "Draft note, version 2" });
   await expect(draft).toBeVisible();
   await draft
@@ -142,6 +140,17 @@ test("the Clinician opens the visit, signs a note and corrects it", async ({ pag
 
   await expectNoSeriousA11yViolations(page);
   await confirm(page, "Close visit", "Close visit");
+  await expect(page.getByText("Closed", { exact: true })).toBeVisible();
+
+  // The visit is over: no new note, but the signed one can still be corrected (CLN-16).
+  await expect(page.getByRole("form", { name: "New note" })).toHaveCount(0);
+  await confirm(page, "Correct this note", "Start correction");
+  const late = page.getByRole("form", { name: "Draft note, version 3" });
+  await late.getByRole("textbox", { name: "Plan" }).fill("Treatment for three days");
+  await late.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+  await confirm(page, "Sign note", "Sign note");
+  await expect(page.getByText(/Version 3, signed by Dr\. Samuel Dolo/)).toBeVisible();
   await expect(page.getByText("Closed", { exact: true })).toBeVisible();
 });
 

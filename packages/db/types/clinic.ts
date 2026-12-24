@@ -272,6 +272,36 @@ export type Database = {
           },
         ];
       };
+      features: {
+        Row: {
+          bought: boolean;
+          enabled: boolean;
+          id: string;
+          needs: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          bought?: boolean;
+          enabled?: boolean;
+          id: string;
+          needs?: string | null;
+        };
+        Update: {
+          bought?: boolean;
+          enabled?: boolean;
+          id?: string;
+          needs?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "features_needs_fkey";
+            columns: ["needs"];
+            isOneToOne: false;
+            referencedRelation: "features";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       files: {
         Row: {
           bucket_path: string;
@@ -836,6 +866,16 @@ export type Database = {
       close_encounter: { Args: { p_encounter_id: string }; Returns: undefined };
       current_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
       enable_audit: { Args: { target: unknown }; Returns: undefined };
+      feature_list: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          needs: string;
+          starts_on: boolean;
+        }[];
+      };
+      feature_on: { Args: { p_id: string }; Returns: boolean };
+      feature_open_work: { Args: { p_id: string }; Returns: string };
       has_role: { Args: { roles: string[] }; Returns: boolean };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_clinical: { Args: Record<PropertyKey, never>; Returns: boolean };
@@ -866,6 +906,8 @@ export type Database = {
       };
       refresh_invoice_status: { Args: { p_invoice_id: string }; Returns: string };
       require_billing_role: { Args: Record<PropertyKey, never>; Returns: undefined };
+      sees_patient_list: { Args: Record<PropertyKey, never>; Returns: boolean };
+      set_feature: { Args: { p_id: string; p_on: boolean }; Returns: undefined };
       sign_note: { Args: { p_note_id: string }; Returns: string };
       start_encounter: { Args: { p_queue_entry_id: string }; Returns: string };
       void_invoice: { Args: { p_invoice_id: string; p_reason: string }; Returns: undefined };

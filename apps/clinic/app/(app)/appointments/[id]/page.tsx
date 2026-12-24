@@ -13,14 +13,14 @@ import { personName, todayIso } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
 import { getSettings } from "@/lib/org";
 import { rows } from "@corex/product/queries";
-import { FRONT_DESK } from "@/lib/roles";
-import { getSession, memberHas } from "@/lib/session";
+import { FRONT_DESK, PATIENT_LIST } from "@/lib/roles";
+import { memberHas, requireRoles } from "@/lib/session";
 import { cancelAppointment, checkIn, rescheduleAppointment } from "../actions";
 
 export const metadata: Metadata = { title: "Appointment" };
 
 export default async function AppointmentPage({ params }: { params: Promise<{ id: string }> }) {
-  const { supabase, member } = await getSession();
+  const { supabase, member } = await requireRoles(PATIENT_LIST);
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const settings = await getSettings();
@@ -39,7 +39,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
   const p = appointment.patients;
   const editable = memberHas(member, FRONT_DESK) && appointment.status === "booked";
   const clinician =
-    clinicians.find((c) => c.id === appointment.clinician_id)?.name ?? "Former clinician";
+    clinicians.find((c) => c.id === appointment.clinician_id)?.name ?? "Former doctor";
 
   return (
     <>
@@ -86,7 +86,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
                 triggerVariant="accent"
                 triggerSize="md"
                 title="Check in this patient?"
-                description="They join the queue for their clinician."
+                description="They join the queue for their doctor."
                 confirmLabel="Check in"
                 variant="primary"
               />

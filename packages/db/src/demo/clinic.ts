@@ -295,6 +295,12 @@ export async function seedClinic(ctx: SeedContext): Promise<void> {
       base_currency: "USD",
     },
   ]);
+  // The reset emptied this table: every feature is in the demo, except SMS, which needs an
+  // account of its own.
+  await ctx.tx.unsafe(
+    `insert into ${ctx.schema}.features (id, enabled, needs, bought)
+     select id, starts_on, needs, id <> 'sms_messages' from ${ctx.schema}.feature_list()`,
+  );
   const services = new Map<Code, { name: string; price: number; currency: string }>(
     SERVICES.map(([code, name, price, currency]) => [code, { name, price, currency }]),
   );

@@ -9,9 +9,9 @@ What we want to achieve, what the owner decided, and where we stand. Last update
 3. Mock-ups: 14 screens approved (24 December 2026). Five more made after that: bed board, a patient in the ward, going home, pharmacy, choosing the features.
 4. Name on the website: Hospital & Clinic Management (M-22).
 5. Detailed plan: [clinic-plan.md](clinic-plan.md), blocks H1 to H13.
-6. Build, then security audit: next.
+6. Build: block H1 done (24 December 2026), H2 is next. The security audit comes last (H13).
 
-This work starts after the 24 December release and is not part of it.
+This work is on its own branch, `claude/hospital`, and is not part of the 24 December release.
 
 ## What the owner decided (23 December 2026)
 
@@ -37,8 +37,8 @@ This work starts after the 24 December release and is not part of it.
 - [ ] One payment split across cash and mobile money.
 - [ ] Dashboards by day, week and month, in the look of the School demo.
 - [ ] WhatsApp reminders for appointments, SMS as an extra.
-- [ ] Fix: a signed note can be corrected after the visit is closed. The database allows it; the screen has no button.
-- [ ] Feature switches for each client.
+- [x] Fix: a signed note can be corrected after the visit is closed.
+- [x] Feature switches for each client.
 - [ ] Wards and beds: bed board, admitting, moving, medicines given, ward notes, handing over, going home, nights on the bill.
 - [ ] Pharmacy stock: deliveries, dates, giving out, counting, and a Pharmacist role.
 

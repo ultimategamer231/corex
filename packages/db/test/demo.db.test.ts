@@ -634,4 +634,12 @@ describe("clinic demo seed", () => {
       ),
     ).rejects.toThrow(/sample records/);
   });
+
+  it("has every feature but SMS, and no visitor can switch one off", async () => {
+    expect(await count(`${k}.features where bought`)).toBe(10);
+    expect(await count(`${k}.features where not bought and id = 'sms_messages'`)).toBe(1);
+    await expect(
+      asUser(sql, await as("admin"), (tx) => tx.unsafe(`select ${k}.set_feature('wards', false)`)),
+    ).rejects.toThrow(/cannot change features in the demo/);
+  });
 });

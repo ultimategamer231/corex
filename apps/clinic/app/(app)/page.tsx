@@ -1,27 +1,55 @@
 import { Badge } from "@corex/ui/components/badge";
 import { buttonVariants } from "@corex/ui/components/button";
+import { EmptyState } from "@corex/ui/components/empty-state";
 import { PageHeader } from "@corex/ui/components/page-header";
-import { BarSeries } from "@corex/ui/components/dashboard";
+import { BarSeries, Panel } from "@corex/ui/components/dashboard";
+import { cn } from "@corex/ui/lib/utils";
 import { Stat } from "@corex/ui/components/stat";
-import { CalendarDays, ListOrdered, Receipt, UserCheck, Wallet } from "lucide-react";
+import {
+  CalendarDays,
+  CalendarPlus,
+  Inbox,
+  ListOrdered,
+  Receipt,
+  UserCheck,
+  UserPlus,
+  Wallet,
+} from "lucide-react";
 import { CURRENCIES } from "@corex/core/money";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Section } from "@corex/product/components/section";
-import { appointmentStatus, dayBounds, loadClinicians, timeOf } from "@/lib/clinic";
-import { money, personName, todayIso } from "@corex/product/format";
+import { appointmentStatus, dayBounds, loadClinicians, shortName, timeOf } from "@/lib/clinic";
+import { greeting, longDay, money, personName, todayIso } from "@corex/product/format";
 import { getSettings } from "@/lib/org";
 import { monthToDate } from "@corex/product/period";
 import { rows, selectAll } from "@corex/product/queries";
-import { CLINICIAN, FRONT_DESK, REPORTS } from "@/lib/roles";
+import { CLINICIAN, FRONT_DESK, PATIENT_LIST, REPORTS } from "@/lib/roles";
 import { getSession, memberHas, type Session } from "@/lib/session";
 
-/** Today (SPEC.md 8.4): the day's work, plus money for the Admin and Cashier. */
-export default async function TodayPage() {
+export const metadata: Metadata = { title: "Dashboard" };
+
+/** The day's work (SPEC.md 8.4), plus money for the Admin and Cashier. */
+export default async function DashboardPage() {
   const session = await getSession();
   const { member } = session;
   const settings = await getSettings();
   const tz = settings.timezone;
   const today = todayIso(tz);
+  const title = `${greeting(new Date(), tz)}, ${shortName(member.displayName)}`;
+  // The Lab and the Pharmacist see their own work only.
+  if (!memberHas(member, PATIENT_LIST))
+    return (
+      <>
+        <PageHeader title={title} description={longDay(today)} />
+        <EmptyState
+          icon={<Inbox />}
+          title="Nothing is waiting for you"
+          description="New work appears here."
+        />
+      </>
+    );
+  const frontDesk = memberHas(member, FRONT_DESK);
+  const showMoney = memberHas(member, REPORTS);
   const bounds = dayBounds(today, tz);
   const { supabase } = session;
   // The last seven days, oldest first, for the visits chart.
@@ -61,54 +89,50 @@ export default async function TodayPage() {
       .select("id", { count: "exact", head: true })
       .neq("status", "done"),
   ]);
-  const frontDesk = memberHas(member, FRONT_DESK);
-  const showMoney = memberHas(member, REPORTS);
-
   return (
     <>
-      <PageHeader title="Today" description={`Welcome, ${member.displayName}.`} />
-      <div className="flex flex-col gap-10">
-        {frontDesk ? (
-          <div className="flex flex-wrap gap-3">
-            <Link
-              className={buttonVariants({ variant: "accent", size: "lg" })}
-              href="/patients/new"
-            >
-              Register patient
-            </Link>
-            <Link
-              className={buttonVariants({ variant: "secondary", size: "lg" })}
-              href="/appointments/new"
-            >
-              Book appointment
-            </Link>
-            <Link className={buttonVariants({ variant: "secondary", size: "lg" })} href="/queue">
-              Open queue
-            </Link>
-          </div>
-        ) : null}
-        <Section title="Patients" id="patients">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Stat
-              icon={<UserCheck />}
-              label="Patients seen today"
-              value={new Set(visits.map((v) => v.patient_id)).size}
-            />
-            <Stat
-              icon={<CalendarDays />}
-              label="Appointments today"
-              value={appointments.count ?? 0}
-              detail="Not counting cancelled"
-            />
-            <Stat
-              icon={<ListOrdered />}
-              label="In the queue"
-              value={waiting.count ?? 0}
-              detail="Waiting or being seen"
-            />
-          </div>
-        </Section>
-        <div className="grid gap-4">
+      <PageHeader
+        title={title}
+        description={longDay(today)}
+        actions={
+          frontDesk ? (
+            <>
+              <Link className={buttonVariants({ variant: "secondary" })} href="/appointments/new">
+                <CalendarPlus aria-hidden="true" />
+                Book appointment
+              </Link>
+              <Link className={buttonVariants({ variant: "accent" })} href="/patients/new">
+                <UserPlus aria-hidden="true" />
+                Register patient
+              </Link>
+            </>
+          ) : undefined
+        }
+      />
+      <div className="flex flex-col gap-6">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Stat
+            icon={<UserCheck />}
+            label="Patients seen today"
+            value={new Set(visits.map((v) => v.patient_id)).size}
+          />
+          <Stat
+            icon={<ListOrdered />}
+            label="In the queue"
+            value={waiting.count ?? 0}
+            detail="Waiting or being seen"
+            href={frontDesk ? "/queue" : undefined}
+          />
+          <Stat
+            icon={<CalendarDays />}
+            label="Appointments today"
+            value={appointments.count ?? 0}
+            detail="Not counting cancelled"
+            href={memberHas(member, ["admin", ...FRONT_DESK]) ? "/appointments" : undefined}
+          />
+        </div>
+        {showMoney ? <Money session={session} today={today} timezone={tz} /> : null}
+        <div className={cn("grid items-start gap-4", frontDesk && "xl:grid-cols-2")}>
           <BarSeries
             id="visits-chart-title"
             title="Visits per day"
@@ -129,9 +153,8 @@ export default async function TodayPage() {
               };
             })}
           />
+          {frontDesk ? <TodayAppointments session={session} bounds={bounds} timezone={tz} /> : null}
         </div>
-        {showMoney ? <Money session={session} today={today} timezone={tz} /> : null}
-        {frontDesk ? <TodayAppointments session={session} bounds={bounds} timezone={tz} /> : null}
       </div>
     </>
   );
@@ -198,35 +221,25 @@ async function Money({
       .filter((b) => currencyOf.get(b.invoice_id ?? "") === c)
       .reduce((t, b) => t + Number(b.total_minor ?? 0) - Number(b.paid_minor ?? 0), 0);
   return (
-    <Section
-      title="Money"
-      id="money"
-      description="Payments received, by currency."
-      actions={
-        <Link className={buttonVariants({ variant: "secondary", size: "sm" })} href="/reports">
-          Open reports
-        </Link>
-      }
-    >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Stat
-          icon={<Wallet />}
-          label="Received today"
-          value={<PerCurrency amount={(c) => sum((p) => p.received_at >= todayStart, c)} />}
-        />
-        <Stat
-          icon={<Wallet />}
-          label="Received this month"
-          value={<PerCurrency amount={(c) => sum(() => true, c)} />}
-        />
-        <Stat
-          icon={<Receipt />}
-          label="Outstanding balances"
-          value={<PerCurrency amount={owed} />}
-          detail="Issued bills not yet paid"
-        />
-      </div>
-    </Section>
+    <div className="grid gap-4 sm:grid-cols-3">
+      <Stat
+        icon={<Wallet />}
+        href="/reports"
+        label="Received today"
+        value={<PerCurrency amount={(c) => sum((p) => p.received_at >= todayStart, c)} />}
+      />
+      <Stat
+        icon={<Wallet />}
+        label="Received this month"
+        value={<PerCurrency amount={(c) => sum(() => true, c)} />}
+      />
+      <Stat
+        icon={<Receipt />}
+        label="Outstanding balances"
+        value={<PerCurrency amount={owed} />}
+        detail="Issued bills not yet paid"
+      />
+    </div>
   );
 }
 
@@ -253,26 +266,19 @@ async function TodayAppointments({
   const [list, clinicians] = await Promise.all([query.then(rows), loadClinicians(supabase)]);
   const name = new Map(clinicians.map((c) => [c.id, c.name]));
   return (
-    <Section
+    <Panel
       title={memberHas(member, CLINICIAN) ? "Your appointments today" : "Appointments today"}
       id="appointments"
-      actions={
-        <Link className={buttonVariants({ variant: "secondary", size: "sm" })} href="/appointments">
-          Day view
-        </Link>
-      }
+      link={{ href: "/appointments", label: "See all" }}
     >
       {list.length === 0 ? (
         <p className="text-muted">No appointments today.</p>
       ) : (
-        <ul className="flex max-w-3xl flex-col divide-y divide-border rounded-xl border border-border bg-background">
+        <ul className="-my-2 flex flex-col divide-y divide-border">
           {list.map((a) => {
             const s = appointmentStatus(a.status);
             return (
-              <li
-                key={a.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-4 py-2"
-              >
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span>
                   <span className="mr-3 font-display font-bold">
                     {timeOf(a.starts_at, timezone)}
@@ -291,7 +297,7 @@ async function TodayAppointments({
           })}
         </ul>
       )}
-    </Section>
+    </Panel>
   );
 }
 

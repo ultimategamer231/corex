@@ -30,6 +30,7 @@ pnpm --filter @corex/db test:db    # database integration tests (needs the local
 pnpm db:provision | db:migrate | db:migrate:all | db:backup | db:restore   # see docs/database.md, docs/restore.md
 pnpm school:import --schema <name> --file <csv>   # students from Excel (docs/import-students.md)
 pnpm demo:seed --demo college|highschool|clinic|finance|loyalty|church   # rebuild a public demo (docs/demos.md)
+pnpm clinic:features --schema <name> [--add <list>|all] [--remove <list>]   # what a hospital or clinic bought
 pnpm admin:invite | admin:reset-authenticator | admin:verify-log | admin:schedule   # Corex Admin (apps/admin/README.md)
 ```
 

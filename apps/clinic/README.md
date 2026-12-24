@@ -1,6 +1,6 @@
-# Clinic Management (`apps/clinic`)
+# Hospital & Clinic Management (`apps/clinic`)
 
-Next.js app for the Corex Clinic Management system (SPEC.md 8): patients, appointments, walk-in queue, visits with vitals and signed clinical notes, bills, payments and receipts, reports with PDF and Excel export. Roles: Admin, Clinician, Nurse, Receptionist, Cashier. Sessions end after 4 hours.
+Next.js app for Corex Hospital & Clinic Management (SPEC.md 8, `docs/clinic-plan.md`): patients, appointments, walk-in queue, visits with vitals and signed clinical notes, bills, payments and receipts, reports with PDF and Excel export. Roles: Admin, Doctor (stored as `clinician`), Nurse, Receptionist, Lab, Pharmacist, Cashier. Optional features are in the table `features`: Corex adds what a client bought with `pnpm clinic:features`, the Admin switches it on and off in Settings. Sessions end after 4 hours.
 
 ## Run
 

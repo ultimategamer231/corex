@@ -51,7 +51,7 @@ export async function setQueueStatus(_p: FormState, formData: FormData): Promise
           .select("id"),
       );
       if (updated.length === 0)
-        throw new ActionError("This patient is already with a clinician or has left.");
+        throw new ActionError("This patient is already with a doctor or has left.");
       return d.status === "done" ? "Removed from the queue." : "Queue updated.";
     },
   );
