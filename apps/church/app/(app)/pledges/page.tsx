@@ -246,7 +246,7 @@ export default async function PledgesPage({
 function Totals({ campaign }: { campaign: Campaign }) {
   if (campaign.totals.length === 0) return null;
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-4 lg:grid-cols-2">
       {campaign.totals.map((t) => (
         <section
           key={t.currency}
@@ -258,7 +258,7 @@ function Totals({ campaign }: { campaign: Campaign }) {
             <span className="font-bold tabular-nums">{percent(t.promised, t.left)}%</span>
           </div>
           <p className="mt-2 mb-3 text-ink-soft">
-            <span className="font-display text-2xl font-extrabold text-ink tabular-nums md:text-3xl">
+            <span className="font-display text-2xl font-extrabold text-ink tabular-nums lg:text-3xl">
               {money(t.paid, t.currency)}
             </span>{" "}
             paid of {money(t.promised, t.currency)} promised
