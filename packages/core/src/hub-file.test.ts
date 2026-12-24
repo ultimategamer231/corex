@@ -83,7 +83,7 @@ describe("a workbook for the Business Hub", () => {
       expect(() => check(book(rels(link))), link).toThrow(/links to other files/);
   });
 
-  it("refuses other files under a good name, old ones, damaged and enormous ones", () => {
+  it("refuses other files under a good name, old ones, damaged and too large ones", () => {
     for (const data of [
       Buffer.from("<html><script>alert(1)</script></html>"),
       Buffer.from("%PDF-1.7\n%%EOF"),
@@ -96,9 +96,13 @@ describe("a workbook for the Business Hub", () => {
     expect(() => check(Buffer.from("d0cf11e0a1b11ae10000", "hex"))).toThrow(/password/);
     expect(() => check(Buffer.alloc(0))).toThrow(/empty/);
     expect(() => check(Buffer.alloc(MAX_HUB_BYTES + 1))).toThrow(/at most 20 MB/);
-    expect(() => check(book({ "xl/worksheets/sheet1.xml": " ".repeat(90_000_000) }))).toThrow(
-      /not an Excel workbook/,
-    );
+  });
+
+  // Packing 81 MB takes seconds on a busy machine, so this has more time than the others.
+  it("refuses one that unpacks to more than a workbook needs", { timeout: 30_000 }, () => {
+    const enormous = book({ "xl/worksheets/sheet1.xml": " ".repeat(81_000_000) });
+    expect(enormous.length).toBeLessThan(1_000_000);
+    expect(() => check(enormous)).toThrow(/not an Excel workbook/);
   });
 
   it("refuses ways of writing that hide words from the checks", () => {
