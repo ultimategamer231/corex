@@ -190,6 +190,11 @@ Updated 24 December 2026. The release with the School demo upgrade, Corex Loyalt
   Microsoft Excel itself (owner). Known and small: in the tuition tracker a student who paid extra in one currency and is
   late in the other has the status "Paid extra" (the Late column and Arrears are right). `docs/monthly-billing-plan.md`
   waits for the owner's approval; nothing is built (D159).
+- **Menu width test** (2026-12-24) GitHub's browser tests on `1ff8571`: 815 passed, 1 failed, the menu test. The header
+  is right; the test was wrong. GitHub's browser rounds letters to whole pixels (35px wider in total) and the test added
+  its own letter spacing on top. `e2e/web/menu-width.spec.ts` now switches that rounding on everywhere
+  (`--font-render-hinting=full`, the same positions as in GitHub's picture) and asks for 8px to spare; the menu has at
+  least 13px, and the header from before PR #68 fails it. In `main` with the next merge.
 
 ## Owner answers (2026-10-23, 2026-10-24)
 
