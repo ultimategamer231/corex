@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Diagonals, Drawers, ToolArt } from "@/components/hub/art";
 import { JobTabs } from "@/components/hub/job-tabs";
+import { LoanSentence } from "@/components/hub/loan-sentence";
 import { Sheet } from "@/components/hub/sheet";
 import { ToolList } from "@/components/hub/tool-list";
 import { ToolRow, toolRow } from "@/components/hub/tool-link";
@@ -142,6 +143,12 @@ export default async function HubPage() {
       <section id="tools" aria-labelledby="tools-title" className="scroll-mt-16">
         <Container className="py-[clamp(56px,8vw,112px)]">
           <ToolList groups={groups} />
+        </Container>
+      </section>
+
+      <section id="loan" aria-labelledby="loan-title" className="scroll-mt-16 bg-surface">
+        <Container className="py-[clamp(56px,8vw,112px)]">
+          <LoanSentence />
         </Container>
       </section>
 

@@ -100,6 +100,22 @@ export function siteGraph() {
   };
 }
 
+/** A free calculator in the Business Hub. */
+export function calculatorSchema(tool: { slug: string; title: string }, description: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: tool.title,
+    description,
+    url: absoluteUrl(`/hub/${tool.slug}`),
+    applicationCategory: "FinanceApplication",
+    operatingSystem: "Any",
+    isAccessibleForFree: true,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    publisher: { "@id": schemaIds().organization },
+  };
+}
+
 /** The page's place in the site, matching the visible breadcrumb. */
 export function breadcrumbSchema(items: readonly { label: string; href?: string }[]) {
   return {

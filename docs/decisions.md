@@ -438,6 +438,12 @@ What Claude decided while building the hub. Say the number and what you want ins
 
 **HUB-6. "Home" leaves the website's menu when there is no room for it.** With Business Hub added, the menu no longer fits on one line on small laptops. The logo still leads home, and the phone menu still has Home.
 
+**HUB-7. The loan calculator puts the rounding in the last payment.** Every payment is in whole cents, so the last one can differ a little. The page shows it, and the table always adds up exactly.
+
+**HUB-8. The cost calculator starts with example costs for Handover: $240 a year for a server and $300 for support.** The page says they are examples, not Corex prices. For Loyalty and Church it starts with your own maintenance price instead ($300 and $400 a year). Visitors can type their own quotes.
+
+**HUB-9. For Loyalty and Church the visitor can also compare paying by the month,** with the prices you approved. No price was changed.
+
 ---
 
 ## What Claude always leaves to you

@@ -9,9 +9,39 @@ export type PriceRow = {
   managedFirstYear: number;
   managedRenewal: number;
   handover: number;
+  /** Managed, paid by the month: the price a month, and the setup once. */
+  monthly?: { price: number; setup: number };
+  /** Corex looks after the system after a Handover, if the client wants it. */
+  maintenance?: { year: number; month: number };
   /** Other ways to pay and extras, shown under the price table. */
   more?: { title: string; items: { name: string; price: string }[] };
 };
+
+export function formatUsd(amount: number): string {
+  return `$${amount.toLocaleString("en-US")}`;
+}
+
+const loyaltyMonthly = { price: 45, setup: 150 };
+const loyaltyMaintenance = { year: 300, month: 30 };
+const churchMonthly = { price: 70, setup: 200 };
+const churchMaintenance = { year: 400, month: 40 };
+
+/** The lines about paying by the month and maintenance, made from the numbers above. */
+function monthlyLines(
+  monthly: NonNullable<PriceRow["monthly"]>,
+  maintenance: NonNullable<PriceRow["maintenance"]>,
+) {
+  return [
+    {
+      name: "Managed, paid by the month",
+      price: `${formatUsd(monthly.price)} a month, plus ${formatUsd(monthly.setup)} setup`,
+    },
+    {
+      name: "Maintenance after a Handover, if you want it",
+      price: `${formatUsd(maintenance.year)} a year or ${formatUsd(maintenance.month)} a month`,
+    },
+  ];
+}
 
 export const prices: PriceRow[] = [
   {
@@ -64,14 +94,12 @@ export const prices: PriceRow[] = [
     managedFirstYear: 600,
     managedRenewal: 450,
     handover: 1500,
+    monthly: loyaltyMonthly,
+    maintenance: loyaltyMaintenance,
     more: {
       title: "Customer Loyalty: pay by the month, and extras",
       items: [
-        { name: "Managed, paid by the month", price: "$45 a month, plus $150 setup" },
-        {
-          name: "Maintenance after a Handover, if you want it",
-          price: "$300 a year or $30 a month",
-        },
+        ...monthlyLines(loyaltyMonthly, loyaltyMaintenance),
         { name: "Each extra branch", price: "$20 a month" },
         { name: "Connecting your SMS provider", price: "$100 once" },
       ],
@@ -85,24 +113,18 @@ export const prices: PriceRow[] = [
     managedFirstYear: 950,
     managedRenewal: 450,
     handover: 2200,
+    monthly: churchMonthly,
+    maintenance: churchMaintenance,
     more: {
       title: "Church Management: pay by the month, and extras",
       items: [
-        { name: "Managed, paid by the month", price: "$70 a month, plus $200 setup" },
-        {
-          name: "Maintenance after a Handover, if you want it",
-          price: "$400 a year or $40 a month",
-        },
+        ...monthlyLines(churchMonthly, churchMaintenance),
         { name: "Each extra branch", price: "$200 a year or $20 a month" },
         { name: "Connecting your SMS provider", price: "$100 once" },
       ],
     },
   },
 ];
-
-export function formatUsd(amount: number): string {
-  return `$${amount.toLocaleString("en-US")}`;
-}
 
 export const plans = {
   managed: {

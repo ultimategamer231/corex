@@ -59,3 +59,10 @@ export const codeTools: HubTool[] = [
     art: { kind: "number", value: "3 years", caption: "of hosting and support, compared" },
   },
 ];
+
+/** A guide or calculator by its address; a wrong one stops the build. */
+export function codeTool(slug: string): HubTool {
+  const tool = codeTools.find((t) => t.slug === slug);
+  if (!tool) throw new Error(`No guide or calculator at /hub/${slug}`);
+  return tool;
+}

@@ -9,7 +9,11 @@ import {
 } from "../helpers";
 
 /** Every page of the Business Hub (docs/business-hub-plan.md). */
-const routes = [{ path: "/hub", name: "hub" }];
+const routes = [
+  { path: "/hub", name: "hub" },
+  { path: "/hub/loan-calculator", name: "loan calculator" },
+  { path: "/hub/plan-cost", name: "plan cost" },
+];
 
 /**
  * The build has no database, so ready-made pages first show without files. They are made
@@ -192,4 +196,92 @@ test("the first release shows no trace of what comes later", async ({ page }) =>
     expect(html, path).not.toMatch(/coming soon|handbook/i);
     await expect(page.getByRole("textbox", { name: /email/i })).toHaveCount(0);
   }
+});
+
+test("a loan typed on the front page opens in the full calculator", async ({ page }) => {
+  await page.goto("/hub");
+  await page.getByRole("link", { name: "Work out a loan" }).click();
+  const loan = page.getByRole("region", { name: "Loan calculator" });
+  await expect(loan.getByRole("status")).toContainText("$92.30");
+  await loan.getByLabel("Loan amount in US dollars").fill("1,200");
+  await loan.getByLabel("Months to repay").fill("12");
+  await expect(loan.getByRole("status")).toContainText("$120.55");
+  await loan.getByRole("link", { name: "See every payment" }).click();
+  await expect(page).toHaveURL(/\/hub\/loan-calculator\?amount=1%2C200&rate=3&months=12$/);
+  await expect(page.getByLabel("Loan amount")).toHaveValue("1,200");
+  await expect(page.getByRole("table").getByRole("row")).toHaveCount(13);
+});
+
+test("the loan calculator compares both kinds of interest and explains a wrong number", async ({
+  page,
+}) => {
+  await page.goto("/hub/loan-calculator");
+  const result = page.getByRole("status");
+  await expect(result).toContainText("$92.30");
+  await expect(result).toContainText("The last payment is $92.29");
+  await expect(page.getByText("Flat interest at the same rate costs $36.21 more.")).toBeVisible();
+
+  await page.getByRole("button", { name: /^Flat/ }).click();
+  await expect(result).toContainText("$98.33");
+  await expect(result).toContainText("$90.00 interest");
+  await page.getByRole("button", { name: "LRD" }).click();
+  await expect(result).toContainText("L$98.33");
+
+  await page.getByLabel("Months").fill("61");
+  await expect(page.getByText("Type a whole number from 1 to 60.")).toBeVisible();
+  await expect(page.getByLabel("Months")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByRole("table")).toBeHidden();
+  await page.getByLabel("Months").fill("60");
+  await expect(page.getByRole("table").getByRole("row")).toHaveCount(61);
+});
+
+test("large LRD amounts fit on a phone", async ({ page }) => {
+  await setWidth(page, 360);
+  await page.goto("/hub/loan-calculator?amount=88888500&rate=3&months=1");
+  await page.getByRole("button", { name: "LRD" }).click();
+  await expect(page.getByRole("status")).toContainText("L$91,555,155.00");
+  await expectNoHorizontalOverflow(page);
+  // Every amount is inside its own box, so nothing is cut off.
+  const cut = await page
+    .locator("main span.whitespace-nowrap")
+    .evaluateAll((all) =>
+      all
+        .filter((el) => el.scrollWidth > (el.parentElement?.clientWidth ?? 0) + 1)
+        .map((el) => el.textContent),
+    );
+  expect(cut).toEqual([]);
+});
+
+test("the plan calculator covers every system on the Pricing page", async ({ page }) => {
+  await page.goto("/pricing");
+  const names = await page
+    .getByRole("region", { name: "Starting prices" })
+    .getByRole("rowheader")
+    .allTextContents();
+  expect(names.length).toBeGreaterThan(5);
+
+  await page.goto("/hub/plan-cost");
+  const system = page.getByLabel("System");
+  await expect(system.locator("option")).toHaveText(names);
+  const result = page.getByRole("status");
+  await expect(result).toContainText("Managed costs $1,620 less");
+
+  await system.selectOption({ label: "Hospital & Clinic Management" });
+  await expect(page.getByText("are quoted separately")).toBeVisible();
+
+  await system.selectOption({ label: "Church Management" });
+  await expect(page.getByText("are quoted separately")).toBeHidden();
+  await expect(page.getByLabel("Support and updates (USD)")).toHaveValue("400");
+  await page.getByRole("button", { name: "By the month" }).click();
+  await expect(page.getByRole("row", { name: /^Year 1/ })).toContainText("$1,040");
+  await expect(page.getByRole("link", { name: "Get an exact quote" })).toHaveAttribute(
+    "href",
+    "/contact?product=church",
+  );
+
+  await page.getByLabel("Server, domain and backups (USD)").fill("0");
+  await page.getByLabel("Support and updates (USD)").fill("0");
+  await page.getByLabel(/Years you will use it/).fill("7");
+  await expect(result).toContainText("Handover costs");
+  await expect(page.getByRole("table").getByRole("row")).toHaveCount(8);
 });
