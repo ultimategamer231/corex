@@ -83,6 +83,8 @@ const uiPairs: [fg: string, bg: string][] = [
   ["ring", "surface"],
   ["ring", "tint"],
   ["ring-on-dark", "primary-dark"],
+  ["online-on-dark", "primary-dark"],
+  ["offline-on-dark", "primary-dark"],
   ["ring-on-dark", "primary-darker"],
   // Chart marks on cards and the app surface.
   ["data-1", "background"],

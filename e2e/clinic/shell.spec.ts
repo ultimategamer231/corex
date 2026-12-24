@@ -66,6 +66,25 @@ test.describe("app shell", () => {
     await expectNoSeriousA11yViolations(page);
   });
 
+  test("the foot of the sidebar is on the screen, with the name on one line", async ({ page }) => {
+    for (const [width, height] of [
+      [768, 500],
+      [1366, 650],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      const aside = page.getByRole("complementary").first();
+      const person = aside.getByRole("button", { name: /^Account menu for / });
+      await expect(person).toBeInViewport({ ratio: 1 });
+      expect((await person.boundingBox())?.height).toBeLessThanOrEqual(60);
+      // Every link can still be reached above it.
+      const last = aside.getByRole("link").last();
+      await last.scrollIntoViewIfNeeded();
+      await expect(last).toBeInViewport({ ratio: 1 });
+      await expect(aside.getByRole("button", { name: "Sign out" })).toBeInViewport({ ratio: 1 });
+    }
+  });
+
   test("mobile uses the bottom bar and the More sheet without trapping focus", async ({ page }) => {
     await setWidth(page, 390);
     await page.goto("/");

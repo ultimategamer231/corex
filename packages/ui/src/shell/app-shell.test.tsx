@@ -1,6 +1,6 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppShell, type AppShellProps } from "./app-shell";
 
 const pathname = vi.hoisted(() => ({ current: "/students" }));
@@ -38,9 +38,19 @@ function setOnline(value: boolean) {
   });
 }
 
+beforeAll(() => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+});
+
 beforeEach(() => {
   pathname.current = "/students";
-  window.localStorage.clear();
+  window.localStorage.setItem("corex.sidebar.collapsed", "0");
 });
 
 afterEach(() => {
@@ -188,21 +198,49 @@ describe("AppShell", () => {
     window.removeEventListener("submit", stop);
   });
 
-  it("signs out from the keyboard-accessible user menu", async () => {
+  /** The phone's account menu is in the top bar, the computer's at the foot of the sidebar. */
+  const places = ["banner", "complementary"] as const;
+  const accountMenu = (place: (typeof places)[number]) =>
+    within(screen.getByRole(place)).getByRole("button", {
+      name: /^Account menu for Jartu Kollie, Registrar/,
+    });
+
+  it.each(places)("signs out from the keyboard-accessible account menu (%s)", async (place) => {
     const onSignOut = vi.fn();
     renderShell({ onSignOut });
-    const trigger = screen.getByRole("button", { name: /^Account menu for Jartu Kollie/ });
-    trigger.focus();
+    accountMenu(place).focus();
     await userEvent.keyboard("{Enter}");
     const item = await screen.findByRole("menuitem", { name: "Sign out" });
     await userEvent.click(item);
     expect(onSignOut).toHaveBeenCalledOnce();
   });
 
+  it("signs out with one press beside the person in the sidebar", async () => {
+    const onSignOut = vi.fn();
+    renderShell({ onSignOut });
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(onSignOut).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the account menu, without the extra button, in the collapsed sidebar", async () => {
+    renderShell({ onSignOut: vi.fn() });
+    await userEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+    expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
+    await userEvent.click(accountMenu("complementary"));
+    expect(await screen.findByRole("menuitem", { name: "Sign out" })).toBeInTheDocument();
+  });
+
   it("hides sign out when no handler is given", async () => {
     renderShell();
-    await userEvent.click(screen.getByRole("button", { name: /^Account menu for Jartu Kollie/ }));
+    expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
+    await userEvent.click(accountMenu("complementary"));
     await screen.findByRole("menu");
     expect(screen.queryByRole("menuitem", { name: "Sign out" })).not.toBeInTheDocument();
+  });
+
+  it("has only the top bar's account menu when there is no sidebar", () => {
+    renderShell({ layout: "tabs" });
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+    expect(accountMenu("banner")).toBeInTheDocument();
   });
 });

@@ -127,6 +127,17 @@ export function demoTests({ demo, home, quote }: Options) {
     });
   });
 
+  test("the foot of the sidebar stays on the screen under the demo banner", async ({ page }) => {
+    await skipTours(page, demo);
+    await page.setViewportSize({ width: 1366, height: 700 });
+    await logIn(page, first.label, home);
+    const person = page.locator("aside").getByRole("button", { name: /^Account menu for / });
+    await expect(person).toBeInViewport({ ratio: 1 });
+    await page.mouse.wheel(0, 2_000);
+    await expect(person).toBeInViewport({ ratio: 1 });
+    expect((await person.boundingBox())?.height).toBeLessThanOrEqual(60);
+  });
+
   test("a visitor who signs out leaves other visitors signed in", async ({ browser }) => {
     const visitors = await Promise.all([visitor(browser), visitor(browser)]);
     const [leaving, staying] = visitors;

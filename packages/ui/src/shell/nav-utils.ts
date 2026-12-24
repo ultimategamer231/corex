@@ -21,3 +21,19 @@ export function initials(name: string): string {
     .map((word) => word.charAt(0).toUpperCase());
   return letters.join("") || "?";
 }
+
+const TITLES = /^(dr|prof|rev|pastor|bishop|elder|deacon|nurse|mr|mrs|ms|miss|hon|sis|bro)\.?$/i;
+
+/**
+ * Shorter forms of a name for a narrow place, longest first: "Emmanuel S." and "Emmanuel",
+ * or with a title "Dr. Samuel K." and "Dr. Kpan". Empty for a single word.
+ */
+export function shorterNames(name: string): string[] {
+  const words = name.trim().split(/\s+/);
+  const title = words.length > 1 && TITLES.test(words[0] ?? "") ? words.shift() : undefined;
+  const first = words[0] ?? "";
+  const last = words.at(-1) ?? "";
+  if (words.length < 2) return [];
+  const withInitial = `${first} ${last.charAt(0).toUpperCase()}.`;
+  return title ? [`${title} ${withInitial}`, `${title} ${last}`] : [withInitial, first];
+}
