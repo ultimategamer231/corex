@@ -105,11 +105,14 @@ test("a known number never opens a card, and staff move it to another phone once
   await open(page, "/stamp");
   await find(page, number);
   const [answer] = await Promise.all([
-    page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/stamp")),
+    // Read at once: the browser forgets an answer when the page moves on.
+    page
+      .waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/stamp"))
+      .then((r) => r.text()),
     page.getByRole("button", { name: "Open the card on another phone" }).click(),
   ]);
   await expect(page.getByRole("img", { name: "Code that opens the card" })).toBeVisible();
-  const link = /\/link\/[\w-]+/.exec(await answer.text())?.[0] ?? "";
+  const link = /\/link\/[\w-]+/.exec(answer)?.[0] ?? "";
   await open(second, link);
   await second.getByRole("button", { name: "Open my card on this phone" }).click();
   await expect(second).toHaveURL(/\/me/);

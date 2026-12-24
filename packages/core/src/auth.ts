@@ -100,6 +100,21 @@ export async function requireMember(
   };
 }
 
+/**
+ * True when Supabase Auth was down, slow or busy, so its answer says nothing about the
+ * password or code. Anything not clearly that is a refusal: callers count refusals towards
+ * the sign-in pause, so an unknown error must never become a free try.
+ */
+export function authDidNotAnswer(
+  error: { name?: string; status?: number } | null | undefined,
+): boolean {
+  if (!error) return false;
+  const { name, status } = error;
+  // An answer that was not Supabase's own, for example a gateway's error page.
+  if (name === "AuthUnknownError") return true;
+  return status === 0 || status === 429 || (status !== undefined && status >= 500);
+}
+
 const SAME_SITE = "https://same-site.invalid";
 
 /**

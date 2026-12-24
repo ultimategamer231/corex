@@ -73,7 +73,7 @@ New environment variables (add to `.env.example`, commented):
 | AUTH-01 | No admin route, server action, API route or database read works until the email code is verified. Enforce in middleware, in every server action, **and** in RLS (table `admin_sessions` keyed by the Supabase JWT `session_id` claim with `code_verified_at`), so a password-only session reads nothing |
 | AUTH-02 | Codes: cryptographically random, stored hashed, expire after 10 minutes, single use, max 5 wrong attempts then the code is void |
 | AUTH-03 | Code resend: at most 1 per minute and 5 per hour per admin |
-| AUTH-04 | 5 failed passwords for an email (or 20 from one IP) in 15 minutes pauses sign-in for 15 minutes; the message never reveals whether the email exists |
+| AUTH-04 | 5 failed passwords for an email (or 20 from one IP) in 15 minutes pauses sign-in for 15 minutes; the message never reveals whether the email exists. A sign-in the service could not check (down, slow or busy) says so and does not count (owner, 2026-12-24) |
 | AUTH-05 | Sessions end after the inactivity timeout set in Settings (default 4 hours) |
 | AUTH-06 | Trusted-device cookie: HttpOnly, Secure, SameSite=Lax, signed, bound to the admin; stored as a hash in `trusted_devices`; revoked when the admin is removed |
 | AUTH-07 | Removing an admin signs them out everywhere at once. The last remaining admin cannot be removed |

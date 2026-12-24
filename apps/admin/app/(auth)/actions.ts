@@ -1,6 +1,6 @@
 "use server";
 
-import { safeRedirectPath } from "@corex/core/auth";
+import { authDidNotAnswer, safeRedirectPath } from "@corex/core/auth";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -27,6 +27,16 @@ import { type AdminDb, getServiceSupabase, getSupabase } from "@/lib/supabase";
 
 const GENERIC_SIGN_IN_ERROR = "The email or username, or the password, is not correct.";
 const PAUSED = "Sign-in is paused for 15 minutes after too many failed attempts. Try again later.";
+const NO_ANSWER: FormState = {
+  status: "error",
+  message: "Sign-in is not answering right now. Wait a moment and try again.",
+};
+
+/**
+ * Who Supabase Auth is asked about when the name is unknown, so that an unknown name and a
+ * wrong password get the same answer, also while the service is down (AUTH-04).
+ */
+const NOBODY = "nobody@unknown.invalid";
 
 /** Supabase Auth's own password rules (for example letters and numbers) are shown as they are. */
 function passwordProblem(error: { code?: string; message: string }): string {
@@ -50,20 +60,43 @@ type AdminRow = {
   status: string;
 };
 
-async function findAdmin(service: AdminDb, input: string): Promise<AdminRow | null> {
+async function findAdmin(
+  service: AdminDb,
+  input: string,
+): Promise<{ admin: AdminRow | null; failed: boolean }> {
   const id = parseIdentifier(input);
-  if (!id) return null;
-  const { data } = await service
+  if (!id) return { admin: null, failed: false };
+  const { data, error } = await service
     .from("admins")
     .select("id, user_id, username, name, email, status")
     .eq(id.kind === "email" ? "email" : "username", id.value)
     .maybeSingle();
-  return data;
+  return { admin: data, failed: error !== null };
 }
 
-async function authEmail(service: AdminDb, userId: string): Promise<string | null> {
-  const { data } = await service.auth.admin.getUserById(userId);
-  return data.user?.email ?? null;
+async function authEmail(
+  service: AdminDb,
+  userId: string,
+): Promise<{ email: string | null; failed: boolean }> {
+  const { data, error } = await service.auth.admin.getUserById(userId);
+  return { email: data.user?.email ?? null, failed: authDidNotAnswer(error) };
+}
+
+/** Sign-ins that could not be checked do not count as failures, but stay visible in the log. */
+async function logNoAnswer(
+  service: AdminDb,
+  who: string,
+  actorId: string | null,
+  context: RequestContext,
+): Promise<FormState> {
+  await logEvent(service, {
+    area: "sign_in",
+    action: "sign_in_no_answer",
+    summary: `Sign-in could not be checked for ${who}: the sign-in service did not answer`,
+    actorId,
+    context,
+  });
+  return NO_ANSWER;
 }
 
 /** Records that this browser session passed the second step (AUTH-01). */
@@ -148,14 +181,23 @@ export async function signIn(_previous: FormState, formData: FormData): Promise<
     return { status: "error", message: PAUSED };
   }
 
-  const admin = await findAdmin(service, identifier);
-  const email = admin?.status === "active" ? await authEmail(service, admin.user_id) : null;
+  const { admin, failed } = await findAdmin(service, identifier);
+  const account =
+    admin?.status === "active"
+      ? await authEmail(service, admin.user_id)
+      : { email: null, failed: false };
   const supabase = await getSupabase();
-  const result = email
-    ? await supabase.auth.signInWithPassword({ email, password })
-    : { data: { session: null }, error: new Error("unknown") };
+  const result = await supabase.auth.signInWithPassword({
+    email: account.email ?? NOBODY,
+    password,
+  });
 
-  if (result.error || !result.data.session || !admin) {
+  if (failed || account.failed || authDidNotAnswer(result.error)) {
+    if (result.data.session) await supabase.auth.signOut({ scope: "local" });
+    const who = `"${identifier.toLowerCase().slice(0, 80)}"`;
+    return logNoAnswer(service, who, admin?.user_id ?? null, context);
+  }
+  if (result.error || !result.data.session || !admin || !account.email) {
     const keys = signInKeys(identifier, context.ip);
     await recordFailure(service, keys.identifier);
     await recordFailure(service, keys.ip);
@@ -170,6 +212,10 @@ export async function signIn(_previous: FormState, formData: FormData): Promise<
   }
 
   const factors = await supabase.auth.mfa.listFactors();
+  if (authDidNotAnswer(factors.error)) {
+    await supabase.auth.signOut({ scope: "local" });
+    return NO_ANSWER;
+  }
   if (!factors.data?.totp.some((f) => f.status === "verified")) {
     await supabase.auth.signOut({ scope: "local" });
     return {
@@ -229,7 +275,9 @@ export async function verifyCode(_previous: FormState, formData: FormData): Prom
   const supabase = await getSupabase();
   const {
     data: { user },
+    error: userError,
   } = await supabase.auth.getUser();
+  if (authDidNotAnswer(userError)) return NO_ANSWER;
   if (!user) redirect("/login?reason=signed-out");
   const service = getServiceSupabase(context, user.id);
 
@@ -239,6 +287,7 @@ export async function verifyCode(_previous: FormState, formData: FormData): Prom
   }
 
   const factors = await supabase.auth.mfa.listFactors();
+  if (authDidNotAnswer(factors.error)) return NO_ANSWER;
   const factor = factors.data?.totp.find((f) => f.status === "verified");
   if (!factor) {
     await supabase.auth.signOut({ scope: "local" });
@@ -248,6 +297,9 @@ export async function verifyCode(_previous: FormState, formData: FormData): Prom
     factorId: factor.id,
     code: parsed.data.code,
   });
+  if (authDidNotAnswer(verified.error)) {
+    return logNoAnswer(service, "an authenticator code", user.id, context);
+  }
   if (verified.error) {
     await recordFailure(service, codeKey(user.id));
     await logEvent(service, {
@@ -373,7 +425,7 @@ export async function requestPasswordReset(
     p_limit: 3,
     p_window_seconds: 3600,
   });
-  const admin = await findAdmin(service, parsed.data.identifier);
+  const { admin } = await findAdmin(service, parsed.data.identifier);
   if (allowed === true && admin?.status === "active" && admin.email) {
     const token = randomToken();
     await service.from("admin_tokens").insert({
@@ -510,11 +562,13 @@ export async function startSetup(_previous: FormState, formData: FormData): Prom
     return { status: "error", message: PAUSED };
   }
 
-  const email = await authEmail(service, link.admin.user_id);
+  const { email, failed } = await authEmail(service, link.admin.user_id);
+  if (failed) return NO_ANSWER;
   const supabase = await getSupabase();
   const signedIn = email
     ? await supabase.auth.signInWithPassword({ email, password: parsed.data.password })
     : { error: new Error("no account") };
+  if (authDidNotAnswer(signedIn.error)) return NO_ANSWER;
   if (signedIn.error) {
     const keys = signInKeys(link.admin.username, context.ip);
     await recordFailure(service, keys.identifier);
@@ -584,6 +638,7 @@ export async function finishSetup(_previous: FormState, formData: FormData): Pro
     factorId: parsed.data.factorId,
     code: parsed.data.code,
   });
+  if (authDidNotAnswer(verified.error)) return NO_ANSWER;
   if (verified.error) {
     return {
       status: "error",

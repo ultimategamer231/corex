@@ -1,6 +1,6 @@
 // Sign-in, sign-out and password reset (SPEC.md 5.3), the same in every product. Each
 // app's app/(auth)/actions.ts exposes these as server actions.
-import { safeRedirectPath } from "@corex/core/auth";
+import { authDidNotAnswer, safeRedirectPath } from "@corex/core/auth";
 import {
   DEMO_PASSWORD,
   demoAccount,
@@ -34,6 +34,11 @@ type Options = {
 const TOO_MANY: FormState = {
   status: "error",
   message: "Too many sign-ins from this address. Wait 15 minutes and try again.",
+};
+
+const NO_ANSWER: FormState = {
+  status: "error",
+  message: "Sign-in is not answering right now. Wait a moment and try again.",
 };
 
 const signInSchema = z.object({
@@ -104,12 +109,14 @@ export function createSignIn(options: Options) {
       email: who.email,
       password: who.password,
     });
+    if (authDidNotAnswer(error)) return NO_ANSWER;
     if (error) return { status: "error", message: "The email or password is not correct." };
 
     // A valid login without an active membership here is refused (SPEC.md 5.3).
     const { error: loginError } = await supabase.rpc("log_login");
     if (loginError) {
       await endSession(supabase);
+      if (loginError.code !== "42501") return NO_ANSWER;
       return { status: "error", message: `This account does not have access to this ${place}.` };
     }
     // Public demos count sign-ins per demo and role in Corex Admin (no visitor details).
@@ -182,6 +189,10 @@ export function createSignIn(options: Options) {
     }
     const supabase = await client();
     const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+    if (error?.code === "same_password") {
+      return { status: "error", fieldErrors: { password: "This is your current password" } };
+    }
+    if (authDidNotAnswer(error)) return NO_ANSWER;
     if (error) {
       return { status: "error", message: "The reset link has expired. Request a new one." };
     }
