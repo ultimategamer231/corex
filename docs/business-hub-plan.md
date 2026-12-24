@@ -256,3 +256,141 @@ until they are filled in.
 Look at these after 30 and 90 days: visits to each tool (the cookie-free counter the website
 already has), WhatsApp orders, email sign-ups, and quote requests that started in the hub. The
 counter counts pages, not downloads. The next tools are chosen from what people really use.
+
+## 10. Details: the pages
+
+**Hub front page (`/hub`), top to bottom**
+
+1. Opening: "Know where the money went.", with "Browse the tools" and "Work out a loan".
+2. "What do you need to keep track of?": Susu money, US and Liberian dollars, School fees. Each
+   job shows its workbook and its matching guide, template or handbook.
+3. "All the tools": search, then Templates, Guides, Calculators and Handbooks. Each tool shows its
+   name, one line and its price. Search says how many tools it found, and offers a way back when
+   it finds none.
+4. The loan calculator as one sentence: "Borrow $500 at 3% a month, and pay it back over 6
+   months." The three numbers can be changed on the spot.
+5. The handbook, with "Look inside" and "Free sample chapter".
+6. "When a spreadsheet is no longer enough": the Finance demo.
+7. Email sign-up, then the hub footer.
+
+**Every tool page**
+
+| Page       | What it shows, in order                                                                                                                                          |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Template   | What it does, download or order button, sample sheets to look through, what it checks for you, the matching demo, a privacy note where needed, link to the terms |
+| Guide      | Title, author, reviewer and date, contents list, the text with examples, its template, the matching demo, "Read next"                                            |
+| Calculator | The boxes and the answer together, a table with every row, limits of the estimate, what to read next                                                             |
+| Handbook   | Cover, price and order button, three sample pages, chapter list, how ordering works, sharing and refunds                                                         |
+
+**Phone:** the same order in one column. The menu opens a list with the number of tools in each
+type, "Corex website" and "WhatsApp us".
+
+## 11. Details: the three workbooks
+
+All three have the same six sheets, so someone who knows one can use the others.
+
+| Sheet        | Tuition and arrears tracker (free)                            | Susu contribution tracker (free)                                                 | Multi-currency cashbook ($9)                                                         |
+| ------------ | ------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Start Here   | Five steps, color key, how to clear the sample data           | The same                                                                         | The same                                                                             |
+| Settings     | School name, term, currency, classes, fee for each class      | Group name, amount, currency, daily or weekly, start date, members, payout order | Business name, opening balance in USD and LRD, categories                            |
+| Transactions | Student, class, date, receipt number, amount, how it was paid | Member, date, amount, who collected it                                           | Date, description, category, USD in or out, LRD in or out, rate used for an exchange |
+| Dashboard    | Fees, paid and still owed, for each student and each class    | Who has paid, who is late, total collected, whose turn is next                   | Balance left in each currency, daily cash count and the difference                   |
+| Reports      | One-page arrears list for the principal                       | One-page record to show the members                                              | Monthly report, each currency on its own                                             |
+| Upgrade      | When software helps, with a link to the School demo           | Link to the on-request page                                                      | Link to the Finance demo                                                             |
+
+**What each one warns about**
+
+- **Tuition:** a receipt number used twice, a student who is not on the list, a payment above what
+  is owed, a missing or impossible date.
+- **Susu:** a member paying twice for the same day or week, a payment by someone who is not a
+  member, two members with the same payout turn.
+- **Cashbook:** a balance below zero, an exchange with only one side filled in, a cash count that
+  does not match.
+
+**Protection:** formulas are locked so that a wrong click cannot break them. The lock has no
+password, because it stops accidents, not people. Nothing in a file connects to the internet or
+sends data to Corex.
+
+## 12. Details: the calculators
+
+**Loan repayment**
+
+| Kind of interest | How it is worked out                                           | $500 at 3% a month for 6 months |
+| ---------------- | -------------------------------------------------------------- | ------------------------------- |
+| Reducing balance | Interest each month only on what is still owed; equal payments | $92.30 a month, $53.79 interest |
+| Flat             | Interest each month on the full first amount                   | $98.33 a month, $90.00 interest |
+
+It leaves out fees, late charges and insurance, and says so. It is an estimate, not an offer:
+Corex does not lend money.
+
+**Managed or Handover**
+
+- Managed: the first-year fee, then the renewal for each further year.
+- Handover: the one-time fee, plus the visitor's own yearly costs for hosting and support.
+- From 1 to 7 years, for High School, College, Clinic and Finance.
+- Example: High School over 3 years, with $240 hosting and $300 support a year. Managed costs
+  $2,700 and Handover $4,120. The two yearly amounts are examples the visitor changes, not Corex
+  prices.
+- The page also shows when Handover is the cheaper choice. It must be fair, or nobody trusts it.
+
+## 13. Details: the guides and the handbook
+
+**Guides: the outline of each**
+
+- **How to maintain a USD and LRD cashbook:** why one total does not work; give each currency its
+  own columns; record an exchange on both sides; count both drawers every day; close the month.
+  Leads to the cashbook.
+- **How to start and manage a susu business:** what a susu is; rules to agree before the first
+  payment; choosing members and the payout order; recording every contribution; late payments;
+  handing over cash safely. Leads to the free susu tracker, then the handbook.
+- **How schools can improve tuition collection:** one list of who owes what; a receipt for every
+  payment; matching receipts with the bank and mobile money; reminding parents with respect; a
+  weekly check by the principal. Leads to the tuition tracker, then the School demo.
+
+**The Complete Susu Business Handbook: the chapters**
+
+1. What a susu is, and what can go wrong
+2. Rules to agree before the first contribution
+3. Choosing members and setting the order of payouts
+4. Collecting and recording every contribution
+5. Late payments and members who leave
+6. Handing over cash safely
+7. Showing members their record
+8. Forms you can print and use
+
+I suggest chapter 2 as the free sample, because a group can use it the same day.
+
+**How the text is made:** Claude writes a draft, checks every number and lists every claim that
+needs a source. Your reviewer corrects it. You approve it. Only then does it go on the website.
+
+## 14. Details: ordering and email
+
+**An order, step by step**
+
+1. The buyer presses "Order on WhatsApp". WhatsApp opens with the message written: the name and
+   price of the file, "My name:" and "I will pay by: Orange Money / MTN Mobile Money".
+2. You reply with the mobile money number.
+3. The buyer pays and sends the transaction ID.
+4. **You check that the money arrived in your own account.** Do not rely on a screenshot, which
+   can be faked.
+5. You send the file and a receipt in the same chat.
+
+I will write the replies for steps 2 and 5, ready to save as quick replies in WhatsApp Business.
+Corrected versions are free for buyers, so keep a simple list of who bought what.
+
+**The emails**
+
+| Email          | When                         | What it says                                  |
+| -------------- | ---------------------------- | --------------------------------------------- |
+| Please confirm | Right after someone signs up | One link to confirm. No reply means no emails |
+| A new tool     | When you approve one         | One tool, one link, and a link to stop        |
+
+Addresses that are not confirmed within 7 days are deleted.
+
+## 15. Details: undoing it
+
+- The hub is separate from the products. If something goes wrong, the previous version of the
+  website can be put back without touching the demos, client systems or their data.
+- The new table can stay unused; removing the hub does not need a database change.
+- A wrong file is replaced at the same address, with the version and date written on its Start
+  Here sheet. You then send the corrected version to the people who bought it.
