@@ -91,11 +91,11 @@ It leaves out fees, late charges and insurance, and says so. It is an estimate, 
 
 ## 7. The workbooks
 
-Six sheets each: Start Here, Settings, Transactions, Dashboard, Reports, Upgrade. Typing boxes are marked, formulas are locked without a password, and nothing connects to the internet. The Excel file itself is the master: later the owner downloads it from Admin, edits it in Excel and uploads the new version.
+Seven or eight sheets each. "Start Here" explains the file and has links that select the example so it can be deleted. Typing boxes are marked, formulas are locked without a password, and nothing connects to the internet. The Excel file itself is the master: later the owner downloads it from Admin, edits it in Excel and uploads the new version.
 
-- **Tuition and arrears tracker:** each class fee and each payment has its own currency. USD and LRD stand side by side and are never added. It uses the School product's words: ABC, K-I, K-II, Grade 1 to Grade 12, Finance Admin.
-- **Susu contribution tracker:** daily or weekly contributions, who is late, whose turn is next.
-- **Multi-currency cashbook:** a balance for each currency, exchanges on both sides, a daily count and a monthly report.
+- **Tuition and arrears tracker:** each class fee and each payment has its own currency. USD and LRD stand side by side and are never added. It uses the School product's words: ABC, K-I, K-II, Grade 1 to Grade 12, Finance Admin. It lists late payments and prints a statement for one student.
+- **Susu contribution tracker:** daily, weekly, two-weekly or monthly contributions, who is late, whose turn is next, and what should be in the box. One file has one currency.
+- **Multi-currency cashbook:** a balance for each currency, exchanges on one line with both sides, a daily count, and reports for a month and a year.
 
 The finished files go to the owner in the chat. The owner uploads them in Admin after the release.
 

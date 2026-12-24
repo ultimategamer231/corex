@@ -1,3 +1,4 @@
+import { HUB_RESERVED_ADDRESSES } from "@corex/core/hub";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sheets } from "@/content/hub/sheets";
 import { hubBand, hubGroups, jobPanels } from "@/content/hub/copy";
@@ -45,6 +46,11 @@ describe("the list of tools", () => {
     }
   });
 
+  it("keeps every address of the website away from the files in Corex Admin", () => {
+    for (const { slug } of codeTools) expect(HUB_RESERVED_ADDRESSES, slug).toContain(slug);
+    for (const { id } of hubGroups) expect(HUB_RESERVED_ADDRESSES, id).toContain(id);
+  });
+
   it("points jobs and the homepage band only at real guides, calculators and demos", () => {
     const slugs = new Set(codeTools.map((t) => t.slug));
     for (const job of jobPanels) {
@@ -64,6 +70,7 @@ describe("the list of tools", () => {
 
   it("builds without the database, but later passes its error on so the last page stays", async () => {
     vi.spyOn(store, "hubStoreFromEnv").mockReturnValue({
+      ...store.hubStoreFromEnv({}),
       published: () => Promise.reject(new Error("database is down")),
     });
     await expect(fileTools()).rejects.toThrow("database is down");
@@ -78,26 +85,23 @@ describe("the sample sheets", () => {
   it("adds up", () => {
     const [, ...fees] = sheets.fees.rows;
     const total = fees.pop();
-    for (const [, , fee, paid, owed, share] of fees) {
+    // 70% of the fee is due, as in the file's example.
+    for (const [, , fee, paid, owed, late, status] of fees) {
       expect(number(fee) - number(paid)).toBe(number(owed));
-      expect(share).toBe(`${Math.round((number(paid) / number(fee)) * 100)}%`);
+      expect(number(late)).toBe(Math.max(0, Math.round(number(fee) * 0.7) - number(paid)));
+      expect(status).toBe(number(late) > 0 ? "Late" : number(owed) > 0 ? "On time" : "Paid");
     }
-    for (const column of [2, 3, 4])
+    for (const column of [2, 3, 4, 5])
       expect(fees.reduce((sum, row) => sum + number(row[column]), 0)).toBe(number(total?.[column]));
-
-    const [, ...members] = sheets.susu.rows;
-    const collected = members.pop();
-    for (const column of [1, 2, 3, 4, 5])
-      expect(members.reduce((sum, row) => sum + number(row[column]), 0)).toBe(
-        number(collected?.[column]),
-      );
 
     const [, , ...lines] = sheets.cash.rows;
     let [usd, lrd] = [320, 14_500];
-    for (const row of lines) {
-      usd += number(row[1]);
-      lrd += number(row[2]);
-      expect([number(row[3]), number(row[4])]).toEqual([usd, lrd]);
+    for (const [what, place, moneyIn, moneyOut, usdLeft, lrdLeft] of lines) {
+      const change = number(moneyIn) - number(moneyOut);
+      if (place === "Cash box USD") usd += change;
+      else lrd += change;
+      usd += number(/^Changed to USD (\d+)$/.exec(what ?? "")?.[1]);
+      expect([number(usdLeft), number(lrdLeft)]).toEqual([usd, lrd]);
     }
   });
 

@@ -281,11 +281,16 @@ Free tools and guides at corexlr.com/hub, and one paid file. Built on its own br
 - [ ] **How fast you send a paid file** after the money arrives
 - [ ] **The name of the author** and **the name of the reviewer** to show on the guides
 
+### After the release
+
+- [ ] **Upload the three workbooks** in Admin, Business Hub. The texts and pictures are in the zip from the chat, file `what-to-type-in-admin.md`
+
 ### Read and approve
 
 - [ ] **The three guides,** together with somebody who knows susu and an accountant
 - [ ] **The new parts of the Terms and the Privacy policy**
-- [ ] **The decisions HUB-1 to HUB-17** in [decisions.md](decisions.md)
+- [ ] **The three workbooks,** opened in Microsoft Excel on a computer. Claude checked them with another program
+- [ ] **The decisions HUB-1 to HUB-22** in [decisions.md](decisions.md)
 - [ ] **How to publish and sell a file,** in section 7b of [admin-guide.md](admin-guide.md)
 
 ---

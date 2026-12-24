@@ -460,6 +460,16 @@ What Claude decided while building the hub. Say the number and what you want ins
 
 **HUB-17. The price of an order can differ from the price of the tool,** for example when you give a discount. The order records what you received.
 
+**HUB-18. The workbooks are not in the repository.** You have them from the chat, with pictures of the sheets and the texts to type in Admin. Keep a copy: the nightly backup does not cover files.
+
+**HUB-19. A susu payment always fills the oldest open contribution first.** A member who misses week 3 and pays in week 4 still owes one week. The file says so on its first page.
+
+**HUB-20. In the cashbook, changing money is one line with both sides.** With two lines, people forget one of them and the balance is wrong. The rate and a fee come out of the two amounts.
+
+**HUB-21. A payment in the other currency counts only with a rate that the school types.** The tuition tracker has no fixed rate and never adds USD and LRD together.
+
+**HUB-22. Every example uses a fixed date and says so in orange.** Otherwise the example would look late to everybody who opens it next year. Deleting the example brings back today's date.
+
 ---
 
 ## What Claude always leaves to you
