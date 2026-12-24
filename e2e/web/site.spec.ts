@@ -139,31 +139,35 @@ test("demo buttons go straight to a demo's sign-in page", async ({ page }) => {
   }
 });
 
-test("Customer Loyalty shows its prices, and asks for a demonstration until its demo is online", async ({
-  page,
-}) => {
+test("Customer Loyalty shows its prices and opens its demo", async ({ page }) => {
   await page.goto("/software/loyalty");
   const row = page.getByRole("row", { name: /Customer Loyalty/ });
   await expect(row).toContainText("$600");
   await expect(row).toContainText("$450");
   await expect(row).toContainText("$1,500");
   await expect(page.getByText("$45 a month, plus $150 setup")).toBeVisible();
-  const ask = page.getByRole("link", { name: "Ask for a demonstration" });
-  await expect(ask).toHaveCount(2);
-  await expect(ask.first()).toHaveAttribute("href", /^https:\/\/wa\.me\//);
-  await expect(page.locator('a[href*="demo-loyalty"]')).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Ask for a demonstration" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Try the demo", exact: true })).toHaveAttribute(
+    "href",
+    /^https:\/\/demo-loyalty\.[^/]+\/login$/,
+  );
+  await expect(page.getByRole("link", { name: "Try the Loyalty demo" })).toHaveAttribute(
+    "href",
+    /^https:\/\/demo-loyalty\.[^/]+\/login$/,
+  );
 });
 
-test("Church Management is a system of its own, with its prices and a demonstration to ask for", async ({
-  page,
-}) => {
+test("Church Management is a system of its own, with its prices and its demo", async ({ page }) => {
   await page.goto("/software/church");
   const row = page.getByRole("row", { name: /Church Management/ });
   for (const price of ["$950", "$450", "$2,200"]) await expect(row).toContainText(price);
   await expect(page.getByText("$70 a month, plus $200 setup")).toBeVisible();
   await expect(page.getByText("$400 a year or $40 a month")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Ask for a demonstration" })).toHaveCount(2);
-  await expect(page.locator('a[href*="demo-church"]')).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Ask for a demonstration" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Try the Church demo" })).toHaveAttribute(
+    "href",
+    /^https:\/\/demo-church\.[^/]+\/login$/,
+  );
   await page.goto("/software/on-request");
   await expect(page.getByRole("heading", { name: "Church Management" })).toHaveCount(0);
   await page.goto("/contact?product=church");
@@ -220,13 +224,20 @@ test("Try a live demo lets a visitor choose a system", async ({ page }, testInfo
     const hrefs = await dialog
       .getByRole("link")
       .evaluateAll((all) => all.map((el) => el.getAttribute("href")));
-    expect(hrefs).toHaveLength(3);
-    for (const [i, name] of ["school", "clinic", "finance"].entries()) {
+    expect(hrefs).toHaveLength(5);
+    for (const [i, name] of ["school", "clinic", "finance", "loyalty", "church"].entries()) {
       expect(hrefs[i]).toMatch(new RegExp(`^https://demo-${name}\\.[^/]+/login$`));
     }
     await expectNoSeriousA11yViolations(page);
     await expectTouchTargets(page);
     await saveScreenshot(page, testInfo, `try-demo-${width}`);
+    // A small phone: the last choice can still be reached.
+    await page.setViewportSize({ width, height: 560 });
+    const last = dialog.getByRole("link").last();
+    await expect(async () => {
+      await last.scrollIntoViewIfNeeded();
+      await expect(last).toBeInViewport({ ratio: 1, timeout: 500 });
+    }).toPass({ timeout: 5_000 });
   }
 });
 
