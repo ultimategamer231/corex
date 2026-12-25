@@ -1373,6 +1373,7 @@ export type Database = {
           milestone_no: number | null;
           notes: string | null;
           number: number | null;
+          paid_until: string | null;
           party_id: string;
           party_type: string;
           payment_terms_days: number | null;
@@ -1410,6 +1411,7 @@ export type Database = {
           milestone_no?: number | null;
           notes?: string | null;
           number?: number | null;
+          paid_until?: string | null;
           party_id: string;
           party_type: string;
           payment_terms_days?: number | null;
@@ -1446,6 +1448,7 @@ export type Database = {
           milestone_no?: number | null;
           notes?: string | null;
           number?: number | null;
+          paid_until?: string | null;
           party_id?: string;
           party_type?: string;
           payment_terms_days?: number | null;
@@ -2056,6 +2059,8 @@ export type Database = {
           extras: NonNullable<Json>;
           id: string;
           is_sample: boolean;
+          keep_open_reason: string | null;
+          keep_open_until: string | null;
           months_per_invoice: number;
           next_renewal_on: string | null;
           notice_on: string | null;
@@ -2080,6 +2085,8 @@ export type Database = {
           extras?: NonNullable<Json>;
           id?: string;
           is_sample?: boolean;
+          keep_open_reason?: string | null;
+          keep_open_until?: string | null;
           months_per_invoice?: number;
           next_renewal_on?: string | null;
           notice_on?: string | null;
@@ -2103,6 +2110,8 @@ export type Database = {
           extras?: NonNullable<Json>;
           id?: string;
           is_sample?: boolean;
+          keep_open_reason?: string | null;
+          keep_open_until?: string | null;
           months_per_invoice?: number;
           next_renewal_on?: string | null;
           notice_on?: string | null;
@@ -2184,6 +2193,30 @@ export type Database = {
             columns: ["client_id"];
             isOneToOne: false;
             referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      system_switch: {
+        Row: {
+          asked_at: string;
+          deployment_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          asked_at?: string;
+          deployment_id: string;
+        };
+        Update: {
+          asked_at?: string;
+          deployment_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "system_switch_deployment_id_fkey";
+            columns: ["deployment_id"];
+            isOneToOne: true;
+            referencedRelation: "deployments";
             referencedColumns: ["id"];
           },
         ];
@@ -2329,6 +2362,10 @@ export type Database = {
         Returns: undefined;
       };
       first_month: { Args: { p_starts_on: string }; Returns: string };
+      give_more_days: {
+        Args: { p_reason: string; p_subscription_id: string; p_until: string };
+        Returns: undefined;
+      };
       has_role: { Args: { roles: string[] }; Returns: boolean };
       has_sample_data: { Args: Record<PropertyKey, never>; Returns: boolean };
       hit_rate_limit: {
@@ -2458,6 +2495,7 @@ export type Database = {
         Args: { p_ip?: string; p_token_hash: string; p_user_agent?: string };
         Returns: string;
       };
+      owner_admin_id: { Args: Record<PropertyKey, never>; Returns: string };
       product_label: { Args: { p_product: string }; Returns: string };
       purge_hub_buyers: { Args: { p_before?: string }; Returns: number };
       purge_stale_leads: { Args: { p_before?: string }; Returns: number };
@@ -2543,12 +2581,24 @@ export type Database = {
         Args: { p_notice_on: string; p_subscription_id: string };
         Returns: string;
       };
+      subscription_access: {
+        Args: { p_today?: string };
+        Returns: {
+          contract_id: string;
+          invoice_id: string;
+          open_until: string;
+          paid_end: string;
+          subscription_id: string;
+          view_until: string;
+        }[];
+      };
       subscription_overview: {
         Args: { p_today?: string };
         Returns: {
           amount_minor: number;
           client_id: string;
           client_name: string;
+          connected_at: string;
           contract_id: string;
           currency: string;
           days_late: number;
@@ -2561,19 +2611,28 @@ export type Database = {
           is_sample: boolean;
           months_per_invoice: number;
           next_renewal_on: string;
+          open_until: string;
           paid_until: string;
-          pause_flag_on: string;
           period: string;
           product: string;
           purpose: string;
-          reminder_14d: string;
-          reminder_3d: string;
-          reminder_late: string;
+          reminder_1d: string;
+          reminder_7d: string;
           renewal_amount_minor: number;
           state: string;
           stops_on: string;
           subscription_id: string;
-          unpaid_months: number;
+          view_until: string;
+        }[];
+      };
+      system_access: {
+        Args: { p_deployment_id: string };
+        Returns: {
+          open_until: string;
+          stopping: boolean;
+          today: string;
+          unpaid: boolean;
+          view_until: string;
         }[];
       };
       today_monrovia: { Args: Record<PropertyKey, never>; Returns: string };
