@@ -28,6 +28,7 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "manager", path: "/refunds", heading: "Refunds and discounts" },
   { role: "front-desk", path: "/guests", heading: "Guests" },
   { role: "manager", path: "/prices", heading: "Rooms and prices" },
+  { role: "manager", path: "/halls", heading: "Halls and events" },
   { role: "admin", path: "/settings", heading: "Settings" },
   { role: "admin", path: "/settings?tab=features", heading: "Settings" },
   { role: "admin", path: "/settings?tab=times", heading: "Settings" },

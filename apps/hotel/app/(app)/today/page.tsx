@@ -8,9 +8,12 @@ import type { Metadata } from "next";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { DeskButtons } from "@/components/desk-buttons";
 import { Arrivals, Leaving } from "@/components/today-lists";
+import { HallsSoon } from "@/components/halls-soon";
 import { must } from "@/lib/action";
 import { arrivals, clockTime, freeTonight, leaving } from "@/lib/board";
 import { getBoard } from "@/lib/board-data";
+import { addDays } from "@/lib/days";
+import { getEventsSoon } from "@/lib/event-data";
 import { getSettings } from "@/lib/org";
 import { DESK } from "@/lib/roles";
 import { getRules } from "@/lib/rules";
@@ -37,6 +40,7 @@ export default async function FrontDeskPage() {
   const out = leaving(board, today);
   const due = await dueOf(out.map((r) => r.stay_booking));
   const coming = arrivals(board);
+  const events = await getEventsSoon(`${addDays(today, 2)}T00:00:00Z`);
   return (
     <>
       <AutoRefresh />
@@ -80,6 +84,7 @@ export default async function FrontDeskPage() {
           />
           <Arrivals list={coming} today={today} />
         </div>
+        <HallsSoon events={events} today={today} timezone={timezone} />
       </div>
     </>
   );

@@ -8,11 +8,18 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { must, optionalText, orNull, requiredText, runAction, uuid } from "@/lib/action";
 import { DESK_SOURCES, ID_KINDS } from "@/lib/bookings";
+import {
+  guestFields,
+  guestOf,
+  knownForCompany,
+  NAME_NEEDED,
+  needsName,
+  WHO_NEEDED,
+} from "@/lib/guest-form";
 import { tidyName } from "@/lib/names";
 import { DESK } from "@/lib/roles";
-import { checkbox, idNumber, keyOf, optionalPhone, optionalTime, whole } from "@/lib/schemas";
+import { checkbox, idNumber, keyOf, optionalTime, whole } from "@/lib/schemas";
 import { requireRoles } from "@/lib/session";
-import type { HotelDb } from "@/lib/supabase";
 
 export type KnownGuest = {
   id: string;
@@ -66,54 +73,6 @@ const roomsField = z.string().transform((v, ctx) => {
   return z.NEVER;
 });
 
-const guestFields = {
-  guest_id: z
-    .uuid()
-    .optional()
-    .or(z.literal("").transform(() => undefined)),
-  new_guest_id: z.uuid(),
-  company: z
-    .uuid()
-    .optional()
-    .or(z.literal("").transform(() => undefined)),
-  name: z
-    .string()
-    .trim()
-    .max(120, "Use at most 120 characters")
-    .transform((v) => (v ? tidyName(v) : v)),
-  phone: optionalPhone,
-  messages_ok: checkbox,
-};
-type GuestFields = {
-  guest_id?: string;
-  new_guest_id: string;
-  name: string;
-  phone: string | null;
-  messages_ok: boolean;
-};
-
-const needsName = (d: { guest_id?: string; name: string }) => Boolean(d.guest_id ?? d.name);
-const NAME_NEEDED = { path: ["name"], message: "Enter the name of the guest" };
-/** A company named its people, so nobody is written down here for it. */
-const knownForCompany = (d: { guest_id?: string; company?: string }) =>
-  !d.company || Boolean(d.guest_id);
-const WHO_NEEDED = { path: ["guest_id"], message: "Choose who comes" };
-
-/** The guest somebody chose, or a new one with the id the form made. */
-async function guestOf(supabase: HotelDb, d: GuestFields): Promise<string> {
-  if (d.guest_id) return d.guest_id;
-  return must(
-    await supabase.rpc("save_guest", {
-      p_id: d.new_guest_id,
-      p_name: d.name,
-      p_phone: orNull(d.phone),
-      p_email: "",
-      p_note: "",
-      p_messages: d.messages_ok,
-    }),
-  );
-}
-
 const bookingSchema = z
   .object({
     id: z.uuid(),
@@ -128,6 +87,8 @@ const bookingSchema = z
     arrives_at: optionalTime,
     note: optionalText,
     hold: checkbox,
+    /** Rooms for an event in a hall. */
+    event: z.uuid().optional(),
   })
   .refine(knownForCompany, WHO_NEEDED)
   .refine(needsName, NAME_NEEDED);
@@ -152,6 +113,8 @@ export async function saveBooking(_previous: FormState, formData: FormData): Pro
         p_company: orNull(d.company),
       }),
     );
+    if (d.event)
+      must(await supabase.rpc("set_booking_event", { p_booking: d.id, p_event: d.event }));
     redirect(`/bookings/${d.id}?new=1`);
   });
 }

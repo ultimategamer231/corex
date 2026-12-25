@@ -86,12 +86,103 @@ export async function seedHotelFixture(
      from (select extract(year from current_date + 60)::int) t (y);`,
   );
   await seedStays(sql, s, users);
+  await seedHalls(sql, s, users);
   await exposeSchemaLocally(sql, s);
   return { schema: s, users };
 }
 
 const addDays = (day: string, n: number) =>
   new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+/** Two halls with packages, and events around today. */
+async function seedHalls(sql: Sql, s: string, users: HotelFixture["users"]) {
+  const desk = users.front_desk.id;
+  const owner = users.admin.id;
+  const [mesurado, garden, buffet, sound] = [
+    randomUUID(),
+    randomUUID(),
+    randomUUID(),
+    randomUUID(),
+  ];
+  await travel(sql, s, async ({ today, at, as }) => {
+    await at(-20, "09:00");
+    await as(owner, `select $s.save_hall($1, 'Mesurado Hall', 120, null, 35000, 7500)`, [mesurado]);
+    await as(owner, `select $s.save_hall($1, 'Garden terrace', 60, 4000, 20000, 0)`, [garden]);
+    await as(owner, `select $s.save_event_package($1, 'Buffet', true, 1200)`, [buffet]);
+    await as(owner, `select $s.save_event_package($1, 'Sound system', false, 6000)`, [sound]);
+    /** Times are "day time", the day counted from today. */
+    const event = async (
+      name: string,
+      contact: [string, string],
+      hall: string,
+      [setup, from, until, clear]: [string, string, string, string],
+      people: number,
+      packages: string[],
+      more: { by?: string; hold?: number; tables?: string; food?: string; paid?: number } = {},
+    ) => {
+      const id = randomUUID();
+      const when = (text: string) => {
+        const [day = "0", time = ""] = text.split(" ");
+        return `${addDays(today, Number(day))} ${time}`;
+      };
+      const guest = await as(desk, `select $s.save_guest(null, $1, $2, null, null, true)`, contact);
+      await as(
+        desk,
+        `select $s.save_event($1, $2, $3, null, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13, null, null, $14)`,
+        [
+          id,
+          name,
+          guest,
+          hall,
+          when(setup),
+          when(from),
+          when(until),
+          when(clear),
+          more.by ?? "day",
+          people,
+          packages.map((p) => ({ id: p })),
+          more.tables ?? null,
+          more.food ?? null,
+          more.hold ?? 0,
+        ],
+      );
+      if (more.paid)
+        await as(
+          desk,
+          `select $s.take_payment(null, (select id from $s.bills where event_id = $1), 'mobile_money', 'USD', $2, $3, true)`,
+          [id, more.paid, `EV${more.paid}`],
+        );
+    };
+    await event(
+      "Teachers workshop",
+      ["Comfort Sumo", "+231770000321"],
+      mesurado,
+      ["-5 08:00", "-5 09:00", "-5 16:00", "-5 17:00"],
+      40,
+      [],
+      { paid: 35000 },
+    );
+    await event(
+      "Kpadeh wedding",
+      ["Mercy Kpadeh", "+231770000322"],
+      mesurado,
+      ["0 18:00", "1 12:00", "1 24:00", "1 24:00"],
+      90,
+      [buffet, sound],
+      { paid: 100000, tables: "9 round tables, 10 chairs each", food: "15:00" },
+    );
+    await at(0, "08:00");
+    await event(
+      "Prayer breakfast",
+      ["Joshua Paye", "+231770000323"],
+      garden,
+      ["3 09:00", "3 09:00", "3 11:30", "3 11:30"],
+      30,
+      [],
+      { by: "hour", hold: 48 },
+    );
+  });
+}
 
 /** Guests and bookings around today, made with the same functions the pages use. */
 async function seedStays(sql: Sql, s: string, users: HotelFixture["users"]) {

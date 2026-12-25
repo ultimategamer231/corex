@@ -13,11 +13,13 @@ import { FormField } from "@/components/action-form";
 import { Facts, Lines, Note } from "@/components/bits";
 import { FormDialog } from "@/components/form-dialog";
 import { Cell, Head, HotelTable } from "@/components/table";
+import { getFeatures } from "@/lib/feature-state";
 import { getSettings } from "@/lib/org";
 import { OFFICE, OWNER } from "@/lib/roles";
 import { byNumber, floorName, roomRuns } from "@/lib/rooms";
 import { dayNames, getRules, hour, weekNights } from "@/lib/rules";
 import { memberHas, requireRoles } from "@/lib/session";
+import { HallPrices } from "./hall-prices";
 import {
   addRooms,
   removeExtra,
@@ -49,7 +51,7 @@ const major = (minor: number | null | undefined) => (minor == null ? "" : String
 export default async function PricesPage() {
   const { supabase, member } = await requireRoles(OFFICE);
   const owner = memberHas(member, OWNER);
-  const [types, rooms, seasons, rules, settings, today, extras] = await Promise.all([
+  const [types, rooms, seasons, rules, settings, today, extras, { on }] = await Promise.all([
     supabase
       .from("room_types")
       .select("id, name, detail, sleeps, price_minor, weekend_minor, day_use_minor")
@@ -78,6 +80,7 @@ export default async function PricesPage() {
       .eq("active", true)
       .order("name")
       .then(rows),
+    getFeatures(),
   ]);
   const currency = settings.baseCurrency;
   const named = (id: string) => types.find((t) => t.id === id)?.name ?? "";
@@ -338,6 +341,7 @@ export default async function PricesPage() {
             </FormDialog>
           ) : null}
         </Panel>
+        {on.has("halls") ? <HallPrices owner={owner} currency={currency} /> : null}
         {rooms.length > 0 ? (
           <Panel id="rooms" title="Rooms" caption="The numbers on the doors, floor by floor">
             <div className="flex flex-col gap-5">

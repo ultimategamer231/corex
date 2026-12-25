@@ -543,6 +543,14 @@ begin
     where b.guest_id = p_guest and br.status in ('booked', 'in')) then
     raise exception 'This guest has a booking or is here now.' using errcode = 'P0001';
   end if;
+  if exists (select 1 from {{schema}}.events where guest_id = p_guest and status = 'booked'
+    and ends_at > {{schema}}.clock()) then
+    raise exception 'This guest has an event in a hall.' using errcode = 'P0001';
+  end if;
+  -- The name of an event is often the name of a family (0010_halls.sql).
+  update {{schema}}.bills b set title = 'Removed guest'
+  from {{schema}}.events e where e.id = b.event_id and e.guest_id = p_guest;
+  update {{schema}}.events set name = 'Removed guest', note = null where guest_id = p_guest;
   delete from {{schema}}.guest_ids where guest_id = p_guest;
   delete from {{schema}}.company_guests where guest_id = p_guest;
   update {{schema}}.booking_rooms br set guest_name = null

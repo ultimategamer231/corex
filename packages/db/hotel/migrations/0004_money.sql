@@ -92,6 +92,8 @@ create table {{schema}}.bill_lines (
   -- Whose stay it was, for a line on the invoice of a company.
   booking_id uuid references {{schema}}.bookings (id),
   night date,
+  -- What belongs to an event in a hall (0010_halls.sql).
+  event_id uuid,
   extra_id uuid references {{schema}}.extras (id),
   -- What the guest pays, with the tax inside. Discounts and lines taken back are below zero.
   amount_minor bigint not null,
@@ -264,24 +266,32 @@ returns uuid language sql volatile security definer set search_path = '' as $$
 $$;
 
 -- The one way a line gets on a bill. The tax is inside the price, at the rate of now (HOT-17).
+-- The day of a line that is not a night. Replaced in 0010: what belongs to an event in a hall
+-- counts on the day of the event.
+create function {{schema}}.line_day(p_bill uuid, p_kind text, p_event uuid)
+returns date language sql stable security definer set search_path = '' as $$
+  select {{schema}}.today();
+$$;
+
 create function {{schema}}.write_line(
   p_id uuid, p_bill uuid, p_kind text, p_what text, p_amount bigint, p_room uuid default null,
   p_night date default null, p_extra uuid default null, p_level int default null,
-  p_request uuid default null, p_booking uuid default null)
+  p_request uuid default null, p_booking uuid default null, p_event uuid default null)
 returns void language plpgsql volatile security definer set search_path = '' as $$
 declare
-  v_percent numeric := case when p_kind in ('night', 'day_use', 'late', 'discount')
+  v_percent numeric := case when p_kind in ('night', 'day_use', 'late')
+      or p_kind = 'discount' and (select kind from {{schema}}.bills where id = p_bill) in ('stay', 'company')
     then (select tax_percent from {{schema}}.rules) else 0 end;
 begin
-  insert into {{schema}}.bill_lines (id, bill_id, kind, what, booking_room_id, booking_id, night, extra_id,
+  insert into {{schema}}.bill_lines (id, bill_id, kind, what, booking_room_id, booking_id, night, event_id, extra_id,
     amount_minor, tax_percent, tax_minor, day, level, request_id, created_at, created_by)
   values (coalesce(p_id, gen_random_uuid()), p_bill, p_kind, p_what, p_room,
     -- On the bill of the guest it is clear whose stay it is.
     case when (select booking_id from {{schema}}.bills where id = p_bill) is null then
       coalesce(p_booking, (select booking_id from {{schema}}.booking_rooms where id = p_room)) end,
-    p_night, p_extra, p_amount,
+    p_night, p_event, p_extra, p_amount,
     v_percent, round(p_amount * v_percent / (100 + v_percent)),
-    {{schema}}.book_day(coalesce(p_night, {{schema}}.today())), p_level, p_request,
+    {{schema}}.book_day(coalesce(p_night, {{schema}}.line_day(p_bill, p_kind, p_event))), p_level, p_request,
     {{schema}}.clock(), (select auth.uid()))
   on conflict do nothing;
 end;
@@ -756,10 +766,10 @@ declare
   v_line {{schema}}.bill_lines;
 begin
   select * into v_line from {{schema}}.bill_lines where id = p_line;
-  insert into {{schema}}.bill_lines (bill_id, kind, what, booking_room_id, booking_id, night, extra_id, amount_minor,
+  insert into {{schema}}.bill_lines (bill_id, kind, what, booking_room_id, booking_id, night, event_id, extra_id, amount_minor,
     tax_percent, tax_minor, day, level, request_id, reverses_id, reason, created_at, created_by)
-  values (v_line.bill_id, v_line.kind, v_line.what, v_line.booking_room_id, v_line.booking_id, v_line.night, v_line.extra_id,
-    -v_line.amount_minor, v_line.tax_percent, -v_line.tax_minor, {{schema}}.book_day({{schema}}.today()),
+  values (v_line.bill_id, v_line.kind, v_line.what, v_line.booking_room_id, v_line.booking_id, v_line.night, v_line.event_id, v_line.extra_id,
+    -v_line.amount_minor, v_line.tax_percent, -v_line.tax_minor, {{schema}}.book_day(greatest(v_line.day, {{schema}}.today())),
     v_line.level, p_request, p_line, trim(p_reason), {{schema}}.clock(), (select auth.uid()));
   if {{schema}}.over_limit(v_line.bill_id) is not null then
     raise exception 'The discount on this bill would be too large then. Take the discount back first.'
@@ -790,7 +800,7 @@ begin
     raise exception 'This line was already taken back.' using errcode = 'P0001';
   end if;
   if v_line.kind = 'discount' or {{schema}}.my_level() = 2
-    or v_line.kind = 'extra' and v_line.created_by = (select auth.uid()) and v_line.day = {{schema}}.today() then
+    or v_line.kind = 'extra' and v_line.created_by = (select auth.uid()) and {{schema}}.day_of(v_line.created_at) = {{schema}}.today() then
     perform {{schema}}.reverse_line(p_line, p_reason, null);
     return 'done';
   end if;
@@ -1105,7 +1115,8 @@ grant select on {{schema}}.bill_list to authenticated;
 
 -- Who reads what ------------------------------------------------------------------------------------------------
 
-select {{schema}}.read_only(array['rates', 'extras', 'bills', 'requests', 'bill_lines', 'bill_payments']);
+select {{schema}}.private_read_only(array['bills']);
+select {{schema}}.read_only(array['rates', 'extras', 'requests', 'bill_lines', 'bill_payments']);
 create policy rates_read on {{schema}}.rates for select to authenticated using ((select {{schema}}.is_desk()));
 create policy extras_read on {{schema}}.extras for select to authenticated using ((select {{schema}}.is_desk()));
 create policy bills_read on {{schema}}.bills for select to authenticated using ((select {{schema}}.is_desk()));
@@ -1120,5 +1131,5 @@ select {{schema}}.close_functions(
   array['catch_up', 'set_rate', 'take_payment', 'check_payment', 'correct_payment', 'save_extra', 'remove_extra',
     'add_extra', 'give_discount', 'cancel_line', 'ask_refund', 'decide_request', 'late_fee', 'charge_late', 'allow_late', 'check_out'],
   array['never_deleted', 'payment_guard', 'book_day', 'open_bill', 'bill_state', 'lock_bill', 'money_text',
-    'stay_bill', 'lock_bills_of', 'write_line', 'count_nights', 'night_is_charged', 'keep_deposit', 'room_money', 'current_rate', 'counts_for', 'reference_key',
+    'stay_bill', 'lock_bills_of', 'line_day', 'write_line', 'count_nights', 'night_is_charged', 'keep_deposit', 'room_money', 'current_rate', 'counts_for', 'reference_key',
     'next_receipt', 'deposit_came', 'write_payment', 'my_level', 'over_limit', 'reverse_line', 'refundable']);

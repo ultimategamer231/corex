@@ -104,6 +104,7 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           day: string;
+          event_id: string | null;
           extra_id: string | null;
           id: string;
           kind: string;
@@ -126,6 +127,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           day: string;
+          event_id?: string | null;
           extra_id?: string | null;
           id?: string;
           kind: string;
@@ -147,6 +149,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           day?: string;
+          event_id?: string | null;
           extra_id?: string | null;
           id?: string;
           kind?: string;
@@ -186,6 +189,13 @@ export type Database = {
             foreignKeyName: "bill_lines_bill_id_fkey";
             columns: ["bill_id"];
             isOneToOne: false;
+            referencedRelation: "event_list";
+            referencedColumns: ["bill_id"];
+          },
+          {
+            foreignKeyName: "bill_lines_bill_id_fkey";
+            columns: ["bill_id"];
+            isOneToOne: false;
             referencedRelation: "order_list";
             referencedColumns: ["bill_id"];
           },
@@ -208,6 +218,20 @@ export type Database = {
             columns: ["booking_room_id"];
             isOneToOne: false;
             referencedRelation: "booking_rooms";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bill_lines_event_fk";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "event_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bill_lines_event_fk";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
             referencedColumns: ["id"];
           },
           {
@@ -350,6 +374,13 @@ export type Database = {
             foreignKeyName: "bill_payments_bill_id_fkey";
             columns: ["bill_id"];
             isOneToOne: false;
+            referencedRelation: "event_list";
+            referencedColumns: ["bill_id"];
+          },
+          {
+            foreignKeyName: "bill_payments_bill_id_fkey";
+            columns: ["bill_id"];
+            isOneToOne: false;
             referencedRelation: "order_list";
             referencedColumns: ["bill_id"];
           },
@@ -384,6 +415,7 @@ export type Database = {
           currency: string;
           detail: string | null;
           due: string | null;
+          event_id: string | null;
           id: string;
           kind: string;
           left_open_at: string | null;
@@ -405,6 +437,7 @@ export type Database = {
           currency: string;
           detail?: string | null;
           due?: string | null;
+          event_id?: string | null;
           id?: string;
           kind?: string;
           left_open_at?: string | null;
@@ -425,6 +458,7 @@ export type Database = {
           currency?: string;
           detail?: string | null;
           due?: string | null;
+          event_id?: string | null;
           id?: string;
           kind?: string;
           left_open_at?: string | null;
@@ -472,6 +506,20 @@ export type Database = {
             columns: ["company_id"];
             isOneToOne: false;
             referencedRelation: "company_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bills_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: true;
+            referencedRelation: "event_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bills_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: true;
+            referencedRelation: "events";
             referencedColumns: ["id"];
           },
           {
@@ -621,6 +669,7 @@ export type Database = {
           company_id: string | null;
           created_at: string;
           created_by: string | null;
+          event_id: string | null;
           guest_id: string;
           hold_until: string | null;
           id: string;
@@ -637,6 +686,7 @@ export type Database = {
           company_id?: string | null;
           created_at?: string;
           created_by?: string | null;
+          event_id?: string | null;
           guest_id: string;
           hold_until?: string | null;
           id?: string;
@@ -652,6 +702,7 @@ export type Database = {
           company_id?: string | null;
           created_at?: string;
           created_by?: string | null;
+          event_id?: string | null;
           guest_id?: string;
           hold_until?: string | null;
           id?: string;
@@ -683,11 +734,18 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "bookings_guest_id_fkey";
-            columns: ["guest_id"];
+            foreignKeyName: "bookings_event_id_fkey";
+            columns: ["event_id"];
             isOneToOne: false;
-            referencedRelation: "bill_list";
-            referencedColumns: ["guest_id"];
+            referencedRelation: "event_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bookings_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
           },
           {
             foreignKeyName: "bookings_guest_id_fkey";
@@ -962,13 +1020,6 @@ export type Database = {
             foreignKeyName: "company_guests_guest_id_fkey";
             columns: ["guest_id"];
             isOneToOne: false;
-            referencedRelation: "bill_list";
-            referencedColumns: ["guest_id"];
-          },
-          {
-            foreignKeyName: "company_guests_guest_id_fkey";
-            columns: ["guest_id"];
-            isOneToOne: false;
             referencedRelation: "booking_list";
             referencedColumns: ["guest_id"];
           },
@@ -1232,6 +1283,209 @@ export type Database = {
         };
         Relationships: [];
       };
+      event_choices: {
+        Row: {
+          count: number;
+          event_id: string;
+          name: string;
+          package_id: string;
+          per_guest: boolean;
+          price_minor: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          count?: number;
+          event_id: string;
+          name: string;
+          package_id: string;
+          per_guest: boolean;
+          price_minor: number;
+        };
+        Update: {
+          count?: number;
+          event_id?: string;
+          name?: string;
+          package_id?: string;
+          per_guest?: boolean;
+          price_minor?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_choices_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "event_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "event_choices_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "event_choices_package_id_fkey";
+            columns: ["package_id"];
+            isOneToOne: false;
+            referencedRelation: "event_packages";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      event_packages: {
+        Row: {
+          active: boolean;
+          id: string;
+          name: string;
+          per_guest: boolean;
+          price_minor: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          id?: string;
+          name: string;
+          per_guest?: boolean;
+          price_minor: number;
+        };
+        Update: {
+          active?: boolean;
+          id?: string;
+          name?: string;
+          per_guest?: boolean;
+          price_minor?: number;
+        };
+        Relationships: [];
+      };
+      events: {
+        Row: {
+          clear_until: string;
+          company_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          ended_at: string | null;
+          ends_at: string;
+          food_at: string | null;
+          guest_id: string;
+          hall_id: string;
+          hold_until: string | null;
+          id: string;
+          name: string;
+          note: string | null;
+          number: string;
+          pay_by: string | null;
+          people: number;
+          price_by: string;
+          price_minor: number;
+          reason: string | null;
+          setup_from: string;
+          setup_minor: number;
+          starts_at: string;
+          status: string;
+          tables: string | null;
+          event_bill: string | null;
+          setup_days: number | null;
+          take_hall: undefined | null;
+        };
+        ComputedFields: "event_bill" | "setup_days" | "take_hall";
+        Insert: {
+          clear_until: string;
+          company_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          ended_at?: string | null;
+          ends_at: string;
+          food_at?: string | null;
+          guest_id: string;
+          hall_id: string;
+          hold_until?: string | null;
+          id?: string;
+          name: string;
+          note?: string | null;
+          number: string;
+          pay_by?: string | null;
+          people: number;
+          price_by: string;
+          price_minor: number;
+          reason?: string | null;
+          setup_from: string;
+          setup_minor: number;
+          starts_at: string;
+          status?: string;
+          tables?: string | null;
+        };
+        Update: {
+          clear_until?: string;
+          company_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          ended_at?: string | null;
+          ends_at?: string;
+          food_at?: string | null;
+          guest_id?: string;
+          hall_id?: string;
+          hold_until?: string | null;
+          id?: string;
+          name?: string;
+          note?: string | null;
+          number?: string;
+          pay_by?: string | null;
+          people?: number;
+          price_by?: string;
+          price_minor?: number;
+          reason?: string | null;
+          setup_from?: string;
+          setup_minor?: number;
+          starts_at?: string;
+          status?: string;
+          tables?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "events_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "booking_list";
+            referencedColumns: ["company_id"];
+          },
+          {
+            foreignKeyName: "events_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "events_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "company_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "events_guest_id_fkey";
+            columns: ["guest_id"];
+            isOneToOne: false;
+            referencedRelation: "booking_list";
+            referencedColumns: ["guest_id"];
+          },
+          {
+            foreignKeyName: "events_guest_id_fkey";
+            columns: ["guest_id"];
+            isOneToOne: false;
+            referencedRelation: "guests";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "events_hall_id_fkey";
+            columns: ["hall_id"];
+            isOneToOne: false;
+            referencedRelation: "halls";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       expenses: {
         Row: {
           amount_minor: number;
@@ -1455,13 +1709,6 @@ export type Database = {
             foreignKeyName: "found_things_guest_id_fkey";
             columns: ["guest_id"];
             isOneToOne: false;
-            referencedRelation: "bill_list";
-            referencedColumns: ["guest_id"];
-          },
-          {
-            foreignKeyName: "found_things_guest_id_fkey";
-            columns: ["guest_id"];
-            isOneToOne: false;
             referencedRelation: "booking_list";
             referencedColumns: ["guest_id"];
           },
@@ -1505,13 +1752,6 @@ export type Database = {
           saved_by?: string | null;
         };
         Relationships: [
-          {
-            foreignKeyName: "guest_ids_guest_id_fkey";
-            columns: ["guest_id"];
-            isOneToOne: true;
-            referencedRelation: "bill_list";
-            referencedColumns: ["guest_id"];
-          },
           {
             foreignKeyName: "guest_ids_guest_id_fkey";
             columns: ["guest_id"];
@@ -1639,6 +1879,81 @@ export type Database = {
           name?: string;
           note?: string | null;
           phone?: string | null;
+        };
+        Relationships: [];
+      };
+      hall_times: {
+        Row: {
+          event_id: string;
+          hall_id: string;
+          starts_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          event_id: string;
+          hall_id: string;
+          starts_at: string;
+        };
+        Update: {
+          event_id?: string;
+          hall_id?: string;
+          starts_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "hall_times_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "event_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "hall_times_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "hall_times_hall_id_fkey";
+            columns: ["hall_id"];
+            isOneToOne: false;
+            referencedRelation: "halls";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      halls: {
+        Row: {
+          active: boolean;
+          created_at: string;
+          day_minor: number | null;
+          hour_minor: number | null;
+          id: string;
+          name: string;
+          people: number;
+          setup_minor: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          created_at?: string;
+          day_minor?: number | null;
+          hour_minor?: number | null;
+          id?: string;
+          name: string;
+          people: number;
+          setup_minor?: number;
+        };
+        Update: {
+          active?: boolean;
+          created_at?: string;
+          day_minor?: number | null;
+          hour_minor?: number | null;
+          id?: string;
+          name?: string;
+          people?: number;
+          setup_minor?: number;
         };
         Relationships: [];
       };
@@ -2165,6 +2480,13 @@ export type Database = {
             foreignKeyName: "requests_bill_id_fkey";
             columns: ["bill_id"];
             isOneToOne: false;
+            referencedRelation: "event_list";
+            referencedColumns: ["bill_id"];
+          },
+          {
+            foreignKeyName: "requests_bill_id_fkey";
+            columns: ["bill_id"];
+            isOneToOne: false;
             referencedRelation: "order_list";
             referencedColumns: ["bill_id"];
           },
@@ -2483,6 +2805,7 @@ export type Database = {
           detail: string | null;
           discount_minor: number | null;
           due: string | null;
+          event_id: string | null;
           from_date: string | null;
           guest_id: string | null;
           guest_name: string | null;
@@ -2540,6 +2863,20 @@ export type Database = {
             columns: ["company_id"];
             isOneToOne: false;
             referencedRelation: "company_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bills_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: true;
+            referencedRelation: "event_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bills_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: true;
+            referencedRelation: "events";
             referencedColumns: ["id"];
           },
         ];
@@ -2642,6 +2979,85 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      event_list: {
+        Row: {
+          bill_id: string | null;
+          clear_until: string;
+          company_id: string | null;
+          company_name: string | null;
+          contact: string;
+          created_at: string;
+          currency: string | null;
+          ends_at: string;
+          food_at: string | null;
+          guest_id: string;
+          hall_id: string;
+          hall_name: string;
+          hold_until: string | null;
+          id: string;
+          name: string;
+          note: string | null;
+          number: string;
+          paid_minor: number | null;
+          pay_by: string | null;
+          people: number;
+          phone: string | null;
+          price_by: string;
+          price_minor: number;
+          reason: string | null;
+          setup_from: string;
+          setup_minor: number;
+          starts_at: string;
+          state: string | null;
+          tables: string | null;
+          total_minor: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "events_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "booking_list";
+            referencedColumns: ["company_id"];
+          },
+          {
+            foreignKeyName: "events_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "events_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "company_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "events_guest_id_fkey";
+            columns: ["guest_id"];
+            isOneToOne: false;
+            referencedRelation: "booking_list";
+            referencedColumns: ["guest_id"];
+          },
+          {
+            foreignKeyName: "events_guest_id_fkey";
+            columns: ["guest_id"];
+            isOneToOne: false;
+            referencedRelation: "guests";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "events_hall_id_fkey";
+            columns: ["hall_id"];
+            isOneToOne: false;
+            referencedRelation: "halls";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       invoice_balances: {
         Row: {
           currency: string;
@@ -2732,6 +3148,10 @@ export type Database = {
         Args: { p_floor: number; p_numbers: string[]; p_type: string };
         Returns: number;
       };
+      add_to_event: {
+        Args: { p_amount: number; p_event: string; p_id: string; p_what: string };
+        Returns: undefined;
+      };
       allow_late: { Args: { p_id: string }; Returns: undefined };
       ask_expense: {
         Args: {
@@ -2787,6 +3207,10 @@ export type Database = {
       can_bill: { Args: Record<PropertyKey, never>; Returns: boolean };
       cancel_booking: {
         Args: { p_booking: string; p_reason: string; p_room: string };
+        Returns: undefined;
+      };
+      cancel_event: {
+        Args: { p_id: string; p_keep: number; p_reason: string };
         Returns: undefined;
       };
       cancel_line: { Args: { p_id: string; p_line: string; p_reason: string }; Returns: string };
@@ -2941,6 +3365,7 @@ export type Database = {
         Returns: string;
       };
       enable_audit: { Args: { target: unknown }; Returns: undefined };
+      end_event: { Args: { p_id: string; p_reason: string }; Returns: undefined };
       end_rooms: {
         Args: { p_ids: string[]; p_reason: string; p_status: string };
         Returns: undefined;
@@ -2980,6 +3405,20 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      event_bill: {
+        Args: {
+          p_event: Omit<
+            Database["hotel"]["Tables"]["events"]["Row"],
+            Database["hotel"]["Tables"]["events"]["ComputedFields"]
+          >;
+        };
+        Returns: string;
+      };
+      event_state: {
+        Args: { p_ends: string; p_hold: string; p_starts: string; p_status: string };
+        Returns: string;
+      };
+      event_when: { Args: { p_from: string; p_until: string }; Returns: string };
       explain_count: { Args: { p_id: string; p_note: string }; Returns: undefined };
       feature_on: { Args: { p_id: string }; Returns: boolean };
       feature_open_work: { Args: { p_id: string }; Returns: string };
@@ -3011,6 +3450,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      half_hours: { Args: { p_from: string; p_until: string }; Returns: string[] };
       has_id: { Args: { p_guest: string }; Returns: boolean };
       has_role: { Args: { roles: string[] }; Returns: boolean };
       house_copy: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -3067,6 +3507,7 @@ export type Database = {
           until_date: string;
         }[];
       };
+      line_day: { Args: { p_bill: string; p_event: string; p_kind: string }; Returns: string };
       local_time: { Args: { p_at: string }; Returns: string };
       lock_bill: {
         Args: { p_bill: string };
@@ -3077,6 +3518,7 @@ export type Database = {
           currency: string;
           detail: string | null;
           due: string | null;
+          event_id: string | null;
           id: string;
           kind: string;
           left_open_at: string | null;
@@ -3281,6 +3723,7 @@ export type Database = {
         };
         Returns: string;
       };
+      price_event: { Args: { p_id: string; p_reason: string }; Returns: undefined };
       price_for: { Args: { p_company: string; p_night: string; p_type: string }; Returns: number };
       price_of: { Args: { p_night: string; p_type: string }; Returns: number };
       private_read_only: { Args: { p_tables: string[] }; Returns: undefined };
@@ -3305,9 +3748,12 @@ export type Database = {
       reference_key: { Args: { p_reference: string }; Returns: string };
       refresh_invoice_status: { Args: { p_invoice_id: string }; Returns: string };
       refundable: { Args: { p_bill: string }; Returns: number };
+      release_halls: { Args: Record<PropertyKey, never>; Returns: undefined };
       release_holds: { Args: Record<PropertyKey, never>; Returns: undefined };
       remove_computer: { Args: { p_id: string }; Returns: undefined };
+      remove_event_package: { Args: { p_id: string }; Returns: undefined };
       remove_extra: { Args: { p_id: string }; Returns: undefined };
+      remove_hall: { Args: { p_id: string }; Returns: undefined };
       remove_menu_item: { Args: { p_id: string }; Returns: undefined };
       remove_room: { Args: { p_id: string }; Returns: undefined };
       remove_room_type: { Args: { p_id: string }; Returns: undefined };
@@ -3422,6 +3868,32 @@ export type Database = {
         Args: { p_company: string; p_price: number; p_type: string; p_until: string };
         Returns: undefined;
       };
+      save_event: {
+        Args: {
+          p_by: string;
+          p_clear: string;
+          p_company: string;
+          p_ends: string;
+          p_food_at: string;
+          p_guest: string;
+          p_hall: string;
+          p_hold_hours: number;
+          p_id: string;
+          p_name: string;
+          p_note: string;
+          p_packages: Json;
+          p_pay_by: string;
+          p_people: number;
+          p_setup: string;
+          p_starts: string;
+          p_tables: string;
+        };
+        Returns: string;
+      };
+      save_event_package: {
+        Args: { p_id: string; p_name: string; p_per_guest: boolean; p_price: number };
+        Returns: undefined;
+      };
       save_extra: { Args: { p_id: string; p_name: string; p_price: number }; Returns: undefined };
       save_guest: {
         Args: {
@@ -3433,6 +3905,17 @@ export type Database = {
           p_phone: string;
         };
         Returns: string;
+      };
+      save_hall: {
+        Args: {
+          p_day: number;
+          p_hour: number;
+          p_id: string;
+          p_name: string;
+          p_people: number;
+          p_setup: number;
+        };
+        Returns: undefined;
       };
       save_id: { Args: { p_guest: string; p_kind: string; p_number: string }; Returns: undefined };
       save_kept_rooms: { Args: { p_count: number }; Returns: undefined };
@@ -3499,6 +3982,7 @@ export type Database = {
       };
       send_invoice: { Args: { p_bill: string }; Returns: undefined };
       set_booking_company: { Args: { p_booking: string; p_company: string }; Returns: undefined };
+      set_booking_event: { Args: { p_booking: string; p_event: string }; Returns: undefined };
       set_company_guest: {
         Args: { p_company: string; p_guest: string; p_may: boolean };
         Returns: undefined;
@@ -3525,6 +4009,15 @@ export type Database = {
           p_stay: string;
         };
         Returns: undefined;
+      };
+      setup_days: {
+        Args: {
+          p_event: Omit<
+            Database["hotel"]["Tables"]["events"]["Row"],
+            Database["hotel"]["Tables"]["events"]["ComputedFields"]
+          >;
+        };
+        Returns: number;
       };
       show_id: {
         Args: { p_guest: string };
@@ -3555,6 +4048,15 @@ export type Database = {
         Returns: string;
       };
       still_open: { Args: { p_bill: string }; Returns: number };
+      take_hall: {
+        Args: {
+          p_event: Omit<
+            Database["hotel"]["Tables"]["events"]["Row"],
+            Database["hotel"]["Tables"]["events"]["ComputedFields"]
+          >;
+        };
+        Returns: undefined;
+      };
       take_item_back: { Args: { p_item: string; p_reason: string }; Returns: undefined };
       take_nights: {
         Args: { p_id: string; p_nights: string[]; p_room: string };
@@ -3630,6 +4132,7 @@ export type Database = {
           p_amount: number;
           p_bill: string;
           p_booking?: string;
+          p_event?: string;
           p_extra?: string;
           p_id: string;
           p_kind: string;

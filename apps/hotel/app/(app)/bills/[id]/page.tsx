@@ -103,7 +103,9 @@ export default async function BillPage({
       {firm ? (
         <Back href={`/companies/${bill.company_id}`}>{bill.guest_name}</Back>
       ) : (
-        <Back href="/bills">Bills</Back>
+        <Back href={bill.event_id ? `/halls/${bill.event_id}` : "/bills"}>
+          {bill.event_id ? bill.guest_name : "Bills"}
+        </Back>
       )}
       <PageHeader
         title={firm ? `Invoice of ${bill.detail}` : `Bill of ${bill.guest_name}`}
@@ -248,7 +250,8 @@ export default async function BillPage({
               </HotelTable>
             )}
             <div className="mt-5 flex flex-wrap gap-2">
-              {(over && !office) || (firm && (over || !office)) ? null : (
+              {/* An event has its own button, on its page. */}
+              {bill.event_id || (over && !office) || (firm && (over || !office)) ? null : (
                 <FormDialog
                   trigger={
                     <>

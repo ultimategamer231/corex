@@ -14,6 +14,7 @@ import {
   Coins,
   DoorClosed,
   LogOut,
+  PartyPopper,
   ReceiptText,
   Scale,
   Smartphone,
@@ -29,12 +30,14 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { RateButton } from "@/components/bill-parts";
 import { Facts } from "@/components/bits";
 import { Cell, Head, HotelTable, Total } from "@/components/table";
+import { HallsSoon } from "@/components/halls-soon";
 import { must } from "@/lib/action";
 import { dueOf, getRate } from "@/lib/bill";
 import { arrivals, clockTime, lateness, leaving, roomLook } from "@/lib/board";
 import { getBoard } from "@/lib/board-data";
 import { type Taking, takingOf } from "@/lib/cash";
 import { addDays, dayNumber, monthYear, shortDay } from "@/lib/days";
+import { getEventsSoon } from "@/lib/event-data";
 import { homeFor } from "@/lib/home";
 import { METHODS } from "@/lib/money";
 import { getSettings } from "@/lib/org";
@@ -107,7 +110,7 @@ export default async function HomePage() {
   const monthStart = `${today.slice(0, 7)}-01`;
   // Two weeks of nights; early in the month the days before it too.
   const firstNight = addDays(today, -13);
-  const [month, nights, open, last, work] = await Promise.all([
+  const [month, nights, open, last, work, events] = await Promise.all([
     supabase.rpc("takings", { p_from: monthStart, p_to: today }).then(rows),
     supabase.rpc("occupancy", { p_from: firstNight, p_to: today }).then(rows),
     selectAll((from, to) =>
@@ -126,6 +129,7 @@ export default async function HomePage() {
       .maybeSingle()
       .then(rows),
     supabase.rpc("at_work").then(rows),
+    getEventsSoon(`${addDays(today, 2)}T00:00:00Z`),
   ]);
   const list: Taking[] = month.filter((t) => t.day === today);
   const received = list.filter((t) => t.part !== "expense");
@@ -144,7 +148,10 @@ export default async function HomePage() {
       b.status !== "booked" &&
       (b.kind === "stay" || ((b.open_minor ?? 0) > 0 && (b.kind !== "company" || b.sent_at))),
   );
-  const owed = open.reduce((t, b) => t + (b.balance_minor ?? 0), 0);
+  // The bill of an event is written when it is booked, long before anybody has to pay.
+  const owed = open
+    .filter((b) => b.kind !== "event" || b.status !== "booked")
+    .reduce((t, b) => t + (b.balance_minor ?? 0), 0);
   const count = last?.cash_counts;
   const gap =
     count && last.day >= addDays(today, -2)
@@ -159,6 +166,10 @@ export default async function HomePage() {
           .join(", ")
       : "";
   const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
+  const unpaid = events.filter(
+    (e) =>
+      !e.company_id && (e.total_minor ?? 0) > (e.paid_minor ?? 0) && (e.pay_by ?? today) <= today,
+  );
   const items: AttentionItem[] = [
     ...(waiting.counted
       ? [
@@ -224,6 +235,13 @@ export default async function HomePage() {
         action: "Open",
       };
     }),
+    ...unpaid.map((e) => ({
+      icon: <PartyPopper />,
+      title: `${e.name} is not paid yet`,
+      detail: `${money((e.total_minor ?? 0) - (e.paid_minor ?? 0), e.currency ?? baseCurrency)} for ${e.hall_name}`,
+      href: `/halls/${e.id}`,
+      action: "Open",
+    })),
     ...(gap
       ? [
           {
@@ -320,6 +338,7 @@ export default async function HomePage() {
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <div className="flex min-w-0 flex-col gap-6">
             <AttentionList id="needs" title="Needs you" items={items} />
+            <HallsSoon events={events} today={today} timezone={timezone} />
             <BarSeries
               id="nights"
               title="Rooms taken each night"

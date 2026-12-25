@@ -10,8 +10,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Back, Facts, Lines } from "@/components/bits";
 import { FormDialog } from "@/components/form-dialog";
+import { EventBadge } from "@/components/event-look";
 import { StateBadge } from "@/components/state-badge";
 import { IdFields } from "@/components/id-fields";
+import { whenWords } from "@/lib/events";
+import { getToday } from "@/lib/today";
 import { getFeatures } from "@/lib/feature-state";
 import { stayWords } from "@/lib/days";
 import { getSettings } from "@/lib/org";
@@ -29,7 +32,7 @@ export default async function GuestPage({ params }: { params: Promise<{ id: stri
   const { supabase, member } = await requireRoles(DESK);
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const [guest, bookings, { baseCurrency }, { on }, hasId] = await Promise.all([
+  const [guest, bookings, { baseCurrency, timezone }, { on }, hasId, events] = await Promise.all([
     supabase.from("guests").select("*").eq("id", id).maybeSingle().then(rows),
     selectAll((from, to) =>
       supabase
@@ -43,8 +46,16 @@ export default async function GuestPage({ params }: { params: Promise<{ id: stri
     getSettings(),
     getFeatures(),
     supabase.rpc("has_id", { p_guest: id }).then(rows),
+    supabase
+      .from("event_list")
+      .select("*")
+      .eq("guest_id", id)
+      .order("starts_at", { ascending: false })
+      .limit(100)
+      .then(rows),
   ]);
   if (!guest) notFound();
+  const today = await getToday();
   const open = bookings.some((b) => b.status === "booked" || b.status === "in");
   const stays = bookings.filter((b) => b.status === "in" || b.status === "out");
   return (
@@ -117,6 +128,26 @@ export default async function GuestPage({ params }: { params: Promise<{ id: stri
           )}
         </Panel>
         <div className="flex min-w-0 flex-col gap-6">
+          {on.has("halls") && events.length > 0 ? (
+            <Panel id="events" title="Events">
+              <Lines>
+                {events.map((e) => (
+                  <li key={e.id} className="flex flex-col items-start gap-1 py-3">
+                    <Link
+                      href={`/halls/${e.id}`}
+                      className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
+                    >
+                      {e.name}
+                    </Link>
+                    <p className="-mt-2 text-sm text-ink-soft">
+                      {whenWords(e.starts_at ?? "", e.ends_at ?? "", timezone)}, {e.hall_name}
+                    </p>
+                    <EventBadge event={e} today={today} />
+                  </li>
+                ))}
+              </Lines>
+            </Panel>
+          ) : null}
           <Panel id="contact" title="Contact">
             <Facts
               rows={[

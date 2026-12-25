@@ -621,6 +621,26 @@ The plan with the seven choices you approved on 25 December 2026 is in [hotel-pl
 
 **HOTEL-60. An account is closed only when nobody of the company is here or booked and everything is paid.** The same counts for switching the feature off. Old invoices stay.
 
+**HOTEL-61. A hall is taken in half hours, with the time for setting up and clearing.** Two events can touch but never overlap. The database keeps one row for each hall and half hour, so two people who press at the same moment cannot both get it.
+
+**HOTEL-62. By the hour or by the day, whichever the Owner gave a price for.** A day is up to 24 hours from the start, so a wedding until 02:00 is one day. Half an hour costs half. Setting up on the day of the event is free; every extra day the hall is blocked costs the price the Owner sets for that, or nothing.
+
+**HOTEL-63. The agreed price of an event stays.** Change the time or the number of guests, and only that line is written again, at the old price. Another hall, or hours instead of a day, takes the price of today. A line the Manager took off does not come back.
+
+**HOTEL-64. The whole price is on the bill when an event is booked, and it counts in the reports on the day of the event.** Until then it is not shown as money somebody owes. Everything is to be paid by the day it starts, or by a day the front desk chooses.
+
+**HOTEL-65. An event can wait 48 hours for a deposit, like a room.** Then the hall is free again by itself. There is no fixed deposit: any payment keeps the hall.
+
+**HOTEL-66. Cancelling an event before it starts clears its bill.** When money was paid, only the Manager or the Owner can cancel, and they say how much the hotel keeps. The rest goes back the usual way, with a second person. After the start nothing can be cancelled.
+
+**HOTEL-67. An event of a company goes on its invoice for the month of the event.** Who pays cannot be changed later: cancel and book again. Once that invoice is sent, the event does not change any more.
+
+**HOTEL-68. Halls and packages have no hotel tax,** like food and extras. Ask an accountant whether they need a tax of their own.
+
+**HOTEL-69. Rooms for an event are normal bookings, each with its own bill.** The event only shows them together.
+
+**HOTEL-70. The front desk books halls; only the Owner changes halls, packages and prices.** Halls need the internet.
+
 ---
 
 ## What Claude always leaves to you

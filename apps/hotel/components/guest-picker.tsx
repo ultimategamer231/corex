@@ -17,7 +17,13 @@ function before(g: KnownGuest): string {
 }
 
 /** Name and phone of a guest; somebody who was here before is offered while typing. */
-export function GuestPicker({ chosen = null }: { chosen?: KnownGuest | null }) {
+export function GuestPicker({
+  chosen = null,
+  about = "this stay",
+}: {
+  chosen?: KnownGuest | null;
+  about?: string;
+}) {
   const [guest, setGuest] = useState<KnownGuest | null>(chosen);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -93,7 +99,7 @@ export function GuestPicker({ chosen = null }: { chosen?: KnownGuest | null }) {
           </ul>
         ) : null}
       </div>
-      <Tick name="messages_ok" label="The guest agrees to receive messages about this stay" />
+      <Tick name="messages_ok" label={`The guest agrees to receive messages about ${about}`} />
     </>
   );
 }

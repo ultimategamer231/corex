@@ -46,6 +46,100 @@ export async function saveRoomType(_previous: FormState, formData: FormData): Pr
   );
 }
 
+const hallSchema = z
+  .object({
+    id: z.uuid().optional(),
+    name: requiredText("the name", 60),
+    people: whole("how many people", 1, 5000),
+    day: optionalPrice,
+    hour: optionalPrice,
+    setup: optionalPrice,
+  })
+  .refine((d) => d.day !== null || d.hour !== null, {
+    path: ["day"],
+    message: "Enter a price for a day or for an hour",
+  });
+
+export async function saveHall(_previous: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    { roles: OWNER, schema: hallSchema, revalidate: ["/"], demoBlocked: true },
+    async (d, { supabase }) => {
+      must(
+        await supabase.rpc("save_hall", {
+          p_id: orNull(d.id),
+          p_name: d.name,
+          p_people: d.people,
+          p_hour: orNull(d.hour),
+          p_day: orNull(d.day),
+          p_setup: d.setup ?? 0,
+        }),
+      );
+      return d.id ? "Saved. New prices count for new events only." : `${d.name} is ready.`;
+    },
+  );
+}
+
+export async function removeHall(_previous: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    {
+      roles: OWNER,
+      schema: z.object({ id: z.uuid() }),
+      revalidate: ["/"],
+      demoBlocked: true,
+    },
+    async (d, { supabase }) => {
+      must(await supabase.rpc("remove_hall", { p_id: d.id }));
+      return "Removed. Its old events stay.";
+    },
+  );
+}
+
+export async function savePackage(_previous: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    {
+      roles: OWNER,
+      schema: z.object({
+        id: z.uuid().optional(),
+        name: requiredText("the name", 80),
+        per: z.enum(["guest", "event"]),
+        price,
+      }),
+      revalidate: ["/"],
+      demoBlocked: true,
+    },
+    async (d, { supabase }) => {
+      must(
+        await supabase.rpc("save_event_package", {
+          p_id: orNull(d.id),
+          p_name: d.name,
+          p_per_guest: d.per === "guest",
+          p_price: d.price,
+        }),
+      );
+      return "Saved.";
+    },
+  );
+}
+
+export async function removePackage(_previous: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    {
+      roles: OWNER,
+      schema: z.object({ id: z.uuid() }),
+      revalidate: ["/"],
+      demoBlocked: true,
+    },
+    async (d, { supabase }) => {
+      must(await supabase.rpc("remove_event_package", { p_id: d.id }));
+      return "Removed. Events that already have it keep it.";
+    },
+  );
+}
+
 const floor = whole("the floor", 0, 60);
 
 export async function addRooms(_previous: FormState, formData: FormData): Promise<FormState> {

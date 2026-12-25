@@ -85,11 +85,11 @@ declare
   v_line {{schema}}.bill_lines;
 begin
   select * into v_line from {{schema}}.bill_lines where id = p_line;
-  insert into {{schema}}.bill_lines (bill_id, kind, what, booking_room_id, booking_id, night, extra_id, order_id, amount_minor,
+  insert into {{schema}}.bill_lines (bill_id, kind, what, booking_room_id, booking_id, night, event_id, extra_id, order_id, amount_minor,
     tax_percent, tax_minor, day, level, request_id, reverses_id, reason, created_at, created_by)
-  values (v_line.bill_id, v_line.kind, v_line.what, v_line.booking_room_id, v_line.booking_id, v_line.night, v_line.extra_id,
+  values (v_line.bill_id, v_line.kind, v_line.what, v_line.booking_room_id, v_line.booking_id, v_line.night, v_line.event_id, v_line.extra_id,
     v_line.order_id, -v_line.amount_minor, v_line.tax_percent, -v_line.tax_minor,
-    {{schema}}.book_day({{schema}}.today()), v_line.level, p_request, p_line, trim(p_reason), {{schema}}.clock(),
+    {{schema}}.book_day(greatest(v_line.day, {{schema}}.today())), v_line.level, p_request, p_line, trim(p_reason), {{schema}}.clock(),
     (select auth.uid()));
   if {{schema}}.over_limit(v_line.bill_id) is not null then
     raise exception 'The discount on this bill would be too large then. Take the discount back first.'

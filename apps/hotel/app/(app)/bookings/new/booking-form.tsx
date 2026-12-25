@@ -33,6 +33,7 @@ export function BookingForm({
   currency,
   guest,
   payers,
+  event,
 }: {
   today: string;
   first: FirstChoice;
@@ -42,6 +43,8 @@ export function BookingForm({
   currency: string;
   guest: KnownGuest | null;
   payers: readonly Payer[];
+  /** Rooms for an event in a hall. */
+  event?: string;
 }) {
   const [id] = useState(() => crypto.randomUUID());
   const [from, setFrom] = useState(first.from);
@@ -110,6 +113,7 @@ export function BookingForm({
     >
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="rooms" value={JSON.stringify(picks)} />
+      {event ? <input type="hidden" name="event" value={event} /> : null}
       <div className="flex min-w-0 flex-col gap-6">
         <Panel id="when" title="When">
           <div className="flex flex-col gap-4">

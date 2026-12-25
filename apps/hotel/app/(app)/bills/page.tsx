@@ -46,6 +46,8 @@ function listOf(supabase: HotelDb, show: BillsShow, search: string) {
         .or("open_minor.gt.0,and(kind.eq.stay,balance_minor.gt.0)")
         // The invoice of a month that is not sent yet is nobody's debt.
         .or("kind.neq.company,sent_at.not.is.null")
+        // An event that is still to come pays by its day.
+        .or("kind.neq.event,status.neq.booked")
     );
   if (show === "back") return query.not("status", "in", "(booked,in)").lt("balance_minor", 0);
   return query;

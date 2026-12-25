@@ -13,7 +13,14 @@ import { BookingForm } from "./booking-form";
 
 export const metadata: Metadata = { title: "New booking" };
 
-type Params = { from?: string; until?: string; room?: string; type?: string; guest?: string };
+type Params = {
+  from?: string;
+  until?: string;
+  room?: string;
+  type?: string;
+  guest?: string;
+  event?: string;
+};
 const UUID = /^[0-9a-f-]{36}$/;
 
 export default async function NewBookingPage({ searchParams }: { searchParams: Promise<Params> }) {
@@ -23,7 +30,7 @@ export default async function NewBookingPage({ searchParams }: { searchParams: P
   const today = await getToday();
   const from = isDay(p.from) && p.from >= today ? p.from : today;
   const until = isDay(p.until) && p.until > from ? p.until : addDays(from, 1);
-  const [{ baseCurrency }, offers, payers, rules, room, guest] = await Promise.all([
+  const [{ baseCurrency }, offers, payers, rules, room, guest, event] = await Promise.all([
     getSettings(),
     getOffers(from, until, false),
     getPayers(),
@@ -44,6 +51,15 @@ export default async function NewBookingPage({ searchParams }: { searchParams: P
           .maybeSingle()
           .then(rows)
       : null,
+    p.event && UUID.test(p.event)
+      ? supabase
+          .from("events")
+          .select("id, name")
+          .eq("id", p.event)
+          .eq("status", "booked")
+          .maybeSingle()
+          .then(rows)
+      : null,
   ]);
   const stays = guest
     ? rows(
@@ -58,7 +74,14 @@ export default async function NewBookingPage({ searchParams }: { searchParams: P
     : [];
   return (
     <>
-      <PageHeader title="New booking" description="Nothing is saved until you press Save booking" />
+      <PageHeader
+        title="New booking"
+        description={
+          event
+            ? `Rooms for ${event.name}. Nothing is saved until you press Save booking`
+            : "Nothing is saved until you press Save booking"
+        }
+      />
       <BookingForm
         today={today}
         first={{
@@ -71,6 +94,7 @@ export default async function NewBookingPage({ searchParams }: { searchParams: P
         weekend={rules.weekend_days.join("")}
         currency={baseCurrency}
         payers={payers}
+        event={event?.id}
         guest={guest ? { ...guest, stays: stays.length, last: stays[0]?.from_date ?? null } : null}
       />
     </>

@@ -4,7 +4,7 @@ import { formatPhone } from "@corex/core/phone";
 import { rows } from "@corex/product/queries";
 import { cleanSearch, phonePart } from "@corex/product/search";
 import type { SearchHit } from "@corex/ui/shell";
-import { stayWords } from "@/lib/days";
+import { shortDay, stayWords } from "@/lib/days";
 import { getFeatures } from "@/lib/feature-state";
 import { DESK } from "@/lib/roles";
 import { getSession, memberHas } from "@/lib/session";
@@ -20,7 +20,7 @@ export async function searchAll(text: string): Promise<SearchHit[]> {
   if (!memberHas(member, DESK)) return [];
   const phone = phonePart(term);
   const guestQuery = supabase.from("guests").select("id, name, phone");
-  const [{ on }, guests, bookings, rooms] = await Promise.all([
+  const [{ on }, guests, bookings, rooms, events] = await Promise.all([
     getFeatures(),
     (phone ? guestQuery.ilike("phone", `%${phone}%`) : guestQuery.ilike("name", `%${term}%`))
       .order("name")
@@ -41,6 +41,14 @@ export async function searchAll(text: string): Promise<SearchHit[]> {
       .order("number")
       .limit(MOST)
       .then(rows),
+    supabase
+      .from("event_list")
+      .select("id, name, hall_name, starts_at")
+      .neq("state", "cancelled")
+      .ilike("name", `%${term}%`)
+      .order("starts_at", { ascending: false })
+      .limit(MOST)
+      .then(rows),
   ]);
   const pages = navFor(member.roles, on)
     .filter((n) => n.label.toLowerCase().includes(term.toLowerCase()))
@@ -59,6 +67,13 @@ export async function searchAll(text: string): Promise<SearchHit[]> {
       title: `${b.number}, ${b.guest_name}`,
       detail: stayWords(b.from_date ?? "", b.until_date ?? "", b.day_use ?? false),
       href: `/bookings/${b.id}`,
+    })),
+    ...(on.has("halls") ? events : []).map((e) => ({
+      kind: "event",
+      id: e.id ?? "",
+      title: e.name ?? "",
+      detail: `${e.hall_name}, ${shortDay((e.starts_at ?? "").slice(0, 10))}`,
+      href: `/halls/${e.id}`,
     })),
     ...rooms.map((r) => ({
       kind: "room",

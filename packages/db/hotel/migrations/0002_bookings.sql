@@ -769,7 +769,7 @@ create function {{schema}}.audit_private_row()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare
   v_private constant text[] := array['name', 'phone', 'email', 'note', 'guest_name', 'payload',
-    'contact', 'address'];
+    'contact', 'address', 'title'];
   v_before jsonb := case when tg_op <> 'INSERT' then to_jsonb(old) - v_private end;
   v_after jsonb := case when tg_op <> 'DELETE' then to_jsonb(new) - v_private end;
 begin

@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   ListChecks,
   PackageSearch,
+  PartyPopper,
   ReceiptText,
   Settings,
   SprayCan,
@@ -80,6 +81,15 @@ const ITEMS: Item[] = [
     bottom: DESK,
   },
   { href: "/guests", label: "Guests", group: ROOMS, icon: <Users />, roles: DESK },
+  {
+    href: "/halls",
+    label: "Halls and events",
+    shortLabel: "Halls",
+    group: ROOMS,
+    icon: <PartyPopper />,
+    roles: DESK,
+    feature: "halls",
+  },
   {
     href: "/clean",
     label: "Rooms to clean",
