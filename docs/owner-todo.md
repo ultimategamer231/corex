@@ -15,10 +15,10 @@ Only the things that need you. Claude updates this list after every block of wor
 | 5. Corex Church           | With part 4        | Ready for you |
 | 6. Hospital & Clinic      | After part 1       | Ready for you |
 | 7. Business Hub           | When you have time | Ready for you |
-| 8. Hotel & Guesthouse     | Today              | Started       |
+| 8. Hotel & Guesthouse     | After the merge    | Ready for you |
 | 9. Monthly billing        | Today              | Ready for you |
 | 10. New designs and rules | Today              | Ready for you |
-| 11. The review session    | When you have time | Ready for you |
+| 11. The review session    | After Hotel, Tools | Waiting       |
 
 All six demos are live since 24 December: College, School, Hospital & Clinic, Finance, Loyalty and Church.
 
@@ -253,10 +253,28 @@ A new product, built by a second Claude session on its own branch. It never merg
 
 - [x] Hotel first, then the susu system, then the shop system
 - [x] The session is started and makes the mock-ups
-- [ ] **Show the mock-ups to two hotel or guesthouse owners** before you approve them
-- [ ] **Approve the mock-up,** then the plan
-- [ ] **Set the prices** before the website page is made
-- [ ] **When it is finished,** paste its last message here
+- [x] You approved the mock-up and the plan
+- [x] The prices approved
+- [ ] **When the session is finished,** paste its last message into the session that checks and merges
+
+### After the merge
+
+- [ ] **The demo's address:** make the Vercel project for the hotel demo and the address `demo-hotel` (steps in `docs/demos.md`)
+- [ ] **In Supabase,** add `demo_hotel` to the exposed schemas (Settings, Data API)
+- [ ] Then the other session runs **Website database** and **Demo reset**
+
+### Try it
+
+- [ ] Sign in to the demo as the front desk: check a guest in, take a payment, check the guest out
+- [ ] On your phone, open the booking page and book a room as a guest
+- [ ] **Show it to two hotel or guesthouse owners.** Ask what is missing on their busiest day
+- [ ] On a real computer: choose it as front desk computer, switch the internet off, and work for ten minutes
+- [ ] Print a bill and a receipt on paper
+
+### For the first real client
+
+- [ ] Decide with them: the features, the people, the rooms and prices, when the day closes
+- [ ] SMS only if they want it: an account with an SMS company, paid by the client
 
 ---
 
@@ -265,7 +283,7 @@ A new product, built by a second Claude session on its own branch. It never merg
 Built with the rules you approved on 25 December. It is live since 25 December, together with the new rule in part 10. Corex Admin now makes monthly and maintenance invoices by itself. How it works: section 7 of [admin-guide.md](admin-guide.md).
 
 - [x] The plan and its five rules approved
-- [ ] **Add the monthly prices** in Admin, **Settings**, **Price list**: Loyalty $45 and setup $150, Church $70 and setup $200, extra branch $20
+- [ ] **Add the monthly prices** in Admin, **Settings**, **Price list**: Loyalty $45 and setup $150, Church $70 and setup $200, extra branch $20. For the hotel also the others: first year $1,100, renewal $350, Handover $2,500, monthly $75 and setup $150
 - [ ] [M-27](decisions.md#m-27-time-a-system-is-paused-is-not-billed-by-the-month): a paused client does not pay for the paused time
 
 ---

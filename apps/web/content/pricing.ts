@@ -2,7 +2,8 @@
 // website mockup until BUSINESS.md confirms them (PROGRESS.md open question).
 
 export type PriceRow = {
-  id: "finance" | "school-highschool" | "clinic" | "school-college" | "loyalty" | "church";
+  id:
+    "finance" | "school-highschool" | "clinic" | "school-college" | "loyalty" | "church" | "hotel";
   name: string;
   /** Short label on a product page's price table. */
   productLabel: string;
@@ -25,6 +26,8 @@ const loyaltyMonthly = { price: 45, setup: 150 };
 const loyaltyMaintenance = { year: 300, month: 30 };
 const churchMonthly = { price: 70, setup: 200 };
 const churchMaintenance = { year: 400, month: 40 };
+const hotelMonthly = { price: 75, setup: 150 };
+const hotelMaintenance = { year: 400, month: 40 };
 
 /** The lines about paying by the month and maintenance, made from the numbers above. */
 function monthlyLines(
@@ -121,6 +124,28 @@ export const prices: PriceRow[] = [
         ...monthlyLines(churchMonthly, churchMaintenance),
         { name: "Each extra branch", price: "$200 a year or $20 a month" },
         { name: "Connecting your SMS provider", price: "$100 once" },
+      ],
+    },
+  },
+  // Approved by the owner on 2026-12-25 (docs/decisions.md, HOTEL-87).
+  {
+    id: "hotel",
+    name: "Hotel & Guesthouse Management",
+    productLabel: "Hotel & Guesthouse Management",
+    managedFirstYear: 1100,
+    managedRenewal: 350,
+    handover: 2500,
+    monthly: hotelMonthly,
+    maintenance: hotelMaintenance,
+    // As with the hospital: the prices are for what is always included.
+    more: {
+      title: "Hotel & Guesthouse Management: pay by the month, and features you choose",
+      items: [
+        ...monthlyLines(hotelMonthly, hotelMaintenance),
+        {
+          name: "Restaurant, halls, booking page, messages and the other features you want",
+          price: "In your quote",
+        },
       ],
     },
   },

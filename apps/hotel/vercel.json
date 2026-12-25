@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "ignoreCommand": "npx turbo-ignore",
+  "git": {
+    "deploymentEnabled": {
+      "claude/**": false,
+      "dependabot/**": false
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/keepalive",
+      "schedule": "44 11 * * *"
+    }
+  ]
+}

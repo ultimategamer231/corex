@@ -731,6 +731,158 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
       ),
     ],
   },
+  hotel: {
+    owner: [
+      stop(
+        "/",
+        "The hotel at a glance",
+        "How the hotel is doing today",
+        "Who comes and who leaves, how many rooms are sold, and what waits for a decision.",
+      ),
+      stop(
+        "/reports",
+        "Reports",
+        "Which nights sell, and which do not",
+        "Rooms sold, money taken by each person, who still owes you. Take it with you as an Excel file.",
+      ),
+      stop(
+        "/activity",
+        "Staff activity",
+        "Who did what, and when",
+        "Every price, discount and cancelled payment with a name and a time. Nobody can delete a line.",
+      ),
+      stop(
+        "/prices",
+        "Rooms and prices",
+        "Your prices, your seasons",
+        "A price for the week, for the weekend and for Christmas. The front desk cannot change them.",
+      ),
+      stop(
+        "/settings",
+        "Settings",
+        "Switch on only what you need",
+        "Halls, companies, the restaurant, the booking page. What you do not use is not in the way.",
+      ),
+    ],
+    manager: [
+      stop(
+        "/",
+        "What waits for you",
+        "Your decisions in one place",
+        "Refunds, discounts, expenses and mobile money to check. Open one and decide.",
+      ),
+      stop(
+        "/close",
+        "Closing the day",
+        "The cash is counted every evening",
+        "One person counts, another closes. Yesterday evening waits here, with money missing.",
+      ),
+      stop(
+        "/calendar",
+        "The calendar",
+        "Four weeks on one page",
+        "The full weekend is a wedding. The top floor is closed for repairs, so nobody can book it.",
+      ),
+      stop(
+        "/halls",
+        "Halls and events",
+        "The wedding: hall, food and rooms on one bill",
+        "Open the wedding to see what it costs, what was paid and which rooms belong to it.",
+      ),
+      stop(
+        "/companies",
+        "Company accounts",
+        "One invoice each month",
+        "The company's people stay and leave without paying, and you send one invoice.",
+      ),
+    ],
+    desk: [
+      stop(
+        "/today",
+        "Your day",
+        "Who comes, who leaves",
+        "Press Check in when a guest arrives. Every room shows if it is clean.",
+      ),
+      stop(
+        "/rooms",
+        "The room board",
+        "Every room, right now",
+        "Free, taken, to clean or under repair. Press a room to see its guest.",
+      ),
+      stop(
+        "/calendar",
+        "The calendar",
+        "Press a free night to book it",
+        "A room can never be booked twice for the same night, also when two people press together.",
+      ),
+      stop(
+        "/bills",
+        "Bills",
+        "US and Liberian dollars on one bill",
+        "Nights, laundry and the restaurant come on it by themselves. Take cash or mobile money and print the receipt.",
+      ),
+      stop(
+        "/messages",
+        "Messages",
+        "The message is already written",
+        "Who arrives tomorrow, whose deposit is missing, whom to thank. One press opens WhatsApp.",
+      ),
+    ],
+    housekeeper: [
+      stop(
+        "/clean",
+        "Rooms to clean",
+        "The most urgent room is first",
+        "Press Start, then Clean. The front desk sees it at once and can give the room away.",
+      ),
+      stop(
+        "/repairs",
+        "Problems",
+        "Something is broken? Say it here",
+        "Choose the room and write what is wrong. It does not get lost on a piece of paper.",
+      ),
+      stop(
+        "/found",
+        "Lost and found",
+        "What a guest forgot",
+        "Write down what you found and in which room. The front desk sees who slept there.",
+      ),
+    ],
+    restaurant: [
+      stop(
+        "/orders/new",
+        "A new bill",
+        "Press the dishes, done",
+        "Choose the table and what was ordered. The bill adds up by itself.",
+      ),
+      stop(
+        "/orders",
+        "Open bills",
+        "Pay now, or on the room",
+        "Open a bill: take the money, or put it on the room of a guest who is staying here.",
+      ),
+      stop(
+        "/menu",
+        "The menu",
+        "Sold out? One switch",
+        "A dish that is sold out cannot be ordered until you switch it back on.",
+      ),
+    ],
+    guest: [
+      stop(
+        "/book",
+        "Booking a room",
+        "No app and no account",
+        "Guests open this page from a link or a printed code. They see which rooms are free and what they cost.",
+      ),
+      stop(
+        "/book",
+        "What happens next",
+        "The booking goes to the front desk",
+        "Book a room here, then switch to the Front desk: it waits under Bookings. If you typed a deposit, the Manager checks it.",
+      ),
+    ],
+  },
   loyalty: {
     guest: [
       stop(

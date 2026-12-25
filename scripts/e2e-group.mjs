@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 const PARTS = {
   care: /^(clinic|loyalty)(-|$)/,
   church: /^church(-|$)/,
+  hotel: /^hotel(-|$)/,
 };
 
 const part = process.argv[2] ?? "";
@@ -21,7 +22,7 @@ const chosen =
 
 if (chosen.length === 0) {
   process.stderr.write(
-    `No tests in part "${part}". Use rest, ${Object.keys(PARTS).join(" or ")}.\n`,
+    `No tests in part "${part}". Use rest, ${Object.keys(PARTS).join(", ")}.\n`,
   );
   process.exit(1);
 }

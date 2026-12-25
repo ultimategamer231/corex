@@ -197,6 +197,7 @@ describe("new client form (LEAD-06)", () => {
     expect(productFromLead("school-highschool")).toBe("school_highschool");
     expect(productFromLead("loyalty")).toBe("loyalty");
     expect(productFromLead("church")).toBe("church");
+    expect(productFromLead("hotel")).toBe("hotel");
     expect(productFromLead("website")).toBe("custom");
     expect(productFromLead(null)).toBe("custom");
   });

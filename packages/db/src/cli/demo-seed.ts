@@ -1,4 +1,4 @@
-// pnpm demo:seed --demo <college|highschool|clinic|finance|loyalty|church> [--project <label>]
+// pnpm demo:seed --demo <college|highschool|clinic|finance|loyalty|church|hotel> [--project <label>]
 // Rebuilds a public demo with its sample data and sign-ins (SPEC.md 11.4, 11.5).
 // Without --project it uses the local stack; the nightly reset passes --project demo
 // (DATABASE_URL_DEMO, SUPABASE_URL_DEMO, SUPABASE_SERVICE_ROLE_KEY_DEMO).
@@ -11,9 +11,9 @@ import { supabaseAdmin, supabaseAdminConfig } from "../supabase-admin.ts";
 import { parseOptions, run } from "./args.ts";
 
 const options = parseOptions(
-  "demo:seed --demo <college|highschool|clinic|finance|loyalty|church> [--project <label>]",
+  "demo:seed --demo <college|highschool|clinic|finance|loyalty|church|hotel> [--project <label>]",
   {
-    demo: z.enum(["college", "highschool", "clinic", "finance", "loyalty", "church"]),
+    demo: z.enum(["college", "highschool", "clinic", "finance", "loyalty", "church", "hotel"]),
     project: z.string().default(LOCAL_PROJECT),
   },
 );

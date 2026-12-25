@@ -1,4 +1,5 @@
 import {
+  BedDouble,
   BookOpen,
   Church,
   CalendarCheck,
@@ -16,6 +17,7 @@ import {
   Stethoscope,
   User,
   Users,
+  UtensilsCrossed,
   Wallet,
 } from "lucide-react";
 import type * as React from "react";
@@ -45,6 +47,10 @@ const ICONS: Record<string, React.ReactElement> = {
   usher: <ScanLine />,
   head: <Network />,
   member: <IdCard />,
+  manager: <ClipboardList />,
+  desk: <ConciergeBell />,
+  housekeeper: <BedDouble />,
+  restaurant: <UtensilsCrossed />,
 };
 
 /** The icon of a demo role, by its slug. */

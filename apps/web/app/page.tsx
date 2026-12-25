@@ -35,7 +35,7 @@ import { allWork } from "@/lib/work";
 export const metadata = pageMetadata({
   title: "School, Hospital and Finance Software in Liberia | Corex Digital Solutions",
   description:
-    "Software for schools, hospitals, clinics, churches, businesses and NGOs in Liberia. Try a live demo, then we set it up, train your team and support you.",
+    "Software for schools, hospitals, clinics, hotels, churches, businesses and NGOs in Liberia. Try a live demo, then we set it up, train your team and support you.",
   path: "/",
   absoluteTitle: true,
 });

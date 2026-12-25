@@ -46,7 +46,7 @@ describe("the API's rule about updates", () => {
   it("never changes or deletes a whole table: the API refuses that, also inside a function", () => {
     // Replaced in clinic/0008, because it could not work.
     const replaced = "clinic/0004_front_desk: update {{schema}}.clinic_rules";
-    const found = (["school", "finance", "clinic", "loyalty", "church", "admin"] as const)
+    const found = (["school", "finance", "clinic", "loyalty", "church", "hotel", "admin"] as const)
       .flatMap((product) => loadMigrations(product, undefined, { demo: product !== "admin" }))
       .flatMap(({ id, template }) =>
         [

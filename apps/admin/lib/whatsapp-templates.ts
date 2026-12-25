@@ -22,6 +22,7 @@ export function demoUrl(product: string | null, rootDomain = "corexlr.com"): str
     finance: "demo-finance",
     loyalty: "demo-loyalty",
     church: "demo-church",
+    hotel: "demo-hotel",
   };
   const s = product ? sub[product] : undefined;
   return s ? `https://${s}.${rootDomain}` : null;

@@ -215,7 +215,7 @@ export function SiteHeader({ showWork, demos }: { showWork: boolean; demos: Demo
     {
       href: "/software/on-request",
       name: "Custom software",
-      summary: "Point of sale, pharmacy, property, hotel and more",
+      summary: "Point of sale, pharmacy, property and more",
     },
   ];
   const serviceItems = serviceOrder.map((slug) => ({

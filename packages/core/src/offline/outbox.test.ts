@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it } from "vitest";
-import { clearOutboxes, Outbox, outboxName, type Sender } from "./outbox";
+import { clearOutboxes, Outbox, outboxName, type Sender, waitingRecords } from "./outbox";
 
 const outboxes: Outbox[] = [];
 function newOutbox() {
@@ -111,5 +111,19 @@ describe("Outbox (SPEC.md 10.2)", () => {
     const reopened = new Outbox(outbox.name);
     outboxes.push(reopened);
     expect(await reopened.count()).toBe(0);
+  });
+
+  it("finds what waits on this device, of everybody who used it, oldest first", async () => {
+    const app = `shared${crypto.randomUUID()}`;
+    const [one, two] = [new Outbox(outboxName(app, "one")), new Outbox(outboxName(app, "two"))];
+    outboxes.push(one, two, new Outbox(outboxName(`${app}-other`, "one")));
+    const a = await one.enqueue("payment", { n: 1 });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const b = await two.enqueue("payment", { n: 2 });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const c = await one.enqueue("payment", { n: 3 });
+    expect((await waitingRecords(app)).map((i) => i.id)).toEqual([a.id, b.id, c.id]);
+    await one.sync(() => Promise.resolve("created"));
+    expect((await waitingRecords(app)).map((i) => i.id)).toEqual([b.id]);
   });
 });

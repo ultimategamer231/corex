@@ -14,6 +14,7 @@ describe("demo links", () => {
     expect(products.finance.demos[0].roles).toEqual(labels("finance"));
     expect(products.loyalty.demos[0].roles).toEqual(labels("loyalty"));
     expect(products.church.demos[0].roles).toEqual(labels("church"));
+    expect(products.hotel.demos[0].roles).toEqual(labels("hotel"));
   });
 
   it("go straight to the demo's sign-in page", () => {

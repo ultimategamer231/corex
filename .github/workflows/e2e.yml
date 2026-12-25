@@ -15,14 +15,14 @@ concurrency:
 
 jobs:
   e2e:
-    # Three parts side by side, each on its own machine with its own database.
+    # Four parts side by side, each on its own machine with its own database.
     name: Playwright and axe (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        part: [rest, care, church] # scripts/e2e-group.mjs
+        part: [rest, care, church, hotel] # scripts/e2e-group.mjs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -41,7 +41,7 @@ jobs:
 
       # School (both editions), Finance, Clinic and Corex Admin run against local Supabase with
       # fixture schemas (e2e/school/setup.ts, e2e/finance/setup.ts, e2e/clinic/setup.ts, e2e/loyalty/setup.ts,
-      # e2e/church/setup.ts,
+      # e2e/church/setup.ts, e2e/hotel/setup.ts,
       # e2e/admin/setup.ts).
       - name: Start local Supabase
         run: pnpm db:local:start && pnpm db:local:check
@@ -52,6 +52,7 @@ jobs:
           node scripts/school-env.mjs --app finance --schema e2e_finance
           node scripts/school-env.mjs --app loyalty --schema e2e_loyalty
           node scripts/school-env.mjs --app church --schema e2e_church
+          node scripts/school-env.mjs --app hotel --schema e2e_hotel
           node scripts/school-env.mjs --app clinic --schema e2e_clinic
           node scripts/school-env.mjs --app admin --schema e2e_admin
 

@@ -1,5 +1,6 @@
 // pnpm clinic:features --schema <name> [--add wards,lab_tests|all] [--remove <list>] [--project <label>]
-// Shows what a hospital or clinic has bought, after adding or removing features.
+// Shows what a hospital or clinic has bought, after adding or removing features. Hotels keep
+// their features the same way, so `pnpm hotel:features` is this command too.
 import { z } from "zod";
 import { clinicFeatures, setBoughtFeatures } from "../clinic-features.ts";
 import { connect } from "../db.ts";
