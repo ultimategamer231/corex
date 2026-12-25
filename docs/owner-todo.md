@@ -15,7 +15,7 @@ Only the things that need you. Claude updates this list after every block of wor
 | 5. Corex Church           | With part 4        | Ready for you |
 | 6. Hospital & Clinic      | After part 1       | Ready for you |
 | 7. Business Hub           | When you have time | Ready for you |
-| 8. Hotel & Guesthouse     | After the merge    | Ready for you |
+| 8. Hotel & Guesthouse     | Today              | Ready for you |
 | 9. Monthly billing        | Today              | Ready for you |
 | 10. New designs and rules | Today              | Ready for you |
 | 11. The review session    | After Hotel, Tools | Waiting       |
@@ -255,7 +255,7 @@ A new product, built by a second Claude session on its own branch. It never merg
 - [x] The session is started and makes the mock-ups
 - [x] You approved the mock-up and the plan
 - [x] The prices approved
-- [x] The session is finished and its work is checked
+- [x] The session is finished, its work is checked and released on 25 December
 
 Prices and smaller decisions are in [decisions.md](decisions.md#hotel). Read first: the money rules (HOTEL-11, 15 to 23) and what happens without internet (HOTEL-24 to 33).
 
