@@ -1,4 +1,5 @@
-import { billingEmail, emailInvoice, type ReminderStage } from "./invoice-email";
+import { billingEmail, emailInvoice } from "./invoice-email";
+import type { ReminderStage } from "./invoice-email-text";
 import { sendPush } from "./push";
 import { dailyMessage } from "./push-messages";
 import type { RequestContext } from "./request-context";

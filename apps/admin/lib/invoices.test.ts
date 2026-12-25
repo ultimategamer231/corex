@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { billingFrom, invoicingSchema } from "./billing-settings";
+import { invoiceEmailText } from "./invoice-email-text";
 import {
   draftPayload,
   draftSchema,
@@ -272,8 +273,7 @@ describe("SPEC-ADMIN.md 9.4 and 9.6: documents and WhatsApp text", () => {
     expect(on("2027-04-05").terms).toBe("Payment is due on the due date shown above.");
   });
 
-  it("the emails say when the invoice is due, and a late one that it was due", async () => {
-    const { invoiceEmailText } = await import("./invoice-email");
+  it("the emails say when the invoice is due, and a late one that it was due", () => {
     const p = {
       number: "CX-27-04-003",
       company: "Corex Digital Solutions",
