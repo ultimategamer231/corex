@@ -50,7 +50,7 @@ const LEGEND: BarState[] = ["in", "booked", "waiting", "out", "repair", "kept"];
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<Params> }) {
   const { supabase } = await requireRoles(DESK);
   const params = await searchParams;
-  must(await supabase.rpc("free_holds"));
+  must(await supabase.rpc("catch_up"));
   const today = await getToday();
   // Two weeks, starting yesterday: who leaves today is still in view.
   const length = params.days === "28" ? 28 : 14;

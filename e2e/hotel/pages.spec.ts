@@ -18,6 +18,9 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "front-desk", path: "/bookings", heading: "Bookings" },
   { role: "front-desk", path: "/bookings?show=waiting", heading: "Bookings" },
   { role: "front-desk", path: "/bookings/new", heading: "New booking" },
+  { role: "front-desk", path: "/bills", heading: "Bills" },
+  { role: "manager", path: "/bills?show=all", heading: "Bills" },
+  { role: "manager", path: "/refunds", heading: "Refunds and discounts" },
   { role: "front-desk", path: "/guests", heading: "Guests" },
   { role: "manager", path: "/prices", heading: "Rooms and prices" },
   { role: "admin", path: "/settings", heading: "Settings" },
@@ -44,6 +47,7 @@ test("the forms of rooms and prices are accessible and fit", async ({ page }, te
     "Change Standard",
     "Add a season",
     "Change room 101",
+    "Add an extra",
   ]);
 });
 
@@ -92,8 +96,8 @@ test("a room, checking in and the forms of the house are accessible and fit", as
 }, testInfo) => {
   await signInAs(page, "manager");
   await open(page, "/rooms");
-  await page.getByRole("main").getByRole("link", { name: /103/ }).first().click();
-  await expect(page.getByRole("heading", { level: 1, name: "Room 103" })).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: /203/ }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Room 203" })).toBeVisible();
   await look(page, testInfo, "room");
   await lookAtForms(page, testInfo, ["Report a problem"]);
   await open(page, "/today");
@@ -104,4 +108,24 @@ test("a room, checking in and the forms of the house are accessible and fit", as
   await look(page, testInfo, "check-in");
   await open(page, "/repairs");
   await lookAtForms(page, testInfo, [/^Close the room/, /^Repaired/]);
+});
+
+test("a bill, a payment and a check-out are accessible and fit", async ({ page }, testInfo) => {
+  await signInAs(page, "manager");
+  await open(page, "/bills?q=Daniel");
+  await page.getByRole("link", { name: "Daniel Weah" }).filter({ visible: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Bill of Daniel Weah" })).toBeVisible();
+  await look(page, testInfo, "bill");
+  await lookAtForms(page, testInfo, ["Add to the bill", "Discount", "Give money back"]);
+  await page.getByRole("link", { name: "Take a payment" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Take a payment" })).toBeVisible();
+  await page.getByText("Liberian dollars", { exact: true }).click();
+  await page.getByText("Mobile money", { exact: true }).click();
+  await page.getByLabel("Amount in Liberian dollars").fill("1900");
+  await expect(page.getByText("US$10.00").first()).toBeVisible();
+  await look(page, testInfo, "payment");
+  await openBooking(page, "Samuel Toe");
+  await page.getByRole("link", { name: "Check out Samuel Toe" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Check out Samuel Toe" })).toBeVisible();
+  await look(page, testInfo, "check-out");
 });

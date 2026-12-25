@@ -14,6 +14,12 @@ import {
 } from "./finance";
 import { CertificateDocument, type CertificatePdfData } from "./certificate";
 import { BillingDocument, type BillingDocData } from "./corex-billing";
+import {
+  GuestBillDocument,
+  type GuestBillPdfData,
+  GuestReceiptDocument,
+  type GuestReceiptPdfData,
+} from "./guest-bill";
 import { IdCardDocument, type IdCardPdfData } from "./id-card";
 import { InvoiceDocument, type InvoicePdfData } from "./invoice";
 import { LabResultDocument, type LabResultPdfData } from "./lab-result";
@@ -51,6 +57,12 @@ export {
   type ReportPdfData,
 } from "./finance";
 export { documentNumber } from "./format";
+export {
+  GuestBillDocument,
+  type GuestBillPdfData,
+  GuestReceiptDocument,
+  type GuestReceiptPdfData,
+} from "./guest-bill";
 export { IdCardDocument, type IdCardPdfData } from "./id-card";
 export { InvoiceDocument, type InvoicePdfData } from "./invoice";
 export { LabResultDocument, type LabResultPdfData } from "./lab-result";
@@ -172,4 +184,14 @@ export function renderStaySummaryPdf(data: StaySummaryPdfData): Promise<Buffer> 
 /** Renders the form for leaving against medical advice, to sign by hand. */
 export function renderAgainstAdvicePdf(data: AgainstAdvicePdfData): Promise<Buffer> {
   return renderToBuffer(AgainstAdviceDocument({ data }) as ReactElement<DocumentProps>);
+}
+
+/** Renders the bill of a hotel guest. */
+export function renderGuestBillPdf(data: GuestBillPdfData): Promise<Buffer> {
+  return renderToBuffer(GuestBillDocument({ data }) as ReactElement<DocumentProps>);
+}
+
+/** Renders the receipt of a hotel guest. */
+export function renderGuestReceiptPdf(data: GuestReceiptPdfData): Promise<Buffer> {
+  return renderToBuffer(GuestReceiptDocument({ data }) as ReactElement<DocumentProps>);
 }

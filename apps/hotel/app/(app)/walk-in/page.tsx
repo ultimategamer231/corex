@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Walk-in guest" };
 
 export default async function WalkInPage() {
   const { supabase } = await requireRoles(DESK);
-  must(await supabase.rpc("free_holds"));
+  must(await supabase.rpc("catch_up"));
   const today = await getToday();
   const [offers, { baseCurrency }, rules, { on }] = await Promise.all([
     getOffers(today, addDays(today, 1), false),

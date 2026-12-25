@@ -40,17 +40,6 @@ export async function checkIn(_previous: FormState, formData: FormData): Promise
   );
 }
 
-export async function checkOut(_previous: FormState, formData: FormData): Promise<FormState> {
-  return runAction(
-    formData,
-    { roles: DESK, schema: z.object({ id: z.uuid() }), revalidate: ALL_PAGES },
-    async (d, { supabase }) => {
-      must(await supabase.rpc("check_out", { p_id: d.id }));
-      return "Checked out. The housekeeper has the room now.";
-    },
-  );
-}
-
 export async function setRoomState(_previous: FormState, formData: FormData): Promise<FormState> {
   return runAction(
     formData,

@@ -18,7 +18,7 @@ const UUID = /^[0-9a-f-]{36}$/;
 export default async function NewBookingPage({ searchParams }: { searchParams: Promise<Params> }) {
   const { supabase } = await requireRoles(DESK);
   const p = await searchParams;
-  must(await supabase.rpc("free_holds"));
+  must(await supabase.rpc("catch_up"));
   const today = await getToday();
   const from = isDay(p.from) && p.from >= today ? p.from : today;
   const until = isDay(p.until) && p.until > from ? p.until : addDays(from, 1);

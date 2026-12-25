@@ -51,7 +51,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   const show: Show = isShow(params.show) ? params.show : "coming";
   const search = cleanSearch(params.q ?? "");
   const page = pageFrom(params.page);
-  must(await supabase.rpc("free_holds"));
+  must(await supabase.rpc("catch_up"));
   const newest = search || show === "past" || show === "cancelled";
   const [{ baseCurrency }, result, ...counts] = await Promise.all([
     getSettings(),

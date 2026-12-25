@@ -302,7 +302,9 @@ begin
 end;
 $$;
 
-create function {{schema}}.free_holds()
+-- Every page asks for this first: what time has done since somebody last looked. Later
+-- migrations add the nights that belong on a bill by now.
+create function {{schema}}.catch_up()
 returns void language plpgsql volatile security definer set search_path = '' as $$
 begin
   perform {{schema}}.require_desk();
@@ -728,7 +730,7 @@ create trigger never_changes before update on {{schema}}.booking_nights
   for each row execute function {{schema}}.never_changes();
 
 select {{schema}}.close_functions(
-  array['offers', 'save_guest', 'free_holds', 'add_booking', 'save_booking_details',
+  array['offers', 'save_guest', 'catch_up', 'add_booking', 'save_booking_details',
     'save_room_guest', 'add_room_to_booking', 'change_dates', 'move_room', 'cancel_booking',
     'mark_no_show', 'remove_room'],
   array['nights_must_match', 'never_changes', 'lock_house', 'nights_of', 'rooms_free', 'take_nights',

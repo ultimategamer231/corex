@@ -226,7 +226,7 @@ Each block ends with tests, a check for faults and a push. The database rules co
 - [x] **H1. Foundation:** the new app, sign-in and the five roles, settings, features, rooms, room types, prices, weekends and seasons, the first-day screen for a new hotel
 - [x] **H2. Bookings:** HOT-01 and HOT-02, new booking with one or more rooms, walk-in, moving, longer and shorter stays, cancelling, guests and past stays, the calendar on a computer and a phone
 - [x] **H3. The house:** room board, check-in, day use, rooms under repair, the housekeeper's phone
-- [ ] **H4. Bills and payments:** nights by themselves, extras, discounts, both currencies and the rate, receipts as PDF, mobile money to check, refunds, check-out
+- [x] **H4. Bills and payments:** nights by themselves, extras, discounts, both currencies and the rate, receipts as PDF, mobile money to check, refunds, check-out
 - [ ] **H5. The day and expenses:** counting the cash, closing the day, corrections, expenses with asking and approving, the Manager's and Owner's dashboards
 - [ ] **H6. Without internet:** front desk computers, kept rooms, everything in the list above, "Needs attention"
 - [ ] **H7. The booking page:** for guests on their phone, deposits, cancelling, protection against people who block rooms and never pay

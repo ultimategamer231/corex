@@ -14,6 +14,16 @@ async function walkIn(page: Page, room: string): Promise<string> {
   return name;
 }
 
+/** From the check-out page: pays what is open, in cash, and comes back. */
+async function payAll(page: Page) {
+  const text = (await page.getByText(/is not paid\./).textContent()) ?? "";
+  const amount = /US\$([\d.,]+)/.exec(text)?.[1] ?? "";
+  await page.getByRole("link", { name: "Take a payment" }).click();
+  await page.getByLabel("Amount in US dollars").fill(amount);
+  await page.getByRole("button", { name: `Take US$${amount}` }).click();
+  await expect(page.getByText(/^Payment R-\d+ is on the bill\.$/)).toBeVisible();
+}
+
 test("walk in, check out, clean", async ({ page }) => {
   await signInAs(page, "front-desk");
   await expect(page).toHaveURL(/\/today$/);
@@ -23,8 +33,12 @@ test("walk in, check out, clean", async ({ page }) => {
   await expect(page.getByRole("link", { name: new RegExp(`302.*${name}`) })).toBeVisible();
 
   await page.getByRole("link", { name: new RegExp(`302.*${name}`) }).click();
-  await page.getByRole("button", { name: `Check out ${name}` }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Check out" }).click();
+  await page.getByRole("link", { name: `Check out ${name}` }).click();
+  // The front desk cannot let anybody leave without paying (HOT-08).
+  await expect(page.getByText(/is not paid\./)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Check out" })).toHaveCount(0);
+  await payAll(page);
+  await page.getByRole("button", { name: "Check out", exact: true }).click();
   await expect(page.getByText("Has left").first()).toBeVisible();
 
   await switchTo(page, "housekeeper");

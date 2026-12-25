@@ -40,7 +40,17 @@ export function HotelTable({
   );
 }
 
-export type Column = string | { label: string; right?: boolean; hidden?: boolean };
+export type Column =
+  | string
+  | {
+      label: string;
+      right?: boolean;
+      hidden?: boolean;
+      /** Left out on a phone; the row says it in another cell. */
+      wide?: boolean;
+    };
+/** For the cells under a `wide` column. */
+export const WIDE = "max-md:hidden";
 
 /** The head; a hidden column still has its name for screen readers. */
 export function Head({ columns }: { columns: Column[] }) {
@@ -57,6 +67,7 @@ export function Head({ columns }: { columns: Column[] }) {
                 "border-b bg-surface-muted px-4 py-2.5 text-left text-[13px] font-semibold whitespace-nowrap text-ink-soft",
                 LINE,
                 "right" in c && c.right && "text-right",
+                "wide" in c && c.wide && WIDE,
               )}
             >
               {"hidden" in c && c.hidden ? <span className="sr-only">{c.label}</span> : c.label}

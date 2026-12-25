@@ -115,6 +115,35 @@ const remove = (
 export async function removeRoom(_previous: FormState, formData: FormData): Promise<FormState> {
   return remove(formData, "remove_room");
 }
+export async function removeExtra(_previous: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    { roles: OWNER, schema: z.object({ id: z.uuid() }), revalidate: ["/"], demoBlocked: true },
+    async (d, { supabase }) => {
+      must(await supabase.rpc("remove_extra", { p_id: d.id }));
+      return "Removed.";
+    },
+  );
+}
+
+export async function saveExtra(_previous: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    {
+      roles: OWNER,
+      schema: z.object({ id: z.uuid().optional(), name: requiredText("the name", 60), price }),
+      revalidate: ["/"],
+      demoBlocked: true,
+    },
+    async (d, { supabase }) => {
+      must(
+        await supabase.rpc("save_extra", { p_id: orNull(d.id), p_name: d.name, p_price: d.price }),
+      );
+      return "Saved.";
+    },
+  );
+}
+
 export async function removeRoomType(_previous: FormState, formData: FormData): Promise<FormState> {
   return remove(formData, "remove_room_type");
 }

@@ -18,6 +18,7 @@ beforeEach(async () => {
   // Every test starts in an empty, clean house.
   await h.sql.begin(async (tx) => {
     for (const query of [
+      `update $s.booking_rooms set late_cancel = false where late_cancel`,
       `delete from $s.room_nights`,
       `update $s.booking_rooms set status = 'cancelled', arrived_at = null, left_at = null where id is not null`,
       `update $s.repairs set done_at = now() where done_at is null`,
@@ -49,8 +50,8 @@ async function book(
 }
 const checkIn = (b: Booked, who: Person = "desk") =>
   h.as(who, `select $s.check_in($1, $2)`, [b.booking, b.room]);
-const checkOut = (b: Booked, who: Person = "desk") =>
-  h.as(who, `select $s.check_out($1)`, [b.room]);
+const checkOut = (b: Booked, who: Person = "manager") =>
+  h.as(who, `select $s.check_out($1, 'Test', 'Test', '2027-12-31')`, [b.room]);
 const setState = async (number: string, state: string, who: Person = "house") =>
   h.as(who, `select $s.set_room_state($1, $2)`, [await h.roomId(number), state]);
 const stateOf = async (number: string) =>
@@ -167,7 +168,7 @@ describe("staying and leaving", () => {
     );
     expect(stay?.at).toBe("20:20");
     await h.clock("2027-01-15 18:00");
-    await h.as("desk", `select $s.check_out($1)`, [stay?.id ?? ""]);
+    await h.as("owner", `select $s.check_out($1, 'Test', 'Test', '2027-12-31')`, [stay?.id ?? ""]);
     const free = async () => h.as("desk", `select $s.free_tonight($1)`, [await h.roomId("202")]);
     await expect(free()).rejects.toThrow("not clean yet");
     await setState("202", "clean");

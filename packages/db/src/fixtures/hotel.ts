@@ -83,13 +83,15 @@ export async function seedHotelFixture(
      select 'Christmas and New Year', make_date(y, 12, 20), make_date(y + 1, 1, 3), 20
      from (select extract(year from current_date + 60)::int) t (y);`,
   );
-  await seedStays(sql, s, users.front_desk.id);
+  await seedStays(sql, s, users);
   await exposeSchemaLocally(sql, s);
   return { schema: s, users };
 }
 
 /** Guests and bookings around today, made with the same functions the pages use. */
-async function seedStays(sql: Sql, s: string, desk: string) {
+async function seedStays(sql: Sql, s: string, users: HotelFixture["users"]) {
+  const desk = users.front_desk.id;
+  const manager = users.manager.id;
   await travel(sql, s, async ({ today, at, as }) => {
     const guest = (name: string, phone: string | null, note: string | null = null) =>
       as(desk, `select $s.save_guest(null, $1, $2, null, $3, true)`, [name, phone, note]);
@@ -107,11 +109,47 @@ async function seedStays(sql: Sql, s: string, desk: string) {
     };
     const checkIn = (id: string) => as(desk, `select $s.check_in($1, null)`, [id]);
 
+    const pay = (
+      id: string,
+      method: string,
+      currency: string,
+      amount: number,
+      ref: string | null,
+    ) =>
+      as(
+        desk,
+        `select $s.take_payment(null, (select id from $s.bills where booking_id = $1), $2, $3, $4, $5, false)`,
+        [id, method, currency, amount, ref],
+      );
+    const extra = (id: string, name: string) =>
+      as(
+        desk,
+        `select $s.add_extra(null, (select id from $s.bills where booking_id = $1),
+           (select id from $s.extras where name = $2), 1, null, null)`,
+        [id, name],
+      );
+
+    await at(-2, "08:00");
+    await as(manager, `select $s.set_rate(190)`);
+    for (const [name, price] of [
+      ["Laundry", 500],
+      ["Breakfast", 800],
+      ["Ride to the airport", 6000],
+    ] as const)
+      await as(users.admin.id, `select $s.save_extra(null, $1, $2)`, [name, price]);
     await at(-2, "15:00");
     const daniel = await guest("Daniel Weah", "+231770000304", "Likes a quiet room");
-    await checkIn(await book(daniel, -2, 2, ["101"]));
+    const danielStay = await book(daniel, -2, 2, ["101"]);
+    await checkIn(danielStay);
+    await pay(danielStay, "cash", "USD", 4500, null);
     const samuel = await guest("Samuel Toe", "+231770000305");
-    await checkIn(await book(samuel, -2, 5, ["201"]));
+    const samuelStay = await book(samuel, -2, 5, ["201"]);
+    await checkIn(samuelStay);
+    await at(-1, "19:00");
+    await as(desk, `select $s.catch_up()`);
+    await extra(danielStay, "Laundry");
+    await pay(danielStay, "cash", "LRD", 380000, null);
+    await extra(samuelStay, "Breakfast");
 
     await at(0, "10:00");
     const patience = await guest("Patience Nimely", "+231770000301");
@@ -123,6 +161,14 @@ async function seedStays(sql: Sql, s: string, desk: string) {
     await book(emmanuel, 0, 1, ["202"]);
     await book(linda, 3, 4, ["203"], 48);
     await book(patience, 20, 5, ["301"]);
+    await pay(samuelStay, "mobile_money", "USD", 7000, "MP4471 K20");
+    await pay(samuelStay, "cash", "USD", 9000, null);
+    await as(
+      desk,
+      `select $s.ask_refund(null, id, 1000, 'cash', 'USD', 'No water in the evening')
+       from $s.bills where booking_id = $1`,
+      [samuelStay],
+    );
     await as(
       desk,
       `select $s.set_room_state(id, 'dirty') from $s.rooms where number in ('103', '202')`,

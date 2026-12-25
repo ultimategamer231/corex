@@ -527,6 +527,18 @@ The plan with the seven choices you approved on 25 December 2026 is in [hotel-pl
 
 **HOTEL-13. The Owner can remove a guest's details for good.** Name, phone number, notes and ID number go. The stays and the bills stay, without the name.
 
+**HOTEL-14. One booking has one bill, for all its rooms.** The deposit is a payment on that bill. When a guest leaves and others of the booking stay, nobody has to pay yet. The bill must be paid when the last room leaves.
+
+**HOTEL-15. A night goes on the bill when it begins.** The first one at check-in, every other one at 18:00, the time until which a late check-out is allowed. Until then a guest who leaves pays for a late check-out, not for a whole night.
+
+**HOTEL-16. Tax is inside the price.** The guest pays exactly what was agreed. The bill says how much tax is in it. If a hotel wants the tax on top, it raises its prices by the tax.
+
+**HOTEL-17. Taking a line off a bill needs a second person,** because it is money. The front desk may take back alone what the same person added on the same day, and discounts. The Owner may take back every line alone.
+
+**HOTEL-18. A payment that was written down wrong is taken back by the Manager or the Owner, never by the person who took it.** Money that really goes back to the guest is a refund: one person asks, another approves.
+
+**HOTEL-19. A late cancellation keeps the deposit, up to the price of the first night.** The rest goes back. If no deposit was paid, the system asks for nothing.
+
 ---
 
 ## What Claude always leaves to you

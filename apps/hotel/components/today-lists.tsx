@@ -1,9 +1,8 @@
-import { ConfirmAction } from "@corex/product/components/confirm-action";
+import { money } from "@corex/product/format";
 import { Badge } from "@corex/ui/components/badge";
 import { buttonVariants } from "@corex/ui/components/button";
 import { Panel } from "@corex/ui/components/dashboard";
 import Link from "next/link";
-import { checkOut } from "@/app/(app)/house-actions";
 import { type Arrival, type BoardRoom, clockTime, lateness, notReady } from "@/lib/board";
 import { nightsBetween, nightWords } from "@/lib/days";
 
@@ -27,21 +26,14 @@ function Row({
 const LIST = "-my-3 flex flex-col divide-y divide-border-strong/40";
 const NAME = "inline-flex min-h-11 items-center font-semibold hover:underline";
 
-export function CheckOutButton({ id, name }: { id: string; name: string }) {
+export function CheckOutLink({ id, name }: { id: string; name: string }) {
   return (
-    <ConfirmAction
-      action={checkOut}
-      fields={{ id }}
-      triggerLabel={
-        <>
-          Check out<span className="sr-only"> {name}</span>
-        </>
-      }
-      title={`Check out ${name}?`}
-      description="The room goes to the housekeeper. Nights that are still to come are free for others."
-      confirmLabel="Check out"
-      variant="primary"
-    />
+    <Link
+      href={`/check-out/${id}`}
+      className={buttonVariants({ variant: "secondary", size: "sm" })}
+    >
+      Check out<span className="sr-only"> {name}</span>
+    </Link>
   );
 }
 
@@ -50,12 +42,15 @@ export function Leaving({
   timezone,
   now,
   until,
+  due,
 }: {
   rooms: BoardRoom[];
   timezone: string;
   now: Date;
   /** Check-out time of the house. */
   until: string;
+  /** What is left to pay, by booking. */
+  due: Map<string, { minor: number; currency: string }>;
 }) {
   return (
     <Panel id="leaving" title="Leaving today" caption={`Check-out is until ${until}`}>
@@ -67,7 +62,7 @@ export function Leaving({
             <Row
               key={r.id}
               time={clockTime(r.leave_by, timezone)}
-              action={<CheckOutButton id={r.stay_id ?? ""} name={r.stay_guest ?? ""} />}
+              action={<CheckOutLink id={r.stay_id ?? ""} name={r.stay_guest ?? ""} />}
             >
               <Link href={`/bookings/${r.stay_booking}`} className={NAME}>
                 {r.stay_guest}
@@ -76,6 +71,15 @@ export function Leaving({
                 Room {r.number}
                 {r.stay_day_use ? ", day use" : ""}
               </p>
+              {due.get(r.stay_booking ?? "") ? (
+                <p className="text-sm font-semibold">
+                  {money(
+                    due.get(r.stay_booking ?? "")?.minor,
+                    due.get(r.stay_booking ?? "")?.currency ?? "",
+                  )}{" "}
+                  to pay
+                </p>
+              ) : null}
               {lateness(r.leave_by, now) ? (
                 <p className="text-sm font-bold text-warning">{lateness(r.leave_by, now)}</p>
               ) : null}

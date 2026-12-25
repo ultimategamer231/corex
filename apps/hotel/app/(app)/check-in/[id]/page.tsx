@@ -31,7 +31,7 @@ export default async function CheckInPage({ params }: { params: Promise<{ id: st
   const { supabase } = await requireRoles(DESK);
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  must(await supabase.rpc("free_holds"));
+  must(await supabase.rpc("catch_up"));
   const [booking, today, board, { baseCurrency }, { on }] = await Promise.all([
     supabase.from("booking_list").select("*").eq("id", id).maybeSingle().then(rows),
     getToday(),

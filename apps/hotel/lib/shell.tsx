@@ -5,9 +5,11 @@ import {
   CalendarDays,
   ConciergeBell,
   LayoutDashboard,
+  ReceiptText,
   Settings,
   SprayCan,
   Tags,
+  Undo2,
   Users,
   Wrench,
 } from "lucide-react";
@@ -24,6 +26,7 @@ type Item = Omit<ShellNavItem, "primary"> & {
 
 const ROOMS = "Rooms";
 const HOUSE_WORK = "House";
+const MONEY = "Money";
 const OFFICE_WORK = "Office";
 
 const ITEMS: Item[] = [
@@ -85,6 +88,20 @@ const ITEMS: Item[] = [
     icon: <Wrench />,
     roles: [...DESK, ...HOUSE],
     bottom: HOUSE,
+  },
+  {
+    href: "/bills",
+    label: "Bills",
+    group: MONEY,
+    icon: <ReceiptText />,
+    roles: DESK,
+  },
+  {
+    href: "/refunds",
+    label: "Refunds",
+    group: MONEY,
+    icon: <Undo2 />,
+    roles: OFFICE,
   },
   {
     href: "/prices",

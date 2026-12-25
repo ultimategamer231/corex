@@ -1,3 +1,4 @@
+import { dueOf } from "@/lib/bill";
 import { longDay } from "@corex/product/format";
 import { PageHeader } from "@corex/ui/components/page-header";
 import { Stat } from "@corex/ui/components/stat";
@@ -18,7 +19,7 @@ export const metadata: Metadata = { title: "Front desk" };
 
 export default async function FrontDeskPage() {
   const { supabase } = await requireRoles(DESK);
-  must(await supabase.rpc("free_holds"));
+  must(await supabase.rpc("catch_up"));
   const [board, today, { timezone }, rules] = await Promise.all([
     getBoard(),
     getToday(),
@@ -30,6 +31,7 @@ export default async function FrontDeskPage() {
   const dirty = board.filter((r) => !r.stay_id && !r.repair_id && r.state !== "clean");
   const cleaning = dirty.filter((r) => r.state === "cleaning").length;
   const out = leaving(board, today);
+  const due = await dueOf(out.map((r) => r.stay_booking));
   const coming = arrivals(board);
   return (
     <>
@@ -64,6 +66,7 @@ export default async function FrontDeskPage() {
             timezone={timezone}
             now={now}
             until={rules.check_out_until.slice(0, 5)}
+            due={due}
           />
           <Arrivals list={coming} today={today} />
         </div>

@@ -216,13 +216,17 @@ create function {{schema}}.let_out(p_id uuid)
 returns void language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_room {{schema}}.booking_rooms;
-  v_until date;
+  v_until date := {{schema}}.today();
 begin
   select * into v_room from {{schema}}.booking_rooms where id = p_id for update;
   if v_room.id is null or v_room.status <> 'in' then
     raise exception 'This guest has already left. Open the page again.' using errcode = 'P0001';
   end if;
-  v_until := greatest(v_room.from_date + 1, least(v_room.until_date, {{schema}}.today()));
+  -- In the evening the night has begun, and it is on the bill.
+  if {{schema}}.clock() >= {{schema}}.at_time(v_until, (select late_until from {{schema}}.rules)) then
+    v_until := v_until + 1;
+  end if;
+  v_until := greatest(v_room.from_date + 1, least(v_room.until_date, v_until));
   if not v_room.day_use and v_until < v_room.until_date then
     delete from {{schema}}.room_nights where booking_room_id = p_id and night >= v_until;
     delete from {{schema}}.booking_nights where booking_room_id = p_id and night >= v_until;

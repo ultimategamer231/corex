@@ -20,9 +20,11 @@ import { dayNames, getRules, hour, weekNights } from "@/lib/rules";
 import { memberHas, requireRoles } from "@/lib/session";
 import {
   addRooms,
+  removeExtra,
   removeRoom,
   removeRoomType,
   removeSeason,
+  saveExtra,
   saveRoom,
   saveRoomType,
   saveSeason,
@@ -47,7 +49,7 @@ const major = (minor: number | null | undefined) => (minor == null ? "" : String
 export default async function PricesPage() {
   const { supabase, member } = await requireRoles(OFFICE);
   const owner = memberHas(member, OWNER);
-  const [types, rooms, seasons, rules, settings, today] = await Promise.all([
+  const [types, rooms, seasons, rules, settings, today, extras] = await Promise.all([
     supabase
       .from("room_types")
       .select("id, name, detail, sleeps, price_minor, weekend_minor, day_use_minor")
@@ -70,6 +72,12 @@ export default async function PricesPage() {
     getRules(),
     getSettings(),
     supabase.rpc("today").then(rows),
+    supabase
+      .from("extras")
+      .select("id, name, price_minor")
+      .eq("active", true)
+      .order("name")
+      .then(rows),
   ]);
   const currency = settings.baseCurrency;
   const named = (id: string) => types.find((t) => t.id === id)?.name ?? "";
@@ -260,6 +268,76 @@ export default async function PricesPage() {
             />
           </Panel>
         </div>
+        <Panel
+          id="extras"
+          title="Extras"
+          caption="What the front desk adds to a bill with one press"
+        >
+          {extras.length === 0 ? (
+            <p className="text-ink-soft">
+              Nothing yet. For example laundry, breakfast or a ride to the airport.
+            </p>
+          ) : (
+            <Lines>
+              {extras.map((e) => (
+                <li key={e.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <p className="min-w-0 font-semibold wrap-anywhere">{e.name}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold tabular-nums">
+                      {money(e.price_minor, currency)}
+                    </span>
+                    {owner ? (
+                      <>
+                        <FormDialog
+                          size="sm"
+                          trigger={
+                            <>
+                              Change<span className="sr-only"> {e.name}</span>
+                            </>
+                          }
+                          title={`Change ${e.name}`}
+                          description="Bills that already have it keep the old price."
+                          action={saveExtra}
+                        >
+                          <ExtraFields extra={e} />
+                        </FormDialog>
+                        <ConfirmAction
+                          action={removeExtra}
+                          fields={{ id: e.id }}
+                          triggerLabel={
+                            <>
+                              Remove<span className="sr-only"> {e.name}</span>
+                            </>
+                          }
+                          title={`Remove ${e.name}?`}
+                          description="Bills that already have it keep it."
+                          confirmLabel="Remove"
+                        />
+                      </>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </Lines>
+          )}
+          {owner ? (
+            <FormDialog
+              trigger={
+                <>
+                  <Plus aria-hidden="true" />
+                  Add an extra
+                </>
+              }
+              className="mt-4 self-start"
+              title="Add an extra"
+              description="With its price, for one."
+              action={saveExtra}
+              keepOpen
+            >
+              <ExtraFields />
+            </FormDialog>
+          ) : null}
+        </Panel>
         {rooms.length > 0 ? (
           <Panel id="rooms" title="Rooms" caption="The numbers on the doors, floor by floor">
             <div className="flex flex-col gap-5">
@@ -294,6 +372,20 @@ export default async function PricesPage() {
         </Note>
       </div>
     </>
+  );
+}
+
+function ExtraFields({ extra }: { extra?: { id: string; name: string; price_minor: number } }) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
+      {extra ? <input type="hidden" name="id" value={extra.id} /> : null}
+      <FormField name="name" label="Name" required>
+        <Input defaultValue={extra?.name} maxLength={60} autoComplete="off" />
+      </FormField>
+      <FormField name="price" label="Price" required>
+        <Input inputMode="decimal" defaultValue={major(extra?.price_minor)} autoComplete="off" />
+      </FormField>
+    </div>
   );
 }
 

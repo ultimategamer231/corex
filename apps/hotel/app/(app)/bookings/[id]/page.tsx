@@ -8,22 +8,32 @@ import { Panel } from "@corex/ui/components/dashboard";
 import { Input } from "@corex/ui/components/input";
 import { PageHeader } from "@corex/ui/components/page-header";
 import { Select } from "@corex/ui/components/select";
-import { CalendarRange, KeyRound, MessageCircle, Pencil, Phone, Plus } from "lucide-react";
+import {
+  Banknote,
+  CalendarRange,
+  KeyRound,
+  MessageCircle,
+  Pencil,
+  Phone,
+  Plus,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FormField } from "@/components/action-form";
+import { BillFacts } from "@/components/bill-parts";
 import { Back, Facts, Lines } from "@/components/bits";
 import { FormDialog } from "@/components/form-dialog";
 import { MoveDialog } from "@/components/move-dialog";
 import { StateBadge } from "@/components/state-badge";
-import { CheckOutButton } from "@/components/today-lists";
+import { CheckOutLink } from "@/components/today-lists";
 import { must } from "@/lib/action";
 import { bookingState, type Offer, SOURCES, type Source } from "@/lib/bookings";
 import { addDays, fullDay, nightWords, shortDay, stayWords } from "@/lib/days";
 import { getSettings } from "@/lib/org";
 import { DESK } from "@/lib/roles";
 import { byNumber } from "@/lib/rooms";
+import { getRules } from "@/lib/rules-row";
 import { requireRoles } from "@/lib/session";
 import { getToday } from "@/lib/today";
 import {
@@ -34,6 +44,7 @@ import {
   saveDetails,
   saveRoomGuest,
 } from "../actions";
+import { allowLate } from "../../bills/actions";
 import { getOffers } from "../offers";
 
 export const metadata: Metadata = { title: "Booking" };
@@ -55,7 +66,7 @@ export default async function BookingPage({ params, searchParams }: Props) {
   const { supabase } = await requireRoles(DESK);
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  must(await supabase.rpc("free_holds"));
+  must(await supabase.rpc("catch_up"));
   const [booking, bookingRooms, { baseCurrency, orgName, timezone }, today, types] =
     await Promise.all([
       supabase.from("booking_list").select("*").eq("id", id).maybeSingle().then(rows),
@@ -73,12 +84,11 @@ export default async function BookingPage({ params, searchParams }: Props) {
     ]);
   if (!booking) notFound();
   bookingRooms.sort((a, b) => a.from_date.localeCompare(b.from_date) || byNumber(a.rooms, b.rooms));
-  const guest = await supabase
-    .from("guests")
-    .select("*")
-    .eq("id", booking.guest_id)
-    .maybeSingle()
-    .then(rows);
+  const [rules, guest, bill] = await Promise.all([
+    getRules(),
+    supabase.from("guests").select("*").eq("id", booking.guest_id).maybeSingle().then(rows),
+    supabase.from("bill_list").select("*").eq("booking_id", id).maybeSingle().then(rows),
+  ]);
   if (!guest) notFound();
   const state = bookingState(booking.status, booking.hold_until);
   const open = state === "booked" || state === "waiting" || state === "in";
@@ -138,6 +148,8 @@ export default async function BookingPage({ params, searchParams }: Props) {
               {booking.guest_name} is checked in. {booking.rooms === 1 ? "Room" : "Rooms"}{" "}
               {booking.room_numbers}.
             </>
+          ) : news === "out" ? (
+            <>Checked out. The housekeeper has the room now.</>
           ) : (
             <>
               Saved. {booking.rooms === 1 ? "Room" : "Rooms"} {booking.room_numbers}{" "}
@@ -189,7 +201,22 @@ export default async function BookingPage({ params, searchParams }: Props) {
                     {live ? (
                       <div className="flex flex-wrap gap-2">
                         {r.status === "in" ? (
-                          <CheckOutButton id={r.id} name={r.guest_name ?? booking.guest_name} />
+                          <CheckOutLink id={r.id} name={r.guest_name ?? booking.guest_name} />
+                        ) : null}
+                        {r.status === "in" && !r.day_use && r.until_date === today ? (
+                          <ConfirmAction
+                            action={allowLate}
+                            fields={{ id: r.id }}
+                            triggerLabel={
+                              <>
+                                Late check-out<span className="sr-only"> of room {number}</span>
+                              </>
+                            }
+                            title={`Late check-out until ${rules.late_until.slice(0, 5)}?`}
+                            description={`${rules.late_percent}% of the last night goes on the bill now.`}
+                            confirmLabel="Put it on the bill"
+                            variant="primary"
+                          />
                         ) : null}
                         {r.day_use ? null : (
                           <FormDialog
@@ -392,6 +419,18 @@ export default async function BookingPage({ params, searchParams }: Props) {
               ) : null}
             </div>
           </Panel>
+          {bill ? (
+            <Panel id="bill" title="Bill" link={{ href: `/bills/${bill.id}`, label: "Open bill" }}>
+              <BillFacts bill={bill} />
+              <Link
+                href={`/bills/${bill.id}/pay`}
+                className={buttonVariants({ variant: "secondary", className: "mt-4 w-full" })}
+              >
+                <Banknote aria-hidden="true" />
+                {state === "booked" || state === "waiting" ? "Take a deposit" : "Take a payment"}
+              </Link>
+            </Panel>
+          ) : null}
           <Panel id="details" title="Details">
             <div className="flex flex-col gap-4">
               <Facts

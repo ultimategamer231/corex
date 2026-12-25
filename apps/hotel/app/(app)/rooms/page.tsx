@@ -22,6 +22,7 @@ import {
   roomLook,
 } from "@/lib/board";
 import { must } from "@/lib/action";
+import { dueOf } from "@/lib/bill";
 import { getSettings } from "@/lib/org";
 import { DESK } from "@/lib/roles";
 import { floorName } from "@/lib/rooms";
@@ -47,7 +48,7 @@ export default async function RoomBoardPage({
   searchParams: Promise<{ show?: string; look?: string }>;
 }) {
   const { supabase } = await requireRoles(DESK);
-  must(await supabase.rpc("free_holds"));
+  must(await supabase.rpc("catch_up"));
   const params = await searchParams;
   const show: Show = params.show && params.show in SHOW ? (params.show as Show) : "all";
   const list = params.look === "list";
@@ -58,6 +59,7 @@ export default async function RoomBoardPage({
     getRules(),
   ]);
   const now = new Date();
+  const due = await dueOf(leaving(board, today).map((r) => r.stay_booking));
   const kind = (r: BoardRoom): Show => {
     const look = roomLook(r, today);
     return look === "dirty" || look === "cleaning" ? "clean" : look;
@@ -161,6 +163,7 @@ export default async function RoomBoardPage({
                 timezone={timezone}
                 now={now}
                 until={rules.check_out_until.slice(0, 5)}
+                due={due}
               />
               <Arrivals list={arrivals(board)} today={today} />
             </div>
