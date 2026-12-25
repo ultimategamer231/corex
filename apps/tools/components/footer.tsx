@@ -65,6 +65,14 @@ export function Footer() {
                 Terms
               </a>
             </li>
+            <li>
+              <ToolLink
+                href="/privacy"
+                className="inline-flex min-h-11 min-w-11 items-center hover:text-white hover:underline"
+              >
+                Privacy
+              </ToolLink>
+            </li>
           </ul>
         </div>
       </div>

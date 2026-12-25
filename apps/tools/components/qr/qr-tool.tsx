@@ -7,6 +7,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "rea
 import { PagePreview } from "@/components/page-preview";
 import { Panel, ToolPage } from "@/components/tool-page";
 import { lightColors, readyColors } from "@/content/colors";
+import { useAccount } from "@/lib/account";
 import type { Draw } from "@/lib/draw/drawing";
 import { loadFonts } from "@/lib/draw/fonts";
 import { useDrawing } from "@/lib/draw/use-drawing";
@@ -21,13 +22,13 @@ import { usePicture } from "@/lib/use-picture";
 import { useStep } from "@/lib/use-step";
 import { useWarm } from "@/lib/warm";
 import { type Change, KindChoice, QrFields } from "./qr-fields";
-import { editText, QrReady, type QrStep } from "./qr-ready";
+import { editText, joinPage, QrJoin, QrReady, type QrStep } from "./qr-ready";
 import { QrProblems, QrStatus } from "./qr-status";
 import { QrStyle, WordsField } from "./qr-style";
 import { useCheck } from "./use-check";
 
 const tooMuch: CodeProblem[] = ["too-much"];
-const steps = ["make", "ready", "look", "after"] as const satisfies QrStep[];
+const steps = ["make", "ready", "look", "join", "after"] as const satisfies QrStep[];
 
 export function QrTool() {
   const { value: draft, set, ready } = useDraft("qr", qrDraft, qrToSave);
@@ -36,6 +37,7 @@ export function QrTool() {
     [set],
   );
   const [wanted, go] = useStep(steps);
+  const person = useAccount();
   const [styled, setStyled] = useState(false);
 
   // The picture follows a moment later, so typing stays quick on a slow phone.
@@ -65,21 +67,27 @@ export function QrTool() {
     loadFonts(["display-800", "sans-400", "sans-700", "sans-700-more"]),
     import("jsqr"),
     editText(),
+    joinPage(),
   ]);
 
   const state = content.empty ? "empty" : !content.text ? "unfinished" : fits ? checked : tooMuch;
   const problems = Array.isArray(state) ? state : null;
   // A later step opens only with a code that was scanned well, also from its own address.
-  const early =
+  const unfinished =
     ready &&
     // Right after opening, the saved work is there a moment before its picture.
     shown === draft &&
     wanted !== "make" &&
     (problem !== null || (state !== "good" && state !== "waiting"));
+  // Somebody who comes back from the email app goes on signing in, also when the code must be
+  // finished again, such as the password of a Wi-Fi that is not saved.
+  const joining = unfinished && wanted === "join" && !person;
+  const early = unfinished && !joining;
   useEffect(() => {
     if (early) go("make", true);
   }, [early, go]);
 
+  if (joining) return <QrJoin onDone={() => go("make", true)} onBack={() => go("make", true)} />;
   if (wanted !== "make" && !early) {
     // The finished page scans itself again, with its own look, before anything is handed out.
     if (ready && look)

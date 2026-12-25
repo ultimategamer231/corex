@@ -278,7 +278,22 @@ begin
 end;
 $$;
 
-create function {{schema}}.tools_change(p_phone_hash text, p_name text, p_news boolean)
+-- "This computer is shared": the sign-in ends with the browser, and after 12 hours at the
+-- latest.
+create function {{schema}}.tools_share(p_phone_hash text)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update {{schema}}.tools_phones
+  set shared = true, expires_at = least(expires_at, now() + interval '12 hours')
+  where token_hash = p_phone_hash;
+$$;
+
+-- Without p_news the answer about news stays as it is: a phone that was away does not know
+-- that the person said no in the meantime.
+create function {{schema}}.tools_change(p_phone_hash text, p_name text, p_news boolean default null)
 returns jsonb
 language plpgsql
 security definer
@@ -288,8 +303,8 @@ declare
   v_person {{schema}}.tools_people%rowtype;
 begin
   update {{schema}}.tools_people p
-  set name = trim(p_name), news = p_news, last_seen_at = now(), warned_at = null,
-    news_at = case when p.news is distinct from p_news then now() else p.news_at end
+  set name = trim(p_name), news = coalesce(p_news, p.news), last_seen_at = now(), warned_at = null,
+    news_at = case when p.news <> p_news then now() else p.news_at end
   from {{schema}}.tools_phones x
   where x.token_hash = p_phone_hash and x.expires_at > now() and p.id = x.person_id
   returning p.* into v_person;
@@ -384,7 +399,10 @@ as $$
   select p.id, p.email, p.name from {{schema}}.tools_people p
   where p.last_seen_at < now() - interval '2 years' and p.warned_at is null
   order by p.last_seen_at, p.id
-  limit least(greatest(p_limit, 0), 50);
+  -- What was already sent today counts, however often the job runs.
+  limit greatest(0, least(p_limit, 50) - (
+    select count(*) from {{schema}}.tools_people w where w.warned_at > now() - interval '20 hours'
+  ));
 $$;
 
 create function {{schema}}.tools_warned(p_person uuid)
@@ -408,6 +426,9 @@ declare
 begin
   delete from {{schema}}.tools_codes where expires_at < now();
   delete from {{schema}}.tools_phones where expires_at < now();
+  -- The scrambled addresses behind the limits, whose longest window is one hour.
+  delete from {{schema}}.rate_limits
+  where key like 'tools:%' and window_start < now() - interval '2 hours';
   -- A visit after the email clears warned_at.
   delete from {{schema}}.tools_people where warned_at < now() - interval '30 days';
   get diagnostics v_count = row_count;
@@ -421,6 +442,7 @@ declare
 begin
   foreach f in array array['tools_start_code(text, text, text)', 'tools_forget_code(text, text)',
     'tools_sign_in(text, text, text, text, text, boolean, text, boolean)', 'tools_me(text)',
+    'tools_share(text)',
     'tools_change(text, text, boolean)', 'tools_change_email(text, text, text, text)',
     'tools_sign_out(text)', 'tools_delete(text)', 'tools_stop_news(uuid)', 'tools_unused(integer)',
     'tools_warned(uuid)', 'tools_clean_up()']

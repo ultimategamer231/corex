@@ -4,6 +4,7 @@ import { Button } from "@corex/ui/components/button";
 import { ChevronRight, Download, Share2 } from "lucide-react";
 import { type ReactNode, useState, useSyncExternalStore } from "react";
 import { tools } from "@/content/tools";
+import { firstName, type Person } from "@/lib/account";
 import { isPhone } from "@/lib/device";
 import { fileSize, saveFile, sendFile } from "@/lib/files";
 import type { FilePlan, Made } from "@/lib/use-made";
@@ -41,12 +42,18 @@ export function GetFile({
   problem,
   again,
   onSaved,
+  person,
+  onJoin,
 }: {
   plan: FilePlan;
   made: Made | null;
   problem: string | null;
   again: () => void;
   onSaved: () => void;
+  /** Who is signed in; their files have no line. */
+  person: Person | null;
+  /** Opens "Get it without the line". */
+  onJoin: () => void;
 }) {
   return (
     <div>
@@ -69,7 +76,7 @@ export function GetFile({
         <div className="mt-5 grid gap-5">
           <div>
             <Button
-              variant="accent"
+              variant={person ? "accent" : "primary"}
               size="lg"
               className="w-full"
               disabled={!made}
@@ -83,9 +90,21 @@ export function GetFile({
               {made ? "Download" : "Making your file…"}
             </Button>
             <p className="mt-2 text-sm text-ink-soft">
-              With a small line at the bottom: “{tools.madeWith}”.
+              {person
+                ? `Without the Corex line. You are signed in as ${firstName(person)}.`
+                : `With a small line at the bottom: “${tools.madeWith}”.`}
             </p>
           </div>
+          {person ? null : (
+            <div>
+              <Button variant="accent" size="lg" className="w-full" onClick={onJoin}>
+                Download without watermark
+              </Button>
+              <p className="mt-2 text-sm text-ink-soft">
+                Needs a free account: your name, your email and a code. No password.
+              </p>
+            </div>
+          )}
           <SendButton made={made} />
         </div>
       )}

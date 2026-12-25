@@ -551,6 +551,14 @@ Free QR codes, invoices, CVs and PDF tools (December 2026). The plan: [tools-pla
 
 **TOOLS-25. The daily 60 codes are for everybody together, so one person with bad intentions could use them up in about 3 hours.** Then nobody can make a new account until the next day, but every tool and every download still works, and signed-in people notice nothing. A stricter limit for each visitor would block honest people, because many phones in Liberia share one internet address. To change it: tell Claude when you have a bigger email plan, and the 60 can go up.
 
+**TOOLS-26. Signing out works at once, also without internet.** The phone forgets the person at once, and Corex's server hears about it at the next visit with internet. “Clear everything” signs out too.
+
+**TOOLS-27. What was typed on the sign-up page is kept like any other work.** Many phones close a page while the person looks for the code in the email app. After opening it again, the page for the code is still there.
+
+**TOOLS-28. The privacy page comes now and not at the end.** The sign-up page points to it, and Corex Tools can go online after this block.
+
+**TOOLS-29. The email to people who did not use their account for 2 years goes out with Corex Admin's daily check, 10 a day at most.** It goes out only when emails to clients are switched on in Corex Admin. Until then nothing is sent and nobody is deleted for that reason.
+
 ---
 
 ## What Claude always leaves to you

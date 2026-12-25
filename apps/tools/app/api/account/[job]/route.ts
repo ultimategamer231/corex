@@ -8,6 +8,7 @@ import {
   changeEmail,
   changePerson,
   deletePerson,
+  shareSignIn,
   signIn,
   signOut,
   startCode,
@@ -22,9 +23,17 @@ const live = process.env.NODE_ENV === "production";
 /** The prefix ties the cookie to this one address, not to every page under corexlr.com. */
 const COOKIE = live ? "__Host-corex-tools" : "corex-tools";
 const DAYS = 90;
+/**
+ * Tells the pages that somebody is signed in here, so that nobody else is asked about it.
+ * Scripts can read it and it says nothing more. lib/account.ts writes "out" into it when a
+ * person signs out without internet.
+ */
+const SIGN = "corex-tools-in";
 
 const say = (body: object, status = 200) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+
+const everywhere = { sameSite: "lax", path: "/" } as const;
 
 export async function POST(request: Request, { params }: { params: Promise<{ job: string }> }) {
   const { job } = await params;
@@ -35,16 +44,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ job
   const secret = jar.get(COOKIE)?.value;
 
   /** Keeps the phone signed in; on a shared computer until the browser closes. */
-  const remember = (value: string, shared: boolean) =>
-    jar.set(COOKIE, value, {
-      httpOnly: true,
-      secure: live,
-      sameSite: "lax",
-      path: "/",
-      ...(shared ? {} : { maxAge: DAYS * 86_400 }),
-    });
-  const forget = () =>
-    jar.set(COOKIE, "", { httpOnly: true, secure: live, sameSite: "lax", path: "/", maxAge: 0 });
+  const remember = (value: string, shared: boolean) => {
+    const until = shared ? {} : { maxAge: DAYS * 86_400 };
+    jar.set(COOKIE, value, { httpOnly: true, secure: live, ...everywhere, ...until });
+    jar.set(SIGN, "yes", { ...everywhere, ...until });
+  };
+  const forget = () => {
+    jar.set(COOKIE, "", { httpOnly: true, secure: live, ...everywhere, maxAge: 0 });
+    jar.set(SIGN, "", { ...everywhere, maxAge: 0 });
+  };
   /** What the page must be told, checked; the wrong shape is refused before anything runs. */
   const told = <T extends z.ZodType>(schema: T): z.output<T> => {
     const result = schema.safeParse(body);
@@ -52,7 +60,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ job
     return result.data;
   };
   const out = () => {
-    if (secret) forget();
+    if (secret || jar.has(SIGN)) forget();
     return say({ state: "out" });
   };
 
@@ -71,11 +79,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ job
         return say({ state: "in", person: result.person });
       }
       case "me": {
-        told(jobs.me);
+        const { shared } = told(jobs.me);
+        if (secret && shared) await shareSignIn(secret);
         const person = secret ? await whoIs(secret) : null;
         if (!secret || !person) return out();
         // Being used renews the 90 days, here and in the database.
-        if (!person.shared) remember(secret, false);
+        if (shared || !person.shared) remember(secret, person.shared);
         return say({ state: "in", person });
       }
       case "change": {
@@ -91,10 +100,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ job
       case "sign-out":
         told(jobs["sign-out"]);
         // This phone forgets the account first, also when the database does not answer.
-        if (secret) {
-          forget();
-          await signOut(secret);
-        }
+        if (secret || jar.has(SIGN)) forget();
+        if (secret) await signOut(secret);
         return say({ state: "out" });
       case "delete":
         told(jobs.delete);

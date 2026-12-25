@@ -247,6 +247,8 @@ A new product, built by a second Claude session on its own branch. It never merg
 - [ ] **Show the mock-ups to two hotel or guesthouse owners** before you approve them
 - [ ] **Approve the mock-up,** then the plan
 - [ ] **Set the prices** before the website page is made
+- [ ] **Try the account** when it is online: make one with your own email, look whether the code lands in the inbox or in Spam, and tell Claude
+- [ ] **Read the privacy page** (tools.corexlr.com/privacy) once and say whether anything in it should be different
 - [ ] **When it is finished,** paste its last message here
 
 ---

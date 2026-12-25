@@ -10,7 +10,12 @@ import {
 const pages = [
   { path: "/", heading: "Make it on your phone. It stays on your phone." },
   { path: "/qr", heading: "Make a QR code" },
-  { path: "/~offline", heading: "This page needs internet the first time" },
+  { path: "/account", heading: "Sign in" },
+  { path: "/account#join", heading: "Make a free account" },
+  { path: "/privacy", heading: "Privacy at Corex Tools" },
+  { path: "/stop#00000000-0000-4000-8000-000000000000", heading: "Stop the news from Corex?" },
+  { path: "/stop", heading: "This link does not work any more" },
+  { path: "/~offline", heading: "This page needs internet" },
   { path: "/not-a-page", heading: "We do not have this page" },
 ];
 

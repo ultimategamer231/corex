@@ -19,6 +19,7 @@ const draftNames: Record<string, (value: unknown) => string> = {
   invoice: () => "The invoice you are making",
   receipt: () => "The receipt you are making",
   qr: () => "The QR code you are making",
+  account: () => "Your sign-in",
 };
 
 export function keptItems({ drafts, documents }: Everything): KeptItem[] {
@@ -26,7 +27,10 @@ export function keptItems({ drafts, documents }: Everything): KeptItem[] {
   if (documents.length > 0) items.push({ label: "Invoices and receipts", count: documents.length });
   for (const [key, name] of Object.entries(draftNames))
     if (key in drafts) items.push({ label: name(drafts[key]), count: 1 });
-  const settings = Object.keys(drafts).filter((key) => !(key in draftNames)).length;
+  // "joining" is a sign-in that is not finished; it goes too, but it is nothing to count.
+  const settings = Object.keys(drafts).filter(
+    (key) => !(key in draftNames) && key !== "joining",
+  ).length;
   if (settings > 0) items.push({ label: "Your choices, such as colors", count: settings });
   return items;
 }

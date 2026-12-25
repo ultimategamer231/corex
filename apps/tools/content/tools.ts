@@ -40,7 +40,8 @@ export const home = {
   list: "What do you want to make?",
   line: {
     title: "Free, with one small line",
-    text: "Every download has this small line at the bottom. That is all it costs.",
+    text: "Every download has this small line at the bottom. With a free account the line is gone. You type your name and email, then a code. There is no password.",
+    action: "Make a free account",
   },
   hub: {
     title: "Need a workbook or a guide?",

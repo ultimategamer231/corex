@@ -150,6 +150,7 @@ describe("ACC-02: who can reach the accounts", () => {
     `tools_forget_code('${hash()}', '${hash()}')`,
     `tools_sign_in('a@example.com', '${hash()}', '${hash()}', '${hash()}')`,
     `tools_me('${hash()}')`,
+    `tools_share('${hash()}')`,
     `tools_change('${hash()}', 'Name', true)`,
     `tools_change_email('${hash()}', 'a@example.com', '${hash()}', '${hash()}')`,
     `tools_sign_out('${hash()}')`,
@@ -403,6 +404,15 @@ describe("ACC-05: seeing, changing and deleting the account", () => {
     expect(await me(own.phone)).toBeNull();
   });
 
+  it("ends the same evening on a computer that turns out to be shared", async () => {
+    const [person, other] = [await account("turned"), await account("notturned")];
+    await server("select $S.tools_share($1)", [person.phone]);
+    const told = await me(person.phone);
+    expect(told?.shared).toBe(true);
+    expect(Date.parse(told?.until as string)).toBeLessThan(Date.now() + 12.1 * 3_600_000);
+    expect((await me(other.phone))?.shared).toBe(false);
+  });
+
   it("changes the name and the answer, with the date of the answer", async () => {
     const person = await account("change");
     await owner("update $S.tools_people set news_at = now() - interval '1 day' where id = $1", [
@@ -560,12 +570,26 @@ describe("accounts nobody uses", () => {
     // An account that is in use cannot be marked by mistake.
     await server("select $S.tools_warned($1)", [active.id]);
     expect(await unused()).toEqual([]);
+    // The two of today count against the day's ten, also when the job runs again.
+    await owner(
+      "update $S.tools_people set last_seen_at = now() - interval '3 years' where id = $1",
+      [active.id],
+    );
+    expect(await server("select id from $S.tools_unused(2)")).toEqual([]);
+    expect(await server("select id from $S.tools_unused(3)")).toEqual([{ id: active.id }]);
+    await owner("update $S.tools_people set last_seen_at = now() where id = $1", [active.id]);
+    await owner(
+      "insert into $S.rate_limits (key, window_start, hits) values ('tools:visitor:old', now() - interval '3 hours', 1), ('other:old', now() - interval '3 hours', 1)",
+    );
     await owner("update $S.tools_phones set last_seen_at = now() - interval '2 days'");
     await me(back.phone);
     await owner(
       "update $S.tools_people set warned_at = warned_at - interval '31 days' where warned_at is not null",
     );
     expect((await server("select $S.tools_clean_up() as n"))[0]?.n).toBe(1);
+    expect(
+      await owner("select key from $S.rate_limits where key in ('tools:visitor:old', 'other:old')"),
+    ).toEqual([{ key: "other:old" }]);
     const left = await owner("select id from $S.tools_people where id = any($1)", [
       [idle.id, back.id, active.id],
     ]);

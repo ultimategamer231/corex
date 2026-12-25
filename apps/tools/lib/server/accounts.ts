@@ -125,10 +125,15 @@ export async function whoIs(secret: string): Promise<Person | null> {
   return answer(await database().rpc("tools_me", { p_phone_hash: secretHash(secret) }));
 }
 
+/** "This computer is shared": the sign-in ends soon and is not renewed. */
+export async function shareSignIn(secret: string): Promise<void> {
+  answer(await database().rpc("tools_share", { p_phone_hash: secretHash(secret) }));
+}
+
 export async function changePerson(
   secret: string,
   name: string,
-  news: boolean,
+  news: boolean | undefined,
 ): Promise<Person | null> {
   return answer(
     await database().rpc("tools_change", {

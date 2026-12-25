@@ -2609,7 +2609,7 @@ export type Database = {
       };
       today_monrovia: { Args: Record<PropertyKey, never>; Returns: string };
       tools_change: {
-        Args: { p_name: string; p_news: boolean; p_phone_hash: string };
+        Args: { p_name: string; p_news?: boolean; p_phone_hash: string };
         Returns: Json;
       };
       tools_change_email: {
@@ -2639,6 +2639,7 @@ export type Database = {
         Returns: Json;
       };
       tools_remove_person: { Args: { p_person: string }; Returns: undefined };
+      tools_share: { Args: { p_phone_hash: string }; Returns: undefined };
       tools_sign_in: {
         Args: {
           p_address_hash: string;

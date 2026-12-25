@@ -20,7 +20,8 @@ const nothing = z.strictObject({});
 
 /** Every job, with everything it may be told. A field that is not here is refused. */
 export const jobs = {
-  me: nothing,
+  /** `shared`: somebody said now that this computer is shared. */
+  me: z.strictObject({ shared: z.literal(true).optional() }),
   code: z.strictObject({ email }),
   "sign-in": z.strictObject({
     email,
@@ -30,7 +31,8 @@ export const jobs = {
     tool: z.enum(["qr", "invoices", "cv", "pdf"]).nullable().default(null),
     shared: z.boolean().default(false),
   }),
-  change: z.strictObject({ name, news: z.boolean() }),
+  /** Without `news` that answer stays as it is. */
+  change: z.strictObject({ name, news: z.boolean().optional() }),
   "change-email": z.strictObject({ email, code }),
   "sign-out": nothing,
   delete: nothing,

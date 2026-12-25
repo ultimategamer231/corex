@@ -84,6 +84,9 @@ export default function HomePage() {
               {tools.madeWith}
             </p>
           </div>
+          <ToolLink href="/account#join" className={cn(buttonVariants({ size: "lg" }), "mt-5")}>
+            {home.line.action}
+          </ToolLink>
         </section>
         <section aria-labelledby="hub">
           <h2 id="hub" className={second}>

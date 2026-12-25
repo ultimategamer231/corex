@@ -29,6 +29,7 @@ const appPages = [
   "/status",
   "/money",
   "/support",
+  "/tools",
 ];
 
 test("signed-out pages pass at every width", async ({ page }) => {

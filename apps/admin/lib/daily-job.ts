@@ -3,6 +3,7 @@ import { sendPush } from "./push";
 import { dailyMessage } from "./push-messages";
 import type { RequestContext } from "./request-context";
 import type { AdminDb } from "./supabase";
+import { cleanToolsAccounts } from "./tools-unused";
 
 type JobResult = {
   run_id: string;
@@ -30,14 +31,24 @@ async function notifyDaily(service: AdminDb): Promise<void> {
 
 /**
  * The Privacy Policy's promises: quote requests with no contact for a year are deleted (F5),
- * and buyers' names and numbers go two years after their order (HUBA-14).
+ * buyers' names and numbers go two years after their order (HUBA-14), and accounts of Corex
+ * Tools that nobody uses go after two years and one email.
  */
 async function removeOldDetails(service: AdminDb) {
   const leads = await service.rpc("purge_stale_leads", {});
   const buyers = await service.rpc("purge_hub_buyers", {});
+  const tools = await cleanToolsAccounts(service).catch((error: unknown) => ({
+    deleted: 0,
+    problem: error instanceof Error ? error.message : "Corex Tools accounts",
+  }));
   return {
-    leadsDeleted: leads.data ?? 0,
-    problems: [leads.error?.message, buyers.error?.message].filter((m) => m !== undefined),
+    deleted: {
+      ...(leads.data ? { stale_leads_deleted: leads.data } : {}),
+      ...(tools.deleted ? { tools_accounts_deleted: tools.deleted } : {}),
+    },
+    problems: [leads.error?.message, buyers.error?.message, tools.problem].filter(
+      (m) => m !== undefined,
+    ),
   };
 }
 
@@ -57,9 +68,9 @@ export async function runDailyJob(
   const { data, error } = await service.rpc("daily_job", { p_email: email, p_trigger: trigger });
   if (error) throw new Error(error.message);
   const result = data as unknown as JobResult;
-  const { leadsDeleted, problems } = await removeOldDetails(service);
-  if (leadsDeleted) {
-    result.summary = { ...result.summary, stale_leads_deleted: leadsDeleted };
+  const { deleted, problems } = await removeOldDetails(service);
+  if (Object.keys(deleted).length > 0) {
+    result.summary = { ...result.summary, ...deleted };
     await service
       .from("job_runs")
       .update({ summary: result.summary as never })

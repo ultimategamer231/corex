@@ -105,6 +105,7 @@ Money follows `SPEC.md` CORE-04/05: integer minor units plus currency; USD and L
 | `invoices`, `invoice_lines`, `payments`, `receipts` | **reuse the Version 1 core billing tables.** Add to `invoices`: `party_type = 'client'`, `contract_id`, `kind` (`milestone`/`renewal`/`custom`), `milestone_no`, `discount_type` (`percent`/`fixed`/null), `discount_value`, `discount_minor`, `discount_reason` (internal), `tax_rate_bp`, `tax_minor`, `note`, `sent_at`, `emailed_to`, `public_token_hash`, `public_expires_at` |
 | `email_log` | `to`, `cc`, `subject`, `template`, `entity_type`, `entity_id`, `resend_id`, `status` (`queued`/`sent`/`failed`/`skipped_disabled`), `error` |
 | `hub_tools`, `hub_files`, `hub_pictures`, `hub_orders`, `hub_links`, `hub_previews`, `hub_downloads`, `hub_retired_addresses` | Business Hub (Section 8.3); private bucket `{schema}_hub` |
+| `tools_people`, `tools_phones`, `tools_codes` | Free accounts of Corex Tools (Section 8.4), signed-in phones, and codes that are only hashed |
 | `settings` | **reuse core table.** `config` holds: company details, tax ID, invoice and receipt prefixes, default terms (days), default currency, tax on/off and rate, payment methods (shown/hidden + text), renewal rules on/off, minimum renewal-to-hosting multiplier (default 3), session timeout |
 
 Every table has RLS enabled, readable and writable only by an `active` admin with a verified session (AUTH-01). The anon role reads nothing except through the client view link route (Section 9.5).
@@ -154,6 +155,7 @@ The mockup (`corex-admin-mockup.zip`) is the visual reference. Rebuild it with t
 | `/invoices/new` | `InvoiceNew.dc.html` | Client, terms, currency, milestone picker, line items, price list, discount, note, live preview |
 | `/invoices/[id]` | `InvoiceDetail.dc.html`, `InvoiceDetailMobile.dc.html` | Document preview, download, email, WhatsApp text, client view link, record payment, receipts, history, void |
 | `/hub`, `/hub/orders`, `/hub/[id]` | — | Business Hub: tools, orders, one tool (Section 8.3) |
+| `/tools` | — | Corex Tools: people with a free account (Section 8.4) |
 | `/activity` | `ActivityLog.dc.html` | Section 5 |
 | `/settings/[section]` | `Settings.dc.html` | Company, Invoicing and payments, Price list, Renewals, Team, Security |
 | `/i/[token]` | `InvoiceDoc.dc.html` | Public client view of one invoice (Section 9.5) |
@@ -222,6 +224,18 @@ The owner publishes, edits and deletes the Business Hub's templates and handbook
 | HUBA-13 | Orders are not part of invoices, receipts or the Money report. Their total is on the Orders screen |
 | HUBA-14 | Buyers' names and numbers are removed 2 years after the order by the daily job, and are not written to the activity log |
 | HUBA-15 | Only a signed-in admin reads or writes these tables. The website's server has functions, not tables. Visitors have nothing |
+
+### 8.4 Corex Tools (owner's decision, 25 December 2026)
+
+People who made a free account at tools.corexlr.com. The screen lists them, exports them for a newsletter and deletes an account for somebody who asks. Plan and rules ACC-01 to ACC-09: `docs/tools-plan.md`. Database: `packages/db/admin/migrations/0019_tools.sql`.
+
+| Part | Contents |
+| --- | --- |
+| Numbers | Accounts, people who want news, new in the last 7 days, the tool most people used first |
+| List | Name, email, signed up, answer about news with its date, first tool. Tabs All, Said yes, Said no; search by name or email; filter by first tool |
+| Export CSV | Everybody of the current filter. Only people who said yes have a personal link that stops the news with one tap (ACC-08) |
+| Delete | For somebody who asked. At once, with a confirmation |
+| Activity log | Deletions and exports, without names or email addresses (ACC-09). Sign-ups are not logged |
 
 ---
 
@@ -293,6 +307,7 @@ Use the scheduler Version 1 already uses (GitHub Actions or Vercel Cron) to call
 | Pause flag | At 30 days overdue, show "Pause flag" on dashboard and subscription. An admin exports the client's data, sends it and pauses by hand; the job never pauses anything |
 | Warranties | Flag Handover warranties ending within 45 days |
 | Business Hub | Remove the name and number of buyers 2 years after their order (HUBA-14) |
+| Corex Tools | Email 10 accounts a day at most that nobody used for 2 years, and delete them 30 days later. Without a sent email nothing is deleted. Remove old codes and ended sign-ins |
 
 **[must]** The job is idempotent (running it twice in a day changes nothing the second time), each rule can be switched off in Settings, and every run is logged.
 
@@ -302,7 +317,7 @@ Use the scheduler Version 1 already uses (GitHub Actions or Vercel Cron) to call
 
 - Global search (`Ctrl K` / `Cmd K` and the top bar field): leads by name, organization, phone or email; clients by name; invoices and receipts by number. Results grouped by type, keyboard navigable.
 - Notifications bell: the "Needs attention" items, with an unread count.
-- CSV exports: leads, invoices, receipts and the activity log, all respecting current filters, all written to the activity log.
+- CSV exports: leads, invoices, receipts, Corex Tools accounts and the activity log, all respecting current filters, all written to the activity log.
 
 ---
 

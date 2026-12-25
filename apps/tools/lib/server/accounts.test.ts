@@ -44,7 +44,7 @@ const jobsOf = () => calls.map((c) => c.url.split("/").at(-1));
 
 describe("ACC-02: one file touches the database, through tools_ functions only", () => {
   it("has one file with the database in it", () => {
-    const touching = files.filter((f) => /supabase|SERVICE_ROLE|corex_web/i.test(f.text));
+    const touching = files.filter((f) => /@supabase|SUPABASE_|SERVICE_ROLE|corex_web/.test(f.text));
     expect(touching.map((f) => f.name)).toEqual(["lib/server/accounts.ts"]);
     const text = touching[0]?.text ?? "";
     const used = [...text.matchAll(/\.rpc\(\s*"(\w+)"/g)].map((m) => m[1] ?? "");

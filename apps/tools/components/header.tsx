@@ -2,12 +2,34 @@
 
 import { CorexMark } from "@corex/ui/brand";
 import { cn } from "@corex/ui/lib/utils";
-import { Menu, X } from "lucide-react";
+import { Menu, UserRound, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { toolList, tools } from "@/content/tools";
+import { firstName, useAccount } from "@/lib/account";
 import { website } from "@/lib/site";
 import { ToolLink } from "./tool-link";
+
+/** "Sign in", or the first name of who is signed in here. */
+function AccountLink({ onClick, path }: { onClick: () => void; path: string }) {
+  const person = useAccount();
+  return (
+    <ToolLink
+      href="/account"
+      onClick={onClick}
+      aria-current={path === "/account" ? "page" : undefined}
+      aria-label={person ? `Your account, ${firstName(person)}` : undefined}
+      className={cn(
+        "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg bg-tint px-3 text-[15px] font-bold text-primary transition-transform duration-150 active:scale-[0.98] lg:border-[1.5px] lg:border-primary lg:bg-background lg:px-5 lg:hover:bg-tint",
+        // Nobody sees "Sign in" for a moment who is signed in.
+        person === undefined && "invisible",
+      )}
+    >
+      <UserRound className="size-[18px] shrink-0 lg:hidden" aria-hidden="true" />
+      <span className="max-w-[9ch] truncate">{person ? firstName(person) : "Sign in"}</span>
+    </ToolLink>
+  );
+}
 
 export function Header() {
   const path = usePathname();
@@ -51,6 +73,7 @@ export function Header() {
         >
           Business Hub
         </a>
+        <AccountLink onClick={close} path={path} />
         <button
           type="button"
           aria-expanded={open}

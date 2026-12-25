@@ -25,9 +25,7 @@ test("a page that was never opened says what to do", async ({ page }) => {
   await page.goto("/");
   await goOffline(page, "/");
   await page.goto("/qr");
-  await expect(
-    page.getByRole("heading", { name: "This page needs internet the first time" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This page needs internet" })).toBeVisible();
   await page.getByRole("link", { name: "Go to the front page" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Make it on your phone");
 });

@@ -1,8 +1,9 @@
 "use client";
 
 import { Button } from "@corex/ui/components/button";
-import { ArrowLeft, Copy, Pencil, Plus } from "lucide-react";
+import { ArrowLeft, CircleCheck, Copy, Pencil, Plus } from "lucide-react";
 import dynamic from "next/dynamic";
+import type * as React from "react";
 import { useCallback, useDeferredValue, useMemo, useState, useSyncExternalStore } from "react";
 import { Choice } from "@/components/choice";
 import { AfterDownload, GetFile, NextStep } from "@/components/finish";
@@ -18,6 +19,7 @@ import {
   posterLookList,
   posterLooks,
 } from "@/content/posters";
+import { firstName, useAccount } from "@/lib/account";
 import { pageToPicture } from "@/lib/draw/canvas";
 import { type Draw, prepare } from "@/lib/draw/drawing";
 import { pagesToPdf } from "@/lib/draw/pdf";
@@ -38,9 +40,11 @@ import { useCheck } from "./use-check";
 
 export const editText = () => import("@/components/edit-text");
 const EditText = dynamic(editText, { ssr: false });
+export const joinPage = () => import("@/components/account/join").then((m) => m.Join);
+const Join = dynamic(joinPage, { ssr: false });
 
 type Form = QrDraft["form"];
-export type QrStep = "make" | "ready" | "look" | "after";
+export type QrStep = "make" | "ready" | "look" | "join" | "after";
 
 type About = {
   value: Form;
@@ -117,6 +121,22 @@ function CopyPicture({ blob }: { blob: Blob }) {
   );
 }
 
+/** Signing up from here; the finished code waits. */
+export function QrJoin(
+  props: Pick<React.ComponentProps<typeof Join>, "waiting" | "onDone" | "onBack">,
+) {
+  const [mode, setMode] = useState<"join" | "sign-in">("join");
+  return (
+    <Join
+      mode={mode}
+      onMode={setMode}
+      tool="qr"
+      trail={[{ name: "QR codes", path: "/qr" }, { name: "Free account" }]}
+      {...props}
+    />
+  );
+}
+
 /** The finished code: choose a form and a look, change its texts, download it. */
 export function QrReady({
   draft: typed,
@@ -130,7 +150,7 @@ export function QrReady({
   look: CodeLook;
   words: string;
   step: Exclude<QrStep, "make">;
-  go: (step: QrStep) => void;
+  go: (step: QrStep, replace?: boolean) => void;
   change: Change;
 }) {
   // The boxes answer at once; the page follows a moment later.
@@ -138,6 +158,10 @@ export function QrReady({
   const { form, poster: look } = draft;
   const printed = form === "poster" || form === "cards";
   const [open, setOpen] = useState<PosterBox | null>(null);
+  const person = useAccount() ?? null;
+  const [welcomed, setWelcomed] = useState(false);
+  // Without an account every download has the line (ACC-07).
+  const line = !person;
   const photo = usePicture(draft.photo);
   const texts = useMemo(() => posterTexts(draft), [draft]);
   // The drawing depends on the words themselves, not on the object around them.
@@ -161,8 +185,8 @@ export function QrReady({
     () =>
       photo === undefined
         ? null
-        : (report) => (printed ? page(look, true, report) : [qrPicture(code, words, true, report)]),
-    [photo, printed, page, look, code, words],
+        : (report) => (printed ? page(look, line, report) : [qrPicture(code, words, line, report)]),
+    [photo, printed, page, look, code, words, line],
   );
   const { drawing, problem: noDrawing, again: drawAgain } = useDrawing(draw);
   const current = drawing && drawing.of === draw ? drawing.pages : null;
@@ -203,9 +227,9 @@ export function QrReady({
   const drawAll = useMemo<Draw | null>(
     () =>
       step === "look" && photo !== undefined
-        ? (report) => posterLookList.flatMap((look) => page(look, true, report).slice(-1))
+        ? (report) => posterLookList.flatMap((look) => page(look, line, report).slice(-1))
         : null,
-    [step, photo, page],
+    [step, photo, page, line],
   );
   const { drawing: all } = useDrawing(drawAll);
 
@@ -259,6 +283,25 @@ export function QrReady({
                 solve: () => go("look"),
               }
           : null;
+
+  if (step === "join" && line)
+    return (
+      <QrJoin
+        waiting={
+          plan
+            ? {
+                name: plan.name,
+                picture: shown ? <PagePreview page={shown} label="Your file" /> : null,
+              }
+            : undefined
+        }
+        onDone={() => {
+          setWelcomed(true);
+          go("ready", true);
+        }}
+        onBack={() => go("ready", true)}
+      />
+    );
 
   if (step === "after" && plan && !stop && !problem)
     return (
@@ -356,6 +399,15 @@ export function QrReady({
           ) : null}
         </div>
         <div className="lg:rounded-[20px] lg:border lg:border-border lg:bg-background lg:p-8 lg:shadow-preview">
+          {welcomed && person ? (
+            <p
+              role="status"
+              className="mb-4 flex items-center gap-2.5 rounded-xl bg-tint p-4 font-semibold text-primary-dark"
+            >
+              <CircleCheck className="size-5 shrink-0" aria-hidden="true" />
+              Welcome, {firstName(person)}. The line is gone.
+            </p>
+          ) : null}
           <Button variant="ghost" className="-ml-3 text-primary" onClick={() => go("make")}>
             <ArrowLeft aria-hidden="true" />
             Change the code
@@ -430,6 +482,8 @@ export function QrReady({
                 problem={problem}
                 again={again}
                 onSaved={() => go("after")}
+                person={person}
+                onJoin={() => go("join")}
               />
             ) : null}
             {form === "picture" && made ? <CopyPicture blob={made.blob} /> : null}

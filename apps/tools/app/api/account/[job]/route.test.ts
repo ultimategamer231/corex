@@ -7,6 +7,7 @@ const jar = vi.hoisted(() => new Map<string, string>());
 const accounts = vi.hoisted(() => ({ signIn: vi.fn(), signOut: vi.fn(), deletePerson: vi.fn() }));
 vi.mock("next/headers", () => ({
   cookies: () => ({
+    has: (name: string) => jar.has(name),
     get: (name: string) => (jar.has(name) ? { value: jar.get(name) } : undefined),
     set: (name: string, value: string) => (value ? jar.set(name, value) : jar.delete(name)),
   }),

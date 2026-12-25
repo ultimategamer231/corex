@@ -5,6 +5,7 @@ import { Sheet, SheetClose } from "@corex/ui/components/sheet";
 import { Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDeviceWord } from "@/lib/device";
+import { signOutHere } from "@/lib/account";
 import { type KeptItem, keptItems } from "@/lib/kept-items";
 import { clearEverything, readEverything } from "@/lib/store";
 import { BottomSheet } from "./bottom-sheet";
@@ -34,6 +35,7 @@ function Clear({ onDone }: { onDone: () => void }) {
   async function clear() {
     setState("busy");
     try {
+      signOutHere();
       await clearEverything();
       onDone();
     } catch {
