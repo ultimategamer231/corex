@@ -1,0 +1,861 @@
+// Monthly billing and maintenance (docs/monthly-billing-plan.md, BIL-01 to BIL-12): when an
+// invoice is made and due, the end of the month, late clients, paying ahead, pausing,
+// stopping, maintenance, and yearly clients left as they were. The schema's own "today" is
+// replaced by a clock the tests set, so a year can pass day by day.
+import { randomUUID } from "node:crypto";
+import type { TransactionSql } from "postgres";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { migrateSchema } from "../src/migrations.ts";
+import { asAdmin as runAs, asServiceRole, type TestAdmin, verifiedAdmin } from "./admin-helpers.ts";
+import {
+  asUser,
+  createTestUser,
+  deleteTestUsers,
+  dropSchemas,
+  localKeys,
+  testDb,
+  testEmail,
+  uniqueSchema,
+} from "./helpers.ts";
+
+const sql = testDb();
+const keys = localKeys();
+const schema = uniqueSchema("monthly");
+const users: string[] = [];
+let admin: TestAdmin;
+let outsider: string;
+
+const asAdmin = <T>(fn: (tx: TransactionSql) => Promise<T>) => runAs(sql, admin, fn);
+
+type Client = { clientId: string; contractId: string; subId: string };
+type Overview = {
+  state: string;
+  next: string | null;
+  paid_until: string | null;
+  days_late: number;
+  unpaid_months: number;
+  stops_on: string | null;
+  invoice_status: string | null;
+  amount_minor: string;
+  pause_flag_on: string | null;
+};
+type Invoice = {
+  id: string;
+  status: string;
+  renewal_for: string;
+  renewal_until: string;
+  renewal_months: number;
+  due_date: string | null;
+  total_minor: string;
+};
+
+const addDays = (day: string, n: number) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+/** The same rule as month_start(), written on its own. */
+function monthStart(from: string, anchor: number, n: number): string {
+  const [y = 0, m = 1] = from.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + n, Math.min(anchor, last))).toISOString().slice(0, 10);
+}
+
+async function setToday(day: string) {
+  await sql.unsafe(`update ${schema}.test_clock set today = $1`, [day]);
+}
+
+async function job(email = true) {
+  const [row] = await asServiceRole(sql, (tx) =>
+    tx.unsafe<
+      {
+        r: {
+          renewals: { invoice_id: string }[];
+          reminders: { invoice_id: string; stage: string }[];
+          summary: { not_made: { client: string; reason: string }[] };
+        };
+      }[]
+    >(`select ${schema}.daily_job($1, 'manual') as r`, [email]),
+  );
+  if (!row) throw new Error("job did not run");
+  return row.r;
+}
+
+async function newClient(
+  name: string,
+  over: Record<string, unknown> = {},
+  goLive?: string,
+): Promise<Client> {
+  const [row] = await asAdmin((tx) =>
+    tx.unsafe<{ id: string }[]>(`select ${schema}.create_client(null, $1::jsonb) as id`, [
+      {
+        name,
+        contact_name: "Esther Dolo",
+        contact_phone: "+231 88 555 0601",
+        product: "loyalty",
+        plan: "managed",
+        billing_period: "month",
+        total_minor: 15000,
+        currency: "USD",
+        signed_on: "2026-12-01",
+        renewal_minor: 4500,
+        ...over,
+      } as never,
+    ]),
+  );
+  const clientId = row?.id ?? "";
+  if (goLive) await environment(clientId, "live", goLive);
+  const [ids] = await sql.unsafe<{ contract: string; sub: string | null }[]>(
+    `select k.id as contract, s.id as sub from ${schema}.contracts k
+     left join ${schema}.subscriptions s on s.contract_id = k.id where k.client_id = $1`,
+    [clientId],
+  );
+  return { clientId, contractId: ids?.contract ?? "", subId: ids?.sub ?? "" };
+}
+
+async function environment(clientId: string, state: string, wentLiveOn?: string) {
+  await asAdmin((tx) =>
+    tx.unsafe(
+      `update ${schema}.deployments set environment = $2, went_live_on = coalesce($3::date, went_live_on)
+       where client_id = $1`,
+      [clientId, state, wentLiveOn ?? null],
+    ),
+  );
+}
+
+async function invoices(c: Client): Promise<Invoice[]> {
+  return sql.unsafe<Invoice[]>(
+    `select id, status, renewal_for::text, renewal_until::text, renewal_months, due_date::text, total_minor::text
+     from ${schema}.invoices where contract_id = $1 and status <> 'void' order by renewal_for`,
+    [c.contractId],
+  );
+}
+
+async function overview(c: Client): Promise<Overview> {
+  const rows = await asAdmin((tx) =>
+    tx.unsafe<Overview[]>(
+      `select state, next_renewal_on::text as next, paid_until::text, days_late, unpaid_months,
+              stops_on::text, invoice_status, amount_minor::text, pause_flag_on::text
+       from ${schema}.subscription_overview() where client_id = $1`,
+      [c.clientId],
+    ),
+  );
+  if (!rows[0]) throw new Error("no overview");
+  return rows[0];
+}
+
+async function attention(c: Client) {
+  const rows = await asAdmin((tx) =>
+    tx.unsafe<{ kind: string; title: string; detail: string; href: string }[]>(
+      `select kind, title, detail, href from ${schema}.attention_items()`,
+    ),
+  );
+  const [client] = await sql.unsafe<{ name: string }[]>(
+    `select name from ${schema}.clients where id = $1`,
+    [c.clientId],
+  );
+  return rows.filter((r) => r.title.includes(client?.name ?? "?"));
+}
+
+const call = (text: string, values: unknown[]) =>
+  asAdmin((tx) => tx.unsafe<{ r: string }[]>(`select ${schema}.${text} as r`, values as never[]));
+
+async function pay(invoiceId: string, amount: number, currency = "USD"): Promise<string> {
+  const id = randomUUID();
+  await call(`record_payment($1, $2, $3, $4, 'orange_money')`, [id, invoiceId, amount, currency]);
+  return id;
+}
+
+const create = async (c: Client, months: number | null = null) =>
+  (await call(`create_renewal_draft($1, $2)`, [c.subId, months]))[0]?.r ?? "";
+const save = (c: Client, p: Record<string, unknown>) =>
+  call(`save_subscription($1, $2::jsonb)`, [
+    c.subId,
+    { period: "month", amount_minor: 4500, months_per_invoice: 1, extras: [], ...p },
+  ]);
+
+beforeAll(async () => {
+  await migrateSchema(sql, schema, "admin");
+  await sql.unsafe(`create table ${schema}.test_clock (today date not null)`);
+  await sql.unsafe(`insert into ${schema}.test_clock values ('2027-01-10')`);
+  await sql.unsafe(`create or replace function ${schema}.today_monrovia() returns date
+    language sql stable security definer set search_path = '' as $$ select today from ${schema}.test_clock $$`);
+  admin = await verifiedAdmin(sql, keys, schema, "fatu", users);
+  outsider = await createTestUser(keys, testEmail("outsider"), "Outsider-Test-2026!");
+  users.push(outsider);
+});
+
+/** Every test starts without clients that still get invoices. */
+beforeEach(async () => {
+  await sql.unsafe(
+    `update ${schema}.subscriptions set ended_at = coalesce(ended_at, now()), paused_at = null`,
+  );
+});
+
+afterAll(async () => {
+  await dropSchemas(sql, schema);
+  await sql.unsafe(`delete from storage.buckets where id = $1`, [schema]).catch(() => undefined);
+  await deleteTestUsers(keys, ...users);
+  await sql.end();
+});
+
+describe("a client who pays by the month", () => {
+  it("BIL-01, BIL-02: setup first, and the first month is due on the day of going live", async () => {
+    await setToday("2027-03-12");
+    const c = await newClient("Mama Tee Kitchen");
+    const [contract] = await sql.unsafe<{ milestone_scheme: number[]; total_minor: string }[]>(
+      `select milestone_scheme, total_minor from ${schema}.contracts where id = $1`,
+      [c.contractId],
+    );
+    expect(contract?.milestone_scheme).toEqual([100]);
+    expect((await overview(c)).state).toBe("starts_at_go_live");
+    expect((await job()).renewals).toHaveLength(0);
+    await expect(create(c)).rejects.toThrow(/starts when the client goes live/);
+
+    const live = await newClient("Mama Tee Bakery", {}, "2027-03-12");
+    await job();
+    expect(await invoices(live)).toMatchObject([
+      {
+        status: "issued",
+        renewal_for: "2027-03-12",
+        renewal_until: "2027-04-11",
+        renewal_months: 1,
+        due_date: "2027-03-12",
+        total_minor: "4500",
+      },
+    ]);
+    expect(await overview(live)).toMatchObject({
+      state: "due_soon",
+      next: "2027-04-12",
+      paid_until: null,
+    });
+  });
+
+  it("BIL-03: the next invoice comes 7 days before, once, and is due on the first day", async () => {
+    await setToday("2027-03-12");
+    const c = await newClient("Seaview Lounge", {}, "2027-03-12");
+    await job();
+    await pay((await invoices(c))[0]?.id ?? "", 4500);
+    expect(await overview(c)).toMatchObject({ state: "active", paid_until: "2027-04-11" });
+    await setToday("2027-04-04");
+    expect((await job()).renewals).toHaveLength(0);
+    await setToday("2027-04-05");
+    expect((await job()).renewals).toHaveLength(1);
+    expect((await job()).renewals).toHaveLength(0);
+    expect((await invoices(c))[1]).toMatchObject({
+      renewal_for: "2027-04-12",
+      due_date: "2027-04-12",
+      status: "issued",
+    });
+    const [line] = await sql.unsafe<{ description: string; details: string }[]>(
+      `select description, details from ${schema}.invoice_lines where invoice_id = $1`,
+      [(await invoices(c))[1]?.id ?? ""],
+    );
+    expect(line).toEqual({
+      description: "Monthly payment",
+      details: "Customer Loyalty, 12 Apr 2027 to 11 May 2027",
+    });
+  });
+
+  it("with client email off the invoice waits as a draft, and sending it late never moves the month", async () => {
+    await setToday("2027-03-12");
+    const c = await newClient("Red Light Grill", {}, "2027-03-12");
+    await job(false);
+    const [draft] = await invoices(c);
+    expect(draft).toMatchObject({ status: "draft", due_date: null });
+    expect(await attention(c)).toMatchObject([
+      {
+        kind: "renewal",
+        title: "Red Light Grill: invoice for 12 Mar ready to send",
+        detail: "Monthly payment · US$45.00 a month",
+        href: `/invoices/${draft?.id}`,
+      },
+    ]);
+    await setToday("2027-03-15");
+    await call(`issue_invoice($1)`, [draft?.id]);
+    expect((await invoices(c))[0]).toMatchObject({
+      due_date: "2027-03-15",
+      renewal_for: "2027-03-12",
+      renewal_until: "2027-04-11",
+    });
+    // Sent early: still due on the first day of the month, whatever the draft's terms say.
+    await setToday("2027-04-05");
+    await job(false);
+    const second = (await invoices(c))[1];
+    await sql.unsafe(`update ${schema}.invoices set payment_terms_days = 30 where id = $1`, [
+      second?.id ?? "",
+    ]);
+    await call(`issue_invoice($1)`, [second?.id]);
+    expect((await invoices(c))[1]?.due_date).toBe("2027-04-12");
+  });
+
+  it("BIL-04: the 31st goes to the last day of short months and back", async () => {
+    await setToday("2027-01-31");
+    const c = await newClient("Month End Bar", {}, "2027-01-31");
+    for (let i = 0; i < 14; i++) await create(c);
+    const rows = await invoices(c);
+    expect(rows.map((r) => r.renewal_for).slice(0, 5)).toEqual([
+      "2027-01-31",
+      "2027-02-28",
+      "2027-03-31",
+      "2027-04-30",
+      "2027-05-31",
+    ]);
+    expect(rows[13]?.renewal_for).toBe("2028-02-29");
+    // Every day is on exactly one invoice.
+    for (let i = 1; i < rows.length; i++) {
+      expect(rows[i]?.renewal_for).toBe(addDays(rows[i - 1]?.renewal_until ?? "", 1));
+    }
+  });
+
+  it("a year day by day, for every starting day, matches a calculation made apart", async () => {
+    const starts = [
+      "2027-01-28",
+      "2027-01-29",
+      "2027-01-30",
+      "2027-01-31",
+      "2027-02-01",
+      "2027-02-15",
+    ];
+    await setToday("2027-01-28");
+    const clients: { c: Client; start: string }[] = [];
+    for (const start of starts) clients.push({ c: await newClient(`Daily ${start}`), start });
+    for (let day = "2027-01-28"; day <= "2028-03-05"; day = addDays(day, 1)) {
+      await setToday(day);
+      for (const { c, start } of clients)
+        if (start === day) await environment(c.clientId, "live", day);
+      await job();
+      // They pay on the day it is due.
+      const due = await sql.unsafe<{ id: string }[]>(
+        `select id from ${schema}.invoices where status = 'issued' and renewal_until is not null
+         and contract_id = any($1) and due_date = $2`,
+        [clients.map((x) => x.c.contractId), day],
+      );
+      for (const { id } of due) await pay(id, 4500);
+    }
+    for (const { c, start } of clients) {
+      const expected: [string, string, string, string][] = [];
+      const anchor = Number(start.slice(8));
+      for (let n = 0; addDays(monthStart(start, anchor, n), -7) <= "2028-03-05"; n++) {
+        const from = monthStart(start, anchor, n);
+        expected.push([
+          from,
+          addDays(monthStart(start, anchor, n + 1), -1),
+          from,
+          from <= "2028-03-05" ? "paid" : "issued",
+        ]);
+      }
+      expect(
+        (await invoices(c)).map((i) => [i.renewal_for, i.renewal_until, i.due_date, i.status]),
+        start,
+      ).toEqual(expected);
+      const [late] = await sql.unsafe<{ n: string }[]>(
+        `select count(*) as n from ${schema}.renewal_reminders r join ${schema}.invoices i on i.id = r.invoice_id
+         where i.contract_id = $1`,
+        [c.contractId],
+      );
+      expect(late?.n).toBe("0");
+    }
+  }, 240_000);
+
+  it("extras are on the same invoice, and one invoice can cover several months", async () => {
+    await setToday("2027-05-01");
+    const c = await newClient(
+      "Three Branches",
+      { extras: [{ name: "Extra branch", quantity: 2, unit_amount_minor: 2000 }] },
+      "2027-05-01",
+    );
+    expect((await overview(c)).amount_minor).toBe("8500");
+    await save(c, {
+      months_per_invoice: 3,
+      extras: [{ name: "Extra branch", quantity: 2, unit_amount_minor: 2000 }],
+    });
+    await job();
+    const [first] = await invoices(c);
+    expect(first).toMatchObject({
+      renewal_months: 3,
+      renewal_until: "2027-07-31",
+      total_minor: String(8500 * 3),
+    });
+    const lines = await sql.unsafe<{ description: string; quantity: string; amount: string }[]>(
+      `select description, quantity::int::text as quantity, amount_minor::text as amount
+       from ${schema}.invoice_lines where invoice_id = $1 order by position`,
+      [first?.id ?? ""],
+    );
+    expect(lines).toEqual([
+      { description: "Monthly payment", quantity: "3", amount: "13500" },
+      { description: "Extra branch", quantity: "6", amount: "12000" },
+    ]);
+    // Six months in one go, this time only.
+    await create(c, 6);
+    expect((await invoices(c))[1]).toMatchObject({
+      renewal_months: 6,
+      renewal_for: "2027-08-01",
+      renewal_until: "2028-01-31",
+    });
+    await expect(create(c, 5)).rejects.toThrow(/1, 3, 6 or 12 months/);
+    for (const extras of [
+      [{ name: "", quantity: 1, unit_amount_minor: 5 }],
+      [{ name: "x", quantity: 0, unit_amount_minor: 5 }],
+      [{ name: "x", quantity: 1, unit_amount_minor: -5 }],
+      [{ name: "x", quantity: 1.5, unit_amount_minor: 5 }],
+      { name: "x" },
+    ]) {
+      await expect(save(c, { extras })).rejects.toThrow(/subscriptions_extras_check/);
+    }
+  });
+});
+
+describe("late, voided and deleted", () => {
+  it("BIL-05 to BIL-07: a reminder after 3 days, a warning after 14, and a stop after two months", async () => {
+    await setToday("2027-03-12");
+    const c = await newClient("Slow Payer", {}, "2027-03-12");
+    await job();
+    const reminders: string[] = [];
+    const made: string[] = [];
+    const states = new Map<string, string>();
+    for (let day = "2027-03-13"; day <= "2027-06-30"; day = addDays(day, 1)) {
+      await setToday(day);
+      const result = await job();
+      const own = (await invoices(c)).map((i) => i.id);
+      for (const r of result.reminders)
+        if (own.includes(r.invoice_id)) reminders.push(`${day} ${r.stage}`);
+      if (result.renewals.length) made.push(day);
+      const { state } = await overview(c);
+      if ([...states.values()].at(-1) !== state) states.set(day, state);
+    }
+    expect([...states]).toEqual([
+      ["2027-03-13", "grace"],
+      ["2027-03-26", "pause_flag"],
+    ]);
+    expect(reminders).toEqual(["2027-03-15 late", "2027-04-15 late"]);
+    expect(made).toEqual(["2027-04-05"]);
+    expect(await overview(c)).toMatchObject({
+      unpaid_months: 2,
+      days_late: 110,
+      next: "2027-05-12",
+    });
+    const flag = (await attention(c)).find((a) => a.kind === "pause_flag");
+    expect(flag).toMatchObject({
+      title: "Pause flag: Slow Payer is 110 days late",
+      detail:
+        "Call them. You may pause the system, after you export their data · no new invoices until they pay or you decide",
+    });
+    // Admin never pauses by itself.
+    const [d] = await sql.unsafe<{ environment: string }[]>(
+      `select environment from ${schema}.deployments where client_id = $1`,
+      [c.clientId],
+    );
+    expect(d?.environment).toBe("live");
+    // The owner can still make one by hand; once they pay, the missing months follow.
+    for (const i of await invoices(c)) await pay(i.id, 4500);
+    expect((await job()).renewals).toHaveLength(2);
+    expect((await invoices(c)).map((i) => i.renewal_for)).toEqual([
+      "2027-03-12",
+      "2027-04-12",
+      "2027-05-12",
+      "2027-06-12",
+    ]);
+    expect((await invoices(c))[2]?.due_date).toBe("2027-06-30");
+  });
+
+  it("the pause warning can be switched off in Settings", async () => {
+    await setToday("2027-03-12");
+    const c = await newClient("No Flag", {}, "2027-03-12");
+    await job();
+    await setToday("2027-03-30");
+    expect((await overview(c)).state).toBe("pause_flag");
+    await sql.unsafe(
+      `update ${schema}.settings set config = config || '{"job_pause_flag":"false"}'::jsonb`,
+    );
+    expect((await overview(c)).state).toBe("grace");
+    await sql.unsafe(`update ${schema}.settings set config = config - 'job_pause_flag'`);
+  });
+
+  it("BIL-08: a voided payment reopens only its invoice; a voided invoice opens its month again", async () => {
+    await setToday("2027-03-12");
+    const c = await newClient("Second Thoughts", {}, "2027-03-12");
+    await job();
+    const first = (await invoices(c))[0]?.id ?? "";
+    const payment = await pay(first, 4500);
+    await setToday("2027-04-05");
+    await job();
+    expect((await overview(c)).next).toBe("2027-05-12");
+    await call(`void_payment($1, 'Wrong client')`, [payment]);
+    expect(await overview(c)).toMatchObject({
+      next: "2027-05-12",
+      state: "pause_flag",
+      paid_until: null,
+    });
+    await pay(first, 2000);
+    expect((await overview(c)).unpaid_months).toBe(2);
+    await pay(first, 2500);
+    expect(await overview(c)).toMatchObject({ unpaid_months: 1, paid_until: "2027-04-11" });
+
+    // March is voided while April has its own invoice: only March is made again.
+    const refund = await sql.unsafe<{ id: string }[]>(
+      `select id from ${schema}.payments where invoice_id = $1 and status = 'posted'`,
+      [first],
+    );
+    for (const r of refund) await call(`void_payment($1, 'Refund')`, [r.id]);
+    await call(`void_invoice($1, 'Wrong amount')`, [first]);
+    expect((await overview(c)).next).toBe("2027-03-12");
+    // Even when three months are asked for, it stops where April begins.
+    await create(c, 3);
+    expect((await invoices(c)).map((i) => [i.renewal_for, i.renewal_until])).toEqual([
+      ["2027-03-12", "2027-04-11"],
+      ["2027-04-12", "2027-05-11"],
+    ]);
+    expect((await overview(c)).next).toBe("2027-05-12");
+    // A deleted draft does the same.
+    const draft = (await invoices(c)).find((i) => i.status === "draft");
+    await call(`delete_invoice_draft($1)`, [draft?.id]);
+    expect((await overview(c)).next).toBe("2027-03-12");
+  });
+
+  it("editing a draft keeps its month", async () => {
+    await setToday("2027-03-12");
+    const c = await newClient("Edited Draft", {}, "2027-03-12");
+    const id = await create(c);
+    await call(`save_invoice_draft($1, $2::jsonb)`, [
+      id,
+      {
+        client_id: c.clientId,
+        kind: "renewal",
+        contract_id: c.contractId,
+        renewal_for: "2027-03-12",
+        currency: "USD",
+        payment_terms_days: 7,
+        discount_type: "percent",
+        discount_value: 50,
+        lines: [{ description: "Monthly payment", quantity: 1, unit_amount_minor: 4500 }],
+      },
+    ]);
+    expect((await invoices(c))[0]).toMatchObject({
+      renewal_months: 1,
+      renewal_until: "2027-04-11",
+      total_minor: "2250",
+    });
+    expect((await overview(c)).next).toBe("2027-04-12");
+  });
+
+  it("one client that cannot be invoiced does not stop the others", async () => {
+    await setToday("2027-03-12");
+    const broken = await newClient("Broken Contract", {}, "2027-03-12");
+    const fine = await newClient("Fine Contract", {}, "2027-03-12");
+    await sql.unsafe(`update ${schema}.contracts set currency = 'LRD' where id = $1`, [
+      broken.contractId,
+    ]);
+    const result = await job();
+    expect(await invoices(fine)).toHaveLength(1);
+    expect(await invoices(broken)).toHaveLength(0);
+    expect(result.summary.not_made).toEqual([
+      { client: "Broken Contract", reason: expect.stringMatching(/contract's currency/) as string },
+    ]);
+    const [log] = await sql.unsafe<{ summary: string }[]>(
+      `select summary from ${schema}.audit_events where action = 'daily_job' order by seq desc limit 1`,
+    );
+    expect(log?.summary).toContain("no invoice could be made for Broken Contract");
+    expect(await attention(broken)).toMatchObject([
+      { kind: "renewal", title: "Broken Contract: no invoice yet for 12 Mar" },
+    ]);
+  });
+});
+
+describe("dates, pausing and stopping", () => {
+  it("a go-live day entered late starts with the month that is running", async () => {
+    await setToday("2027-03-05");
+    const c = await newClient("Old Friend", {}, "2026-10-31");
+    expect((await overview(c)).next).toBe("2027-02-28");
+    await create(c);
+    await create(c);
+    expect((await invoices(c)).map((i) => i.renewal_for)).toEqual(["2027-02-28", "2027-03-31"]);
+  });
+
+  it("the next date can be corrected, but not into days that are already invoiced", async () => {
+    await setToday("2027-03-12");
+    const c = await newClient("New Date", {}, "2027-03-12");
+    await job();
+    await expect(save(c, { next_on: "2027-04-01" })).rejects.toThrow(/already on an invoice/);
+    await expect(save(c, { next_on: "2027-03-01" })).rejects.toThrow(/before the start/);
+    await save(c, { next_on: "2027-05-01", amount_minor: 5000 });
+    await create(c);
+    expect((await invoices(c)).map((i) => [i.renewal_for, i.renewal_until, i.total_minor])).toEqual(
+      [
+        ["2027-03-12", "2027-04-11", "4500"],
+        ["2027-05-01", "2027-05-31", "5000"],
+      ],
+    );
+  });
+
+  it("a paused system gets no invoices, and the time it was paused is not billed", async () => {
+    await setToday("2027-03-12");
+    const c = await newClient("On Hold", {}, "2027-03-12");
+    await job();
+    await setToday("2027-03-28");
+    expect((await overview(c)).state).toBe("pause_flag");
+    await environment(c.clientId, "paused");
+    expect((await overview(c)).state).toBe("paused");
+    expect((await attention(c)).map((a) => a.kind)).toEqual(["overdue"]);
+    await setToday("2027-06-20");
+    expect((await job()).renewals).toHaveLength(0);
+    await sql.unsafe(
+      `update ${schema}.subscriptions set paused_at = '2027-03-28T10:00:00Z' where id = $1`,
+      [c.subId],
+    );
+    await environment(c.clientId, "live");
+    await pay((await invoices(c))[0]?.id ?? "", 4500);
+    await job();
+    expect((await invoices(c)).map((i) => i.renewal_for)).toEqual(["2027-03-12", "2027-06-20"]);
+  });
+
+  it("a pause taken back the same day forgives nothing", async () => {
+    await setToday("2027-03-12");
+    const c = await newClient("Wrong Button", {}, "2027-03-12");
+    await setToday("2027-03-20");
+    await environment(c.clientId, "paused");
+    await sql.unsafe(
+      `update ${schema}.subscriptions set paused_at = '2027-03-20T10:00:00Z' where id = $1`,
+      [c.subId],
+    );
+    await environment(c.clientId, "live");
+    expect((await overview(c)).next).toBe("2027-03-12");
+  });
+
+  it("BIL-09: 30 days' notice, then to the end of the month that has started", async () => {
+    await setToday("2027-03-12");
+    const c = await newClient("Goodbye Cafe", {}, "2027-03-12");
+    await job();
+    await pay((await invoices(c))[0]?.id ?? "", 4500);
+    await setToday("2027-03-20");
+    await expect(call(`stop_subscription($1, '2027-03-21')`, [c.subId])).rejects.toThrow(
+      /today or earlier/,
+    );
+    const [stop] = await call(`stop_subscription($1, '2027-03-20')::text`, [c.subId]);
+    expect(stop?.r).toBe("2027-05-12");
+    expect(await overview(c)).toMatchObject({ state: "stopping", stops_on: "2027-05-12" });
+    await setToday("2027-04-05");
+    await job();
+    await pay((await invoices(c))[1]?.id ?? "", 4500);
+    await setToday("2027-05-06");
+    expect((await job()).renewals).toHaveLength(0);
+    expect(await attention(c)).toMatchObject([
+      { kind: "stopping", title: "Goodbye Cafe stops on 12 May" },
+    ]);
+    await expect(create(c)).rejects.toThrow(/is stopping/);
+    await setToday("2027-05-12");
+    expect((await overview(c)).state).toBe("stop_now");
+    expect((await job()).renewals).toHaveLength(0);
+    expect((await attention(c))[0]?.title).toBe("Goodbye Cafe has stopped");
+    await environment(c.clientId, "ended");
+    expect((await overview(c)).state).toBe("ended");
+    expect(await attention(c)).toEqual([]);
+  });
+
+  it("exactly 30 days is enough, a paid period is never cut short, and they can stay after all", async () => {
+    await setToday("2027-03-13");
+    const c = await newClient("Changed My Mind", {}, "2027-03-13");
+    expect((await call(`stop_subscription($1, '2027-03-13')::text`, [c.subId]))[0]?.r).toBe(
+      "2027-04-13",
+    );
+    await call(`keep_subscription($1)`, [c.subId]);
+    expect((await overview(c)).stops_on).toBeNull();
+    await expect(call(`keep_subscription($1)`, [c.subId])).rejects.toThrow(/not stopping/);
+    await create(c, 6);
+    expect((await call(`stop_subscription($1, '2027-03-13')::text`, [c.subId]))[0]?.r).toBe(
+      "2027-09-13",
+    );
+  });
+
+  it("an invoice for several months never goes past the day they stop", async () => {
+    await setToday("2027-03-12");
+    const c = await newClient("Short Stay", {}, "2027-03-12");
+    await save(c, { months_per_invoice: 12 });
+    await call(`stop_subscription($1, '2027-03-12')`, [c.subId]);
+    await create(c);
+    expect((await invoices(c))[0]).toMatchObject({
+      renewal_months: 1,
+      renewal_until: "2027-04-11",
+    });
+  });
+});
+
+describe("maintenance and yearly clients", () => {
+  const handover = { plan: "handover", billing_period: undefined, renewal_minor: undefined };
+
+  it("BIL-10: maintenance starts the day after the free warranty, by the month or the year", async () => {
+    await setToday("2027-01-01");
+    const m = await newClient("Bought Monthly", handover);
+    const y = await newClient("Bought Yearly", handover);
+    const [mid] = await call(`add_maintenance($1, 'month', 3000)`, [m.contractId]);
+    const [yid] = await call(`add_maintenance($1, 'year', 30000)`, [y.contractId]);
+    m.subId = mid?.r ?? "";
+    y.subId = yid?.r ?? "";
+    await environment(m.clientId, "live", "2027-01-01");
+    await environment(y.clientId, "live", "2027-01-01");
+    expect((await overview(m)).next).toBe("2027-03-03");
+    expect((await overview(y)).next).toBe("2027-03-03");
+    expect((await job()).renewals).toHaveLength(0);
+    await setToday("2027-02-01");
+    await job();
+    expect(await invoices(y)).toMatchObject([
+      {
+        renewal_for: "2027-03-03",
+        due_date: "2027-03-03",
+        renewal_until: null,
+        total_minor: "30000",
+      },
+    ]);
+    expect((await attention(y)).map((a) => a.detail)).toContain(
+      "Handover plan · maintenance is arranged",
+    );
+    await pay((await invoices(y))[0]?.id ?? "", 30000);
+    expect((await overview(y)).next).toBe("2028-03-03");
+    await setToday("2027-02-24");
+    await job();
+    expect(await invoices(m)).toMatchObject([{ renewal_for: "2027-03-03", total_minor: "3000" }]);
+    const [line] = await sql.unsafe<{ description: string }[]>(
+      `select description from ${schema}.invoice_lines where invoice_id = $1`,
+      [(await invoices(m))[0]?.id ?? ""],
+    );
+    expect(line?.description).toBe("Monthly maintenance");
+  });
+
+  it("is only for Handover clients, once, never inside the warranty, and can start again", async () => {
+    await setToday("2027-01-01");
+    const managed = await newClient("Hosted", {}, "2027-01-01");
+    await expect(call(`add_maintenance($1, 'month', 3000)`, [managed.contractId])).rejects.toThrow(
+      /Handover clients/,
+    );
+    const c = await newClient("Later Yes", handover, "2027-01-01");
+    await expect(
+      call(`add_maintenance($1, 'month', 3000, '2027-02-01')`, [c.contractId]),
+    ).rejects.toThrow(/free until 2 Mar 2027/);
+    await setToday("2027-07-10");
+    c.subId = (await call(`add_maintenance($1, 'month', 3000)`, [c.contractId]))[0]?.r ?? "";
+    expect((await overview(c)).next).toBe("2027-07-10");
+    await expect(call(`add_maintenance($1, 'month', 3000)`, [c.contractId])).rejects.toThrow(
+      /already has/,
+    );
+    await call(`stop_subscription($1, '2027-07-10')`, [c.subId]);
+    await setToday("2027-08-10");
+    expect((await overview(c)).state).toBe("ended");
+    expect((await attention(c)).filter((a) => a.kind === "stopping")).toEqual([]);
+    await setToday("2027-10-01");
+    await call(`add_maintenance($1, 'year', 30000)`, [c.contractId]);
+    expect(await overview(c)).toMatchObject({ next: "2027-10-01", stops_on: null });
+  });
+
+  it("BIL-11: yearly clients keep their dates, and move only when the renewal is paid", async () => {
+    await setToday("2027-01-15");
+    const c = await newClient(
+      "Yearly School",
+      {
+        product: "school_highschool",
+        billing_period: undefined,
+        milestone_scheme: [70, 30],
+        renewal_minor: 60000,
+      },
+      "2027-01-15",
+    );
+    expect(await overview(c)).toMatchObject({ state: "active", next: "2028-01-15" });
+    await setToday("2027-12-15");
+    expect((await job()).renewals).toHaveLength(0);
+    await setToday("2027-12-16");
+    await job();
+    const [inv] = await invoices(c);
+    expect(inv).toMatchObject({
+      due_date: "2028-01-15",
+      renewal_until: null,
+      renewal_months: null,
+    });
+    expect((await overview(c)).next).toBe("2028-01-15");
+    await setToday("2028-01-05");
+    expect((await job()).reminders.map((r) => r.stage)).toEqual(["14d"]);
+    await setToday("2028-01-18");
+    expect((await job()).reminders).toEqual([]);
+    expect((await overview(c)).state).toBe("grace");
+    const payment = await pay(inv?.id ?? "", 60000);
+    expect((await overview(c)).next).toBe("2029-01-15");
+    await call(`void_payment($1, 'Mistake')`, [payment]);
+    expect((await overview(c)).next).toBe("2028-01-15");
+    // A yearly client who stops is not invoiced for the next year.
+    await pay(inv?.id ?? "", 60000);
+    expect((await call(`stop_subscription($1, '2028-01-18')::text`, [c.subId]))[0]?.r).toBe(
+      "2029-01-15",
+    );
+    await setToday("2028-12-20");
+    expect((await job()).renewals).toHaveLength(0);
+    expect((await overview(c)).state).toBe("stopping");
+  });
+
+  it("BIL-12: changing between year and month waits for open invoices and never moves a date twice", async () => {
+    await setToday("2027-01-15");
+    const c = await newClient(
+      "Switcher",
+      { billing_period: undefined, milestone_scheme: [100], renewal_minor: 45000 },
+      "2027-01-15",
+    );
+    await setToday("2028-01-01");
+    await job();
+    await expect(save(c, {})).rejects.toThrow(/has an open invoice/);
+    const yearly = (await invoices(c))[0]?.id ?? "";
+    const payment = await pay(yearly, 45000);
+    await save(c, {});
+    expect((await overview(c)).next).toBe("2029-01-15");
+    // The old yearly payment is voided later: the monthly date stays.
+    await call(`void_payment($1, 'Bounced')`, [payment]);
+    expect((await overview(c)).next).toBe("2029-01-15");
+    await pay(yearly, 45000);
+    await setToday("2029-01-10");
+    await job();
+    const month = (await invoices(c))[1];
+    expect(month).toMatchObject({ renewal_for: "2029-01-15", renewal_months: 1 });
+    await pay(month?.id ?? "", 4500);
+    await save(c, { period: "year", amount_minor: 45000 });
+    expect((await overview(c)).next).toBe("2029-02-15");
+    await setToday("2029-01-16");
+    await job();
+    expect((await invoices(c))[2]).toMatchObject({
+      renewal_for: "2029-02-15",
+      renewal_until: null,
+      total_minor: "45000",
+    });
+  });
+
+  it("from month to year before the first invoice keeps the first year", async () => {
+    await setToday("2027-01-15");
+    const c = await newClient("Early Switch", {}, "2027-01-15");
+    await save(c, { period: "year", amount_minor: 45000 });
+    expect((await overview(c)).next).toBe("2028-01-15");
+  });
+});
+
+describe("who may do what", () => {
+  it("only a signed-in admin sees or changes anything", async () => {
+    await setToday("2027-03-12");
+    const c = await newClient("Private Bar", {}, "2027-03-12");
+    const as = (text: string, values: unknown[]) =>
+      asUser(sql, outsider, (tx) =>
+        tx.unsafe(`select * from ${schema}.${text}`, values as never[]),
+      );
+    expect(await as(`subscription_overview()`, [])).toEqual([]);
+    await expect(as(`create_renewal_draft($1)`, [c.subId])).rejects.toThrow();
+    await expect(as(`stop_subscription($1, '2027-03-12')`, [c.subId])).rejects.toThrow(/not found/);
+    await expect(as(`add_maintenance($1, 'month', 1)`, [c.contractId])).rejects.toThrow(
+      /not found/,
+    );
+    await expect(
+      as(`save_subscription($1, '{"period":"month","amount_minor":1}'::jsonb)`, [c.subId]),
+    ).rejects.toThrow(/not found/);
+    // The parts inside are not for calling from outside, admins included.
+    for (const inner of [
+      `renewal_draft('${c.subId}')`,
+      `refresh_next_month('${c.contractId}')`,
+      `unpaid_months('${c.contractId}')`,
+    ]) {
+      await expect(
+        asAdmin((tx) => tx.unsafe(`select ${schema}.${inner}`)),
+        inner,
+      ).rejects.toThrow(/permission denied/);
+    }
+  });
+});

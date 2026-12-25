@@ -1378,6 +1378,8 @@ export type Database = {
           payment_terms_days: number | null;
           renewal_applied: boolean;
           renewal_for: string | null;
+          renewal_months: number | null;
+          renewal_until: string | null;
           sent_at: string | null;
           status: string;
           subtotal_minor: number;
@@ -1413,6 +1415,8 @@ export type Database = {
           payment_terms_days?: number | null;
           renewal_applied?: boolean;
           renewal_for?: string | null;
+          renewal_months?: number | null;
+          renewal_until?: string | null;
           sent_at?: string | null;
           status?: string;
           subtotal_minor?: number;
@@ -1447,6 +1451,8 @@ export type Database = {
           payment_terms_days?: number | null;
           renewal_applied?: boolean;
           renewal_for?: string | null;
+          renewal_months?: number | null;
+          renewal_until?: string | null;
           sent_at?: string | null;
           status?: string;
           subtotal_minor?: number;
@@ -1798,9 +1804,11 @@ export type Database = {
           is_sample: boolean;
           kind: string;
           managed_year1_minor: number | null;
+          monthly_minor: number | null;
           name: string;
           position: number;
           renewal_minor: number | null;
+          setup_minor: number | null;
           unit_label: string | null;
           updated_at: string;
         };
@@ -1815,9 +1823,11 @@ export type Database = {
           is_sample?: boolean;
           kind?: string;
           managed_year1_minor?: number | null;
+          monthly_minor?: number | null;
           name: string;
           position?: number;
           renewal_minor?: number | null;
+          setup_minor?: number | null;
           unit_label?: string | null;
           updated_at?: string;
         };
@@ -1831,9 +1841,11 @@ export type Database = {
           is_sample?: boolean;
           kind?: string;
           managed_year1_minor?: number | null;
+          monthly_minor?: number | null;
           name?: string;
           position?: number;
           renewal_minor?: number | null;
+          setup_minor?: number | null;
           unit_label?: string | null;
           updated_at?: string;
         };
@@ -2033,49 +2045,73 @@ export type Database = {
       };
       subscriptions: {
         Row: {
+          anchor_day: number | null;
+          billed_from: string | null;
           client_id: string;
           contract_id: string;
           created_at: string;
           created_by: string | null;
           currency: string;
           ended_at: string | null;
+          extras: NonNullable<Json>;
           id: string;
           is_sample: boolean;
+          months_per_invoice: number;
           next_renewal_on: string | null;
+          notice_on: string | null;
           paused_at: string | null;
+          period: string;
+          purpose: string;
           renewal_amount_minor: number;
           starts_on: string | null;
+          stops_on: string | null;
           updated_at: string;
         };
         ComputedFields: never;
         Insert: {
+          anchor_day?: number | null;
+          billed_from?: string | null;
           client_id: string;
           contract_id: string;
           created_at?: string;
           created_by?: string | null;
           currency: string;
           ended_at?: string | null;
+          extras?: NonNullable<Json>;
           id?: string;
           is_sample?: boolean;
+          months_per_invoice?: number;
           next_renewal_on?: string | null;
+          notice_on?: string | null;
           paused_at?: string | null;
+          period?: string;
+          purpose?: string;
           renewal_amount_minor: number;
           starts_on?: string | null;
+          stops_on?: string | null;
           updated_at?: string;
         };
         Update: {
+          anchor_day?: number | null;
+          billed_from?: string | null;
           client_id?: string;
           contract_id?: string;
           created_at?: string;
           created_by?: string | null;
           currency?: string;
           ended_at?: string | null;
+          extras?: NonNullable<Json>;
           id?: string;
           is_sample?: boolean;
+          months_per_invoice?: number;
           next_renewal_on?: string | null;
+          notice_on?: string | null;
           paused_at?: string | null;
+          period?: string;
+          purpose?: string;
           renewal_amount_minor?: number;
           starts_on?: string | null;
+          stops_on?: string | null;
           updated_at?: string;
         };
         Relationships: [
@@ -2218,6 +2254,15 @@ export type Database = {
       };
     };
     Functions: {
+      add_maintenance: {
+        Args: {
+          p_amount_minor: number;
+          p_contract_id: string;
+          p_period: string;
+          p_starts_on?: string;
+        };
+        Returns: string;
+      };
       admin_search: {
         Args: { p_query: string };
         Returns: {
@@ -2266,6 +2311,10 @@ export type Database = {
         Args: { p_invoice_id: string; p_token_hash: string };
         Returns: string;
       };
+      create_renewal_draft: {
+        Args: { p_months?: number; p_subscription_id: string };
+        Returns: string;
+      };
       current_admin_id: { Args: Record<PropertyKey, never>; Returns: string };
       current_admin_ok: { Args: Record<PropertyKey, never>; Returns: boolean };
       current_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
@@ -2273,11 +2322,13 @@ export type Database = {
       dashboard_figures: { Args: { p_today?: string }; Returns: Json };
       delete_invoice_draft: { Args: { p_invoice_id: string }; Returns: undefined };
       enable_audit: { Args: { target: unknown }; Returns: undefined };
+      extras_total: { Args: { p: Json }; Returns: number };
       finish_hub_file: { Args: { p_file: string }; Returns: number };
       finish_hub_picture: {
         Args: { p_height: number; p_picture: string; p_width: number };
         Returns: undefined;
       };
+      first_month: { Args: { p_starts_on: string }; Returns: string };
       has_role: { Args: { roles: string[] }; Returns: boolean };
       has_sample_data: { Args: Record<PropertyKey, never>; Returns: boolean };
       hit_rate_limit: {
@@ -2352,6 +2403,7 @@ export type Database = {
       is_member: { Args: Record<PropertyKey, never>; Returns: boolean };
       issue_invoice: { Args: { p_invoice_id: string }; Returns: number };
       job_rule_on: { Args: { p_rule: string }; Returns: boolean };
+      keep_subscription: { Args: { p_subscription_id: string }; Returns: undefined };
       lead_duplicates: {
         Args: { p_email: string; p_exclude?: string; p_phone: string };
         Returns: {
@@ -2392,6 +2444,7 @@ export type Database = {
       };
       money_report: { Args: { p_year: number }; Returns: Json };
       money_text: { Args: { p_currency: string; p_minor: number }; Returns: string };
+      month_start: { Args: { p_anchor: number; p_from: string; p_n: number }; Returns: string };
       next_display_number: { Args: { p_kind: string; p_on: string }; Returns: string };
       next_document_number: { Args: { p_kind: string }; Returns: number };
       notification_targets: {
@@ -2439,6 +2492,7 @@ export type Database = {
         }[];
       };
       refresh_invoice_status: { Args: { p_invoice_id: string }; Returns: string };
+      refresh_next_month: { Args: { p_contract_id: string }; Returns: undefined };
       refund_hub_order: { Args: { p_order: string; p_reason: string }; Returns: undefined };
       register_admin_device: {
         Args: {
@@ -2455,10 +2509,12 @@ export type Database = {
       };
       remove_sample_data: { Args: Record<PropertyKey, never>; Returns: Json };
       renew_hub_link: { Args: { p_order: string; p_token_hash: string }; Returns: string };
+      renewal_draft: { Args: { p_months?: number; p_subscription_id: string }; Returns: string };
       require_billing_role: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_hub_admin: { Args: Record<PropertyKey, never>; Returns: undefined };
       retention_purging: { Args: Record<PropertyKey, never>; Returns: boolean };
       save_invoice_draft: { Args: { p: Json; p_invoice_id: string }; Returns: string };
+      save_subscription: { Args: { p: Json; p_subscription_id: string }; Returns: undefined };
       session_is_current: {
         Args: { p_device_id: string; p_last_seen: string; p_verified: string };
         Returns: boolean;
@@ -2483,32 +2539,48 @@ export type Database = {
           url: string;
         }[];
       };
+      stop_subscription: {
+        Args: { p_notice_on: string; p_subscription_id: string };
+        Returns: string;
+      };
       subscription_overview: {
         Args: { p_today?: string };
         Returns: {
+          amount_minor: number;
           client_id: string;
           client_name: string;
           contract_id: string;
           currency: string;
+          days_late: number;
           days_to_renewal: number;
           invoice_due_on: string;
+          invoice_for: string;
           invoice_id: string;
           invoice_number: string;
           invoice_status: string;
           is_sample: boolean;
+          months_per_invoice: number;
           next_renewal_on: string;
+          paid_until: string;
           pause_flag_on: string;
+          period: string;
           product: string;
+          purpose: string;
           reminder_14d: string;
           reminder_3d: string;
+          reminder_late: string;
           renewal_amount_minor: number;
           state: string;
+          stops_on: string;
           subscription_id: string;
+          unpaid_months: number;
         }[];
       };
       today_monrovia: { Args: Record<PropertyKey, never>; Returns: string };
       trusted_device_days: { Args: Record<PropertyKey, never>; Returns: number };
+      unpaid_months: { Args: { p_contract_id: string }; Returns: number };
       unseeding: { Args: { p_is_sample: boolean }; Returns: boolean };
+      valid_extras: { Args: { p: Json }; Returns: boolean };
       valid_milestone_scheme: { Args: { p_scheme: number[] }; Returns: boolean };
       void_invoice: { Args: { p_invoice_id: string; p_reason: string }; Returns: undefined };
       void_payment: { Args: { p_payment_id: string; p_reason: string }; Returns: string };
