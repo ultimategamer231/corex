@@ -15,22 +15,26 @@ import { codeFits, type CodeLook } from "@/lib/qr/code";
 import { codeContent, codeWords } from "@/lib/qr/content";
 import { qrDraft, qrToSave } from "@/lib/qr/draft";
 import { codeOnly, qrPicture } from "@/lib/qr/picture";
+import { followContent } from "@/lib/qr/poster-words";
 import { useDraft } from "@/lib/use-draft";
 import { usePicture } from "@/lib/use-picture";
 import { useStep } from "@/lib/use-step";
 import { useWarm } from "@/lib/warm";
 import { type Change, KindChoice, QrFields } from "./qr-fields";
-import { QrReady } from "./qr-ready";
+import { editText, QrReady, type QrStep } from "./qr-ready";
 import { QrProblems, QrStatus } from "./qr-status";
 import { QrStyle, WordsField } from "./qr-style";
 import { useCheck } from "./use-check";
 
 const tooMuch: CodeProblem[] = ["too-much"];
-const steps = ["make", "ready", "after"] as const;
+const steps = ["make", "ready", "look", "after"] as const satisfies QrStep[];
 
 export function QrTool() {
   const { value: draft, set, ready } = useDraft("qr", qrDraft, qrToSave);
-  const change = useCallback<Change>((part) => set((before) => ({ ...before, ...part })), [set]);
+  const change = useCallback<Change>(
+    (part) => set((before) => followContent(before, { ...before, ...part })),
+    [set],
+  );
   const [wanted, go] = useStep(steps);
   const [styled, setStyled] = useState(false);
 
@@ -60,20 +64,28 @@ export function QrTool() {
     // The last file has the letters that only some languages use.
     loadFonts(["display-800", "sans-400", "sans-700", "sans-700-more"]),
     import("jsqr"),
+    editText(),
   ]);
 
   const state = content.empty ? "empty" : !content.text ? "unfinished" : fits ? checked : tooMuch;
   const problems = Array.isArray(state) ? state : null;
   // A later step opens only with a code that was scanned well, also from its own address.
   const early =
-    ready && wanted !== "make" && (problem !== null || (state !== "good" && state !== "waiting"));
+    ready &&
+    // Right after opening, the saved work is there a moment before its picture.
+    shown === draft &&
+    wanted !== "make" &&
+    (problem !== null || (state !== "good" && state !== "waiting"));
   useEffect(() => {
     if (early) go("make", true);
   }, [early, go]);
 
   if (wanted !== "make" && !early) {
-    if (state === "good" && look)
-      return <QrReady draft={shown} look={look} words={words} step={wanted} go={go} />;
+    // The finished page scans itself again, with its own look, before anything is handed out.
+    if (ready && look)
+      return (
+        <QrReady draft={draft} look={look} words={words} step={wanted} go={go} change={change} />
+      );
     return (
       <ToolPage title="Checking your code" trail={[{ name: "QR codes" }]}>
         <Panel className="mx-auto flex min-h-64 max-w-[640px] items-center justify-center p-8">
@@ -209,7 +221,7 @@ export function QrTool() {
             <div className="mt-6">
               <QrStatus state={state} hasLogo={draft.logo !== null}>
                 <div className="mt-4">{never}</div>
-                {problems ? null : next("Next: get your file")}
+                {problems ? null : next("Next: poster, card or picture")}
               </QrStatus>
             </div>
           </div>

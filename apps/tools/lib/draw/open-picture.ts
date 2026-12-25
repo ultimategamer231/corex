@@ -37,10 +37,14 @@ export function pictureType(head: Uint8Array): string | null {
   return text.startsWith("<") && /<svg[\s>]/i.test(text) ? "image/svg+xml" : null;
 }
 
-/** Opens a file, makes it at most `longest` points long and draws it again. */
+/**
+ * Opens a file, makes it at most `longest` points long and draws it again. A photo is always
+ * kept as JPEG: as PNG it would be ten times as large. A logo keeps its see-through parts.
+ */
 export async function openPicture(
   file: Blob & { name?: string },
   longest: number,
+  { photo = false }: { photo?: boolean } = {},
 ): Promise<SavedPicture> {
   if (file.size > LARGEST_FILE) throw new ToolError("picture-too-big");
   const type = pictureType(new Uint8Array(await file.slice(0, 4096).arrayBuffer()));
@@ -78,11 +82,15 @@ export async function openPicture(
     const pen = canvas.getContext("2d");
     if (!pen) throw new ToolError("no-memory");
     pen.imageSmoothingQuality = "high";
+    const flat = photo || type === "image/jpeg";
+    if (flat) {
+      pen.fillStyle = "#ffffff";
+      pen.fillRect(0, 0, width, height);
+    }
     pen.drawImage(image, 0, 0, width, height);
-    const photo = type === "image/jpeg";
     let data = "";
     try {
-      data = canvas.toDataURL(photo ? "image/jpeg" : "image/png", 0.88);
+      data = canvas.toDataURL(flat ? "image/jpeg" : "image/png", 0.88);
     } catch {
       // The browser does not hand out drawings that hold parts of a web page.
       throw new ToolError("picture-broken");

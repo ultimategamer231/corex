@@ -92,6 +92,10 @@ export type Span = { text: string; style: TextStyle; from: string };
 export type LinePart = { shaped: Shaped; x: number; style: TextStyle; from: string; text: string };
 export type Line = { parts: LinePart[]; width: number };
 
+/** Words and the spaces between them. A phone number with its spaces is one word. */
+export const wordsOf = (text: string): string[] =>
+  text.match(/\s+|\+\d{1,3}(?: \d{2,4}){2,4}(?!\d)|[^\s]+/g) ?? [];
+
 /**
  * Breaks text into lines of at most `width`. Words that are too long, such as an address of
  * a website, break inside, after a sign like "/" or "@" where there is one.
@@ -126,7 +130,7 @@ export function breakLines(spans: Span[], width: number, report: LetterReport): 
     const paragraphs = cleanText(span.text).split("\n");
     paragraphs.forEach((paragraph, i) => {
       if (i > 0) next();
-      for (const word of paragraph.match(/\s+|[^\s]+/g) ?? []) {
+      for (const word of wordsOf(paragraph)) {
         if (/^\s/.test(word)) {
           // A line never starts with a space, except inside a sentence of several styles.
           if (current || line.parts.length > 0) current += " ";
@@ -172,7 +176,7 @@ function cutWord(word: string, fits: (part: string) => boolean): number {
     } else high = middle - 1;
   }
   const part = letters.slice(0, count).join("");
-  const sign = Math.max(...["/", "@", ".", "-", "_"].map((s) => part.lastIndexOf(s)));
+  const sign = Math.max(...["/", "@", ".", "-", "_", " "].map((s) => part.lastIndexOf(s)));
   // A break after the sign, unless that leaves the line nearly empty.
   return sign > part.length * 0.4 && sign + 1 < word.length ? sign + 1 : part.length;
 }

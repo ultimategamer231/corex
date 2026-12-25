@@ -525,6 +525,18 @@ Free QR codes, invoices, CVs and PDF tools (December 2026). The plan: [tools-pla
 
 **TOOLS-12. The Wi-Fi password is saved only with a tick at "Keep the password".** Everything else in the QR form is saved while typing, as in the other tools.
 
+**TOOLS-13. After "Next" a person sees the A4 poster first, as in the approved picture.** Table cards, picture and SVG are one tap away.
+
+**TOOLS-14. A table card has no "how to scan" text.** The code and the title get that room, because a card is read from close by.
+
+**TOOLS-15. When the number, address or kind of the code changes, a changed "Number or address" text on the poster goes back to the ready one.** So a poster never shows an old number next to a new code. A change of kind also puts the scanning texts back.
+
+**TOOLS-16. "Half and half" has a warm yellow top until the person chooses an own background color.** The code itself always stands on white there.
+
+**TOOLS-17. The download also waits when the squares of a code would be smaller than half a millimeter on paper.** Cheap cameras do not read finer ones. The page then offers the poster or another look.
+
+**TOOLS-18. The front page names only the tools that are finished.** The page title for search engines too. Both grow with each tool.
+
 ---
 
 ## What Claude always leaves to you

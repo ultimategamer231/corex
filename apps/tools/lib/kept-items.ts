@@ -1,5 +1,7 @@
 // The list a person sees before "Clear everything": what is kept, in their own words.
 
+import { type QrKind, qrKinds } from "@/content/qr";
+
 export type KeptItem = { label: string; count: number };
 
 type Everything = { drafts: Record<string, unknown>; documents: unknown[] };
@@ -27,4 +29,27 @@ export function keptItems({ drafts, documents }: Everything): KeptItem[] {
   const settings = Object.keys(drafts).filter((key) => !(key in draftNames)).length;
   if (settings > 0) items.push({ label: "Your choices, such as colors", count: settings });
   return items;
+}
+
+export type OpenWork = { path: string; title: string; text: string };
+
+/** The box that says most about a QR code. The password of a Wi-Fi is never shown. */
+const qrBox: Record<QrKind, string> = {
+  website: "url",
+  whatsapp: "number",
+  call: "number",
+  text: "text",
+  wifi: "wifiName",
+  contact: "name",
+  email: "email",
+};
+
+/** Work that was begun, for "Go on where you stopped". Empty forms are left out. */
+export function openWork({ drafts }: Everything): OpenWork[] {
+  const kind = text(drafts.qr, "kind");
+  if (!Object.hasOwn(qrBox, kind)) return [];
+  const shown = text(drafts.qr, qrBox[kind as QrKind]);
+  return shown
+    ? [{ path: "/qr", title: `QR code: ${qrKinds[kind as QrKind].name}`, text: shown }]
+    : [];
 }

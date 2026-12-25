@@ -4,11 +4,13 @@ import type { Item, Page, Picture, Spot } from "./page";
 import { type Path, place, rect, roundRect } from "./path";
 import {
   breakLines,
+  cleanText,
   type LetterReport,
   letterReport,
   type Line,
   type Span,
   type TextStyle,
+  wordsOf,
 } from "./text";
 import { fontOf } from "./fonts";
 
@@ -134,6 +136,67 @@ export function rich(
           });
         }
       });
+    },
+  };
+}
+
+/**
+ * Text that gets smaller until it takes at most `lines` lines and no word is cut, for titles
+ * and names of any length. It never gets smaller than `smallest`. The lines get about the
+ * same length, so that no single word is left alone on the last one.
+ */
+export function fit(
+  value: string,
+  options: TextOptions & { smallest: number; lines: number },
+): Block | null {
+  const { smallest, lines, size, lead = 1.5 } = options;
+  if (!value.trim()) return null;
+  const words = wordsOf(cleanText(value)).filter((word) => word.trim());
+  type Fitted = { block: Block; wide: number };
+  const cache = new Map<number, Fitted>();
+  /** The smallest width with the same number of lines, words kept whole. */
+  const even = (block: Block, w: number, report: LetterReport, widest: number): number => {
+    const height = block.height(w, report);
+    if (height < size * lead * 0.5 || w === Infinity) return w;
+    let [low, high] = [Math.min(widest, w), w];
+    while (high - low > 1) {
+      const middle = (low + high) / 2;
+      if (block.height(middle, report) > height + 0.01) low = middle;
+      else high = middle;
+    }
+    return high;
+  };
+  const at = (w: number, report: LetterReport): Fitted => {
+    const known = cache.get(w);
+    if (known) return known;
+    for (let now = size; ; now = Math.max(smallest, now * 0.95)) {
+      const block = text(value, { ...options, size: now }) ?? space(0);
+      const trial = letterReport();
+      const widest = Math.max(
+        0,
+        ...words.map((word) => text(word, { ...options, size: now })?.natural(trial) ?? 0),
+      );
+      const fits = widest <= w + 0.01 && block.height(w, trial) <= lines * now * lead + 0.01;
+      if (!fits && now > smallest && trial.wanted.size === 0) continue;
+      trial.wanted.forEach((file) => report.wanted.add(file));
+      trial.missing.forEach((sign) => report.missing.add(sign));
+      const found = { block, wide: trial.wanted.size === 0 ? even(block, w, trial, widest) : w };
+      if (trial.wanted.size === 0) cache.set(w, found);
+      return found;
+    }
+  };
+  return {
+    natural: (report) => at(Infinity, report).block.natural(report),
+    height: (w, report) => {
+      const { block, wide } = at(w, report);
+      return block.height(wide, report);
+    },
+    base: (w, report) => at(w, report).block.base?.(w, report) ?? 0,
+    draw(on, x, y, w, h) {
+      const { block, wide } = at(w, on.report);
+      const { align = "left" } = options;
+      const room = align === "left" ? 0 : (w - wide) / (align === "center" ? 2 : 1);
+      block.draw(on, x + room, y, wide, h);
     },
   };
 }
@@ -362,6 +425,32 @@ export const centered = (child: Child): Block | null =>
         },
       }
     : null;
+
+/** Text along the side of a page, read from below: a quarter turn against the clock. */
+export function sideways(child: Child): Block | null {
+  if (!child) return null;
+  const lying = (h: number, report: LetterReport) => child.height(h, report);
+  return {
+    natural: (report) => lying(child.natural(report), report),
+    height: (_, report) => child.natural(report),
+    draw(on, x, y, w, h) {
+      const flat = new Sheet(h, w, on.report);
+      const high = lying(h, on.report);
+      child.draw(flat, 0, (w - high) / 2, h, high);
+      for (const item of flat.items)
+        if (item.kind === "text")
+          on.items.push({ ...item, x: x + item.y, y: y + h - item.x, turned: true });
+      for (const spot of flat.spots)
+        on.spots.push({
+          from: spot.from,
+          x: x + spot.y,
+          y: y + h - spot.x - spot.w,
+          w: spot.h,
+          h: spot.w,
+        });
+    },
+  };
+}
 
 /** A part of a document that may stand at the top of the next page. */
 export type Piece = {

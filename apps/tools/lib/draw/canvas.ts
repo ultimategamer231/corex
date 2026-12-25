@@ -27,8 +27,10 @@ function letterShape(outline: Path): Path2D {
   return known;
 }
 
-export function drawPage(pen: Pen, page: Page, scale: number) {
-  pen.setTransform(scale, 0, 0, scale, 0, 0);
+/** Draws the page. `left` and `top` are the place of the page that lands in the corner. */
+export function drawPage(pen: Pen, page: Page, scale: number, left = 0, top = 0) {
+  const home = [scale, 0, 0, scale, -left * scale, -top * scale] as const;
+  pen.setTransform(...home);
   pen.fillStyle = "#ffffff";
   pen.fillRect(0, 0, page.w, page.h);
   pen.imageSmoothingQuality = "high";
@@ -53,11 +55,12 @@ export function drawPage(pen: Pen, page: Page, scale: number) {
       eachLetter(item, ({ x, scale: s, outline }) => {
         // y points up in font files, and down on the page.
         const k = s * scale;
-        if (item.turned) pen.setTransform(0, -k, -k, 0, item.x * scale, (item.y - x) * scale);
-        else pen.setTransform(k, 0, 0, -k, (item.x + x) * scale, item.y * scale);
+        if (item.turned)
+          pen.setTransform(0, -k, -k, 0, (item.x - left) * scale, (item.y - x - top) * scale);
+        else pen.setTransform(k, 0, 0, -k, (item.x + x - left) * scale, (item.y - top) * scale);
         pen.fill(letterShape(outline));
       });
-      pen.setTransform(scale, 0, 0, scale, 0, 0);
+      pen.setTransform(...home);
     }
   }
 }

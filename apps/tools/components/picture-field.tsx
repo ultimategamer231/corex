@@ -14,6 +14,7 @@ export function PictureField({
   onChange,
   longest,
   detail,
+  photo,
 }: {
   label: string;
   /** The words of the button, such as "Add your logo". */
@@ -23,6 +24,8 @@ export function PictureField({
   /** The longer side in points, after opening. */
   longest: number;
   detail?: string;
+  /** A photo and not a logo: it gets no see-through parts and stays small. */
+  photo?: boolean;
 }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -34,7 +37,7 @@ export function PictureField({
     setBusy(true);
     setProblem(null);
     try {
-      onChange(await openPicture(file, longest));
+      onChange(await openPicture(file, longest, { photo }));
     } catch (error) {
       setProblem(problemText(error));
     }

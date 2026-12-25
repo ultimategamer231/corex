@@ -1,7 +1,7 @@
 // The code itself, as shapes for the drawing engine.
 import { encode } from "uqr";
 import type { Sheet } from "../draw/layout";
-import type { Picture } from "../draw/page";
+import { CODE_SPOT, type Picture } from "../draw/page";
 import { LINE, MOVE, CLOSE, type Path, place, rect, roundRect } from "../draw/path";
 
 export type LogoSize = "small" | "medium" | "large";
@@ -64,6 +64,8 @@ export function drawCode(
 ) {
   const code = makeCode(look.text, look.logo !== null);
   const unit = size / (code.size + 2 * edge);
+  // Known to the check, which looks at the code and not at the whole poster.
+  sheet.spots.push({ from: CODE_SPOT, x, y, w: size, h: size });
   const [left, top, wide] = [x + edge * unit, y + edge * unit, code.size * unit];
   sheet.fill(rect(x, y, size, size), look.ground);
   sheet.fill(place(code.path, left, top, unit), look.color);

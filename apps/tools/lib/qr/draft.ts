@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type PosterBox, posterBoxes, type PosterLook, posterLookList } from "@/content/posters";
 import { type QrKind, qrKindList } from "@/content/qr";
 import { savedPicture } from "../draw/open-picture";
 
@@ -60,6 +61,17 @@ const draft = z.object({
   ground: color("#ffffff"),
   logo: savedPicture.nullable().catch(null),
   logoSize: z.enum(["small", "medium", "large"]).catch("medium"),
+  /** What the person wants to download. */
+  form: z.enum(["picture", "poster", "cards", "svg"]).catch("poster"),
+  poster: z.enum(posterLookList as [PosterLook, ...PosterLook[]]).catch("framed"),
+  photo: savedPicture.nullable().catch(null),
+  /** Texts of the poster that were changed; the others follow what stands in the code. */
+  texts: z
+    .partialRecord(
+      z.enum(Object.keys(posterBoxes) as [PosterBox, ...PosterBox[]]),
+      words(posterBoxes.help.longest),
+    )
+    .catch({}),
 });
 
 export type QrDraft = z.infer<typeof draft>;

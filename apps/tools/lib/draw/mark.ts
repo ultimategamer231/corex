@@ -10,9 +10,18 @@ export const MARK_ROOM = 48;
  */
 export function drawMark(
   sheet: Sheet,
-  place: { x?: number; w?: number; bottom?: number; size?: number; color?: string } = {},
+  place: {
+    x?: number;
+    w?: number;
+    /** The lower edge of the part of the page that gets the line. */
+    end?: number;
+    bottom?: number;
+    size?: number;
+    color?: string;
+  } = {},
 ) {
-  const { x = 0, w = sheet.w - x, bottom = 22, size = 11, color = "#5b6b6a" } = place;
+  const { x = 0, w = sheet.w - x, end = sheet.h } = place;
+  const { bottom = 22, size = 11, color = "#5b6b6a" } = place;
   const line = text(tools.madeWith, {
     face: "sans-400",
     size,
@@ -20,5 +29,5 @@ export function drawMark(
     align: "center",
     from: "fixed:corex",
   });
-  sheet.put(line, x, sheet.h - bottom - size * 1.5, w);
+  sheet.put(line, x, end - bottom - size * 1.5, w);
 }

@@ -208,16 +208,16 @@ describe("the picture", () => {
     const [plain, marked] = [false, true].map((mark) =>
       qrPicture(look, "Scan to chat", mark, letterReport()),
     );
-    expect(plain?.spots.map((s) => s.from)).toEqual(["words"]);
-    expect(marked?.spots.map((s) => s.from)).toEqual(["words", "fixed:corex"]);
-    const [words, line] = marked?.spots ?? [];
+    expect(plain?.spots.map((s) => s.from)).toEqual(["fixed:code", "words"]);
+    expect(marked?.spots.map((s) => s.from)).toEqual(["fixed:code", "words", "fixed:corex"]);
+    const [, words, line] = marked?.spots ?? [];
     expect(line?.y).toBeGreaterThan((words?.y ?? 0) + (words?.h ?? 0) - 1);
     expect(words?.y).toBeGreaterThan(500);
   });
   it("holds long words on two lines, and works without words", () => {
     const long = qrPicture(look, "W".repeat(limits.words), true, letterReport());
     for (const spot of long.spots) expect(spot.x).toBeGreaterThanOrEqual(0);
-    expect(qrPicture(look, "", true, letterReport()).spots).toHaveLength(1);
+    expect(qrPicture(look, "", true, letterReport()).spots).toHaveLength(2);
     expect(codeOnly(look, letterReport()).items.length).toBe(2);
     expect(sharpWidth(look, 1400) % (makeCode(look.text, false).size + 8)).toBe(0);
   });

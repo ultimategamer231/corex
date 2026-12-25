@@ -1,7 +1,7 @@
 "use client";
 
 import { SheetContent, SheetTitle } from "@corex/ui/components/sheet";
-import type * as React from "react";
+import * as React from "react";
 
 /** A window that comes from below on phones and stands in the middle on wide screens. */
 export function BottomSheet({
@@ -9,8 +9,22 @@ export function BottomSheet({
   children,
   ...props
 }: Omit<React.ComponentProps<typeof SheetContent>, "title"> & { title: string }) {
+  // These windows open by a tap somewhere on the page, so the way back is remembered here.
+  const opener = React.useRef<Element | null>(null);
   return (
     <SheetContent
+      onOpenAutoFocus={() => {
+        opener.current = document.activeElement;
+      }}
+      onCloseAutoFocus={(event) => {
+        event.preventDefault();
+        const before = opener.current;
+        const back =
+          before instanceof HTMLElement && before !== document.body && before.isConnected
+            ? before
+            : document.getElementById("main");
+        back?.focus({ preventScroll: true });
+      }}
       side="bottom"
       // Every window here says what it does in its title and first line.
       aria-describedby={undefined}

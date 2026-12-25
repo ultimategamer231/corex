@@ -6,6 +6,7 @@ import { fontOf } from "./fonts";
 import {
   type Block,
   box,
+  fit,
   flow,
   type Piece,
   picture,
@@ -333,4 +334,34 @@ it("every problem says what to do next (TOOL-07)", () => {
     expect(words, code).toMatch(/Choose|Try|Check|Close|Tap/i);
     expect(new ToolError(code as keyof typeof problems).message).toBe(words);
   }
+});
+
+describe("titles of any length", () => {
+  it("get smaller instead of losing words, and leave no word alone", () => {
+    const style = { face: "display-800", size: 78, color: "#000000", lead: 1, from: "t" } as const;
+    const drawn = (value: string, lines: number, w = 680) => {
+      const sheet = new Sheet(w, 900, letterReport());
+      sheet.put(fit(value, { ...style, smallest: 12, lines, align: "center" }), 0, 0, w);
+      expect(faults(sheet.page())).toEqual([]);
+      return sheet.page().items.flatMap((item) => (item.kind === "text" ? [item] : []));
+    };
+    expect(drawn("Scan to chat with us", 3).map((t) => t.text)).toEqual([
+      "Scan to",
+      "chat with us",
+    ]);
+    const long = drawn("Mandingo Restaurant and Catering Service of Gbarnga City", 2);
+    expect(long).toHaveLength(2);
+    expect(long[0]?.style.size).toBeLessThan(60);
+    // One long word is not cut while it can be made smaller.
+    expect(drawn("Internationalization", 1, 300)).toHaveLength(1);
+  });
+  it("keep a phone number in one piece", () => {
+    const sheet = new Sheet(220, 200, letterReport());
+    const style = { face: "sans-700", size: 22, color: "#000000", from: "t" } as const;
+    sheet.put(text("WhatsApp +231 77 000 0123", style), 0, 0, 220);
+    expect(sheet.items.map((item) => (item.kind === "text" ? item.text : ""))).toEqual([
+      "WhatsApp",
+      "+231 77 000 0123",
+    ]);
+  });
 });

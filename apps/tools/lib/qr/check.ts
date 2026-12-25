@@ -2,7 +2,7 @@
 // the way a cheap phone may see it, which is small, blurred, pale and slightly turned.
 import { drawPage } from "../draw/canvas";
 import { contrastRatio, mix } from "../draw/color";
-import type { Page } from "../draw/page";
+import { CODE_SPOT, type Page } from "../draw/page";
 import { type CodeLook, makeCode } from "./code";
 
 export type CodeProblem = "too-light" | "turned-around" | "logo" | "too-much" | "unreadable";
@@ -27,16 +27,26 @@ const views: View[] = [
   { size: 320, turn: 7, pale: 0.7 },
 ];
 
+/** The part of the page a camera sees: the code with a little room around it. */
+function aroundCode(page: Page): { x: number; y: number; w: number; h: number } {
+  const code = page.spots.find((spot) => spot.from === CODE_SPOT);
+  if (!code) return { x: 0, y: 0, w: page.w, h: page.h };
+  const room = code.w * 0.08;
+  return { x: code.x - room, y: code.y - room, w: code.w + 2 * room, h: code.h + 2 * room };
+}
+
 function look(page: Page, { size, turn = 0, pale = 1, blur = 0 }: View): ImageData | null {
+  const part = aroundCode(page);
   const [sharp, seen] = [document.createElement("canvas"), document.createElement("canvas")];
   // First smaller, then back to size: what is left is as soft as a bad camera makes it.
   const small = blur ? size / blur : size;
   sharp.width = Math.round(small);
-  sharp.height = Math.round((small * page.h) / page.w);
+  sharp.height = Math.round((small * part.h) / part.w);
   const pen = sharp.getContext("2d");
   if (!pen) return null;
-  drawPage(pen, page, sharp.width / page.w);
-  const [w, h] = [size, Math.round((size * page.h) / page.w)];
+  const scale = sharp.width / part.w;
+  drawPage(pen, page, scale, part.x, part.y);
+  const [w, h] = [size, Math.round((size * part.h) / part.w)];
   const edge = Math.round(size * 0.1);
   seen.width = w + 2 * edge;
   seen.height = h + 2 * edge;
@@ -81,6 +91,17 @@ export async function checkPage(page: Page, code: CodeLook): Promise<CodeProblem
     else if (!colors) found.push("unreadable");
   }
   return found;
+}
+
+/** Smaller squares than this, in millimeters on paper, are a gamble for a cheap camera. */
+export const SMALLEST_SQUARE = 0.5;
+
+/** The width of one square of a code as it will be printed, in millimeters. */
+export function printedSquare(page: Page, code: CodeLook): number {
+  const spot = page.spots.find((spot) => spot.from === CODE_SPOT);
+  if (!spot) return 0;
+  // The empty border of 4 squares on each side is part of the place.
+  return ((spot.w / 96) * 25.4) / (makeCode(code.text, code.logo !== null).size + 8);
 }
 
 /** A ready color close to the chosen one that cameras read, for the "Use ..." button. */

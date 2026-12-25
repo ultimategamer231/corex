@@ -3,7 +3,7 @@
 import { cn } from "@corex/ui/lib/utils";
 import { type MouseEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import { drawPage } from "@/lib/draw/canvas";
-import type { Page, Spot } from "@/lib/draw/page";
+import { CODE_SPOT, type Page, type Spot } from "@/lib/draw/page";
 
 /** How far from a word a finger may land, in points of the screen. */
 const REACH = 24;
@@ -12,6 +12,8 @@ function spotAt(page: Page, x: number, y: number, reach: number): Spot | null {
   let best: Spot | null = null;
   let nearest = reach;
   for (const spot of page.spots) {
+    // The place of a QR code is no text.
+    if (spot.from === CODE_SPOT) continue;
     const away = Math.hypot(
       Math.max(spot.x - x, 0, x - spot.x - spot.w),
       Math.max(spot.y - y, 0, y - spot.y - spot.h),
@@ -24,25 +26,34 @@ function spotAt(page: Page, x: number, y: number, reach: number): Spot | null {
   return best;
 }
 
-/** One page as it will be downloaded. With `onTap` its words can be tapped to change them. */
-export function PagePreview({
-  page,
-  label,
-  onTap,
-  active,
-  className,
-}: {
-  page: Page;
-  label: string;
-  /** Gets the name of the box a word comes from; the first one of the page by keyboard. */
-  onTap?: (from: string) => void;
-  /** The box that is open now. */
-  active?: string | null;
-  className?: string;
-}) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const [over, setOver] = useState<string | null>(null);
+/** Lines of one text, one frame around each place where it stands: four on table cards. */
+function placesOf(page: Page, from: string | null) {
+  const places: { left: number; top: number; right: number; bottom: number }[] = [];
+  if (from === null || from.startsWith("fixed:")) return places;
+  for (const spot of page.spots) {
+    if (spot.from !== from) continue;
+    const [right, bottom] = [spot.x + spot.w, spot.y + spot.h];
+    const near = places.find(
+      (p) =>
+        spot.y <= p.bottom + spot.h * 0.6 &&
+        bottom >= p.top - spot.h * 0.6 &&
+        spot.x <= p.right + spot.h &&
+        right >= p.left - spot.h,
+    );
+    if (!near) places.push({ left: spot.x, top: spot.y, right, bottom });
+    else {
+      near.left = Math.min(near.left, spot.x);
+      near.top = Math.min(near.top, spot.y);
+      near.right = Math.max(near.right, right);
+      near.bottom = Math.max(near.bottom, bottom);
+    }
+  }
+  return places;
+}
 
+/** The page itself, drawn as large as its place. */
+export function PageCanvas({ page, className }: { page: Page; className?: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const target = canvas.current;
     if (!target) return;
@@ -68,15 +79,35 @@ export function PagePreview({
     watch.observe(target);
     return () => watch.disconnect();
   }, [page]);
-
-  const drawing = (
+  return (
     <canvas
       ref={canvas}
       aria-hidden="true"
-      className="block w-full bg-white"
+      className={cn("block w-full bg-white", className)}
       style={{ aspectRatio: `${page.w} / ${page.h}` }}
     />
   );
+}
+
+/** One page as it will be downloaded. With `onTap` its words can be tapped to change them. */
+export function PagePreview({
+  page,
+  label,
+  onTap,
+  active,
+  className,
+}: {
+  page: Page;
+  label: string;
+  /** Gets the name of the box a word comes from; the first one of the page by keyboard. */
+  onTap?: (from: string) => void;
+  /** The box that is open now. */
+  active?: string | null;
+  className?: string;
+}) {
+  const [over, setOver] = useState<string | null>(null);
+
+  const drawing = <PageCanvas page={page} />;
   if (!onTap)
     return (
       <div role="img" aria-label={label} className={cn("overflow-hidden", className)}>
@@ -95,15 +126,7 @@ export function PagePreview({
     );
   };
   const shown = active ?? over;
-  const marked = shown === null ? [] : page.spots.filter((spot) => spot.from === shown);
-  const ring = marked.length
-    ? {
-        left: Math.min(...marked.map((s) => s.x)),
-        top: Math.min(...marked.map((s) => s.y)),
-        right: Math.max(...marked.map((s) => s.x + s.w)),
-        bottom: Math.max(...marked.map((s) => s.y + s.h)),
-      }
-    : null;
+  const rings = placesOf(page, shown);
   return (
     <button
       type="button"
@@ -115,7 +138,7 @@ export function PagePreview({
           event.detail === 0
             ? page.spots.find((s) => !s.from.startsWith("fixed:"))
             : find(event, REACH);
-        if (spot) onTap(spot.from);
+        if (spot && !spot.from.startsWith("fixed:")) onTap(spot.from);
       }}
       onPointerMove={(event) => {
         if (event.pointerType === "mouse") setOver(find(event, 4)?.from ?? null);
@@ -123,8 +146,9 @@ export function PagePreview({
       onPointerLeave={() => setOver(null)}
     >
       {drawing}
-      {ring && !shown?.startsWith("fixed:") ? (
+      {rings.map((ring) => (
         <span
+          key={`${ring.left} ${ring.top}`}
           aria-hidden="true"
           className="pointer-events-none absolute rounded-md outline-2 outline-offset-2 outline-accent"
           style={{
@@ -134,7 +158,7 @@ export function PagePreview({
             height: `${((ring.bottom - ring.top) / page.h) * 100}%`,
           }}
         />
-      ) : null}
+      ))}
     </button>
   );
 }

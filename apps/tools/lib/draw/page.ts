@@ -46,6 +46,9 @@ export type Item =
       clip?: Path;
     };
 
+/** The name of the place of a QR code, for the program that scans it. */
+export const CODE_SPOT = "fixed:code";
+
 /** A place on the page that opens the box of a text when it is tapped. */
 export type Spot = { from: string; x: number; y: number; w: number; h: number };
 
