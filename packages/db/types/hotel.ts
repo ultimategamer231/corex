@@ -4301,6 +4301,7 @@ export type Database = {
         }[];
       };
       today: { Args: Record<PropertyKey, never>; Returns: string };
+      told_rate: { Args: { p_rate: number }; Returns: number };
       try_entry: { Args: { p_confirmed: boolean; p_id: string }; Returns: string };
       void_invoice: { Args: { p_invoice_id: string; p_reason: string }; Returns: undefined };
       void_payment: { Args: { p_payment_id: string; p_reason: string }; Returns: string };

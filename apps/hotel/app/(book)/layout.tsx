@@ -1,6 +1,7 @@
 import { DEMO_TOURS } from "@corex/core/demo-tours";
 import { GuestDemoBar } from "@corex/product/components/demo-bar";
 import { quoteUrl } from "@corex/product/demo";
+import { requireNotClosed } from "@corex/product/subscription";
 import type { Metadata } from "next";
 import type * as React from "react";
 import { enterDemo } from "@/app/(auth)/actions";
@@ -17,7 +18,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function BookLayout({ children }: { children: React.ReactNode }) {
+export default async function BookLayout({ children }: { children: React.ReactNode }) {
+  await requireNotClosed();
   const demo = demoInstance();
   return (
     <div className="flex min-h-dvh flex-col bg-surface">

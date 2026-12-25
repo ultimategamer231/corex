@@ -16,6 +16,8 @@ export const PRICE_COLUMNS = [
   ["managed", "Managed: year 1"],
   ["renewal", "Renewal per year"],
   ["handover", "Handover"],
+  ["monthly", "Per month"],
+  ["setup", "Setup"],
 ] as const;
 
 export type PriceItem = {
@@ -26,6 +28,8 @@ export type PriceItem = {
   managed_year1_minor: number | null;
   renewal_minor: number | null;
   handover_minor: number | null;
+  monthly_minor: number | null;
+  setup_minor: number | null;
   unit_label: string | null;
   active: boolean;
 };
@@ -44,6 +48,8 @@ export function priceOptions(items: PriceItem[]) {
           ["Managed: year 1", i.managed_year1_minor],
           ["Renewal per year", i.renewal_minor],
           ["Handover", i.handover_minor],
+          ["Per month", i.monthly_minor],
+          ["Setup", i.setup_minor],
         ] as const
       )
         .filter(([, minor]) => minor !== null)
@@ -69,6 +75,8 @@ export const priceItemSchema = z
     managed: optionalPrice,
     renewal: optionalPrice,
     handover: optionalPrice,
+    monthly: optionalPrice,
+    setup: optionalPrice,
     unitLabel: optionalText.pipe(z.string().max(60, "Keep the unit short").nullable()),
     active: z
       .string()
@@ -95,10 +103,15 @@ export const priceItemSchema = z
     const managed = price(v.managed, "managed");
     const renewal = price(v.renewal, "renewal");
     const handover = price(v.handover, "handover");
-    if (managed === null && renewal === null && handover === null && !ctx.issues?.length) {
+    const monthly = price(v.monthly, "monthly");
+    const setup = price(v.setup, "setup");
+    if (
+      [managed, renewal, handover, monthly, setup].every((p) => p === null) &&
+      !ctx.issues?.length
+    ) {
       ctx.addIssue({ code: "custom", path: ["managed"], message: "Enter at least one price" });
     }
-    return { ...v, managed, renewal, handover };
+    return { ...v, managed, renewal, handover, monthly, setup };
   });
 
 export function priceItemRow(data: z.infer<typeof priceItemSchema>) {
@@ -109,6 +122,8 @@ export function priceItemRow(data: z.infer<typeof priceItemSchema>) {
     managed_year1_minor: data.managed,
     renewal_minor: data.renewal,
     handover_minor: data.handover,
+    monthly_minor: data.monthly,
+    setup_minor: data.setup,
     unit_label: data.unitLabel,
     active: data.active,
   };
@@ -125,7 +140,6 @@ const checkbox = z
 export const renewalsSchema = z.object({
   renewal_invoice: checkbox,
   reminders: checkbox,
-  pause_flag: checkbox,
   warranty_flag: checkbox,
   multiple: z.enum(MULTIPLE_CHOICES, "Choose 2×, 3× or 4×").transform(Number),
 });
@@ -148,7 +162,7 @@ export async function fetchPriceItems(db: AdminDb): Promise<PriceItem[]> {
   const { data } = await db
     .from("price_list_items")
     .select(
-      "id, name, kind, currency, managed_year1_minor, renewal_minor, handover_minor, unit_label, active",
+      "id, name, kind, currency, managed_year1_minor, renewal_minor, handover_minor, monthly_minor, setup_minor, unit_label, active",
     )
     .eq("active", true)
     .order("kind")

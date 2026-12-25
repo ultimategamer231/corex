@@ -137,7 +137,7 @@ test("website lead to client, discounted milestone invoice, PDF, part payment, r
   expect(run.status()).toBe(200);
   await open(page, "/subscriptions");
   const row = page
-    .getByRole("region", { name: "Managed plan renewals" })
+    .getByRole("region", { name: "Paid by the year" })
     .getByRole("row", { name: new RegExp(ORG) });
   await expect(row).toContainText("Due soon");
   await expect(row.getByRole("link", { name: /Draft/ })).toBeVisible();

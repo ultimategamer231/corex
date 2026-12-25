@@ -1,11 +1,12 @@
+import { TABLE_HEAD } from "@corex/ui/components/table";
 import { cn } from "@corex/ui/lib/utils";
 import type * as React from "react";
 
-// One table look for the whole hotel: a visible frame, a grey head, a line under every row
-// and a heavier line above the total. In a Panel the table runs from edge to edge.
+// One table look for the whole hotel: a visible frame, the dark head of every Corex table,
+// every second row light, a line under every row and a heavier line above the total. In a Panel the table runs from edge to edge.
 const LINE = "border-border-strong/40";
 const CELLS =
-  "w-full border-collapse text-[15px] [&_tbody_tr:last-child>td]:border-b-0 [&_td:first-child]:pl-5 [&_th:first-child]:pl-5 [&_td:last-child]:pr-5 [&_th:last-child]:pr-5";
+  "striped-rows w-full border-collapse text-[15px] [&_tbody_tr:last-child>td]:border-b-0 [&_td:first-child]:pl-5 [&_th:first-child]:pl-5 [&_td:last-child]:pr-5 [&_th:last-child]:pr-5";
 
 /**
  * A table that can scroll sideways by itself, also with the keyboard. `label` names it for
@@ -56,7 +57,7 @@ export const WIDE = "max-md:hidden";
 export function Head({ columns }: { columns: Column[] }) {
   return (
     <thead>
-      <tr>
+      <tr className={TABLE_HEAD}>
         {columns.map((column) => {
           const c = typeof column === "string" ? { label: column } : column;
           return (
@@ -64,8 +65,7 @@ export function Head({ columns }: { columns: Column[] }) {
               key={c.label}
               scope="col"
               className={cn(
-                "border-b bg-surface-muted px-4 py-2.5 text-left text-[13px] font-semibold whitespace-nowrap text-ink-soft",
-                LINE,
+                "px-4 py-2.5 text-left text-sm whitespace-nowrap",
                 "right" in c && c.right && "text-right",
                 "wide" in c && c.wide && WIDE,
               )}

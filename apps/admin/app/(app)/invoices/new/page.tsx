@@ -34,12 +34,7 @@ export default async function NewInvoicePage({ searchParams }: Props) {
     { clientId, kind: one(params.kind), milestone: Number(one(params.milestone)) || undefined },
     billing.termsDays,
   );
-  const title =
-    values.kind === "milestone"
-      ? "New milestone invoice"
-      : values.kind === "renewal"
-        ? "New renewal invoice"
-        : "New invoice";
+  const title = values.kind === "milestone" ? "New milestone invoice" : "New invoice";
   return (
     <div className="flex max-w-5xl flex-col gap-6">
       <nav aria-label="Breadcrumb" className="text-[15px] text-muted">

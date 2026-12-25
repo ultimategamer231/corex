@@ -2,6 +2,7 @@
 // in a cookie that scripts cannot read, and the database stores only its hash. This file runs
 // with the service role, so it calls the database's online_* functions and nothing else; they
 // answer the same for known and unknown people (CLN-11) and only for this phone's own bookings.
+import { getAccess } from "@corex/product/subscription";
 import { newSecret, secretHash } from "@corex/product/device-secret";
 import { dbMessage } from "@corex/product/errors";
 import { limitKey, phoneCookie } from "@corex/product/phone-cookie";
@@ -60,7 +61,8 @@ export const getWelcome = cache(async (): Promise<OnlineWelcome> => {
   await connection();
   const row = answer<OnlineWelcome | null>(await getAdminSupabase().rpc("online_welcome"));
   if (!row) throw new Error("This center has no settings row; run provisioning.");
-  return row;
+  // Nothing new can be booked once the center's subscription has ended.
+  return { ...row, open: row.open && (await getAccess()).mode === "open" };
 });
 
 /** The days with a free time, and every time of `day`. */

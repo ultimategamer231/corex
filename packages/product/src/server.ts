@@ -23,6 +23,7 @@ import { productEnv } from "./env";
 import { ActionError, type DbError, dbMessage, fieldErrorsOf } from "./errors";
 import { formObject } from "./fields";
 import type { FormState } from "./form-state";
+import { requireNotClosed, whyNotSaved } from "./subscription";
 import { createMemberUser, type NewMember } from "./users";
 
 export type ProductApp = keyof typeof SESSION_HOURS;
@@ -97,18 +98,21 @@ export function createProduct<Db, Role extends string>({
   /**
    * The signed-in member for this request. Signed out or past the product's session
    * length (SPEC.md 5.3): back to the login page. Not an active member: the login page
-   * explains. Cached per request.
+   * explains. A closed system (subscription.ts): the page that says so. Cached per request.
    */
   const getSession = cache(async (): Promise<Session<Db>> => {
     const supabase = await getSupabase();
+    let member: CurrentMember;
     try {
-      return { supabase, member: await memberOf(supabase) };
+      member = await memberOf(supabase);
     } catch (error) {
       if (error instanceof AuthError) {
         redirect(error.status === 401 ? "/login?reason=signed-out" : "/login?reason=no-access");
       }
       throw error;
     }
+    await requireNotClosed();
+    return { supabase, member };
   });
 
   /** The session when the member holds one of `roles`; other members get a 404. */
@@ -162,6 +166,8 @@ export function createProduct<Db, Role extends string>({
     if (!hasAny(member.roles, options.roles)) {
       return { status: "error", message: "Your role cannot do this." };
     }
+    const stop = await whyNotSaved();
+    if (stop) return { status: "error", message: stop };
     const { demo } = productEnv();
     if (demo && options.demoBlocked) return { status: "error", message: DEMO_DISABLED };
 
@@ -210,6 +216,9 @@ export function createProduct<Db, Role extends string>({
       if (error instanceof AuthError) return { status: "error", message: error.message };
       throw error;
     }
+    // The record stays on the device and can be sent once the system is open again.
+    const stop = await whyNotSaved();
+    if (stop) return { status: "error", message: `${stop} This record stays on this device.` };
     if (productEnv().demo && !(await demoWriteAllowed(untyped(supabase)))) {
       return {
         status: "error",

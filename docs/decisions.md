@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**26 major** and **213 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church, the hospital and clinic upgrade and the new sidebar.
+**29 major** and **251 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church, the hospital and clinic upgrade, the new sidebar, monthly billing, and the end of a subscription.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -114,9 +114,7 @@
 
 #### M-16. Loyalty clients who pay by the month are invoiced by hand for now
 
-- **Decision:** Corex Admin keeps its yearly renewals. For a Loyalty client on $45 a month, you make each invoice yourself in Corex Admin.
-- **Why:** automatic monthly invoices change how Corex bills every client. That deserves its own careful piece of work, and there is no monthly client yet.
-- **To change it:** tell Claude when the first monthly client is close, and it will add monthly renewals.
+- **No longer needed.** Since 25 December Corex Admin makes monthly invoices by itself, with the five rules you approved. See [M-27](#m-27-time-a-system-is-paused-is-not-billed-by-the-month).
 
 ### Corex Church
 
@@ -181,6 +179,28 @@
 - **Decision:** it shows allergies in red and out-of-range values, but does not check doses or whether two medicines fit together.
 - **Why:** a wrong "this is safe" is worse than none. Such checks need a licensed medicine database and medical review.
 - **To change it:** large, and it costs money each year.
+
+### Monthly billing
+
+#### M-27. Time a system is paused is not billed by the month
+
+- **Decision:** when you pause a monthly client, no invoices are made. When you set the system to live again, a new month starts that day, and the days in between are free. If the running month already has an invoice, the dates simply go on. An invoice that was already sent stays, and is still owed.
+- **Why:** a client who could not use the system would not pay for that time, and you would be voiding invoices by hand.
+- **To change it:** small. Say "bill the paused time too".
+
+### The end of a subscription
+
+#### M-28. If Corex Admin cannot be reached, a client's system stays open
+
+- **Decision:** each system asks Corex Admin until when it is paid, and remembers the answer. If Admin is down, or gives no answer, the last answer counts. A system that never got an answer stays open.
+- **Why:** a fault at Corex must never close a client who paid. The dashboard shows which systems are not connected.
+- **To change it:** not advised.
+
+#### M-29. The new year starts on the day a late client pays
+
+- **Decision:** if the system was already viewing only or closed, the new year or month starts on the day of payment, not on the old date. If they pay in time, the dates go on as before.
+- **Why:** they could not work in the days between, so they do not pay for them.
+- **To change it:** small. Say "count from the old date".
 
 ---
 
@@ -424,6 +444,53 @@ Read these only if something in the demo looks odd.
 
 212.  **A long name at the foot of the sidebar stays on one line.** The full name shows when it fits, otherwise the first name and an initial ("Emmanuel S."), or the title and last name ("Dr. Kpan"). Pointing at it, or opening the account menu, shows the whole name.
 213.  **When the sign-in service does not answer, the page says so.** It used to say the email or password was not correct, also when both were right. In Corex Admin such a try also no longer counts towards the 15-minute pause (you approved this on 24 December); wrong passwords and codes count as before, and the activity log shows both.
+
+### Monthly billing
+
+214.  **A go-live day that you enter late starts with the month that is running.** Older months are never invoiced afterwards.
+215.  **The first invoice is ready the moment you mark a system live,** not the next morning. With client email on, it goes out by itself the next morning.
+216.  **An invoice that you send late is due 7 days after you send it** (changed by 236). The next months keep their dates.
+217.  **No longer used.** Now no new invoice is made while one is unpaid.
+218.  **The last day is the first new month at least 30 days after the notice,** and never before a day that is already invoiced. A yearly client keeps the year they paid for.
+219.  **A client who gave notice before going live simply ends,** with nothing to pay.
+220.  **A new price or extra counts from the next invoice.** Invoices already made keep their price.
+221.  **Changing between yearly and monthly waits until the open invoice is paid, voided or deleted,** so no client gets two invoices for the same time.
+222.  **To skip a month, change the date of the next month.** Admin refuses days that are already on an invoice.
+223.  **A draft that you delete is made again the next morning,** as long as that month is still open.
+224.  **A setup of zero is not possible.** Every contract in Admin needs an amount above zero. To give the setup away, type a small amount and do not invoice it.
+225.  **"Create next invoice" makes the same invoice as the daily check.** Before, a renewal made by hand opened an empty form with the numbers filled in, and could differ.
+226.  **If one client's invoice cannot be made, the others still get theirs,** and the log names that client. Before, one problem stopped the whole morning.
+227.  **Setting a system to Paused or Ended now also stops its invoices.** Before, a yearly client whose system was ended still got a renewal invoice. This fault was already there.
+228.  **Yearly and monthly amounts are never added together.** The Clients and Subscriptions pages show two totals.
+229.  **The WhatsApp text for a late invoice is now a reminder,** also for yearly invoices and single payments: "was due ... and is not paid yet. If you have already paid, please tell us."
+230.  **A client who bought the system stays "Active" when their maintenance ends.** They still own it.
+
+### The end of a subscription
+
+231.  **The line at the top of a client's system** shows to their Admin from 30 days before the end, and to all staff in the last 3 days.
+232.  **It never names an amount.** Staff should not read what the system costs.
+233.  **While they can only look,** every button stays where it is. Whoever tries to save gets one sentence that says why, and what was typed is not lost.
+234.  **A patient can still cancel a booking** when a hospital can only look. Booking and moving are off, and the page says to call. People can always stop messages, and anyone can always check a church certificate.
+235.  **SMS messages stop too** when nothing new can be added.
+236.  **A client always has at least 7 days after you send an invoice,** also when you send it late.
+237.  **An invoice that was never sent closes nothing.** The mistake would be ours.
+238.  **"You" in Admin is the first admin account.** Only that account sees "Give more days".
+239.  **A system asks at most twice an hour while it is paid,** and once a minute when it is not, so it opens fast after a payment.
+240.  **It sends only a random number,** no name and no password. Whoever knows the number sees two dates.
+241.  **The rule is checked in the system itself, not in the database.** The database stays open for backups and for your export.
+242.  **Setting a client to Paused or Ended in Admin** closes their system at once, if it is connected.
+243.  **Website clients are not closed by themselves.** The dashboard says "close it by hand".
+244.  **Handover clients whose maintenance ends** show as "Support stopped". Their system goes on.
+245.  **WhatsApp and email texts say what happens after the last day,** so nobody can say they did not know.
+246.  **The phone message the day before** has no client name, like the others. It comes with the payment messages, which are on by default.
+
+### Tables and openers
+
+247.  **Openers:** Letters rise for School, College and Church. Straight to work for Hospital & Clinic, Finance and Loyalty. Circuit connects for Corex Admin. The website has none.
+248.  **Only on phones,** once each time the app is opened, about one second, and a tap skips it. Computers and tablets come later, as you said.
+249.  **People who switched off motion on their phone** see a still picture for a moment.
+250.  **The stripes in tables are lighter** than in the mock-up, so the dark heading stands out and red and green stay easy to read.
+251.  **Printed papers and PDFs stay as they were.** Dark blocks use a lot of ink.
 
 ---
 
@@ -675,6 +742,12 @@ The plan with the seven choices you approved on 25 December 2026 is in [hotel-pl
 
 **HOTEL-87. The hotel page is ready before the prices are.** Until you approve them it says "Your price", explains what the price depends on, and invites people to ask. The demo buttons say "Ask for a demonstration" until the demo has its own address. To change it: tell me the prices, and they go into the price list, the page and the calculator together.
 
+**HOTEL-88. An old dollar rate from a computer without internet does not count.** The rate must have been in force within the last three days before the money was taken. Otherwise the rate of now counts, and at the front desk the Manager sees it. Three days, because a long power cut or a weekend without internet happens.
+
+**HOTEL-89. When the subscription has ended, the front desk computer stops working without internet.** Otherwise people would write down guests and payments that cannot be saved. Work from before stays on the computer and is sent when the system opens again. A guest can still cancel on the booking page.
+
+**HOTEL-90. The hotel's tables, calendar and hall list have the dark heading you chose for every system.** Today is a white column in it.
+
 ---
 
 ## What Claude always leaves to you
@@ -693,5 +766,5 @@ These wait in [your to-do list](owner-todo.md) and do not stop other work.
 
 What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
 
-- **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124. M-16: D127. M-22 to M-26: D142.
-- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144. 126 to 137: D145. 138 to 146: D146. 147 to 156: D147. 157 to 167: D148. 168 to 177: D149. 178 to 186: D150. 187 to 195: D151. 196 to 203: D152. 204 to 209: D153. 210 and 211: D154. 212 and 213: D155.
+- **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124. M-16: D127. M-22 to M-26: D142. M-27: D160. M-28 and M-29: D162.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144. 126 to 137: D145. 138 to 146: D146. 147 to 156: D147. 157 to 167: D148. 168 to 177: D149. 178 to 186: D150. 187 to 195: D151. 196 to 203: D152. 204 to 209: D153. 210 and 211: D154. 212 and 213: D155. 214 to 230: D160. 231 to 246: D162. 247 to 251: D161.

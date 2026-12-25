@@ -7,6 +7,7 @@ const PUBLIC_PATHS = [
   "/forgot-password",
   "/auth/",
   "/~offline",
+  "/closed",
   "/serwist/",
   "/api/keepalive",
 ];

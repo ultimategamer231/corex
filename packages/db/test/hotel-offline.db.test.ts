@@ -319,6 +319,52 @@ describe("HOT-21: once, with its time and its number, and never lost", () => {
     await h.as("owner", `select $s.set_rate(190)`);
   });
 
+  it("an old rate does not count, and a false number does not hide the receipts", async () => {
+    await h.raw(
+      `insert into $s.rates (lrd_per_usd, set_at) values
+         (99, $1::timestamptz - interval '20 days'), (120, $1::timestamptz - interval '15 days')`,
+      [`${today} 12:00+00`],
+    );
+    await h.clock(`${today} 10:00`);
+    await h.as("owner", `select $s.set_rate(190)`);
+    await h.clock(`${today} 12:00`);
+    const copy = await look();
+    const booking = crypto.randomUUID();
+    await send("walk_in", walkIn(copy.kept[0] ?? "", booking), { at: `${today} 11:00` });
+    const pay = (receipt: string, rate: number) =>
+      send("payment", {
+        booking,
+        stay: null,
+        receipt,
+        method: "cash",
+        currency: "LRD",
+        amount: 19_000,
+        rate,
+      });
+    const last = async () =>
+      (
+        await h.as<{ last_receipt: number }>(
+          "manager",
+          `select last_receipt from $s.computers() where number = 1`,
+        )
+      )[0]?.last_receipt;
+    const before = await last();
+    await pay("D1-0301", 99);
+    await pay("D1-0302", 190);
+    expect(
+      await h.raw(
+        `select receipt, lrd_per_usd::int as rate, counts_minor::int as counts
+         from $s.bill_payments where receipt in ('D1-0301', 'D1-0302') order by 1`,
+      ),
+    ).toEqual([
+      { receipt: "D1-0301", rate: 190, counts: 100 },
+      { receipt: "D1-0302", rate: 190, counts: 100 },
+    ]);
+    expect(await last()).toBe(Math.max(before ?? 0, 302));
+    await pay("D1-99999999", 190);
+    expect(await last()).toBe(Math.max(before ?? 0, 302));
+  });
+
   it("what cannot be used waits, keeps its room, and works after the reason is gone", async () => {
     const copy = await look();
     const room = copy.kept[0] ?? "";

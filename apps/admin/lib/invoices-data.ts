@@ -1,9 +1,10 @@
+import type { Renews } from "./invoice-email-text";
 import { todayIso } from "./format";
 import { type InvoiceStatus, invoiceStatus } from "./invoices";
 import type { AdminDb } from "./supabase";
 
 export const INVOICE_COLUMNS =
-  "id, display_number, kind, status, currency, party_id, contract_id, milestone_no, renewal_for, issue_date, due_date, payment_terms_days, subtotal_minor, discount_type, discount_value, discount_minor, discount_reason, tax_rate_bp, tax_minor, total_minor, notes, sent_at, void_reason, voided_at, created_at";
+  "id, display_number, kind, status, currency, party_id, contract_id, milestone_no, renewal_for, renewal_until, issue_date, due_date, payment_terms_days, subtotal_minor, discount_type, discount_value, discount_minor, discount_reason, tax_rate_bp, tax_minor, total_minor, notes, sent_at, void_reason, voided_at, created_at";
 
 export type InvoiceRow = {
   id: string;
@@ -15,6 +16,8 @@ export type InvoiceRow = {
   contract_id: string | null;
   milestone_no: number | null;
   renewal_for: string | null;
+  /** Monthly invoices only: the last day covered. */
+  renewal_until: string | null;
   issue_date: string | null;
   due_date: string | null;
   payment_terms_days: number | null;
@@ -280,4 +283,18 @@ export async function getInvoice(db: AdminDb, id: string) {
     .eq("invoice_id", id)
     .order("position");
   return { invoice: summary as InvoiceSummary, lines: (lines ?? []) as InvoiceLineRow[] };
+}
+
+/** What an invoice pays for: the next period of a system or of maintenance, or neither. */
+export async function renewsWhat(
+  db: AdminDb,
+  invoice: { kind: string; contract_id: string | null },
+): Promise<Renews> {
+  if (invoice.kind !== "renewal" || !invoice.contract_id) return null;
+  const { data } = await db
+    .from("subscriptions")
+    .select("purpose")
+    .eq("contract_id", invoice.contract_id)
+    .maybeSingle();
+  return data ? (data.purpose === "maintenance" ? "support" : "system") : null;
 }

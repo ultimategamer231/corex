@@ -24,6 +24,8 @@ type App = {
   env?: Record<string, string>;
 };
 
+const FAKE_ADMIN = { COREX_ADMIN_URL: "http://127.0.0.1:4791" };
+
 const apps: App[] = [
   // The website keeps quote requests in memory under test instead of Supabase, and shows
   // made-up files in the Business Hub (apps/web/lib/hub/memory-store.ts).
@@ -69,6 +71,16 @@ const apps: App[] = [
     testDir: "e2e/clinic-demo",
     app: "clinic",
     env: { DEMO_MODE: "true", DB_SCHEMA: "demo_clinic" },
+  },
+  // The Clinic build for a hospital whose subscription ended: first it can only be looked at
+  // (this server), then it is closed (port 3021, below). e2e/clinic-ended/fake-admin.mjs
+  // answers for Corex Admin.
+  {
+    name: "clinic-ended",
+    port: 3020,
+    testDir: "e2e/clinic-ended",
+    app: "clinic",
+    env: { ...FAKE_ADMIN, COREX_SYSTEM_ID: "00000000-0000-4000-8000-000000000001" },
   },
   { name: "finance", port: 3003, testDir: "e2e/finance" },
   { name: "loyalty", port: 3010, testDir: "e2e/loyalty" },
@@ -120,6 +132,14 @@ const apps: App[] = [
     app: "hotel",
     env: { DB_SCHEMA: "e2e_hotel_offline", APP_URL: "http://localhost:3017" },
   },
+  // The Hotel build after its subscription ended, as clinic-ended above; closed on port 3019.
+  {
+    name: "hotel-ended",
+    port: 3018,
+    testDir: "e2e/hotel-ended",
+    app: "hotel",
+    env: { ...FAKE_ADMIN, COREX_SYSTEM_ID: "00000000-0000-4000-8000-000000000001" },
+  },
   // Corex Admin (SPEC-ADMIN.md) on the e2e_admin fixture schema; the test-only cron
   // secret lets e2e/admin/operations.spec.ts call the daily check.
   {
@@ -151,6 +171,13 @@ const apps: App[] = [
     env: { DEMO_MODE: "true", DB_SCHEMA: "demo_finance" },
   },
 ];
+
+/** Projects that use the fixture of another one. */
+const SHARED_SETUP: Record<string, string> = {
+  "school-hs": "school",
+  "clinic-ended": "clinic",
+  "hotel-ended": "hotel",
+};
 
 const ci = Boolean(process.env.CI);
 
@@ -286,7 +313,7 @@ export default defineConfig({
       use: { baseURL: `http://localhost:${app.port}` },
       ...(app.name !== "web"
         ? {
-            dependencies: [app.name === "school-hs" ? "school-setup" : `${app.name}-setup`],
+            dependencies: [`${SHARED_SETUP[app.name] ?? app.name}-setup`],
             testIgnore: /setup\.ts$/,
           }
         : {}),
@@ -307,6 +334,37 @@ export default defineConfig({
             command: "node e2e/admin/fake-firebase.mjs",
             url: "http://127.0.0.1:4790/sent",
             reuseExistingServer: false,
+          },
+        ]
+      : []),
+    ...(servedApps.some((app) => app.name.endsWith("-ended"))
+      ? [
+          {
+            command: "node e2e/clinic-ended/fake-admin.mjs",
+            url: "http://127.0.0.1:4791/",
+            reuseExistingServer: false,
+          },
+        ]
+      : []),
+    ...(servedApps.some((app) => app.name === "hotel-ended")
+      ? [
+          {
+            command: "pnpm --filter @corex/hotel exec next start --port 3019",
+            url: "http://localhost:3019",
+            reuseExistingServer: !ci,
+            timeout: 120_000,
+            env: { ...FAKE_ADMIN, COREX_SYSTEM_ID: "00000000-0000-4000-8000-000000000002" },
+          },
+        ]
+      : []),
+    ...(servedApps.some((app) => app.name === "clinic-ended")
+      ? [
+          {
+            command: "pnpm --filter @corex/clinic exec next start --port 3021",
+            url: "http://localhost:3021",
+            reuseExistingServer: !ci,
+            timeout: 120_000,
+            env: { ...FAKE_ADMIN, COREX_SYSTEM_ID: "00000000-0000-4000-8000-000000000002" },
           },
         ]
       : []),

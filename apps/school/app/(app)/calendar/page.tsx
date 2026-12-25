@@ -1,6 +1,7 @@
 import { todayIso } from "@corex/product/format";
 import { buttonVariants } from "@corex/ui/components/button";
 import { PageHeader } from "@corex/ui/components/page-header";
+import { TABLE_HEAD } from "@corex/ui/components/table";
 import { cn } from "@corex/ui/lib/utils";
 import { ChevronLeft, ChevronRight, Info } from "lucide-react";
 import type { Metadata } from "next";
@@ -144,11 +145,11 @@ export default async function CalendarPage({ searchParams }: Props) {
         )}
       </section>
 
-      <div className="hidden overflow-hidden rounded-2xl border border-border bg-background lg:block">
+      <div className="hidden overflow-hidden rounded-2xl border border-primary-dark bg-background lg:block">
         <table className="w-full table-fixed border-collapse">
           <caption className="sr-only">{monthTitle(month)}</caption>
           <thead>
-            <tr className="border-b border-border bg-surface text-left text-[13px] font-semibold text-ink-soft">
+            <tr className={cn(TABLE_HEAD, "text-left text-sm")}>
               {WEEKDAYS.map((w) => (
                 <th key={w} scope="col" className="px-3 py-3">
                   {w}

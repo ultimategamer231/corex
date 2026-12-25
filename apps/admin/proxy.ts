@@ -3,7 +3,8 @@ import { type NextRequest, NextResponse } from "next/server";
 
 /** Pages reachable without signing in; /i/ is the client view of one invoice (LINK-02). */
 // /api/cron/, /api/demo-visit and /api/notify/ check their own secret instead of a session;
-// /api/app/config tells the Android app the lowest supported version.
+// /api/app/config tells the Android app the lowest supported version; /api/system/ tells a
+// client's system until when it is open.
 const PUBLIC_PATHS = [
   "/forgot-password",
   "/reset-password",
@@ -13,6 +14,7 @@ const PUBLIC_PATHS = [
   "/api/demo-visit",
   "/api/notify/",
   "/api/app/config",
+  "/api/system/",
 ];
 
 /** The Android app's own calls answer in JSON rather than redirecting to sign-in. */

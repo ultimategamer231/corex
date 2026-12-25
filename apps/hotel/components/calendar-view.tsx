@@ -1,5 +1,6 @@
 import { Button, buttonVariants } from "@corex/ui/components/button";
 import { Input } from "@corex/ui/components/input";
+import { TABLE_HEAD } from "@corex/ui/components/table";
 import { cn } from "@corex/ui/lib/utils";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
@@ -185,15 +186,8 @@ function Grid({
         aria-label="Calendar of rooms"
       >
         <div className={length === 28 ? "min-w-[1520px]" : "min-w-[880px]"}>
-          <div className={cn(LANE, "border-b bg-surface-muted", LINE)}>
-            <div
-              className={cn(
-                "flex items-center border-r px-3 text-[13px] font-semibold text-ink-soft",
-                LINE,
-              )}
-            >
-              Room
-            </div>
+          <div className={cn(LANE, TABLE_HEAD)}>
+            <div className="flex items-center border-r border-white/20 px-3 text-sm">Room</div>
             <div className="grid" style={columns}>
               {half}
               {days.map((d) => (
@@ -201,13 +195,8 @@ function Grid({
                   key={d}
                   aria-current={d === today ? "date" : undefined}
                   className={cn(
-                    "flex h-14 flex-col items-center justify-center border-r leading-tight",
-                    LINE,
-                    d === today
-                      ? "bg-primary text-white"
-                      : weekday(d) >= 5
-                        ? "text-ink"
-                        : "text-ink-soft",
+                    "flex h-14 flex-col items-center justify-center border-r border-white/20 leading-tight",
+                    d === today && "bg-background text-primary-dark",
                   )}
                 >
                   <span className="text-[13px] font-semibold">

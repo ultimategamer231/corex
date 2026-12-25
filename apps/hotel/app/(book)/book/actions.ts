@@ -4,6 +4,7 @@ import { phoneE164 } from "@corex/core/phone";
 import { fieldErrorsOf } from "@corex/product/errors";
 import { formObject, isoDate, optionalText, requiredText, uuid } from "@corex/product/fields";
 import type { FormState } from "@corex/product/form-state";
+import { closedForGuests } from "@corex/product/subscription";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -59,6 +60,8 @@ const bookingSchema = z.object({
 
 /** The guest books. Rooms, prices and limits are checked by the database. */
 export async function book(_previous: FormState, formData: FormData): Promise<FormState> {
+  const stop = await closedForGuests();
+  if (stop) return stop;
   const d = check(bookingSchema, formData);
   if (failed(d)) return d;
   if (!(await mayBook())) return error(TOO_MANY);
@@ -89,6 +92,8 @@ const one = z.object({ booking: uuid("a booking") });
 
 /** The guest sent the deposit, or types the number again after it was not found. */
 export async function sendDeposit(_previous: FormState, formData: FormData): Promise<FormState> {
+  const stop = await closedForGuests();
+  if (stop) return stop;
   const d = check(
     one.extend({ reference: requiredText("the number in the money message", 60), currency }),
     formData,
@@ -111,6 +116,7 @@ export async function sendDeposit(_previous: FormState, formData: FormData): Pro
   return { status: "success", message: "Thank you. We look for it now." };
 }
 
+/** Always possible: a guest who cannot come must be able to say so. */
 export async function cancelMine(_previous: FormState, formData: FormData): Promise<FormState> {
   const d = check(one, formData);
   if (failed(d)) return d;
@@ -126,6 +132,8 @@ export async function cancelMine(_previous: FormState, formData: FormData): Prom
 
 /** The guest opened the link from the hotel and pressed the button: it is used up now. */
 export async function openLink(_previous: FormState, formData: FormData): Promise<FormState> {
+  const stop = await closedForGuests();
+  if (stop) return stop;
   const d = check(z.object({ code: z.string().min(20).max(100) }), formData);
   if (failed(d)) return error("This link is not complete. Ask us for a new one.");
   if (!(await mayBook())) return error(TOO_MANY);

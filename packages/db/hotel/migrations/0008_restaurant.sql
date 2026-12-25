@@ -542,7 +542,7 @@ begin
     v_bill := {{schema}}.order_bill(v_order);
     v_open := {{schema}}.still_open(v_bill);
     -- Only a rate this hotel has set.
-    select lrd_per_usd into v_rate from {{schema}}.rates where lrd_per_usd = (p -> 'pay' ->> 'rate')::numeric limit 1;
+    v_rate := {{schema}}.told_rate((p -> 'pay' ->> 'rate')::numeric);
     v_counts := {{schema}}.counts_for((p -> 'pay' ->> 'amount')::bigint, p -> 'pay' ->> 'currency', v_currency, v_rate);
     if abs(v_counts - v_open) > {{schema}}.counts_for(1000, 'LRD', v_currency, coalesce(v_rate, {{schema}}.current_rate(), 100)) then
       v_notes := v_notes || format('%s was paid for the bill %s of %s.', {{schema}}.money_text(v_counts, v_currency),

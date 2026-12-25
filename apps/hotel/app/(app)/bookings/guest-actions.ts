@@ -3,6 +3,7 @@
 import { appAddress } from "@corex/product/address";
 import { newSecret, secretHash } from "@corex/product/device-secret";
 import type { FormState } from "@corex/product/form-state";
+import { whyNotSaved } from "@corex/product/subscription";
 import { z } from "zod";
 import { dbMessage, must, runAction, uuid } from "@/lib/action";
 import { DESK } from "@/lib/roles";
@@ -14,6 +15,8 @@ export async function makeGuestLink(
   booking: string,
 ): Promise<{ link: string } | { error: string }> {
   const { supabase } = await requireRoles(DESK);
+  const stop = await whyNotSaved();
+  if (stop) return { error: stop };
   if (!z.uuid().safeParse(booking).success) return { error: "Open the booking again." };
   const code = newSecret();
   const { error } = await supabase.rpc("make_guest_link", {

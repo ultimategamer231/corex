@@ -270,6 +270,18 @@ begin
 end;
 $$;
 
+-- The rate a computer without internet used, when it was in force here within the last three days
+-- before the money was taken. Null for any other: then the rate of now counts.
+create function {{schema}}.told_rate(p_rate numeric)
+returns numeric language sql stable security definer set search_path = '' as $$
+  select r.lrd_per_usd
+  from (select lrd_per_usd, set_at, lead(set_at) over (order by set_at, id desc) as until
+    from {{schema}}.rates) r
+  where r.lrd_per_usd = p_rate and r.set_at <= {{schema}}.clock()
+    and coalesce(r.until, 'infinity') > {{schema}}.clock() - interval '3 days'
+  limit 1;
+$$;
+
 create function {{schema}}.desk_receipt(p_computer int, p_number int)
 returns text language sql immutable set search_path = '' as $$
   select 'D' || p_computer || '-' || lpad(p_number::text, greatest(4, length(p_number::text)), '0');
@@ -606,8 +618,7 @@ begin
   select id into v_bill from {{schema}}.bills where booking_id = v_stay.booking_id;
 
   if e.kind = 'payment' then
-    -- Only a rate this hotel has set.
-    select lrd_per_usd into v_rate from {{schema}}.rates where lrd_per_usd = (p ->> 'rate')::numeric limit 1;
+    v_rate := {{schema}}.told_rate((p ->> 'rate')::numeric);
     v_receipt := p ->> 'receipt';
     if v_receipt !~ ('^D' || coalesce((select number from {{schema}}.desk_computers where id = e.computer_id)::text, '\d+')
         || '-\d{4,8}$') or v_receipt is null
@@ -617,6 +628,9 @@ begin
     end if;
     perform {{schema}}.write_payment(e.id, v_bill, p ->> 'method', p ->> 'currency', (p ->> 'amount')::bigint,
       p ->> 'reference', false, v_receipt, v_rate);
+    if v_rate is null and p ->> 'currency' <> (select currency from {{schema}}.bills where id = v_bill) then
+      v_note := concat_ws(' ', v_note, 'The computer had an old rate. This payment counts by the rate of now.');
+    end if;
     return v_note;
   elsif e.kind = 'extra' then
     perform {{schema}}.add_extra(e.id, v_bill, (p ->> 'extra')::uuid, (p ->> 'count')::int, p ->> 'what',
@@ -739,6 +753,9 @@ begin
     update {{schema}}.desk_signals
     set last_receipt = greatest(last_receipt, split_part(p_payload ->> 'receipt', '-', 2)::int)
     where computer_id = v_me
+      -- No computer writes a thousand receipts between two that arrive. A number far away would
+      -- make the list of missing receipts endless.
+      and split_part(p_payload ->> 'receipt', '-', 2)::int <= last_receipt + 1000
       and p_payload ->> 'receipt' like 'D' || (select number from {{schema}}.desk_computers where id = v_me) || '-%';
   end if;
   return {{schema}}.try_entry(p_id, false);
@@ -831,6 +848,6 @@ revoke insert, update, delete, truncate on {{schema}}.desk_entries from service_
 select {{schema}}.close_functions(
   array['kept_tonight', 'add_computer', 'remove_computer', 'save_kept_rooms', 'computers', 'silent_computers',
     'desk_signal', 'desk_copy', 'desk_apply', 'retry_entry', 'settle_entry'],
-  array['my_computer', 'not_seen_by_all', 'kept_is_open', 'keep_old_room', 'desk_receipt', 'computers_have_sent',
+  array['my_computer', 'not_seen_by_all', 'kept_is_open', 'keep_old_room', 'desk_receipt', 'told_rate', 'computers_have_sent',
     'keep_rooms', 'desk_stamp', 'entry_stay', 'room_is_used', 'do_entry', 'try_entry', 'waiting_entry',
     'forget_entries']);

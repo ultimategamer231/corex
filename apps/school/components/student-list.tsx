@@ -226,7 +226,7 @@ export async function StudentList({ supabase, member, params }: Props) {
                     <Th key={sort} aria-sort={filters.sort === sort ? "ascending" : undefined}>
                       <Link
                         href={`/students?${query({ sort })}`}
-                        className="-my-2.5 inline-flex min-h-11 min-w-11 items-center gap-1 hover:text-primary hover:underline"
+                        className="-my-2.5 inline-flex min-h-11 min-w-11 items-center gap-1 underline-offset-4 hover:underline"
                         title={`Sort by ${sort}`}
                       >
                         {label}

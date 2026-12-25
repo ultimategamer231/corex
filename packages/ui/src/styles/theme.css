@@ -132,6 +132,11 @@
     outline-color: var(--color-ring-on-dark);
   }
 
+  /* Every second row of a table. In the base layer, so a row's own bg-* class wins. */
+  .striped-rows tbody tr:nth-child(even) {
+    background-color: var(--color-surface);
+  }
+
   ::selection {
     background-color: var(--color-tint);
     color: var(--color-primary-dark);

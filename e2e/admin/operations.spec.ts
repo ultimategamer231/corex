@@ -69,18 +69,17 @@ test("subscriptions list renewals with their status, reminders and warranties (S
   await expect(
     page.getByRole("heading", { level: 1, name: "Subscriptions and renewals" }),
   ).toBeVisible();
-  const table = page.getByRole("region", { name: "Managed plan renewals" });
+  const table = page.getByRole("region", { name: "Paid by the year" });
   const riverside = table.getByRole("row", { name: /Riverside Traders/ });
   await expect(riverside).toContainText("Due soon");
-  await expect(riverside).toContainText(/In \d+ days/);
+  await expect(riverside).toContainText("Invoice ready to send");
   await expect(riverside.getByRole("link", { name: /Draft/ })).toHaveAttribute(
     "href",
     /\/invoices\//,
   );
   await expect(riverside.getByRole("list", { name: /Reminders for Riverside/ })).toContainText(
-    "14d",
+    "7d",
   );
-  await expect(table.getByRole("row", { name: /Bright Future NGO/ })).toContainText(/overdue/);
   const warranties = page.getByRole("region", { name: "Handover warranties" });
   await expect(warranties).toContainText("Lakeside Institute");
   await expect(warranties).toContainText(/\d+ days left/);

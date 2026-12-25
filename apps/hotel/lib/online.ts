@@ -6,6 +6,7 @@
 import { newSecret, secretHash } from "@corex/product/device-secret";
 import { dbMessage } from "@corex/product/errors";
 import { limitKey, phoneCookie } from "@corex/product/phone-cookie";
+import { getAccess } from "@corex/product/subscription";
 import { connection } from "next/server";
 import { cache } from "react";
 import { getAdminSupabase } from "./supabase";
@@ -82,7 +83,8 @@ export const getWelcome = cache(async (): Promise<Welcome> => {
   await connection();
   const row = answer<Welcome | null>(await getAdminSupabase().rpc("online_welcome"));
   if (!row) throw new Error("This hotel has no settings row; run provisioning.");
-  return row;
+  // Nothing new can be booked once the hotel's subscription has ended.
+  return { ...row, open: row.open && (await getAccess()).mode === "open" };
 });
 
 /** Free room types for these days, or the sentence that says why there are none to show. */

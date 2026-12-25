@@ -4,7 +4,7 @@ Running log for the Corex MVP build. Read this first at the start of every sessi
 
 ## Current status
 
-Updated 24 December 2026. The release with the School demo upgrade, Corex Loyalty and Corex Church is merged (#62) and live: all six Vercel projects deployed, the six demo databases rebuilt, admin migrations 0015 and 0016 applied. The hospital (H1 to H13) followed the same day (#63) and is live too, with admin migration 0017. Autopilot is on (`CLAUDE.md`, `docs/decisions.md`).
+Updated 25 December 2026. The release with the School demo upgrade, Corex Loyalty and Corex Church is merged (#62) and live: all six Vercel projects deployed, the six demo databases rebuilt, admin migrations 0015 and 0016 applied. The hospital (H1 to H13) followed the same day (#63) and is live too, with admin migration 0017. Autopilot is on (`CLAUDE.md`, `docs/decisions.md`).
 
 | Part                                                   | State                                                                                                                                                    | Where to read more                                         |
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -14,6 +14,7 @@ Updated 24 December 2026. The release with the School demo upgrade, Corex Loyalt
 | Corex Church (new product)                             | Built and audited (C1 to C12); demo live since 24 December                                                                                               | `docs/church-plan.md`, `apps/church/README.md`             |
 | Hospital & Clinic Management (upgrade of Clinic)       | Mock-ups approved, plan written; blocks H1 to H13 done and live since 24 December                                                                        | `docs/clinic-plan.md`, `docs/clinic-upgrade.md`            |
 | Business Hub (corexlr.com/hub)                         | Built, audited and verified (B1 to B8), released on 24 December 2026 with the owner's approval; the three workbooks are still to be checked and uploaded | `docs/business-hub-plan.md`, `docs/audits/business-hub.md` |
+| Monthly billing and maintenance (Corex Admin)          | Built 25 December 2026; waits for the no-grace rule                                                                                                      | `docs/monthly-billing-plan.md`, `docs/SPEC-ADMIN.md` 9.7   |
 | Corex Admin for Android                                | Blocks M1 to M4 built and merged; **not yet run on a real phone**; M5 remains                                                                            | `docs/admin-android-plan.md` (status at the top)           |
 
 **What is next:** the owner tries the demos (owner-todo parts 1, 4, 5 and 6). Then the College upgrade, when the owner has chosen from the ideas.
@@ -183,6 +184,35 @@ Updated 24 December 2026. The release with the School demo upgrade, Corex Loyalt
 - **Hub, final verification** (2026-12-24, D156) The branch joined with `main` (sidebar and sign-in changes) and checked: migration 0018 and every way to a paid file read again, loan figures worked out separately, history searched for workbooks and secrets. The owner's hours, reply and delivery times and the guides' names filled in; opening hours added to the structured data.
 - **New products, order and instructions** (2026-12-24) The owner's products document was compared with the code and the website and rewritten (kept outside this public repository). Proposed order: Hotel & Guesthouse, then a susu system, then a shop system, one at a time, waiting for the owner's answer. Hotel is built by a second session on its own branch `claude/hotel`, which never merges; mock-up and plan each need the owner's approval (D157).
 - **After the Hub release** (2026-12-24) GitHub's browser tests on `738dbb4`: 814 passed, 2 failed. One was real: on computers that draw letters wider, the website's top menu ran past its edge, by about 1 px today from 1280 px and up to 27 px once "Our work" shows. It now has room at every width and is tested with wider letters. The other was the test: on a second visit the browser tool counts finished requests as open, although the page has read them all (D158).
+- **Hub workbooks checked, monthly billing planned** (2026-12-24) The three workbooks from the hub session were checked
+  outside the repo (they are never committed): Admin's own file check accepts them, LibreOffice recalculates every cell to
+  the saved value, and a separate calculation from the raw rows agrees on 126,343 figures (examples, the tests in the
+  notes, random and full files). Input boxes are open, formulas are locked, no names in the properties. Not checked:
+  Microsoft Excel itself (owner). Known and small: in the tuition tracker a student who paid extra in one currency and is
+  late in the other has the status "Paid extra" (the Late column and Arrears are right). `docs/monthly-billing-plan.md`
+  waits for the owner's approval; nothing is built (D159).
+- **Menu width test** (2026-12-24) GitHub's browser tests on `1ff8571`: 815 passed, 1 failed, the menu test. The header
+  is right; the test was wrong. GitHub's browser rounds letters to whole pixels (35px wider in total) and the test added
+  its own letter spacing on top. `e2e/web/menu-width.spec.ts` now switches that rounding on everywhere
+  (`--font-render-hinting=full`, the same positions as in GitHub's picture) and asks for 8px to spare; the menu has at
+  least 13px, and the header from before PR #68 fails it. In `main` with the next merge.
+- **Monthly billing** (2026-12-25) The owner approved `docs/monthly-billing-plan.md` as written. Migration `admin/0019`
+  (rules BIL-01 to BIL-12, SPEC-ADMIN.md 9.7), the screens (new client, client's page, Subscriptions, Dashboard, Price
+  list), invoice, reminder and WhatsApp texts, guide. The next month is worked out from the live invoices, so a deleted
+  draft or a voided invoice opens its month again. Found and fixed on the way: an ended or paused system still got
+  renewal invoices, and one client's error stopped the daily job for all (D160). Not merged yet; after the merge run
+  `web-database.yml` for 0019.
+- **Tables, openers, Corex Tools** (2026-12-25) The owner chose table C (dark heading, white bold text; `TABLE_HEAD` in
+  `packages/ui/src/components/table.tsx`, one place for every system) and three openers, phones only for now
+  (`packages/ui/src/components/opener.tsx`: letters for School and Church, work for Clinic, Finance and Loyalty, circuit
+  for Admin). Corex Tools: version 3 of the brief with accounts, watermark without one, and a mailing list; built by
+  another session on `claude/tools` (D161).
+- **The end of a subscription** (2026-12-25) `docs/no-grace-plan.md` approved with two changes: notices at 30, 7 and 1
+  day, and every system can be looked at and exported for 30 days before it closes. Rules END-01 to END-12 (SPEC-ADMIN.md
+  9.8): migration `admin/0020`, the switch in `packages/product/src/subscription.ts` (session, `runAction`, sync and
+  public pages), `GET /api/system/<number>` in Admin, "Give more days", receipts with "Paid until", texts, Terms and
+  Pricing. Found on the way: the bell's label said "12 unread" while the badge said "9+" (D162). Released together with
+  monthly billing; after the merge run `web-database.yml` for 0019 and 0020.
 - **Hotel, mock-up and plan** (2026-12-25, branch `claude/hotel`) The mock-up was approved with changes (tables, calendar, room board) and additions (halls and events, Manager, WhatsApp, a front desk that works without internet). The plan with rules HOT-01 to HOT-22 and 15 blocks is in `docs/hotel-plan.md` and waits for the owner's approval. No product code yet.
 - **Hotel H1, foundation** (2026-12-25) The owner approved the plan with its seven suggestions. New app `apps/hotel` (port 3015), product `hotel`, migration `0001_hotel`: five roles, features, the rules of the house, room types, rooms, prices, seasons and users.
 - **Hotel H2, bookings** (2026-12-25) Migration `0002_bookings`: guests, bookings, agreed prices for each night and `room_nights` (one room, one night, one guest). HOT-01 and HOT-02 tested in the database, also with twenty people at once. Pages Calendar, Bookings, New booking and Guests; search for guests, bookings and rooms. HOTEL-6 to HOTEL-9.
@@ -198,6 +228,7 @@ Updated 24 December 2026. The release with the School demo upgrade, Corex Loyalt
 - **Hotel H12, reports and staff activity** (2026-12-25) Migration `0012_reports`: `night_report`, `sold_report`, `food_report`, `taken_off_report`, `company_report` and `activity_log`. App: Reports (rooms, money received, unpaid bills, expenses, closed days, companies, halls and events) with PDF and Excel, and Staff activity for the Owner. `BarSeries` in `packages/ui` got an optional `tick` for many columns. Decisions HOTEL-77 to HOTEL-81.
 - **Hotel H13, the demo** (2026-12-25) Corex Guesthouse in `demo_hotel`: `packages/db/src/demo/hotel.ts` plays eleven weeks with the functions of the pages (about 700 stays, 20 seconds), `hotel-demo/0001_visitors` keeps the sample house whole and typed numbers out, one-click roles with a tour each, the guest on `/book`, a step in **Demo reset**. Playwright project `hotel-demo` (port 3016). HOTEL-82 to 86. Needs from the owner: the Vercel project and `demo_hotel` under the exposed schemas (docs/demos.md).
 - **Hotel H14, website and Corex Admin** (2026-12-25) Product page for Hotel & Guesthouse Management with real pictures from the demo, menus, lists, search data and `llms.txt`; the Admin side came with H13. No price is written anywhere: the page says "Your price" until the owner approves them. Decision HOTEL-87
+- **Hotel H15, security audit** (2026-12-25, branch `claude/hotel`) Report in `docs/audits/hotel.md`. The newest main version taken in: hotel follows the end of a subscription (`e2e/hotel-ended`), the dark table heading and the opening screen; the Admin migration of the hotel is now `0021_hotel`; the test ports of `clinic-ended` moved to 3020 and 3021 because Hotel uses 3015 and 3016. Fixed: shared invoice tables open to the Owner, old dollar rates and false receipt numbers from a computer without internet. HOTEL-88 to HOTEL-90
 
 ## Owner answers (2026-10-23, 2026-10-24)
 

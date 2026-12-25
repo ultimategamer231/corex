@@ -1,3 +1,4 @@
+import { getAccess } from "@corex/product/subscription";
 import { z } from "zod";
 import { must, orNull } from "@/lib/action";
 import { isDay } from "@/lib/days";
@@ -20,6 +21,11 @@ const signalSchema = z.object({
  */
 export async function POST(request: Request): Promise<Response> {
   if (!sameOrigin(request)) return new Response(null, { status: 403 });
+  // The subscription has ended (docs/no-grace-plan.md): no new copy and no new work without
+  // internet. What waits on the device stays there and is sent once the system is open again.
+  if ((await getAccess()).mode !== "open") {
+    return Response.json({ stamp: null }, { headers: { "Cache-Control": "no-store" } });
+  }
   const { supabase, member } = await getSession();
   const signal = signalSchema.safeParse(await request.json().catch(() => null));
   if (!signal.success) return new Response(null, { status: 400 });

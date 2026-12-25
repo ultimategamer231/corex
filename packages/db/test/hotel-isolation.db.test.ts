@@ -58,3 +58,24 @@ it("answers an Owner of another hotel through no function", async () => {
   }
   expect(answered).toEqual([]);
 });
+
+it("keeps the shared invoices, receipts and files closed, also for the Owner", async () => {
+  for (const table of [
+    "files",
+    "announcements",
+    "invoices",
+    "invoice_lines",
+    "payments",
+    "receipts",
+  ])
+    await expect(ours.as("owner", `select * from $s.${table}`), table).rejects.toThrow(
+      "permission denied",
+    );
+  const open = await ours.raw<{ name: string }>(
+    `select proname::text as name from pg_proc p
+     where p.pronamespace = '$s'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute')
+       and proname in ('billing_roles', 'can_bill', 'issue_invoice', 'record_payment', 'void_payment',
+         'void_invoice')`,
+  );
+  expect(open).toEqual([]);
+});

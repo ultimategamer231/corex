@@ -235,7 +235,7 @@ export default async function OfferingGradesPage({ params }: Props) {
                         {assessments.map((a) => (
                           <Th key={a.id}>
                             {a.name}
-                            <span className="block text-xs font-normal text-muted">
+                            <span className="block text-xs font-normal text-on-dark print:text-ink-soft">
                               out of {Number(a.max_score)}
                             </span>
                           </Th>

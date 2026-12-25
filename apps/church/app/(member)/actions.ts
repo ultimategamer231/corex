@@ -4,6 +4,7 @@ import { newSecret, secretHash } from "@corex/product/device-secret";
 import { fieldErrorsOf } from "@corex/product/errors";
 import { amountField, formObject } from "@corex/product/fields";
 import type { FormState } from "@corex/product/form-state";
+import { closedForGuests } from "@corex/product/subscription";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -35,6 +36,8 @@ const CLOSED: FormState = {
 
 /** The office's link, once and within a day (CHU-15). A press, so a preview cannot use it up. */
 export async function openLink(_previous: FormState, formData: FormData): Promise<FormState> {
+  const stop = await closedForGuests();
+  if (stop) return stop;
   if (!(await withinLimit("link", 60))) return TOO_MANY;
   const token = z.string().min(20).max(100).safeParse(formData.get("token"));
   const secret = newSecret();
@@ -64,6 +67,8 @@ export async function openSamplePage(): Promise<FormState> {
 
 /** "I will come", or not. */
 export async function answerEvent(_previous: FormState, formData: FormData): Promise<FormState> {
+  const stop = await closedForGuests();
+  if (stop) return stop;
   const hash = await phoneHash();
   if (!hash) return CLOSED;
   const parsed = z
@@ -99,6 +104,8 @@ const sentSchema = z.object({
 
 /** "I sent mobile money": it counts once the treasurer has found it (CHU-11). */
 export async function sentMoney(_previous: FormState, formData: FormData): Promise<FormState> {
+  const stop = await closedForGuests();
+  if (stop) return stop;
   const hash = await phoneHash();
   if (!hash) return CLOSED;
   const parsed = sentSchema.safeParse(formObject(formData));

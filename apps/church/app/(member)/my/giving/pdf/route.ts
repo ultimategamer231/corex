@@ -1,6 +1,7 @@
 import { renderStatementsPdf } from "@corex/pdf";
 import { todayIso } from "@corex/product/format";
 import { pdfResponse } from "@corex/product/pdf";
+import { requireNotClosed } from "@corex/product/subscription";
 import { notFound, redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { CURRENCY_NAME } from "@/lib/giving";
@@ -12,6 +13,8 @@ export const maxDuration = 60;
 
 /** The member's own giving statement for one year. */
 export async function GET(request: NextRequest) {
+  // The member pages' layout does not run for a file.
+  await requireNotClosed();
   const [church, me, hash] = await Promise.all([getChurch(), getMe(), phoneHash()]);
   if (!me?.giving_open || !hash) redirect("/my/giving");
   const today = todayIso(church.timezone);

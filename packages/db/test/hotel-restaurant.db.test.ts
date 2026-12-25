@@ -495,6 +495,29 @@ describe("HOT-21: the restaurant without internet", () => {
     expect(paid).toEqual({ amount: 152_000, counts: 800, who: h.users.bar });
   });
 
+  it("cash at a rate of long ago counts by the rate of now", async () => {
+    await h.raw(
+      `insert into $s.rates (lrd_per_usd, set_at) values
+         (99, now() - interval '9 years'), (120, now() - interval '8 years')`,
+    );
+    const id = crypto.randomUUID();
+    await send({
+      order: id,
+      place: "Bar",
+      items: [told("Club beer", 2, 400)],
+      pay: { id: crypto.randomUUID(), currency: "LRD", amount: 76_000, rate: 99 },
+      stay: null,
+    });
+    expect(
+      await only(
+        `select counts_minor::int as v from $s.bill_payments p join $s.bills b on b.id = p.bill_id
+         where b.order_id = $1`,
+        [id],
+      ),
+    ).toBe(400);
+    await clear();
+  });
+
   it("goes on with a bill that was open, and puts it on a room", async () => {
     const g = await guest();
     const id = await order();

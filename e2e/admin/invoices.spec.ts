@@ -155,6 +155,12 @@ test("overdue invoices are found, owed on the clients list, and voided with a re
     .getByRole("region", { name: "Clients" })
     .getByRole("row", { name: /Bright Future NGO/ });
   await expect(row).toContainText("US$300.00");
+  // The invoice was sent and the last paid day is over (SPEC-ADMIN.md 9.8).
+  const subscription = page
+    .getByRole("region", { name: "Paid by the year" })
+    .getByRole("row", { name: /Bright Future NGO/ });
+  await open(page, "/subscriptions");
+  await expect(subscription).toContainText(/Can look until .*Viewing only/s);
 
   await open(page, "/invoices?status=overdue");
   const table = page.getByRole("region", { name: "Invoices" });
@@ -170,6 +176,10 @@ test("overdue invoices are found, owed on the clients list, and voided with a re
   await expect(dialog).toBeHidden();
   await expect(page.getByText(/Renewal amount agreed again/)).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveClass(/line-through/);
+  // Without an invoice that was sent, the system is never closed.
+  await open(page, "/subscriptions");
+  await expect(subscription).toBeVisible();
+  await expect(subscription).not.toContainText("Viewing only");
 
   await open(page, "/invoices?tab=receipts");
   await expect(page.getByRole("region", { name: "Receipts" })).toContainText("Hope Medical Center");

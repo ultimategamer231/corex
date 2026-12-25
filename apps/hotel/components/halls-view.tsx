@@ -1,4 +1,5 @@
 import { money } from "@corex/product/format";
+import { TABLE_HEAD } from "@corex/ui/components/table";
 import { cn } from "@corex/ui/lib/utils";
 import Link from "next/link";
 import { EVENT_LOOK } from "@/components/event-look";
@@ -83,14 +84,8 @@ export function HallsWeek({
     >
       <table className="w-full min-w-[920px] table-fixed border-collapse">
         <thead>
-          <tr>
-            <th
-              scope="col"
-              className={cn(
-                "w-44 border-r border-b bg-surface-muted px-4 text-left text-[13px] font-semibold text-ink-soft",
-                LINE,
-              )}
-            >
+          <tr className={TABLE_HEAD}>
+            <th scope="col" className="w-44 border-r border-white/20 px-4 text-left text-sm">
               Hall
             </th>
             {days.map((d) => (
@@ -98,9 +93,8 @@ export function HallsWeek({
                 key={d}
                 scope="col"
                 className={cn(
-                  "border-r border-b py-2 text-center last:border-r-0",
-                  LINE,
-                  d === today ? "bg-primary text-white" : "bg-surface-muted text-ink-soft",
+                  "border-r border-white/20 py-2 text-center last:border-r-0",
+                  d === today && "bg-background text-primary-dark",
                 )}
               >
                 <DayHead day={d} today={today} />
@@ -173,15 +167,12 @@ export function HallsMonth({
     <div className={cn("overflow-hidden rounded-xl border bg-background", LINE)}>
       <table className="w-full table-fixed border-collapse" aria-label="Halls this month">
         <thead>
-          <tr>
+          <tr className={TABLE_HEAD}>
             {days.slice(0, 7).map((d) => (
               <th
                 key={d}
                 scope="col"
-                className={cn(
-                  "border-r border-b bg-surface-muted py-2 text-center text-[13px] font-semibold text-ink-soft last:border-r-0",
-                  LINE,
-                )}
+                className="border-r border-white/20 py-2 text-center text-sm last:border-r-0"
               >
                 {dayName(d)}
               </th>

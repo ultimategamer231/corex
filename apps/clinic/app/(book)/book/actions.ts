@@ -3,6 +3,7 @@
 import { fieldErrorsOf } from "@corex/product/errors";
 import { formObject } from "@corex/product/fields";
 import type { FormState } from "@corex/product/form-state";
+import { closedForGuests } from "@corex/product/subscription";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -28,6 +29,8 @@ const failed = (v: unknown): v is FormState =>
 
 /** A new booking. It waits apart from the patient records until reception has checked it. */
 export async function book(_previous: FormState, formData: FormData): Promise<FormState> {
+  const stop = await closedForGuests();
+  if (stop) return stop;
   const { deposit } = await getWelcome();
   const d = check(deposit ? bookingSchema.extend(referenceSchema.shape) : bookingSchema, formData);
   if (failed(d)) return d;
@@ -51,6 +54,8 @@ export async function book(_previous: FormState, formData: FormData): Promise<Fo
 }
 
 export async function moveBooking(_previous: FormState, formData: FormData): Promise<FormState> {
+  const stop = await closedForGuests();
+  if (stop) return stop;
   const d = check(moveSchema, formData);
   if (failed(d)) return d;
   const device = await knownDevice();
@@ -70,6 +75,7 @@ export async function moveBooking(_previous: FormState, formData: FormData): Pro
 
 const one = z.object({ booking: z.uuid() });
 
+/** Always possible: a patient who cannot come must be able to say so. */
 export async function cancelBooking(_previous: FormState, formData: FormData): Promise<FormState> {
   const d = check(one, formData);
   if (failed(d)) return d;
@@ -85,6 +91,8 @@ export async function cancelBooking(_previous: FormState, formData: FormData): P
 
 /** Another reference, after the cashier did not find the first one. */
 export async function sendReference(_previous: FormState, formData: FormData): Promise<FormState> {
+  const stop = await closedForGuests();
+  if (stop) return stop;
   const d = check(one.extend(referenceSchema.shape), formData);
   if (failed(d)) return d;
   const device = await knownDevice();
