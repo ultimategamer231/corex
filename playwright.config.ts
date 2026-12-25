@@ -179,6 +179,9 @@ const SHARED_SETUP: Record<string, string> = {
   "hotel-ended": "hotel",
 };
 
+const setupOf = (app: App) => `${SHARED_SETUP[app.name] ?? app.name}-setup`;
+const hasSetup = (app: App) => app.name !== "web";
+
 const ci = Boolean(process.env.CI);
 
 /** Projects named with --project on the command line; empty means all. */
@@ -311,9 +314,11 @@ export default defineConfig({
       name: app.name,
       testDir: app.testDir,
       use: { baseURL: `http://localhost:${app.port}` },
-      ...(app.name !== "web"
+      ...(hasSetup(app)
         ? {
-            dependencies: [`${SHARED_SETUP[app.name] ?? app.name}-setup`],
+            // Every fixture of this run comes first: building one makes the local database
+            // reload, and a sign-in at that moment finds nobody there.
+            dependencies: [...new Set([app, ...servedApps].filter(hasSetup).map(setupOf))],
             testIgnore: /setup\.ts$/,
           }
         : {}),
