@@ -1,19 +1,22 @@
-import { z } from "zod";
+// "zod/mini" does the same as "zod" and is a fifth of its size: every tool page loads it.
+import * as z from "zod/mini";
 
 /** A text that is cut rather than refused, so that old or odd work always opens. */
 export const savedText = (longest: number) =>
-  z
-    .string()
-    .catch("")
-    .transform((value) => value.slice(0, longest));
+  z.pipe(
+    z.catch(z.string(), ""),
+    z.transform((value) => value.slice(0, longest)),
+  );
 
-export const savedColor = z.string().regex(/^#[0-9a-f]{6}$/);
+export const savedColor = z.string().check(z.regex(/^#[0-9a-f]{6}$/));
+
+export const savedYes = z.catch(z.boolean(), false);
+/** One word of a list; anything else becomes the word that is given. */
+export const savedChoice = <const T extends string>(words: readonly T[], otherwise: NoInfer<T>) =>
+  z.catch(z.enum(words as [T, ...T[]]), () => otherwise);
 
 /** A day as "2026-12-28", or "" for none. A day that does not exist becomes "". */
-export const savedDay = z
-  .string()
-  .refine((day) => isDay(day))
-  .catch("");
+export const savedDay = z.catch(z.string().check(z.refine((day) => isDay(day))), "");
 
 export function isDay(day: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;

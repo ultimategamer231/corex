@@ -6,7 +6,7 @@ import { type ReactNode, useState, useSyncExternalStore } from "react";
 import { tools } from "@/content/tools";
 import { firstName, type Person } from "@/lib/account";
 import { isPhone } from "@/lib/device";
-import { fileSize, saveFile, sendFile } from "@/lib/files";
+import { CANNOT_SEND, fileSize, saveFile, sendFile } from "@/lib/files";
 import type { FilePlan, Made } from "@/lib/use-made";
 
 function SendButton({ made, main }: { made: Made | null; main?: boolean }) {
@@ -27,9 +27,7 @@ function SendButton({ made, main }: { made: Made | null; main?: boolean }) {
         Send by WhatsApp or email
       </Button>
       <p role="status" className="text-sm text-ink-soft not-empty:mt-2">
-        {saved
-          ? "This browser cannot send files itself. We saved the file. Open WhatsApp or your email and attach it there."
-          : null}
+        {saved ? CANNOT_SEND : null}
       </p>
     </div>
   );

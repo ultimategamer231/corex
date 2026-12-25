@@ -569,6 +569,22 @@ Free QR codes, invoices, CVs and PDF tools (December 2026). The plan: [tools-pla
 
 **TOOLS-34. Putting a backup back never deletes anything.** Missing documents come back. If the same document is in both places, the newer one stays. Business details and unfinished work that are here already stay as they are. The sign-in is not in the backup, so nobody can use the file to get into an account.
 
+**TOOLS-35. Who has saved documents starts at their list, and a new person starts at the form.** An invoice goes into the list when its finished page opens. Later changes there are saved by themselves. A document that was only begun is offered again with “Go on”.
+
+**TOOLS-36. A receipt that only took over the invoice and was never finished is not kept.** So going back and forth does not leave a receipt for money nobody received. As soon as somebody types something on it, it is kept.
+
+**TOOLS-37. An amount never changes its currency by a tap.** When a receipt for a US dollar invoice is paid in Liberian dollars, the amount box is empty and waits for the real amount. The next invoice still starts in the currency of the last invoice.
+
+**TOOLS-38. A document can be downloaded as a picture only when it has one page.** A longer one stays a PDF, so nobody sends half an invoice.
+
+**TOOLS-39. Two receipts on one page are a choice of the receipt, and it is remembered.** The words “Customer copy” and “Shop copy” can be changed too.
+
+**TOOLS-40. A number that is already used gets a note, but it is not refused.** Some people have their own reasons, for example a corrected invoice.
+
+**TOOLS-41. The backup is a text file (.txt).** Phones do not let a web page hand a .json file to WhatsApp or email. The finished page reminds people of it once 5 documents have no backup.
+
+**TOOLS-42. A saved document keeps its look when the look for new documents changes.** Changed titles count for all new documents, also after opening an old one.
+
 ---
 
 ## What Claude always leaves to you

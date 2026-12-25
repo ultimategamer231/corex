@@ -2,23 +2,34 @@ import { describe, expect, it } from "vitest";
 import { isDay } from "../saved-text";
 import {
   amountOf,
+  copyInvoice,
   emptyInvoice,
   emptyReceipt,
   freeNumber,
+  habitsAfter,
   type InvoicePaper,
+  isOnlyOffered,
+  isSame,
+  isUntouched,
+  newInvoice,
   newItem,
+  newReceipt,
   nextNumber,
   type Paper,
   readBusiness,
+  readHabits,
   readOpenInvoice,
   readPaper,
   readStyle,
+  receiptAgain,
   receiptFor,
   type ReceiptPaper,
   receiptSums,
   searchPapers,
   stillToPay,
+  styleAfter,
 } from "./draft";
+import { usualInvoice, usualReceipt } from "./samples";
 
 const style = readStyle(undefined);
 const { logo: _logo, ...business } = readBusiness({ name: "Golden Thread Tailoring" });
@@ -64,6 +75,7 @@ describe("TOOL-13: an invoice becomes a receipt", () => {
       currency: "USD",
       from: "Riverside Learning Center",
       details: "Paynesville",
+      lines: [],
       amount: "400.00",
       reason: "Invoice 0024",
       way: "Cash",
@@ -258,5 +270,135 @@ describe("saved work opens whatever is in it", () => {
   it("knows real days", () => {
     expect(["2026-12-28", "2028-02-29"].every(isDay)).toBe(true);
     expect(["2026-02-29", "2026-13-01", "28-12-2026", "", "2026-1-1"].some(isDay)).toBe(false);
+  });
+});
+
+describe("starting and keeping documents", () => {
+  const paper = usualInvoice;
+  const habits = readHabits({ invoice: "0024", receipt: "0016", receivedBy: "Comfort Gaye" });
+
+  it("starts with the next number, today and the answers that stay", () => {
+    const own = { ...habits, currency: "LRD" as const, tax: { name: "GST", rate: "10" } };
+    const next = newInvoice([paper], own, "2026-12-30");
+    expect(next).toMatchObject({ number: "0025", date: "2026-12-30", currency: "LRD" });
+    expect(next.tax).toEqual({ name: "GST", rate: "10" });
+    expect(isUntouched({ kind: "invoice", content: next })).toBe(true);
+    const receipt = newReceipt([], habits, "2026-12-30");
+    expect(receipt).toMatchObject({ number: "0017", receivedBy: "Comfort Gaye", way: "Cash" });
+    expect(isUntouched({ kind: "receipt", content: receipt })).toBe(true);
+  });
+
+  it("knows when something was typed", () => {
+    for (const change of [
+      { customer: "Grace" },
+      { notes: "x" },
+      { deposit: "1" },
+      { items: [{ name: "", quantity: "1", price: "5" }] },
+      { lines: [{ name: "Order number", value: "7" }] },
+    ])
+      expect(isUntouched({ kind: "invoice", content: { ...emptyInvoice(), ...change } })).toBe(
+        false,
+      );
+  });
+
+  it("copies an invoice for another day, without its old dates and deposit", () => {
+    const copy = copyInvoice(paper, [paper], habits, "2027-02-01");
+    expect(copy).toEqual({
+      ...paper.content,
+      number: "0025",
+      date: "2027-02-01",
+      due: "",
+      deposit: "",
+    });
+  });
+
+  it("counts on from a new document, and an old one that is changed counts nothing back", () => {
+    const numbered = (number: string) => ({ ...paper, content: { ...paper.content, number } });
+    expect(habitsAfter(habits, numbered("0025"), undefined).invoice).toBe("0025");
+    expect(habitsAfter(habits, numbered("0003"), numbered("0003")).invoice).toBe("0024");
+    // The newest one gets another number: the next one counts on from there.
+    expect(habitsAfter(habits, numbered("0105"), numbered("0024")).invoice).toBe("0105");
+    expect(habitsAfter(habits, usualReceipt, undefined)).toMatchObject({
+      invoice: "0024",
+      receipt: "0017",
+      receivedBy: "Comfort Gaye",
+    });
+  });
+
+  it("does not write the next invoice in the currency a receipt was paid in (TOOL-10)", () => {
+    const usd = { ...habits, currency: "USD" as const };
+    const paid = receipt(
+      { currency: "LRD", invoice: { id: "invoice-0024", due: "5", currency: "USD" } },
+      "receipt-1",
+    );
+    const after = habitsAfter(usd, paid, undefined);
+    expect(newInvoice([], after, "2026-12-30").currency).toBe("USD");
+    expect(newReceipt([], after, "2026-12-30").currency).toBe("USD");
+    // Receipts without an invoice remember their own currency.
+    const alone = habitsAfter(usd, receipt({ currency: "LRD" }, "receipt-2"), undefined);
+    expect(newInvoice([], alone, "2026-12-30").currency).toBe("USD");
+    expect(newReceipt([], alone, "2026-12-30").currency).toBe("LRD");
+  });
+
+  it("does not count a receipt that was only offered, and goes on with a begun one", () => {
+    const from = invoice();
+    const offer = (papers: Paper[] = []) =>
+      receiptFor(from, { papers, last: "", today: "2026-12-30", receivedBy: "" });
+    const open = (part: Partial<ReceiptPaper["content"]>, id = "") =>
+      receipt({ ...offer(), ...part }, id);
+    expect(isOnlyOffered(open({}))).toBe(true);
+    for (const typed of [{ amount: "150" }, { reference: "MM 1" }, { way: "Cheque" }])
+      expect(isOnlyOffered(open(typed)), JSON.stringify(typed)).toBe(false);
+    expect(isOnlyOffered(open({}, "receipt-1"))).toBe(false);
+    expect(isOnlyOffered(from)).toBe(false);
+
+    const begun = { ...offer(), amount: "150", way: "Cheque", from: "Old name" };
+    expect(receiptAgain(begun, offer())).toEqual({ ...offer(), amount: "150", way: "Cheque" });
+    // The invoice was corrected since: its new amount counts.
+    const dearer = { ...from, content: { ...from.content, deposit: "0" } };
+    const offered = receiptFor(dearer, {
+      papers: [],
+      last: "",
+      today: "2026-12-30",
+      receivedBy: "",
+    });
+    expect(receiptAgain(begun, offered)).toMatchObject({ amount: "500.00", way: "Cheque" });
+  });
+
+  it("takes over only what was changed on an old document (TOOL-18)", () => {
+    const now = {
+      ...style,
+      look: "bold" as const,
+      titles: { item: "Work", receivedBy: "Cashier" },
+    };
+    const old = {
+      ...style,
+      look: "letterhead" as const,
+      titles: { item: "Item sold", price: "Rate" },
+    };
+    expect(styleAfter(now, old, { ...old, color: "#14532d" })).toEqual({
+      ...now,
+      color: "#14532d",
+    });
+    const renamed = { ...old, titles: { item: "Product" } };
+    expect(
+      styleAfter({ ...now, titles: { ...now.titles, price: "Rate" } }, old, renamed).titles,
+    ).toEqual({
+      item: "Product",
+      receivedBy: "Cashier",
+    });
+  });
+
+  it("sees whether an open document was changed since it was saved", () => {
+    expect(isSame(paper, { ...paper, saved: 99 })).toBe(true);
+    expect(isSame(paper, { ...paper, content: { ...paper.content, notes: "" } })).toBe(false);
+  });
+
+  it("keeps the person's own lines, four at most", () => {
+    const lines = Array.from({ length: 9 }, () => ({ name: "Order number", value: "A-118" }));
+    const read = readPaper({ ...paper, content: { ...paper.content, lines } });
+    expect(read?.content.lines).toHaveLength(4);
+    const { lines: _none, ...older } = paper.content;
+    expect(readPaper({ ...paper, content: older })?.content.lines).toEqual([]);
   });
 });

@@ -2,17 +2,25 @@ import { cn } from "@corex/ui/lib/utils";
 import Image, { type StaticImageData } from "next/image";
 import framedFile from "@/content/art/poster-framed.svg";
 import stepsFile from "@/content/art/poster-steps.svg";
+import invoiceFile from "@/content/art/invoice.svg";
 import codeFile from "@/content/art/qr-code.svg";
 import pictureFile from "@/content/art/qr-picture.svg";
 import type { ToolId } from "@/content/tools";
 
 // Next.js gives the address and size of a drawing without saying so in its types.
-const [framed, steps, code, picture] = [
+const [framed, steps, code, picture, invoice] = [
   framedFile,
   stepsFile,
   codeFile,
   pictureFile,
-] as StaticImageData[] as [StaticImageData, StaticImageData, StaticImageData, StaticImageData];
+  invoiceFile,
+] as StaticImageData[] as [
+  StaticImageData,
+  StaticImageData,
+  StaticImageData,
+  StaticImageData,
+  StaticImageData,
+];
 
 function Paper({ src, className }: { src: StaticImageData; className: string }) {
   return (
@@ -59,6 +67,11 @@ const pictures: Partial<
     src: code,
     ground: "bg-primary-dark",
     className: "top-[17%] left-[17%] w-[66%] rounded-lg p-1 lg:rounded-xl lg:p-2",
+  },
+  invoices: {
+    src: invoice,
+    ground: "bg-primary",
+    className: "top-[14%] left-[16%] w-[84%] rounded-tl-md",
   },
 };
 

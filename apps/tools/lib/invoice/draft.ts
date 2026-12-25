@@ -1,7 +1,6 @@
 import { CURRENCIES, formatMoney, money } from "@corex/core/money";
-import { z } from "zod";
+import * as z from "zod/mini";
 import {
-  type InvoiceLook,
   invoiceLookList,
   type InvoiceTable,
   invoiceTableList,
@@ -10,8 +9,8 @@ import {
   invoiceTitles,
 } from "@/content/invoices";
 import { savedPicture } from "../draw/open-picture";
-import { savedColor, savedDay, savedText } from "../saved-text";
-import { MOST, readAmount, sums, typedAmount } from "./sums";
+import { savedChoice, savedColor, savedDay, savedText, savedYes } from "../saved-text";
+import { isEmptyItem, MOST, readAmount, sums, typedAmount } from "./sums";
 
 export const limits = {
   business: 80,
@@ -26,6 +25,8 @@ export const limits = {
   notes: 600,
   taxName: 40,
   title: 40,
+  line: 80,
+  lines: 4,
   reason: 160,
   way: 40,
   reference: 60,
@@ -33,9 +34,14 @@ export const limits = {
   items: 100,
 } as const;
 
-const currency = z.enum(CURRENCIES).catch("USD");
+const currency = savedChoice(CURRENCIES, "USD");
 const amount = savedText(limits.amount);
-const id = z.string().regex(/^[0-9a-z-]{8,40}$/i);
+const tax = z.catch(z.object({ name: savedText(limits.taxName), rate: amount }), {
+  name: "",
+  rate: "",
+});
+const other = z.catch(z.object({ on: savedYes, rate: amount }), { on: false, rate: "" });
+const id = z.string().check(z.regex(/^[0-9a-z-]{8,40}$/i));
 
 /** Who sends the invoice; the same for every document. */
 const business = z.object({
@@ -46,23 +52,21 @@ const business = z.object({
   taxNumber: savedText(limits.taxNumber),
 });
 export type Business = z.infer<typeof business>;
-const businessDraft = business.extend({ logo: savedPicture.nullable().catch(null) });
+const businessDraft = z.extend(business, {
+  logo: z.catch(z.nullable(savedPicture), null),
+});
 export type BusinessDraft = z.infer<typeof businessDraft>;
 
 /** How it looks, also for the next document. */
 const style = z.object({
-  look: z.enum(invoiceLookList as [InvoiceLook, ...InvoiceLook[]]).catch("classic"),
+  look: savedChoice(invoiceLookList, "classic"),
   /** null: the table and the color that belong to the look. */
-  table: z
-    .enum(invoiceTableList as [InvoiceTable, ...InvoiceTable[]])
-    .nullable()
-    .catch(null),
-  color: savedColor.nullable().catch(null),
-  titles: z
-    .record(z.string(), z.unknown())
-    .catch({})
+  table: z.catch(z.nullable(z.enum(invoiceTableList as [InvoiceTable, ...InvoiceTable[]])), null),
+  color: z.catch(z.nullable(savedColor), null),
+  titles: z.pipe(
+    z.catch(z.record(z.string(), z.unknown()), {}),
     // One title of a newer version must not take the others with it.
-    .transform((saved) => {
+    z.transform((saved) => {
       const titles: Partial<Record<InvoiceTitle, string>> = {};
       for (const title of invoiceTitleList) {
         const text = saved[title];
@@ -70,8 +74,9 @@ const style = z.object({
       }
       return titles;
     }),
+  ),
   /** Two receipts on one page: a customer copy and a shop copy. */
-  two: z.boolean().catch(false),
+  two: savedYes,
 });
 export type InvoiceStyle = z.infer<typeof style>;
 
@@ -83,6 +88,12 @@ const item = z.object({
 export type InvoiceItem = z.infer<typeof item>;
 export const newItem = (): InvoiceItem => ({ name: "", quantity: "1", price: "" });
 
+/** The person's own lines, such as "Order number" with "A-118". */
+const lines = z.pipe(
+  z.catch(z.array(z.object({ name: savedText(limits.title), value: savedText(limits.line) })), []),
+  z.transform((lines) => lines.slice(0, limits.lines)),
+);
+
 const invoice = z.object({
   number: savedText(limits.number),
   date: savedDay,
@@ -90,18 +101,20 @@ const invoice = z.object({
   currency,
   customer: savedText(limits.customer),
   details: savedText(limits.details),
-  items: z
-    .array(item)
-    .catch([])
-    .transform((items) => (items.length ? items.slice(0, limits.items) : [newItem()])),
-  discount: z
-    .object({ kind: z.enum(["percent", "amount"]).catch("percent"), value: amount })
-    .catch({ kind: "percent", value: "" }),
-  tax: z.object({ name: savedText(limits.taxName), rate: amount }).catch({ name: "", rate: "" }),
+  lines,
+  items: z.pipe(
+    z.catch(z.array(item), []),
+    z.transform((items) => (items.length ? items.slice(0, limits.items) : [newItem()])),
+  ),
+  discount: z.catch(
+    z.object({ kind: savedChoice(["percent", "amount"], "percent"), value: amount }),
+    { kind: "percent", value: "" },
+  ),
+  tax,
   delivery: amount,
   deposit: amount,
   notes: savedText(limits.notes),
-  other: z.object({ on: z.boolean().catch(false), rate: amount }).catch({ on: false, rate: "" }),
+  other,
 });
 export type Invoice = z.infer<typeof invoice>;
 
@@ -111,6 +124,7 @@ const receipt = z.object({
   currency,
   from: savedText(limits.customer),
   details: savedText(limits.details),
+  lines,
   amount,
   reason: savedText(limits.reason),
   way: savedText(limits.way),
@@ -119,17 +133,16 @@ const receipt = z.object({
   /** Typed, unless it pays an invoice in the same currency: then it is counted. */
   left: amount,
   /** The invoice it pays and what was still to pay before, in cents of the invoice. */
-  invoice: z
-    .object({
-      id,
-      due: z
-        .string()
-        .regex(/^\d{1,11}$/)
-        .catch("0"),
-      currency,
-    })
-    .nullable()
-    .catch(null),
+  invoice: z.catch(
+    z.nullable(
+      z.object({
+        id,
+        due: z.catch(z.string().check(z.regex(/^\d{1,11}$/)), "0"),
+        currency,
+      }),
+    ),
+    null,
+  ),
 });
 export type Receipt = z.infer<typeof receipt>;
 
@@ -137,7 +150,7 @@ export type Receipt = z.infer<typeof receipt>;
 const common = {
   id,
   /** When it was last changed, in milliseconds. */
-  saved: z.number().int().min(0).max(8_640_000_000_000_000),
+  saved: z.int().check(z.minimum(0), z.maximum(8_640_000_000_000_000)),
   business,
   style,
 };
@@ -157,7 +170,7 @@ export function readPaper(saved: unknown): Paper | null {
 }
 
 const reader =
-  <T>(schema: z.ZodType<T>) =>
+  <T>(schema: z.ZodMiniType<T>) =>
   (saved: unknown): T => {
     const found = schema.safeParse(saved ?? {});
     return found.success ? found.data : schema.parse({});
@@ -166,13 +179,27 @@ export const readBusiness = reader(businessDraft);
 export const readStyle = reader(style);
 
 /** The document on the page: its place in the list and what was typed. */
-const open = <T>(content: z.ZodType<T>) => z.object({ id: id.catch(""), content });
+const open = <T>(content: z.ZodMiniType<T>) => z.object({ id: z.catch(id, ""), content });
 export type OpenInvoice = { id: string; content: Invoice };
 export type OpenReceipt = { id: string; content: Receipt };
 export const readOpenInvoice = (saved: unknown): OpenInvoice =>
   open(invoice).safeParse(saved).data ?? { id: "", content: emptyInvoice() };
 export const readOpenReceipt = (saved: unknown): OpenReceipt =>
   open(receipt).safeParse(saved).data ?? { id: "", content: emptyReceipt() };
+
+/** What the next document starts with: the last numbers, and the answers that stay the same. */
+const habits = z.object({
+  invoice: savedText(limits.number),
+  receipt: savedText(limits.number),
+  receivedBy: savedText(limits.person),
+  currency,
+  /** The currency of receipts without an invoice; null as long as there was none. */
+  paidIn: z.catch(z.nullable(z.enum(CURRENCIES)), null),
+  tax,
+  other,
+});
+export type Habits = z.infer<typeof habits>;
+export const readHabits = reader(habits);
 
 export const emptyInvoice = (): Invoice => invoice.parse({});
 export const emptyReceipt = (): Receipt => receipt.parse({ way: "Cash" });
@@ -207,6 +234,92 @@ export function freeNumber(papers: Paper[], kind: PaperKind, last: string): stri
   return number;
 }
 
+/** A new invoice for today, with the next number. */
+export function newInvoice(papers: Paper[], habits: Habits, today: string): Invoice {
+  const { currency, tax, other } = habits;
+  const number = freeNumber(papers, "invoice", habits.invoice);
+  return { ...emptyInvoice(), number, date: today, currency, tax, other };
+}
+
+export function newReceipt(papers: Paper[], habits: Habits, today: string): Receipt {
+  const { receivedBy } = habits;
+  const currency = habits.paidIn ?? habits.currency;
+  const number = freeNumber(papers, "receipt", habits.receipt);
+  return { ...emptyReceipt(), number, date: today, currency, receivedBy };
+}
+
+/** The same invoice for another day. The old dates and the old deposit do not count for it. */
+export function copyInvoice(
+  { content }: InvoicePaper,
+  papers: Paper[],
+  habits: Habits,
+  today: string,
+): Invoice {
+  const number = freeNumber(papers, "invoice", habits.invoice);
+  return { ...content, number, date: today, due: "", deposit: "" };
+}
+
+/**
+ * What is remembered when a document is finished. `saved` is how the list had it before. The
+ * newest number counts on, also when it is corrected; an older one does not turn it back.
+ */
+export function habitsAfter(before: Habits, paper: Paper, saved: Paper | undefined): Habits {
+  const { content } = paper;
+  const newest = !saved || saved.content.number === before[paper.kind];
+  const number = newest ? content.number : before[paper.kind];
+  if (paper.kind === "receipt")
+    return {
+      ...before,
+      receipt: number,
+      // An invoice paid in the other currency says nothing about the next document.
+      paidIn: paper.content.invoice ? before.paidIn : paper.content.currency,
+      receivedBy: paper.content.receivedBy,
+    };
+  const { currency, tax, other } = paper.content;
+  return { ...before, invoice: number, currency, tax, other };
+}
+
+/** Nothing was typed that anybody would miss. */
+export function isUntouched(paper: Pick<Paper, "kind" | "content">): boolean {
+  const typed = (...texts: string[]) => texts.some((text) => text.trim());
+  const { details, lines } = paper.content;
+  if (typed(details, ...lines.map(({ value }) => value))) return false;
+  if ("items" in paper.content) {
+    const { customer, items, delivery, deposit, notes, discount } = paper.content;
+    return items.every(isEmptyItem) && !typed(customer, delivery, deposit, notes, discount.value);
+  }
+  const { from, amount, reason, reference, invoice } = paper.content;
+  return !invoice && !typed(from, amount, reason, reference);
+}
+
+/** A receipt just as it was offered for its invoice. Nothing is lost when it goes. */
+export function isOnlyOffered({ id, kind, content }: Paper): boolean {
+  if (kind !== "receipt" || id !== "") return false;
+  const { invoice, amount, currency, reference, way } = content;
+  if (!invoice || currency !== invoice.currency) return false;
+  const offered = BigInt(invoice.due) > 0n ? typedAmount(BigInt(invoice.due)) : "";
+  return amount === offered && !reference.trim() && way === emptyReceipt().way;
+}
+
+/** The look for the next document: only what was changed on this one is taken over. */
+export function styleAfter(now: InvoiceStyle, before: InvoiceStyle, next: InvoiceStyle) {
+  const titles = Object.fromEntries(
+    invoiceTitleList.flatMap((title) => {
+      const from = before.titles[title] === next.titles[title] ? now : next;
+      const text = from.titles[title];
+      return text === undefined ? [] : [[title, text]];
+    }),
+  );
+  const rest = Object.fromEntries(
+    Object.entries(next).filter(([key, value]) => value !== before[key as keyof InvoiceStyle]),
+  );
+  return { ...now, ...rest, titles };
+}
+
+/** The same paper: the time it was saved does not count. */
+export const isSame = (a: Paper, b: Paper): boolean =>
+  JSON.stringify(readPaper({ ...a, saved: 0 })) === JSON.stringify(readPaper({ ...b, saved: 0 }));
+
 /** What an invoice is still worth after the receipts that were made for it. */
 export function stillToPay(invoice: InvoicePaper, papers: Paper[], except = ""): bigint {
   const paid = papers.reduce((sum, p) => {
@@ -239,11 +352,23 @@ export function receiptFor(
     currency: content.currency,
     from: content.customer,
     details: content.details,
+    lines: content.lines,
     amount: due > 0n ? typedAmount(due) : "",
     reason: `${titleOf(from.style, "invoice")} ${content.number}`.trim().slice(0, limits.reason),
     receivedBy,
     invoice: { id: from.id, due: String(due > MOST ? MOST : due), currency: content.currency },
   };
+}
+
+/**
+ * The receipt that was begun for this invoice and left: what was typed stays, and what comes
+ * from the invoice is new. The amount stays as long as the invoice asks for the same.
+ */
+export function receiptAgain(begun: Receipt, offered: Receipt): Receipt {
+  const same = begun.invoice?.due === offered.invoice?.due;
+  const { number, date, way, reference, receivedBy } = begun;
+  const { currency, amount, left } = same ? begun : offered;
+  return { ...offered, number, date, way, reference, receivedBy, currency, amount, left };
 }
 
 export type ReceiptSums = {

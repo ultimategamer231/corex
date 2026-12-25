@@ -10,7 +10,7 @@ export const problems = {
     "The letters for your page could not be loaded. Check your internet and tap Try again.",
   "no-memory": "Your phone has too little free memory for this. Close other apps and try again.",
   "not-a-backup":
-    "This file is not a Corex Tools backup. Choose the file with a name such as Corex-Tools-backup-2026-12-28.json.",
+    "This file is not a Corex Tools backup. Choose the file with a name such as Corex-Tools-backup-2026-12-28.txt.",
   "backup-too-new":
     "This backup was made by a newer version of Corex Tools. Connect to the internet, open this page again and try once more.",
   "backup-no-room":

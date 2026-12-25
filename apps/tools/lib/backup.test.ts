@@ -9,7 +9,7 @@ async function phone() {
   vi.resetModules();
   indexedDB = new IDBFactory();
   const store = await import("./store");
-  const backup = await import("./backup");
+  const backup = { ...(await import("./backup")), ...(await import("./make-backup")) };
   await store.startStore();
   return { store, backup };
 }
@@ -47,7 +47,7 @@ describe("TOOL-21: the backup", () => {
     await old.store.writeDocument(paper("invoice-2", 2000, "Ünïcode ɛɔŋ \u2028 “quotes”"));
     const before = await everything(old.store);
     const { blob, name } = await old.backup.makeBackup("2026-12-28");
-    expect(name).toBe("Corex-Tools-backup-2026-12-28.json");
+    expect(name).toBe("Corex-Tools-backup-2026-12-28.txt");
 
     const fresh = await phone();
     expect(await everything(fresh.store)).toEqual({ drafts: {}, documents: [], whole: true });

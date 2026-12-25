@@ -9,6 +9,7 @@ import { keptForOffline, type Sent, warmed, watchedBrowser } from "./network";
 const limits: { path: string; first: number; later: number }[] = [
   { path: "/", first: 380, later: 0 },
   { path: "/qr", first: 420, later: 60 },
+  { path: "/invoices", first: 440, later: 150 },
 ];
 
 const kilobytes = (sent: Sent[]) =>

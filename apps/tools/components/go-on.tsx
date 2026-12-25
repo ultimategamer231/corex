@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, QrCode, Trash2 } from "lucide-react";
+import { ChevronRight, FileText, type LucideIcon, QrCode, ReceiptText, Trash2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useDeviceWord } from "@/lib/device";
@@ -8,7 +8,15 @@ import { type OpenWork, openWork } from "@/lib/kept-items";
 import { readEverything, storeVersion, subscribeStore } from "@/lib/store";
 import { useKeeping } from "@/lib/use-draft";
 import { useWarm } from "@/lib/warm";
+import type { ToolId } from "@/content/tools";
 import { ToolLink } from "./tool-link";
+
+const icons: Record<ToolId, LucideIcon> = {
+  qr: QrCode,
+  invoices: ReceiptText,
+  cv: FileText,
+  pdf: FileText,
+};
 
 const clearSheet = () => import("./clear-sheet");
 const ClearSheet = dynamic(clearSheet, { ssr: false });
@@ -49,23 +57,28 @@ export function GoOn() {
                 : "This is not saved. It is lost when you close this page."}
             </p>
             <ul className="mt-5 max-w-[640px] border-b border-primary/25">
-              {work.map((item) => (
-                <li key={item.path} className="border-t border-primary/25">
-                  <ToolLink
-                    href={item.path}
-                    className="group flex min-h-16 items-center gap-3.5 py-3"
-                  >
-                    <QrCode className="size-5 shrink-0 text-primary" aria-hidden="true" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold group-hover:underline group-hover:underline-offset-4">
-                        {item.title}
+              {work.map((item) => {
+                const Icon = icons[item.tool];
+                return (
+                  <li key={item.path} className="border-t border-primary/25">
+                    <ToolLink
+                      href={item.path}
+                      className="group flex min-h-16 items-center gap-3.5 py-3"
+                    >
+                      <Icon className="size-5 shrink-0 text-primary" aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold group-hover:underline group-hover:underline-offset-4">
+                          {item.title}
+                        </span>
+                        <span className="block truncate text-[15px] text-ink-soft">
+                          {item.text}
+                        </span>
                       </span>
-                      <span className="block truncate text-[15px] text-ink-soft">{item.text}</span>
-                    </span>
-                    <ChevronRight className="size-5 shrink-0 text-primary" aria-hidden="true" />
-                  </ToolLink>
-                </li>
-              ))}
+                      <ChevronRight className="size-5 shrink-0 text-primary" aria-hidden="true" />
+                    </ToolLink>
+                  </li>
+                );
+              })}
             </ul>
             <button
               type="button"

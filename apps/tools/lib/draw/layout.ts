@@ -426,6 +426,63 @@ export const centered = (child: Child): Block | null =>
       }
     : null;
 
+/** Everything in a block smaller by the same share, with the width that is won. */
+export function smaller(child: Block, share: number): Block {
+  return {
+    natural: (report) => child.natural(report) * share,
+    height: (w, report) => child.height(w / share, report) * share,
+    base: (w, report) => (child.base?.(w / share, report) ?? 0) * share,
+    draw(on, x, y, w, h) {
+      const large = new Sheet(w / share, h / share, on.report);
+      child.draw(large, 0, 0, w / share, h / share);
+      for (const item of large.items) {
+        if (item.kind === "text") {
+          const { runs, width } = item.shaped;
+          on.items.push({
+            ...item,
+            x: x + item.x * share,
+            y: y + item.y * share,
+            style: { ...item.style, size: item.style.size * share },
+            shaped: {
+              runs: runs.map((run) => ({ ...run, xs: run.xs.map((at) => at * share) })),
+              width: width * share,
+            },
+          });
+        } else if (item.kind === "image")
+          on.items.push({
+            ...item,
+            x: x + item.x * share,
+            y: y + item.y * share,
+            w: item.w * share,
+            h: item.h * share,
+            ...(item.clip ? { clip: place(item.clip, x, y, share) } : {}),
+          });
+        else
+          on.items.push({
+            ...item,
+            path: place(item.path, x, y, share),
+            ...(item.kind === "stroke" ? { width: item.width * share } : {}),
+          });
+      }
+      for (const spot of large.spots)
+        on.spots.push({
+          from: spot.from,
+          x: x + spot.x * share,
+          y: y + spot.y * share,
+          w: spot.w * share,
+          h: spot.h * share,
+        });
+    },
+  };
+}
+
+/** The block as it is, or smaller when it is too high for its place. */
+export function shrink(child: Block, w: number, h: number, report: LetterReport): Block {
+  let share = 1;
+  while (share > 0.4 && child.height(w / share, report) * share > h) share -= 0.05;
+  return share === 1 ? child : smaller(child, share);
+}
+
 /** Text along the side of a page, read from below: a quarter turn against the clock. */
 export function sideways(child: Child): Block | null {
   if (!child) return null;

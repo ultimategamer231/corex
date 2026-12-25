@@ -23,10 +23,10 @@ it("names what will be cleared in plain words", () => {
 it("offers begun work again, without a password", () => {
   const of = (qr: unknown) => openWork({ drafts: { qr }, documents: [] });
   expect(of({ kind: "whatsapp", number: "0770 000 123" })).toEqual([
-    { path: "/qr", title: "QR code: WhatsApp", text: "0770 000 123" },
+    { tool: "qr", path: "/qr", title: "QR code: WhatsApp", text: "0770 000 123" },
   ]);
   expect(JSON.stringify(of({ kind: "wifi", wifiName: "Palava", wifiPassword: "secret" }))).toBe(
-    '[{"path":"/qr","title":"QR code: Wi-Fi","text":"Palava"}]',
+    '[{"tool":"qr","path":"/qr","title":"QR code: Wi-Fi","text":"Palava"}]',
   );
   for (const nothing of [
     undefined,
@@ -37,4 +37,25 @@ it("offers begun work again, without a password", () => {
     { kind: "toString" },
   ])
     expect(of(nothing)).toEqual([]);
+});
+
+it("offers an unfinished invoice and receipt, and the saved ones", () => {
+  const of = (drafts: Record<string, unknown>, documents: unknown[] = []) =>
+    openWork({ drafts, documents }).map(({ path, title, text }) => [path, title, text]);
+  const invoice = { id: "", content: { number: "0025", customer: " Mary Doe ", items: [] } };
+  expect(of({ invoice }, [{}, {}])).toEqual([
+    ["/invoices#invoice", "Invoice 0025", "Mary Doe"],
+    ["/invoices#list", "Your invoices and receipts", "2 saved"],
+  ]);
+  // No customer yet: the first item says what it is about.
+  expect(of({ invoice: { id: "", content: { items: [{ name: "Rice" }] } } })).toEqual([
+    ["/invoices#invoice", "Invoice", "Rice"],
+  ]);
+  expect(of({ receipt: { id: "", content: { number: "7", from: "Joseph" } } })).toEqual([
+    ["/invoices#receipt", "Receipt 7", "Joseph"],
+  ]);
+  // In the list already, or nothing typed.
+  expect(of({ invoice: { ...invoice, id: "a1b2c3d4" } })).toEqual([]);
+  for (const nothing of [null, {}, { id: "", content: null }, { id: "", content: { items: 3 } }])
+    expect(of({ invoice: nothing, receipt: nothing })).toEqual([]);
 });

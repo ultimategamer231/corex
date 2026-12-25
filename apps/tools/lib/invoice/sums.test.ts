@@ -120,8 +120,7 @@ describe("TOOL-12: sums and rounding", () => {
       const taxed = roundedCents((subtotal - discount) * onPaper(tax), 8);
       const total = subtotal - discount + taxed + onPaper(input.delivery) / 10_000n;
       const result = sums(input);
-      expect({ round, ...result }).toEqual({
-        round,
+      const own = {
         amounts: lines,
         subtotal,
         discount,
@@ -132,7 +131,14 @@ describe("TOOL-12: sums and rounding", () => {
         balance: total - onPaper(input.deposit) / 10_000n,
         other: null,
         troubles: [],
-      });
+      };
+      // Comparing as text first is quick; only a difference needs the slow, readable report.
+      const written = (value: object) =>
+        Object.entries(value)
+          .map(([key, part]) => `${key} ${String(part)}`)
+          .toSorted()
+          .join();
+      if (written(result) !== written(own)) expect({ round, ...result }).toEqual({ round, ...own });
     }
   });
 
@@ -290,7 +296,11 @@ function countWords(words: string[]): bigint {
   return whole + BigInt(group);
 }
 function readWords(text: string, currency: Currency): bigint {
-  expect(text.charAt(0)).toBe(text.charAt(0).toUpperCase());
+  // Plain checks: `expect` is too slow for the many thousand amounts below.
+  const must = (right: boolean) => {
+    if (!right) throw new Error(`Badly written: ${text}`);
+  };
+  must(text.charAt(0) === text.charAt(0).toUpperCase());
   const name = currency === "USD" ? "US" : "Liberian";
   let cents = 0n;
   for (const part of text.split(" and ")) {
@@ -301,10 +311,10 @@ function readWords(text: string, currency: Currency): bigint {
     const [one, many, worth] = unit.startsWith("dollar")
       ? ["dollar", "dollars", 100n]
       : ["cent", "cents", 1n];
-    expect(unit, text).toBe(count === 1n ? one : many);
+    must(unit === (count === 1n ? one : many));
     cents += count * (worth as bigint);
   }
-  expect(text).toContain(name);
+  must(text.includes(name));
   return cents;
 }
 

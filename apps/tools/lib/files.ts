@@ -37,6 +37,10 @@ export function saveFile(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(address), 120_000);
 }
 
+/** What a page says after "saved". */
+export const CANNOT_SEND =
+  "This browser cannot send files itself. We saved the file. Open WhatsApp or your email and attach it there.";
+
 export type Sent = "sent" | "cancelled" | "saved";
 
 /**

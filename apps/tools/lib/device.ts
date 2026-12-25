@@ -17,3 +17,19 @@ export function useDeviceWord(): "phone" | "computer" {
     () => "phone",
   );
 }
+
+const WIDE = "(min-width: 1024px)";
+function watchWidth(change: () => void) {
+  const media = matchMedia(WIDE);
+  media.addEventListener("change", change);
+  return () => media.removeEventListener("change", change);
+}
+
+/** Room for the form and the page side by side. Phones do not draw what they do not show. */
+export function useWide(): boolean {
+  return useSyncExternalStore(
+    watchWidth,
+    () => matchMedia(WIDE).matches,
+    () => false,
+  );
+}

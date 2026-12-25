@@ -34,8 +34,10 @@ export function useDraft<T>(
   toSave: (value: T) => T = same,
 ): { value: T; set: (change: (before: T) => T) => void; ready: boolean } {
   const [value, setValue] = useState<T>(() => check(undefined));
-  const [ready, setReady] = useState(false);
   const cleared = useSyncExternalStore(subscribeStore, clearCount, () => 0);
+  // Not ready again after "Clear everything", until this page has let go of the old work.
+  const [readFor, setReadFor] = useState(-1);
+  const ready = readFor === cleared;
   const latest = useRef(value);
   const checkRef = useRef(check);
   const toSaveRef = useRef(toSave);
@@ -68,7 +70,7 @@ export function useDraft<T>(
       if (gone) return;
       latest.current = checkRef.current(saved);
       setValue(latest.current);
-      setReady(true);
+      setReadFor(cleared);
     });
     return () => {
       gone = true;

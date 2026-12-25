@@ -1,6 +1,7 @@
 // The list a person sees before "Clear everything": what is kept, in their own words.
 
 import { type QrKind, qrKinds } from "@/content/qr";
+import type { ToolId } from "@/content/tools";
 
 export type KeptItem = { label: string; count: number };
 
@@ -35,7 +36,7 @@ export function keptItems({ drafts, documents }: Everything): KeptItem[] {
   return items;
 }
 
-export type OpenWork = { path: string; title: string; text: string };
+export type OpenWork = { tool: ToolId; path: string; title: string; text: string };
 
 /** The box that says most about a QR code. The password of a Wi-Fi is never shown. */
 const qrBox: Record<QrKind, string> = {
@@ -48,12 +49,55 @@ const qrBox: Record<QrKind, string> = {
   email: "email",
 };
 
-/** Work that was begun, for "Go on where you stopped". Empty forms are left out. */
-export function openWork({ drafts }: Everything): OpenWork[] {
-  const kind = text(drafts.qr, "kind");
+function openQr(qr: unknown): OpenWork[] {
+  const kind = text(qr, "kind");
   if (!Object.hasOwn(qrBox, kind)) return [];
-  const shown = text(drafts.qr, qrBox[kind as QrKind]);
+  const shown = text(qr, qrBox[kind as QrKind]);
   return shown
-    ? [{ path: "/qr", title: `QR code: ${qrKinds[kind as QrKind].name}`, text: shown }]
+    ? [{ tool: "qr", path: "/qr", title: `QR code: ${qrKinds[kind as QrKind].name}`, text: shown }]
     : [];
+}
+
+const field = (value: unknown, name: string): unknown =>
+  typeof value === "object" && value !== null
+    ? (value as Record<string, unknown>)[name]
+    : undefined;
+
+/** An invoice or a receipt that is not in the list yet. */
+function openPaper(kind: "invoice" | "receipt", draft: unknown): OpenWork[] {
+  const content = field(draft, "content");
+  if (text(draft, "id") || content === undefined) return [];
+  const items = field(content, "items");
+  const first: unknown = Array.isArray(items) ? items[0] : undefined;
+  const shown = text(content, kind === "invoice" ? "customer" : "from") || text(first, "name");
+  if (!shown) return [];
+  const name = kind === "invoice" ? "Invoice" : "Receipt";
+  return [
+    {
+      tool: "invoices",
+      path: `/invoices#${kind}`,
+      title: `${name} ${text(content, "number")}`.trim(),
+      text: shown,
+    },
+  ];
+}
+
+/** Work to go on with, for the front page. Empty forms are left out. */
+export function openWork({ drafts, documents }: Everything): OpenWork[] {
+  const saved: OpenWork[] = documents.length
+    ? [
+        {
+          tool: "invoices",
+          path: "/invoices#list",
+          title: "Your invoices and receipts",
+          text: `${documents.length} saved`,
+        },
+      ]
+    : [];
+  return [
+    ...openPaper("invoice", drafts.invoice),
+    ...openPaper("receipt", drafts.receipt),
+    ...saved,
+    ...openQr(drafts.qr),
+  ];
 }

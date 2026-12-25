@@ -1,73 +1,32 @@
 // The backup file (TOOL-21): everything a person made, as one file that only they get. Putting
 // it back adds what is missing and never deletes anything.
-import { z } from "zod";
+import * as z from "zod/mini";
 import { ToolError } from "./errors";
 import { readPaper } from "./invoice/draft";
+import { BACKUP_DRAFT, BACKUP_DRAFTS, BACKUP_VERSION } from "./make-backup";
 import {
   currentKeeping,
   readDocuments,
   readDraft,
-  readEverything,
   startStore,
   tellWorkReturned,
   writeDocument,
   writeDraft,
 } from "./store";
 
-const VERSION = 1;
 /** A thousand invoices are about 2 MB; a logo and a photo can add a few more. */
 const LARGEST = 60_000_000;
 
-/** The work that goes along. The sign-in stays out: a backup is no key to an account. */
-const DRAFTS = [
-  "business",
-  "invoice-style",
-  "invoice-numbers",
-  "invoice",
-  "receipt",
-  "cv",
-  "qr",
-] as const;
-/** When the last backup was made here. */
-const DRAFT = "backup";
-
-const label = z.object({ corexTools: z.literal("backup"), version: z.number().int().min(1) });
+const moment = z.object({ at: z.number().check(z.minimum(0), z.maximum(8.64e15)) });
+const label = z.object({ corexTools: z.literal("backup"), version: z.int().check(z.minimum(1)) });
 const file = z.object({
   // A name this version does not know yet must not take the others with it.
-  drafts: z.record(z.string(), z.unknown()).catch({}),
-  documents: z.array(z.unknown()).max(20_000),
+  drafts: z.catch(z.record(z.string(), z.unknown()), {}),
+  documents: z.array(z.unknown()).check(z.maxLength(20_000)),
 });
 
-/**
- * `day` is today as "2026-12-28", in the time of the phone. Not `whole`: the browser did not
- * let us read what is saved, and the page must say so before anybody clears anything.
- */
-export async function makeBackup(
-  day: string,
-): Promise<{ blob: Blob; name: string; whole: boolean }> {
-  const all = await readEverything();
-  const drafts = Object.fromEntries(
-    DRAFTS.filter((key) => all.drafts[key] !== undefined).map((key) => [key, all.drafts[key]]),
-  );
-  const text = JSON.stringify({
-    corexTools: "backup",
-    version: VERSION,
-    made: day,
-    drafts,
-    documents: all.documents,
-  });
-  return {
-    blob: new Blob([text], { type: "application/json" }),
-    name: `Corex-Tools-backup-${day}.json`,
-    whole: all.whole,
-  };
-}
-
-/** Written down only after the file was handed to the phone. */
-export const rememberBackup = (now: number): Promise<void> => writeDraft(DRAFT, { at: now });
-
 export async function lastBackup(): Promise<number | null> {
-  const found = z.object({ at: z.number().min(0).max(8.64e15) }).safeParse(await readDraft(DRAFT));
+  const found = moment.safeParse(await readDraft(BACKUP_DRAFT));
   return found.success ? found.data.at : null;
 }
 
@@ -89,7 +48,7 @@ export async function putBack(backup: Blob): Promise<PutBack> {
   try {
     const content: unknown = JSON.parse(await backup.text());
     // The version first: the rest of a newer file may look different.
-    if (label.parse(content).version > VERSION) throw new ToolError("backup-too-new");
+    if (label.parse(content).version > BACKUP_VERSION) throw new ToolError("backup-too-new");
     found = file.parse(content);
   } catch (error) {
     throw error instanceof ToolError ? error : new ToolError("not-a-backup");
@@ -124,7 +83,7 @@ export async function putBack(backup: Blob): Promise<PutBack> {
     here.set(paper.id, paper.saved);
     result.documents += 1;
   }
-  for (const key of DRAFTS) {
+  for (const key of BACKUP_DRAFTS) {
     const value = found.drafts[key];
     if (typeof value !== "object" || value === null) continue;
     // Work that is open here is newer than the backup and stays as it is.

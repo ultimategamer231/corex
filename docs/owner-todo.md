@@ -261,6 +261,7 @@ Free QR codes, invoices, CVs and PDF tools, built on the branch `claude/tools`. 
 - [x] Plan approved (25 December 2026)
 - [ ] **Scan the 8 posters and a table card** from the PDF Claude sent in the chat, with two phones, one of them cheap. Each must open corexlr.com
 - [ ] **Print one page of table cards** and cut one out. Then tell Claude which look you like least
+- [ ] **Print one invoice and one page with two receipts** from the files Claude sent in the chat. Check that everything is easy to read
 - [ ] **Set up the web address** tools.corexlr.com when Claude asks for it
 - [ ] **When it is finished,** paste its last message into the session that merges
 

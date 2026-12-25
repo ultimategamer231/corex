@@ -199,7 +199,7 @@ What a person typed is never put in the page address, because the visit counter 
 - **"Clear everything"** shows a list of what will go, offers a backup first, and then removes all of it, also what the account keeps on that phone. The person is signed out there. Downloaded files stay in Downloads.
 - **Shared computer:** nothing is written at all, and closing the page ends everything.
 - **Phones can clean up by themselves.** iPhones can delete a website's data after about a week without a visit. The tool asks the browser to keep it, shows the date of the last backup, and reminds people after 5 new documents.
-- **The backup** is one file, `Corex-Tools-backup-2026-12-28.json`, with documents, business details, CV and logo. It goes to the phone's Downloads or share menu, never to Corex. It can be read by anyone, so the page says "Send it only to yourself".
+- **The backup** is one file, `Corex-Tools-backup-2026-12-28.txt`, with documents, business details, CV and logo. It goes to the phone's Downloads or share menu, never to Corex. It can be read by anyone, so the page says "Send it only to yourself".
 - **Putting back** first checks the whole file and shows "12 documents found, 3 are new". It adds what is missing, keeps the newer one of two versions, and never deletes.
 
 ## 5. How much a page may load

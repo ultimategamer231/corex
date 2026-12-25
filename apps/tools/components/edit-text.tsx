@@ -16,6 +16,13 @@ export type EditedText = {
   first: string;
   longest: number;
   hint?: string;
+  /** What is wrong with it, and what to do. */
+  error?: string | null;
+  /** Has more than one line. */
+  lines?: boolean;
+  type?: "date" | "number";
+  /** The words of the window; "Change this text" without them. */
+  heading?: string;
 };
 
 /** The window for one text that was tapped on a page (TOOL-18). The page follows at once. */
@@ -37,7 +44,7 @@ export default function EditText({
   return (
     <Sheet open={text !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
       {shown ? (
-        <BottomSheet title="Change this text">
+        <BottomSheet title={shown.heading ?? "Change this text"}>
           <form
             className="mt-5 grid gap-5"
             onSubmit={(event) => {
@@ -48,23 +55,30 @@ export default function EditText({
             <Field
               name="edited-text"
               label={shown.label}
+              error={shown.error}
               hint={
                 shown.value.trim() === ""
                   ? "Empty: this text is left out."
-                  : shown.value !== shown.first && shown.first
-                    ? `It was “${shown.first}”.`
+                  : shown.value !== shown.first && shown.first && shown.type !== "date"
+                    ? `It was “${shown.first}”.${shown.hint ? ` ${shown.hint}` : ""}`
                     : shown.hint
               }
             >
-              {shown.longest > 60 ? (
+              {shown.lines || (shown.longest > 60 && !shown.type) ? (
                 <Textarea
                   rows={3}
                   maxLength={shown.longest}
                   value={shown.value}
-                  onChange={(event) => onChange(event.target.value.replace(/\n/g, " "))}
+                  onChange={(event) =>
+                    onChange(
+                      shown.lines ? event.target.value : event.target.value.replace(/\n/g, " "),
+                    )
+                  }
                 />
               ) : (
                 <Input
+                  type={shown.type === "date" ? "date" : "text"}
+                  inputMode={shown.type === "number" ? "decimal" : undefined}
                   className="min-h-12"
                   autoComplete="off"
                   maxLength={shown.longest}

@@ -1,9 +1,9 @@
 /** Names, links and the words every page shares. They name only the tools that are finished. */
 export const tools = {
   name: "Corex Tools",
-  title: "Corex Tools: free QR codes, posters and table cards",
+  title: "Corex Tools: free invoices, receipts and QR codes",
   description:
-    "Make a free QR code for WhatsApp, a website, Wi-Fi or a contact card, and print it as a poster. Your work stays on your phone. No account needed.",
+    "Make a free invoice, a receipt or a QR code, and download it as a PDF or a picture. Your work stays on your phone. No account needed.",
   /** The small line on downloads without an account. */
   madeWith: "Made with Corex Tools, tools.corexlr.com",
   company: "Corex Digital Solutions",
@@ -31,12 +31,20 @@ export const toolList: Tool[] = [
     text: "For WhatsApp, a website, Wi‑Fi or a contact card. Print it as a poster.",
     action: "Make a QR code",
   },
+  {
+    id: "invoices",
+    path: "/invoices",
+    name: "Invoices and receipts",
+    short: "Invoices",
+    text: "In US or Liberian dollars, with your logo. One tap turns an invoice into a receipt.",
+    action: "Make an invoice",
+  },
 ];
 
 /** The words of the front page. */
 export const home = {
   title: "Make it on your phone. It stays on your phone.",
-  lead: "Free QR codes for your business, as a picture, a poster or table cards. You need no account.",
+  lead: "Free invoices, receipts and QR codes for your business. You need no account.",
   list: "What do you want to make?",
   line: {
     title: "Free, with one small line",

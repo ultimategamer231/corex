@@ -8,6 +8,9 @@ import type { Page, Picture } from "./draw/page";
 import { pageToSvg } from "./draw/svg";
 import { fontsFromDisk } from "./draw/testing";
 import { letterReport } from "./draw/text";
+import { emptyInvoice, type Paper } from "./invoice/draft";
+import { paperDraw } from "./invoice/looks";
+import { usualInvoice } from "./invoice/samples";
 import type { CodeLook } from "./qr/code";
 import { qrDraft } from "./qr/draft";
 import { codeOnly, qrPicture } from "./qr/picture";
@@ -31,6 +34,23 @@ const look = (over: Partial<CodeLook>): CodeLook => ({
 });
 const texts = { ...posterTexts(chat), business: "Palava Corner" };
 
+// Shown small on the front page, so with few words: every letter is a drawing in the file.
+const shortInvoice: Paper = {
+  ...usualInvoice,
+  business: { ...usualInvoice.business, address: "", email: "" },
+  content: {
+    ...emptyInvoice(),
+    number: "0024",
+    date: "2026-12-28",
+    customer: usualInvoice.content.customer,
+    items: usualInvoice.content.items.slice(0, 2),
+  },
+};
+const must = (page: Page | undefined): Page => {
+  if (!page) throw new Error("no page");
+  return page;
+};
+
 const art: Record<string, () => { page: Page; images: number }> = {
   "poster-framed": () => ({
     page: posterPage({ look: "framed", code: look({}), photo: null, texts }, false, letterReport()),
@@ -48,6 +68,10 @@ const art: Record<string, () => { page: Page; images: number }> = {
       letterReport(),
     ),
     images: 2,
+  }),
+  invoice: () => ({
+    page: must(paperDraw(shortInvoice, null, false)(letterReport())[0]),
+    images: 0,
   }),
   "qr-picture": () => ({
     page: qrPicture(look({}), "Scan to chat with us", false, letterReport()),

@@ -1,19 +1,18 @@
 // Pictures from the person's phone. They are untrusted (TOOL-09): the browser opens them as
 // pictures, where scripts never run, and Corex Tools keeps only what it drew again itself.
 // Drawing again also turns photos the right way up and drops their place and camera.
-import { z } from "zod";
+import * as z from "zod/mini";
 import { ToolError } from "../errors";
 import type { Picture } from "./page";
 
 /** A picture as it is saved with the work. */
 export const savedPicture = z.object({
-  name: z.string().max(200),
+  name: z.string().check(z.maxLength(200)),
   data: z
     .string()
-    .max(6_000_000)
-    .regex(/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/),
-  width: z.number().int().min(1).max(4000),
-  height: z.number().int().min(1).max(4000),
+    .check(z.maxLength(6_000_000), z.regex(/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/)),
+  width: z.int().check(z.minimum(1), z.maximum(4000)),
+  height: z.int().check(z.minimum(1), z.maximum(4000)),
 });
 export type SavedPicture = z.infer<typeof savedPicture>;
 
