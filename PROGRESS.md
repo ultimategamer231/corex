@@ -200,8 +200,8 @@ Updated 25 December 2026. The release with the School demo upgrade, Corex Loyalt
   (rules BIL-01 to BIL-12, SPEC-ADMIN.md 9.7), the screens (new client, client's page, Subscriptions, Dashboard, Price
   list), invoice, reminder and WhatsApp texts, guide. The next month is worked out from the live invoices, so a deleted
   draft or a voided invoice opens its month again. Found and fixed on the way: an ended or paused system still got
-  renewal invoices, and one client's error stopped the daily job for all (D160). Not merged yet; after the merge run
-  `web-database.yml` for 0019.
+  renewal invoices, and one client's error stopped the daily job for all (D160). Released
+  with #69.
 - **Tables, openers, Corex Tools** (2026-12-25) The owner chose table C (dark heading, white bold text; `TABLE_HEAD` in
   `packages/ui/src/components/table.tsx`, one place for every system) and three openers, phones only for now
   (`packages/ui/src/components/opener.tsx`: letters for School and Church, work for Clinic, Finance and Loyalty, circuit
@@ -211,8 +211,13 @@ Updated 25 December 2026. The release with the School demo upgrade, Corex Loyalt
   day, and every system can be looked at and exported for 30 days before it closes. Rules END-01 to END-12 (SPEC-ADMIN.md
   9.8): migration `admin/0020`, the switch in `packages/product/src/subscription.ts` (session, `runAction`, sync and
   public pages), `GET /api/system/<number>` in Admin, "Give more days", receipts with "Paid until", texts, Terms and
-  Pricing. Found on the way: the bell's label said "12 unread" while the badge said "9+" (D162). Released together with
-  monthly billing; after the merge run `web-database.yml` for 0019 and 0020.
+  Pricing. Found on the way: the bell's label said "12 unread" while the badge said "9+" (D162). Released
+  with #69.
+- **Release of 25 December** (2026-12-25) #69 merged to `main` (`2dfb313`): monthly billing, the end of a subscription,
+  dark tables, openers. **Website database** applied `admin/0019` and `admin/0020`. GitHub found that Loyalty's guest
+  pages could check the subscription during the build: `getAccess()` now waits for the visit (`connection()`). The
+  Bible search cleans each verse once. A brief for a review session (copy, SEO, speed, security; branch
+  `claude/quality`, never merges) was given to the owner.
 
 ## Owner answers (2026-10-23, 2026-10-24)
 

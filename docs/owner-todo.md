@@ -16,8 +16,9 @@ Only the things that need you. Claude updates this list after every block of wor
 | 6. Hospital & Clinic      | After part 1       | Ready for you |
 | 7. Business Hub           | When you have time | Ready for you |
 | 8. Hotel & Guesthouse     | Today              | Started       |
-| 9. Monthly billing        | After the release  | Waiting       |
+| 9. Monthly billing        | Today              | Ready for you |
 | 10. New designs and rules | Today              | Ready for you |
+| 11. The review session    | When you have time | Ready for you |
 
 All six demos are live since 24 December: College, School, Hospital & Clinic, Finance, Loyalty and Church.
 
@@ -261,7 +262,7 @@ A new product, built by a second Claude session on its own branch. It never merg
 
 ## 9. Monthly billing
 
-Built with the rules you approved on 25 December. It goes live together with the new rule in part 10. Corex Admin then makes monthly and maintenance invoices by itself. How it works: section 7 of [admin-guide.md](admin-guide.md).
+Built with the rules you approved on 25 December. It is live since 25 December, together with the new rule in part 10. Corex Admin now makes monthly and maintenance invoices by itself. How it works: section 7 of [admin-guide.md](admin-guide.md).
 
 - [x] The plan and its five rules approved
 - [ ] **Add the monthly prices** in Admin, **Settings**, **Price list**: Loyalty $45 and setup $150, Church $70 and setup $200, extra branch $20
@@ -278,7 +279,7 @@ Built with the rules you approved on 25 December. It goes live together with the
 - [x] **Openers:** Letters rise, Straight to work and Circuit connects, on phones
 - [x] **Corex Tools:** with and without an account; without one there is a watermark
 
-### After the release
+### Now that it is live
 
 - [ ] **For each client on the Managed plan:** copy the **System number** from their page in Admin and add it in Vercel as `COREX_SYSTEM_ID`, then redeploy. Without it their system cannot close by itself. Step by step: "Connect each client's system" in section 7 of [admin-guide.md](admin-guide.md)
 - [ ] **Tell your clients about the new rule** before their next renewal. Those who already signed keep their old 30 days until then.
@@ -294,12 +295,24 @@ Built with the rules you approved on 25 December. It goes live together with the
 
 ---
 
+## 11. The review session
+
+Another Claude Code session improves the website's words, SEO, speed and the security of all systems.
+
+- [ ] **Open a new session** on the Corex repository and paste the text of `prompt-for-the-review-session.md` from the chat
+- [ ] **Answer its questions,** then approve its four plans, all of it or single numbers
+- [ ] **Say yes or no before each push.** Paste its last message here, and Claude checks and merges
+- [ ] After big changes later, tell it: "Check the new changes"
+
+---
+
 ## Done
 
 **25 December 2026**
 
 - [x] Monthly billing: the plan and its five rules approved
 - [x] The end of a subscription, tables, openers and Corex Tools decided
+- [x] Release of monthly billing, the end of a subscription, the dark tables and the openers
 
 **24 December 2026**
 
