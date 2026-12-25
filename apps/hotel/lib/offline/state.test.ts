@@ -288,6 +288,92 @@ describe("leaving late, the same price as the database asks", () => {
   });
 });
 
+describe("a guest of a company without internet (HOT-06)", () => {
+  const company = {
+    name: "Rivercess Water",
+    room: true,
+    extras: ["x1"],
+    food: true,
+    food_a_day: 2000,
+    food_left: 1500,
+    guest_parts: ["Beer"],
+  };
+  const eats = (count: number, time: string, day = TODAY): Work => ({
+    ...work("order", {
+      order: `o${time}${day}`,
+      place: "Bar",
+      items: [{ id: `l${time}${day}`, item: "rice", count, told: 1000 }],
+      pay: null,
+      stay: "ama",
+    }),
+    at: at(time, day).toISOString(),
+  });
+  const now = (jobs: Work[], time = "12:30", day = TODAY) =>
+    deskNow(
+      copy({
+        stays: [
+          stay("ama", {
+            status: "in",
+            company,
+            until: "2027-01-18",
+            nights: [TODAY, "2027-01-16", "2027-01-17"].map((night) => ({ night, price: 4500 })),
+          }),
+        ],
+        bar: {
+          currency: "USD",
+          rate: 190,
+          menu: [{ id: "rice", part: "Mains", name: "Rice", price_minor: 1000, sold_out: false }],
+          signing: [],
+          orders: [],
+        },
+      }),
+      jobs,
+      at(time, day),
+    ).bills.get("b-ama");
+
+  it("does not ask the guest for the room or for what the company pays", () => {
+    const b = now([
+      work("extra", {
+        booking: "b-ama",
+        stay: "ama",
+        extra: "x1",
+        count: 1,
+        what: null,
+        amount: null,
+        told: 800,
+      }),
+    ]);
+    expect(b).toMatchObject({ charged: 0, balance: 0, coming: 0 });
+    expect(b?.lines.map((l) => [l.kind, l.company])).toEqual([
+      ["night", true],
+      ["extra", true],
+    ]);
+    expect(mustPay(b)).toBe(0);
+  });
+
+  it("asks the guest for what the company does not pay", () => {
+    const b = now([
+      work("extra", {
+        booking: "b-ama",
+        stay: "ama",
+        extra: null,
+        count: 1,
+        what: "A broken glass",
+        amount: 300,
+        told: 300,
+      }),
+    ]);
+    expect(b?.balance).toBe(300);
+  });
+
+  it("counts the food of one day together, and starts again on the next day", () => {
+    expect(now([eats(1, "10:00")])?.balance).toBe(0);
+    expect(now([eats(1, "10:00"), eats(1, "11:00")])?.balance).toBe(500);
+    const both = [eats(1, "10:00"), eats(1, "11:00"), eats(3, "10:30", "2027-01-16")];
+    expect(now(both, "11:00", "2027-01-16")?.balance).toBe(500 + 1000);
+  });
+});
+
 describe("the numbers of receipts", () => {
   it("never uses a number twice, whoever remembers it", () => {
     const w = [pay("b-ama", 1, "D1-0033")];

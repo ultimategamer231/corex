@@ -1,7 +1,7 @@
 import { formatPhone, whatsappLink, whatsappNumber } from "@corex/core/phone";
 import { ConfirmAction } from "@corex/product/components/confirm-action";
 import { money } from "@corex/product/format";
-import { rows } from "@corex/product/queries";
+import { rows, selectAll } from "@corex/product/queries";
 import { Alert } from "@corex/ui/components/alert";
 import { buttonVariants } from "@corex/ui/components/button";
 import { Panel } from "@corex/ui/components/dashboard";
@@ -25,12 +25,14 @@ import { BillFacts } from "@/components/bill-parts";
 import { Back, Facts, Lines } from "@/components/bits";
 import { FormDialog } from "@/components/form-dialog";
 import { GuestLink } from "@/components/guest-link";
+import { InvoiceLines, Payer } from "@/components/payer";
 import { MaySign } from "@/components/may-sign";
 import { MoveDialog } from "@/components/move-dialog";
 import { StateBadge } from "@/components/state-badge";
 import { CheckOutLink } from "@/components/today-lists";
 import { must } from "@/lib/action";
 import { bookingState, type Offer, SOURCES, type Source } from "@/lib/bookings";
+import { getPayers } from "@/lib/company-data";
 import { addDays, fullDay, nightWords, shortDay, stayWords } from "@/lib/days";
 import { getFeatures } from "@/lib/feature-state";
 import { getSettings } from "@/lib/org";
@@ -88,12 +90,26 @@ export default async function BookingPage({ params, searchParams }: Props) {
     ]);
   if (!booking) notFound();
   bookingRooms.sort((a, b) => a.from_date.localeCompare(b.from_date) || byNumber(a.rooms, b.rooms));
-  const [{ on }, rules, guest, bill, sign] = await Promise.all([
+  const [{ on }, rules, guest, bill, sign, payers, firmLines] = await Promise.all([
     getFeatures(),
     getRules(),
     supabase.from("guests").select("*").eq("id", booking.guest_id).maybeSingle().then(rows),
     supabase.from("bill_list").select("*").eq("booking_id", id).maybeSingle().then(rows),
     supabase.from("bookings").select("may_sign").eq("id", id).maybeSingle().then(rows),
+    getPayers(),
+    // What the company of this guest pays, from its invoices.
+    booking.company_id
+      ? selectAll((from, to) =>
+          supabase
+            .from("bill_lines")
+            .select("id, bill_id, what, amount_minor, night, day, reverses_id, created_by, kind")
+            .eq("booking_id", id)
+            .order("created_at")
+            .order("night", { nullsFirst: true })
+            .order("id")
+            .range(from, to),
+        )
+      : [],
   ]);
   if (!guest) notFound();
   // Somebody who booked on the page is a new guest until the front desk has looked.
@@ -118,7 +134,15 @@ export default async function BookingPage({ params, searchParams }: Props) {
       .filter((r) => r.status === "booked" || r.status === "in")
       .map(async (r) => {
         const from = r.status === "in" && today > r.from_date ? today : r.from_date;
-        free.set(r.id, await getOffers(from, r.day_use ? from : r.until_date, r.day_use));
+        free.set(
+          r.id,
+          await getOffers(
+            from,
+            r.day_use ? from : r.until_date,
+            r.day_use,
+            booking.company_id ?? "",
+          ),
+        );
       }),
   );
   const typeName = (t: string) => types.find((x) => x.id === t)?.name ?? "";
@@ -484,6 +508,26 @@ export default async function BookingPage({ params, searchParams }: Props) {
                 <Banknote aria-hidden="true" />
                 {state === "booked" || state === "waiting" ? "Take a deposit" : "Take a payment"}
               </Link>
+            </Panel>
+          ) : null}
+          {booking.company_id || (open && payers.length > 0) ? (
+            <Panel
+              id="payer"
+              title="Who pays"
+              link={
+                booking.company_id && on.has("companies")
+                  ? { href: `/companies/${booking.company_id}`, label: "Open company" }
+                  : undefined
+              }
+            >
+              <Payer
+                booking={id}
+                company={booking.company_id}
+                name={booking.company_name}
+                payers={payers}
+                open={open}
+              />
+              <InvoiceLines lines={firmLines} currency={baseCurrency} open={open} />
             </Panel>
           ) : null}
           <Panel id="details" title="Details">

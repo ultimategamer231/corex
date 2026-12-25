@@ -17,7 +17,9 @@ export type SigningRoom = { stay: string; room: string; last_name: string };
 export type OrderLine = { id: string; name: string; price_minor: number; count: number };
 
 /** The parts of the menu, in the order of their first line. */
-export const menuParts = (menu: readonly MenuItem[]) => [...new Set(menu.map((m) => m.part))];
+export const menuParts = (menu: readonly Pick<MenuItem, "part">[]) => [
+  ...new Set(menu.map((m) => m.part)),
+];
 
 export const totalOf = (lines: readonly { price_minor: number; count: number }[]) =>
   lines.reduce((sum, l) => sum + l.price_minor * l.count, 0);

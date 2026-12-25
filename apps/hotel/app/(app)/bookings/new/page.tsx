@@ -2,6 +2,7 @@ import { rows } from "@corex/product/queries";
 import { PageHeader } from "@corex/ui/components/page-header";
 import type { Metadata } from "next";
 import { must } from "@/lib/action";
+import { getPayers } from "@/lib/company-data";
 import { addDays, isDay } from "@/lib/days";
 import { getSettings } from "@/lib/org";
 import { DESK } from "@/lib/roles";
@@ -22,9 +23,10 @@ export default async function NewBookingPage({ searchParams }: { searchParams: P
   const today = await getToday();
   const from = isDay(p.from) && p.from >= today ? p.from : today;
   const until = isDay(p.until) && p.until > from ? p.until : addDays(from, 1);
-  const [{ baseCurrency }, offers, rules, room, guest] = await Promise.all([
+  const [{ baseCurrency }, offers, payers, rules, room, guest] = await Promise.all([
     getSettings(),
     getOffers(from, until, false),
+    getPayers(),
     supabase.from("rules").select("weekend_days").single().then(rows),
     p.room && UUID.test(p.room)
       ? supabase
@@ -68,6 +70,7 @@ export default async function NewBookingPage({ searchParams }: { searchParams: P
         offers={offers}
         weekend={rules.weekend_days.join("")}
         currency={baseCurrency}
+        payers={payers}
         guest={guest ? { ...guest, stays: stays.length, last: stays[0]?.from_date ?? null } : null}
       />
     </>

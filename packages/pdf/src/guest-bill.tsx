@@ -10,12 +10,17 @@ import { pdfColors } from "./theme";
 export type GuestBillPdfData = {
   org: LetterheadData;
   timezone: string;
+  /** For a company: "Invoice" and "Company" instead of "Bill" and "Guest". */
+  title?: string;
+  whose?: string;
+  /** Under the name of a company: its address and when it has to pay. */
+  notes?: string[];
   /** The number of the booking, for example SG-1002. */
   number: string;
   guest: string;
   /** Room and days, for example "Room 104, 12 to 15 January". */
   stay: string;
-  lines: { day: string; what: string; amount: Money }[];
+  lines: { day: string; what: string; who?: string; amount: Money }[];
   discount: Money | null;
   total: Money;
   tax: { name: string; amount: Money } | null;
@@ -30,32 +35,41 @@ const what = { flex: 1, paddingRight: 8 };
 const amount = { width: 90, textAlign: "right" as const };
 
 export function GuestBillDocument({ data }: { data: GuestBillPdfData }) {
+  const title = data.title ?? "Bill";
   const owes = data.balance.amountMinor >= 0n;
+  const who = data.lines.some((l) => l.who) ? { width: 130, paddingRight: 8 } : null;
   const balance = owes ? data.balance : { ...data.balance, amountMinor: -data.balance.amountMinor };
   return (
-    <Document title={`Bill ${data.number}`} author={data.org.orgName}>
+    <Document title={`${title} ${data.number}`} author={data.org.orgName}>
       <Page size="A4" style={docStyles.page}>
         <Letterhead data={data.org} />
         <View style={docStyles.row}>
           <View>
-            <Text style={docStyles.title}>Bill</Text>
+            <Text style={docStyles.title}>{title}</Text>
             <Text style={docStyles.value}>{data.number}</Text>
           </View>
           <View style={{ alignItems: "flex-end" }}>
-            <Text style={docStyles.label}>Guest</Text>
+            <Text style={docStyles.label}>{data.whose ?? "Guest"}</Text>
             <Text style={[docStyles.value, docStyles.bold]}>{data.guest}</Text>
             <Text style={docStyles.value}>{data.stay}</Text>
+            {data.notes?.map((n) => (
+              <Text key={n} style={docStyles.value}>
+                {n}
+              </Text>
+            ))}
           </View>
         </View>
         <View style={docStyles.tableHead}>
           <Text style={day}>Day</Text>
           <Text style={what}>What</Text>
+          {who ? <Text style={who}>Guest</Text> : null}
           <Text style={amount}>Amount</Text>
         </View>
         {data.lines.map((l, i) => (
           <View key={i} style={docStyles.tableRow} wrap={false}>
             <Text style={day}>{l.day}</Text>
             <Text style={what}>{l.what}</Text>
+            {who ? <Text style={who}>{l.who ?? ""}</Text> : null}
             <Text style={amount}>{formatMoney(l.amount)}</Text>
           </View>
         ))}
@@ -105,7 +119,7 @@ export function GuestBillDocument({ data }: { data: GuestBillPdfData }) {
           </View>
         ) : null}
         <DocumentFooter
-          documentLabel={`Bill ${data.number}`}
+          documentLabel={`${title} ${data.number}`}
           generatedAt={data.generatedAt}
           timezone={data.timezone}
         />
@@ -190,6 +204,88 @@ export function GuestReceiptDocument({ data }: { data: GuestReceiptPdfData }) {
         </View>
         <DocumentFooter
           documentLabel={`${title} ${data.number}`}
+          generatedAt={data.generatedAt}
+          timezone={data.timezone}
+        />
+      </Page>
+    </Document>
+  );
+}
+
+/** What a company was asked to pay and what it paid in a year (Corex Hotel). */
+export type AccountStatementPdfData = {
+  org: LetterheadData;
+  timezone: string;
+  company: string;
+  notes: string[];
+  /** "1 January to 23 December 2026" */
+  period: string;
+  before: Money;
+  rows: { day: string; what: string; charged: Money | null; paid: Money | null; balance: Money }[];
+  charged: Money;
+  paid: Money;
+  balance: Money;
+  /** Written under the table: what is not on an invoice yet. */
+  coming: string | null;
+  generatedAt: Date;
+};
+
+export function AccountStatementDocument({ data }: { data: AccountStatementPdfData }) {
+  const cell = { width: 82, textAlign: "right" as const };
+  const row = (label: string, from: string, amounts: (Money | null)[], strong = false) => (
+    <>
+      <Text style={day}>{from}</Text>
+      <Text style={[what, strong ? docStyles.bold : {}]}>{label}</Text>
+      {amounts.map((a, i) => (
+        <Text key={i} style={[cell, strong ? docStyles.bold : {}]}>
+          {a ? formatMoney(a) : ""}
+        </Text>
+      ))}
+    </>
+  );
+  return (
+    <Document title={`Statement ${data.company}`} author={data.org.orgName}>
+      <Page size="A4" style={docStyles.page}>
+        <Letterhead data={data.org} />
+        <View style={docStyles.row}>
+          <View>
+            <Text style={docStyles.title}>Statement</Text>
+            <Text style={docStyles.value}>{data.period}</Text>
+          </View>
+          <View style={{ alignItems: "flex-end", maxWidth: 260 }}>
+            <Text style={docStyles.label}>Company</Text>
+            <Text style={[docStyles.value, docStyles.bold]}>{data.company}</Text>
+            {data.notes.map((n) => (
+              <Text key={n} style={docStyles.value}>
+                {n}
+              </Text>
+            ))}
+          </View>
+        </View>
+        <View style={docStyles.tableHead}>
+          <Text style={day}>Day</Text>
+          <Text style={what}>What</Text>
+          <Text style={cell}>Invoice</Text>
+          <Text style={cell}>Paid</Text>
+          <Text style={cell}>Not paid yet</Text>
+        </View>
+        <View style={docStyles.tableRow}>{row("Before", "", [null, null, data.before])}</View>
+        {data.rows.map((r, i) => (
+          <View key={i} style={docStyles.tableRow} wrap={false}>
+            {row(r.what, r.day, [r.charged, r.paid, r.balance])}
+          </View>
+        ))}
+        <View
+          style={[docStyles.tableRow, { borderTopWidth: 1, borderColor: pdfColors.ink }]}
+          wrap={false}
+        >
+          {row("Together", "", [data.charged, data.paid, data.balance], true)}
+        </View>
+        {data.coming ? (
+          <Text style={{ marginTop: 14, color: pdfColors.muted }}>{data.coming}</Text>
+        ) : null}
+        <DocumentFooter
+          documentLabel={`Statement ${data.company}`}
           generatedAt={data.generatedAt}
           timezone={data.timezone}
         />

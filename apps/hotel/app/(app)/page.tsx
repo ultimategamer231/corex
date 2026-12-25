@@ -113,7 +113,7 @@ export default async function HomePage() {
     selectAll((from, to) =>
       supabase
         .from("bill_list")
-        .select("id, kind, currency, balance_minor, open_minor, status, pay_by")
+        .select("id, kind, currency, balance_minor, open_minor, status, pay_by, sent_at")
         .gt("balance_minor", 0)
         .order("id")
         .range(from, to),
@@ -140,7 +140,9 @@ export default async function HomePage() {
   const due = await dueOf(late.map((r) => r.stay_booking));
   const left = open.filter(
     (b) =>
-      b.status !== "in" && b.status !== "booked" && (b.kind === "stay" || (b.open_minor ?? 0) > 0),
+      b.status !== "in" &&
+      b.status !== "booked" &&
+      (b.kind === "stay" || ((b.open_minor ?? 0) > 0 && (b.kind !== "company" || b.sent_at))),
   );
   const owed = open.reduce((t, b) => t + (b.balance_minor ?? 0), 0);
   const count = last?.cash_counts;

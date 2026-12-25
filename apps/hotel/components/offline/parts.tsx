@@ -69,11 +69,12 @@ export const findBill = (bills: Map<string, DeskBill>, id: string) =>
 export function BillTable({ bill }: { bill: DeskBill }) {
   const c = bill.currency;
   const left = balanceWords(bill.balance);
+  const mine = bill.lines.filter((l) => !l.company);
   return (
     <HotelTable label="Bill" bare>
       <Head columns={["What", { label: "Amount", right: true }]} />
       <tbody>
-        {bill.lines.map((l) => (
+        {mine.map((l) => (
           <tr key={l.id}>
             <Cell>
               {l.what}

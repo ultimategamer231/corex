@@ -14,7 +14,7 @@ import { MenuFields } from "@/components/menu-fields";
 import { requireFeature } from "@/lib/feature-state";
 import { menuParts } from "@/lib/orders";
 import { getSettings } from "@/lib/org";
-import { BAR, OFFICE } from "@/lib/roles";
+import { BAR, OFFICE, OWNER } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 import { removeMenuItem, saveMenuItem, setSoldOut } from "../orders/actions";
 
@@ -23,7 +23,7 @@ export const metadata: Metadata = { title: "Menu" };
 export default async function MenuPage() {
   const { supabase, member } = await requireRoles([...OFFICE, ...BAR]);
   await requireFeature("restaurant");
-  const office = memberHas(member, OFFICE);
+  const owner = memberHas(member, OWNER);
   const [{ baseCurrency }, menu] = await Promise.all([
     getSettings(),
     selectAll((from, to) =>
@@ -42,12 +42,12 @@ export default async function MenuPage() {
       <PageHeader
         title="Menu"
         description={
-          office
+          owner
             ? "Food, drinks and prices of the restaurant and the bar"
-            : "Say when something is sold out. The Manager changes prices."
+            : "Say when something is sold out. The Owner changes prices."
         }
         actions={
-          office ? (
+          owner ? (
             <FormDialog
               variant="accent"
               trigger={
@@ -72,9 +72,9 @@ export default async function MenuPage() {
           icon={<UtensilsCrossed />}
           title="The menu is empty"
           description={
-            office
+            owner
               ? "Start with the parts of your menu, for example Mains, and what is in them."
-              : "The Manager or the Owner adds food, drinks and prices."
+              : "The Owner adds food, drinks and prices."
           }
         />
       ) : (
@@ -107,7 +107,7 @@ export default async function MenuPage() {
                             <span className="sr-only"> {m.name}</span>
                           </SubmitButton>
                         </ActionForm>
-                        {office ? (
+                        {owner ? (
                           <>
                             <FormDialog
                               size="sm"

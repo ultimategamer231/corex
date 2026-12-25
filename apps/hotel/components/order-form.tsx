@@ -106,7 +106,7 @@ export function OrderForm({
       action={action}
       aria-label="Bill"
       resetOnSuccess={false}
-      className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]"
+      className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] xl:[&>:is([role=alert],[role=status])]:col-span-2"
     >
       <input type="hidden" name="id" value={ids.order} />
       <input type="hidden" name="payment" value={ids.payment} />

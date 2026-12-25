@@ -56,11 +56,30 @@ describe("the restaurant without internet", () => {
 
   it("knows what a guest put on the room", () => {
     const all = ordersNow(bar, [order({ items: [beer("l2", 2)], stay: "s2" })]);
-    expect(foodOn(all, "s2").map((l) => [l.what, l.amount])).toEqual([
-      ["Club beer", 400],
-      ["2 x Club beer", 800],
+    expect(all[0]?.end?.stay).toBe("s2");
+    const lines = (company?: CopyStay["company"], left = Infinity) =>
+      all.flatMap((o) => foodOn(o, "s2", company, left)).map((l) => [l.what, l.amount, l.company]);
+    expect(lines()).toEqual([
+      ["Club beer", 400, undefined],
+      ["2 x Club beer", 800, undefined],
     ]);
-    expect(foodOn(all, "s1")).toEqual([]);
+    // A company pays up to a limit, and not every part of the menu (HOT-06).
+    const firm = {
+      name: "Rivercess Water",
+      room: true,
+      extras: [],
+      food: true,
+      food_a_day: 2000,
+      food_left: 500,
+      guest_parts: [],
+    };
+    expect(lines(firm, 500)).toEqual([
+      ["Club beer", 400, true],
+      ["2 x Club beer, a part", 100, true],
+      ["2 x Club beer, the rest", 700, undefined],
+    ]);
+    expect(lines({ ...firm, guest_parts: ["Beer"] }, 500).every((l) => !l[2])).toBe(true);
+    expect(lines(firm, -100).every((l) => !l[2])).toBe(true);
   });
 
   it("asks for no signature of a guest who has left since", () => {

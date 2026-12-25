@@ -4,10 +4,15 @@ import { getFeatures } from "./feature-state";
 import { BAR, DESK, HOUSE, OFFICE } from "./roles";
 import { getSession, memberHas } from "./session";
 import type { Waiting } from "./shell";
+import { getToday } from "./today";
 
 /** How many wait, by kind; only what this person may see and do something about. */
 export const getWaiting = cache(async () => {
-  const [{ supabase, member }, { on }] = await Promise.all([getSession(), getFeatures()]);
+  const [{ supabase, member }, { on }, today] = await Promise.all([
+    getSession(),
+    getFeatures(),
+    getToday(),
+  ]);
   const count = async (query: PromiseLike<{ count: number | null; error: unknown }>) => {
     const { count: n, error } = await query;
     if (error) throw new Error("The waiting work could not be counted");
@@ -16,9 +21,17 @@ export const getWaiting = cache(async () => {
   const head = { count: "exact", head: true } as const;
   const desk = memberHas(member, DESK);
   const office = memberHas(member, OFFICE);
-  const [toCheck, requests, expenses, repairs, counted, attention, orders, found] =
+  const [toCheck, requests, expenses, repairs, counted, attention, orders, found, invoices] =
     await Promise.all([
-      desk ? count(supabase.from("bill_payments").select("id", head).eq("state", "to_check")) : 0,
+      desk
+        ? count(
+            supabase
+              .from("bill_payments")
+              .select("id", head)
+              .eq("state", "to_check")
+              .is("part_of", null),
+          )
+        : 0,
       office
         ? count(
             supabase
@@ -64,8 +77,18 @@ export const getWaiting = cache(async () => {
       on.has("lost_found") && desk
         ? count(supabase.from("found_things").select("id", head).eq("state", "here"))
         : 0,
+      // Months that are over, for the office to send.
+      on.has("companies") && office
+        ? count(
+            supabase
+              .from("company_invoices")
+              .select("id", head)
+              .is("sent_at", null)
+              .lt("month", `${today.slice(0, 7)}-01`),
+          )
+        : 0,
     ]);
-  return { toCheck, requests, expenses, repairs, counted, attention, orders, found };
+  return { toCheck, requests, expenses, repairs, counted, attention, orders, found, invoices };
 });
 
 /** The numbers beside the pages in the menu. */
@@ -80,6 +103,7 @@ export async function menuWaiting(): Promise<Waiting> {
     "/attention": some(w.attention, "need you"),
     "/close": some(w.counted, "to close"),
     "/orders": some(w.orders, "not paid yet"),
+    "/companies": some(w.invoices, "invoices to send"),
     "/found": some(w.found, "to give back"),
   };
 }

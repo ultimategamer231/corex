@@ -4,6 +4,7 @@ import { extractText, getDocumentProxy } from "unpdf";
 import {
   renderCertificatePdf,
   renderGradeReportPdf,
+  renderAccountStatementPdf,
   renderGuestBillPdf,
   renderGuestReceiptPdf,
   renderInvoicePdf,
@@ -821,6 +822,66 @@ describe("papers of a stay in a ward", () => {
 
 describe("papers of a hotel guest", () => {
   const usd = (n: number) => money(n, "USD");
+
+  it("prints the invoice of a company with the guest of every line", async () => {
+    const pdf = await renderGuestBillPdf({
+      org,
+      timezone: "Africa/Monrovia",
+      title: "Invoice",
+      whose: "Company",
+      notes: ["Tubman Boulevard, Sinkor", "Please pay until Mon 1 Mar"],
+      number: "C-1003",
+      guest: "Rivercess Water Project",
+      stay: "January 2027",
+      lines: [{ day: "12 Jan", what: "Night in room 204", who: "Naomi Reeves", amount: usd(6000) }],
+      discount: null,
+      total: usd(6000),
+      tax: null,
+      payments: [],
+      paid: usd(0),
+      balance: usd(6000),
+      generatedAt,
+    });
+    const content = (await text(pdf)).replace(/\s+/g, " ");
+    for (const part of ["Invoice", "COMPANY", "Naomi Reeves", "Please pay until", "C-1003"])
+      expect(content).toContain(part);
+    expect(content).not.toContain("Bill");
+  });
+
+  it("prints the statement of a company with the balance after every line", async () => {
+    const pdf = await renderAccountStatementPdf({
+      org,
+      timezone: "Africa/Monrovia",
+      company: "Rivercess Water Project",
+      notes: ["Ruth Kollie"],
+      period: "1 January to 5 March 2027",
+      before: usd(10000),
+      rows: [
+        {
+          day: "1 Feb",
+          what: "Invoice C-1003",
+          charged: usd(6000),
+          paid: null,
+          balance: usd(16000),
+        },
+        {
+          day: "9 Feb",
+          what: "Bank, receipt R-1010",
+          charged: null,
+          paid: usd(16000),
+          balance: usd(0),
+        },
+      ],
+      charged: usd(6000),
+      paid: usd(16000),
+      balance: usd(0),
+      coming: "US$45.00 is not on a sent invoice yet.",
+      generatedAt,
+    });
+    const content = (await text(pdf)).replace(/\s+/g, " ");
+    for (const part of ["Statement", "US$100.00", "US$160.00", "R-1010", "US$45.00"])
+      expect(content).toContain(part);
+  });
 
   it("prints a bill with the discount, the tax in it and both currencies", async () => {
     const pdf = await renderGuestBillPdf({

@@ -20,12 +20,15 @@ import { FormDialog } from "@/components/form-dialog";
 import { Cell, Head, HotelTable, WIDE } from "@/components/table";
 import { must } from "@/lib/action";
 import { billWords, getBill } from "@/lib/bill";
-import { shortDay } from "@/lib/days";
+import { monthEnd } from "@/lib/companies";
+import { addDays, shortDay } from "@/lib/days";
 import { CURRENCY_NAMES, methodName, METHODS, rateWords, requestKind } from "@/lib/money";
 import { DESK, OFFICE, OWNER } from "@/lib/roles";
 import { getRules } from "@/lib/rules";
 import { memberHas, requireRoles } from "@/lib/session";
 import { staffNames } from "@/lib/staff";
+import { getToday } from "@/lib/today";
+import { sendInvoice } from "../../companies/actions";
 import { addExtra, askRefund, cancelLine, correctPayment, giveDiscount } from "../actions";
 
 export const metadata: Metadata = { title: "Bill" };
@@ -41,12 +44,12 @@ export default async function BillPage({
   const { id } = await params;
   if (!isUuid(id)) notFound();
   must(await supabase.rpc("catch_up"));
-  const [bill, lines, payments, requests, extras, rules, nameOf] = await Promise.all([
+  const [bill, lines, payments, requests, extras, rules, nameOf, today] = await Promise.all([
     getBill(id),
     selectAll((from, to) =>
       supabase
         .from("bill_lines")
-        .select("*")
+        .select("*, booking_rooms (guest_name), bookings (guests (name))")
         .eq("bill_id", id)
         .order("created_at")
         .order("night", { nullsFirst: true })
@@ -77,6 +80,7 @@ export default async function BillPage({
       .then(rows),
     getRules(),
     staffNames(supabase),
+    getToday(),
   ]);
   if (!bill) notFound();
   const c = bill.currency;
@@ -91,13 +95,19 @@ export default async function BillPage({
       ? `Up to ${rules.manager_discount_percent}% of the bill, with the discounts already on it. For more the Owner is asked.`
       : `Up to ${rules.front_discount_percent}% of the bill. For more the office is asked.`;
   // What the restaurant sold is put right in the restaurant until something is paid.
-  const over = !["in", "booked"].includes(bill.status ?? "");
+  const toCheck = payments.filter((p) => p.state === "to_check" && !p.part_of);
+  const firm = bill.kind === "company";
+  const over = firm ? bill.sent_at !== null : !["in", "booked"].includes(bill.status ?? "");
   return (
     <>
-      <Back href="/bills">Bills</Back>
+      {firm ? (
+        <Back href={`/companies/${bill.company_id}`}>{bill.guest_name}</Back>
+      ) : (
+        <Back href="/bills">Bills</Back>
+      )}
       <PageHeader
-        title={`Bill of ${bill.guest_name}`}
-        description={billWords(bill)}
+        title={firm ? `Invoice of ${bill.detail}` : `Bill of ${bill.guest_name}`}
+        description={firm ? `${bill.number}, ${bill.guest_name}` : billWords(bill)}
         actions={
           <>
             <a
@@ -107,9 +117,12 @@ export default async function BillPage({
               className={buttonVariants({ variant: "secondary" })}
             >
               <FileText aria-hidden="true" />
-              Print the bill
+              {firm ? "Print the invoice" : "Print the bill"}
             </a>
-            <Link href={`/bills/${id}/pay`} className={buttonVariants({ variant: "accent" })}>
+            <Link
+              href={firm ? `/companies/${bill.company_id}/pay` : `/bills/${id}/pay`}
+              className={buttonVariants({ variant: "accent" })}
+            >
               <Banknote aria-hidden="true" />
               Take a payment
             </Link>
@@ -136,9 +149,31 @@ export default async function BillPage({
           {bill.left_open_reason}&quot;. Pays by {shortDay(bill.pay_by ?? "")}.
         </Alert>
       ) : null}
+      {firm && !bill.sent_at ? (
+        <Alert tone="info" className="mb-6 w-full">
+          {monthEnd(bill.month ?? today) < today ? (
+            <span className="flex flex-wrap items-center justify-between gap-3">
+              The month is over. Send the invoice to {bill.guest_name}, then write it down here.
+              {office ? (
+                <ConfirmAction
+                  action={sendInvoice}
+                  fields={{ id }}
+                  triggerLabel="It is sent"
+                  title={`Is the invoice of ${bill.detail} sent?`}
+                  description="Nothing new goes on it from then on, and the days to pay start today."
+                  confirmLabel="It is sent"
+                  variant="primary"
+                />
+              ) : null}
+            </span>
+          ) : (
+            `The month is still running. The invoice is ready on ${shortDay(addDays(monthEnd(bill.month ?? today), 1))}.`
+          )}
+        </Alert>
+      ) : null}
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div className="flex min-w-0 flex-col gap-6">
-          <Panel id="lines" title="On the bill">
+          <Panel id="lines" title={firm ? "On the invoice" : "On the bill"}>
             {lines.length === 0 ? (
               <p className="text-[15px] text-ink-soft">
                 Nothing yet. The first night is added at check-in.
@@ -175,6 +210,9 @@ export default async function BillPage({
                           </span>
                           <span className="block text-sm text-muted">
                             <span className="md:hidden">{shortDay(l.night ?? l.day)}. </span>
+                            {l.bookings
+                              ? `${l.booking_rooms?.guest_name ?? l.bookings.guests.name}. `
+                              : ""}
                             {l.reason ? `${l.reason}. ` : ""}
                             {l.kind === "night" && !l.reverses_id
                               ? "Added by itself"
@@ -210,7 +248,7 @@ export default async function BillPage({
               </HotelTable>
             )}
             <div className="mt-5 flex flex-wrap gap-2">
-              {over && !office ? null : (
+              {(over && !office) || (firm && (over || !office)) ? null : (
                 <FormDialog
                   trigger={
                     <>
@@ -250,7 +288,7 @@ export default async function BillPage({
                   </div>
                 </FormDialog>
               )}
-              {lines.length > 0 ? (
+              {lines.length > 0 && (!firm || office) ? (
                 <FormDialog
                   trigger={
                     <>
@@ -272,7 +310,12 @@ export default async function BillPage({
                   >
                     <Input inputMode="decimal" autoComplete="off" />
                   </FormField>
-                  <FormField name="reason" label="Why?" hint="The guest reads this" required>
+                  <FormField
+                    name="reason"
+                    label="Why?"
+                    hint={firm ? "The company reads this" : "The guest reads this"}
+                    required
+                  >
                     <Input maxLength={200} autoComplete="off" />
                   </FormField>
                 </FormDialog>
@@ -295,7 +338,7 @@ export default async function BillPage({
                   <FormField
                     name="amount"
                     label={`Amount in ${CURRENCY_NAMES[c as "USD"]}`}
-                    hint={`The guest has paid ${money(bill.paid_minor, c)}`}
+                    hint={`${firm ? "The company" : "The guest"} has paid ${money(bill.paid_minor, c)}`}
                     required
                   >
                     <Input
@@ -450,13 +493,16 @@ export default async function BillPage({
             }
           >
             <BillFacts bill={bill} />
+            {bill.sent_at ? (
+              <p className="mt-3 text-[15px] text-ink-soft">
+                Sent on {shortDay(bill.sent_at.slice(0, 10))} by {nameOf(bill.sent_by)}. The company
+                pays until {shortDay(bill.due ?? today)}.
+              </p>
+            ) : null}
           </Panel>
-          {payments.some((p) => p.state === "to_check") ? (
+          {toCheck.length > 0 ? (
             <Panel id="check" title="Look for this money">
-              <MoneyToCheck
-                payments={payments.filter((p) => p.state === "to_check")}
-                guestOf={() => bill.guest_name}
-              />
+              <MoneyToCheck payments={toCheck} guestOf={() => bill.guest_name} />
             </Panel>
           ) : null}
           {requests.length > 0 ? (

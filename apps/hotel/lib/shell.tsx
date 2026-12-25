@@ -2,6 +2,7 @@ import type { ShellNavItem } from "@corex/ui/shell";
 import {
   BedDouble,
   BookOpenCheck,
+  Building2,
   CalendarDays,
   CircleAlert,
   ClipboardCheck,
@@ -141,6 +142,14 @@ const ITEMS: Item[] = [
     group: MONEY,
     icon: <ReceiptText />,
     roles: DESK,
+  },
+  {
+    href: "/companies",
+    label: "Companies",
+    group: MONEY,
+    icon: <Building2 />,
+    roles: DESK,
+    feature: "companies",
   },
   {
     href: "/close",

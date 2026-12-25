@@ -40,7 +40,13 @@ function listOf(supabase: HotelDb, show: BillsShow, search: string) {
   if (show === "here") return query.eq("status", "in");
   // A restaurant bill that was paid with mobile money only waits for the front desk to look.
   if (show === "open")
-    return query.neq("status", "in").or("open_minor.gt.0,and(kind.eq.stay,balance_minor.gt.0)");
+    return (
+      query
+        .neq("status", "in")
+        .or("open_minor.gt.0,and(kind.eq.stay,balance_minor.gt.0)")
+        // The invoice of a month that is not sent yet is nobody's debt.
+        .or("kind.neq.company,sent_at.not.is.null")
+    );
   if (show === "back") return query.not("status", "in", "(booked,in)").lt("balance_minor", 0);
   return query;
 }
@@ -57,8 +63,9 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
     getToday(),
     supabase
       .from("bill_payments")
-      .select("id, bill_id, receipt, method, currency, amount_minor, reference")
+      .select("id, bill_id, receipt, method, currency, amount_minor, whole_minor, reference")
       .eq("state", "to_check")
+      .is("part_of", null)
       .order("taken_at")
       .limit(100)
       .then(rows),
@@ -92,6 +99,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
     b.kind === "stay"
       ? stayWords(b.from_date ?? "", b.until_date ?? "", b.from_date === b.until_date)
       : b.detail;
+  const payBy = (b: (typeof bills)[number]) => b.pay_by ?? b.due ?? "";
   const left = (balance: number | null, currency: string) => {
     const words = balanceWords(balance ?? 0);
     return words.amount === 0 ? (
@@ -184,15 +192,15 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
                   </Cell>
                   <Cell className="whitespace-nowrap">
                     {daysOf(b)}
-                    {b.pay_by && (b.balance_minor ?? 0) > 0 ? (
+                    {payBy(b) && (b.balance_minor ?? 0) > 0 ? (
                       <span
                         className={
-                          b.pay_by < today
+                          payBy(b) < today
                             ? "block text-sm font-bold text-warning"
                             : "block text-sm text-muted"
                         }
                       >
-                        {b.pay_by < today ? "Should have paid" : "Pays"} by {shortDay(b.pay_by)}
+                        {payBy(b) < today ? "Should have paid" : "Pays"} by {shortDay(payBy(b))}
                       </span>
                     ) : null}
                   </Cell>

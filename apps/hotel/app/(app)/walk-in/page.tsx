@@ -2,6 +2,7 @@ import { PageHeader } from "@corex/ui/components/page-header";
 import type { Metadata } from "next";
 import { Back } from "@/components/bits";
 import { must } from "@/lib/action";
+import { getPayers } from "@/lib/company-data";
 import { addDays } from "@/lib/days";
 import { getFeatures } from "@/lib/feature-state";
 import { getSettings } from "@/lib/org";
@@ -18,11 +19,12 @@ export default async function WalkInPage() {
   const { supabase } = await requireRoles(DESK);
   must(await supabase.rpc("catch_up"));
   const today = await getToday();
-  const [offers, { baseCurrency }, rules, { on }] = await Promise.all([
+  const [offers, { baseCurrency }, rules, { on }, payers] = await Promise.all([
     getOffers(today, addDays(today, 1), false),
     getSettings(),
     getRules(),
     getFeatures(),
+    getPayers(),
   ]);
   return (
     <>
@@ -33,6 +35,7 @@ export default async function WalkInPage() {
         offers={offers}
         currency={baseCurrency}
         dayUseHours={rules.day_use_hours}
+        payers={payers}
         askId={on.has("id_numbers")}
       />
     </>

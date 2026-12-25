@@ -85,9 +85,9 @@ declare
   v_line {{schema}}.bill_lines;
 begin
   select * into v_line from {{schema}}.bill_lines where id = p_line;
-  insert into {{schema}}.bill_lines (bill_id, kind, what, booking_room_id, night, extra_id, order_id, amount_minor,
+  insert into {{schema}}.bill_lines (bill_id, kind, what, booking_room_id, booking_id, night, extra_id, order_id, amount_minor,
     tax_percent, tax_minor, day, level, request_id, reverses_id, reason, created_at, created_by)
-  values (v_line.bill_id, v_line.kind, v_line.what, v_line.booking_room_id, v_line.night, v_line.extra_id,
+  values (v_line.bill_id, v_line.kind, v_line.what, v_line.booking_room_id, v_line.booking_id, v_line.night, v_line.extra_id,
     v_line.order_id, -v_line.amount_minor, v_line.tax_percent, -v_line.tax_minor,
     {{schema}}.book_day({{schema}}.today()), v_line.level, p_request, p_line, trim(p_reason), {{schema}}.clock(),
     (select auth.uid()));
@@ -117,11 +117,11 @@ $$;
 
 -- The menu ---------------------------------------------------------------------------------------------
 
--- Prices are for the office only, so nobody sells cheaper to a friend and changes it back.
+-- Prices are for the Owner only, as everywhere, so nobody sells cheaper to a friend and changes it back.
 create function {{schema}}.save_menu_item(p_id uuid, p_part text, p_name text, p_price bigint)
 returns void language plpgsql volatile security definer set search_path = '' as $$
 begin
-  perform {{schema}}.require_office();
+  perform {{schema}}.require_role(array['admin']);
   perform {{schema}}.require_feature('restaurant');
   insert into {{schema}}.menu_items (id, part, name, price_minor, position)
   values (coalesce(p_id, gen_random_uuid()), trim(p_part), trim(p_name), p_price,
@@ -136,7 +136,7 @@ $$;
 create function {{schema}}.remove_menu_item(p_id uuid)
 returns void language plpgsql volatile security definer set search_path = '' as $$
 begin
-  perform {{schema}}.require_office();
+  perform {{schema}}.require_role(array['admin']);
   update {{schema}}.menu_items set active = false where id = p_id;
 end;
 $$;

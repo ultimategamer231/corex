@@ -10,8 +10,9 @@ import { Check, Minus, Plus } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { Facts, Lines } from "@/components/bits";
-import { GuestPicker } from "@/components/guest-picker";
+import { WhoPays } from "@/components/who-pays";
 import { Panel } from "@corex/ui/components/dashboard";
+import type { Payer } from "@/lib/company-data";
 import { DESK_SOURCES, type Offer, SOURCES } from "@/lib/bookings";
 import { addDays, dayName, dayRange, nightsBetween, nightWords } from "@/lib/days";
 import { type KnownGuest, saveBooking } from "../actions";
@@ -31,6 +32,7 @@ export function BookingForm({
   weekend,
   currency,
   guest,
+  payers,
 }: {
   today: string;
   first: FirstChoice;
@@ -39,6 +41,7 @@ export function BookingForm({
   weekend: string;
   currency: string;
   guest: KnownGuest | null;
+  payers: readonly Payer[];
 }) {
   const [id] = useState(() => crypto.randomUUID());
   const [from, setFrom] = useState(first.from);
@@ -49,6 +52,7 @@ export function BookingForm({
   const [counts, setCounts] = useState<Record<string, number>>(
     first.room ? { [first.room.type]: 1 } : first.type ? { [first.type]: 1 } : {},
   );
+  const [company, setCompany] = useState("");
   const [failed, setFailed] = useState(false);
   const [loading, load] = useTransition();
   const [started, setStarted] = useState(false);
@@ -60,7 +64,7 @@ export function BookingForm({
     if (!started || !valid) return;
     load(async () => {
       try {
-        const next = await getOffers(from, dayUse ? from : until, dayUse);
+        const next = await getOffers(from, dayUse ? from : until, dayUse, company);
         setFailed(false);
         setOffers(next);
         setCounts((now) =>
@@ -70,7 +74,7 @@ export function BookingForm({
         setFailed(true);
       }
     });
-  }, [from, until, dayUse, valid, started]);
+  }, [from, until, dayUse, company, valid, started]);
 
   const change = (run: () => void) => {
     setStarted(true);
@@ -89,6 +93,7 @@ export function BookingForm({
     })),
   );
   const total = chosen.reduce((sum, { offer, n }) => sum + (offer.total_minor ?? 0) * n, 0);
+  const payer = payers.find((p) => p.id === company);
   const stay = dayUse ? "day use" : nightWords(nights);
   const dearer = dayUse
     ? []
@@ -101,7 +106,7 @@ export function BookingForm({
       action={saveBooking}
       resetOnSuccess={false}
       aria-label="New booking"
-      className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]"
+      className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:[&>:is([role=alert],[role=status])]:col-span-2"
     >
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="rooms" value={JSON.stringify(picks)} />
@@ -261,7 +266,12 @@ export function BookingForm({
         </Panel>
         <Panel id="guest" title="Guest">
           <div className="flex flex-col gap-4">
-            <GuestPicker chosen={guest} />
+            <WhoPays
+              payers={payers}
+              company={company}
+              onCompany={(c) => change(() => setCompany(c))}
+              chosen={guest}
+            />
             <div className="grid gap-4 md:grid-cols-2">
               <FormField name="source" label="How did they book?">
                 <Select defaultValue="phone">
@@ -304,6 +314,9 @@ export function BookingForm({
           )}
           <p className="text-sm text-ink-soft">
             This price stays, also if the price list changes later.
+            {payer?.room
+              ? ` It goes on the invoice of ${payer.name}, not on the bill of the guest.`
+              : ""}
           </p>
           <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
             <input type="checkbox" name="hold" className="size-[22px] shrink-0 accent-primary" />

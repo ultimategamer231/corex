@@ -72,6 +72,10 @@ const guestFields = {
     .optional()
     .or(z.literal("").transform(() => undefined)),
   new_guest_id: z.uuid(),
+  company: z
+    .uuid()
+    .optional()
+    .or(z.literal("").transform(() => undefined)),
   name: z
     .string()
     .trim()
@@ -90,6 +94,10 @@ type GuestFields = {
 
 const needsName = (d: { guest_id?: string; name: string }) => Boolean(d.guest_id ?? d.name);
 const NAME_NEEDED = { path: ["name"], message: "Enter the name of the guest" };
+/** A company named its people, so nobody is written down here for it. */
+const knownForCompany = (d: { guest_id?: string; company?: string }) =>
+  !d.company || Boolean(d.guest_id);
+const WHO_NEEDED = { path: ["guest_id"], message: "Choose who comes" };
 
 /** The guest somebody chose, or a new one with the id the form made. */
 async function guestOf(supabase: HotelDb, d: GuestFields): Promise<string> {
@@ -121,6 +129,7 @@ const bookingSchema = z
     note: optionalText,
     hold: checkbox,
   })
+  .refine(knownForCompany, WHO_NEEDED)
   .refine(needsName, NAME_NEEDED);
 
 export async function saveBooking(_previous: FormState, formData: FormData): Promise<FormState> {
@@ -140,6 +149,7 @@ export async function saveBooking(_previous: FormState, formData: FormData): Pro
         p_arrives: orNull(d.arrives_at),
         p_note: orNull(d.note),
         p_hold_hours: d.hold ? 48 : 0,
+        p_company: orNull(d.company),
       }),
     );
     redirect(`/bookings/${d.id}?new=1`);
@@ -159,6 +169,7 @@ const walkInSchema = z
     id_kind: z.enum(keyOf(ID_KINDS)).optional(),
     id_number: idNumber,
   })
+  .refine(knownForCompany, WHO_NEEDED)
   .refine(needsName, NAME_NEEDED);
 
 /** Books and checks in at once, or saves nothing. */
@@ -178,6 +189,7 @@ export async function walkIn(_previous: FormState, formData: FormData): Promise<
           p_adults: d.adults,
           p_children: d.children,
           p_note: orNull(d.note),
+          p_company: orNull(d.company),
         }),
       );
       if (d.id_number && d.id_kind)

@@ -20,12 +20,54 @@ create table {{schema}}.guests (
 create index guests_name_idx on {{schema}}.guests (lower(name));
 create index guests_phone_idx on {{schema}}.guests (phone) where phone is not null;
 
+-- Companies whose people stay here: what they pay themselves, and by when. Who may stay for them
+-- and which prices were agreed. The rules are in 0009_companies.sql.
+create table {{schema}}.companies (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (length(trim(name)) between 1 and 120),
+  contact text check (length(trim(contact)) between 1 and 120),
+  phone text check (phone ~ '^\+[1-9][0-9]{6,14}$'),
+  email text check (length(email) between 3 and 200),
+  address text check (length(trim(address)) between 1 and 300),
+  note text check (length(trim(note)) between 1 and 500),
+  pays_room boolean not null default true,
+  pays_food boolean not null default false,
+  -- For one guest on one day. Null: whatever they eat.
+  food_a_day_minor bigint check (food_a_day_minor between 1 and 100000000),
+  -- Parts of the menu the guests pay themselves, for example the beer.
+  guest_parts text[] not null default '{}',
+  -- The extras the company pays, from the list of the hotel.
+  pays_extras uuid[] not null default '{}',
+  pay_days int not null default 30 check (pay_days between 0 and 180),
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create unique index companies_name_idx on {{schema}}.companies (lower(trim(name))) where active;
+
+create table {{schema}}.company_guests (
+  company_id uuid not null references {{schema}}.companies (id),
+  guest_id uuid not null references {{schema}}.guests (id),
+  primary key (company_id, guest_id)
+);
+create index company_guests_guest_idx on {{schema}}.company_guests (guest_id);
+
+-- One price for every night, whatever the season says.
+create table {{schema}}.company_prices (
+  company_id uuid not null references {{schema}}.companies (id),
+  type_id uuid not null references {{schema}}.room_types (id),
+  price_minor bigint not null check (price_minor between 1 and 100000000),
+  -- The last night with this price. Null: until somebody changes it.
+  until_date date,
+  primary key (company_id, type_id)
+);
+
 -- Bookings -------------------------------------------------------------------------------
 
 create table {{schema}}.bookings (
   id uuid primary key default gen_random_uuid(),
   number text not null unique,
   guest_id uuid not null references {{schema}}.guests (id),
+  company_id uuid references {{schema}}.companies (id),
   source text not null check (source in ('desk', 'phone', 'whatsapp', 'walk_in', 'online')),
   adults int not null default 1 check (adults between 1 and 200),
   children int not null default 0 check (children between 0 and 200),
@@ -38,6 +80,7 @@ create table {{schema}}.bookings (
   created_by uuid
 );
 create index bookings_guest_idx on {{schema}}.bookings (guest_id);
+create index bookings_company_idx on {{schema}}.bookings (company_id) where company_id is not null;
 create index bookings_hold_idx on {{schema}}.bookings (hold_until) where hold_until is not null;
 
 -- One room of a booking. The room can change; the nights and their prices are agreed.
@@ -206,8 +249,46 @@ exception when unique_violation then
 end;
 $$;
 
+-- The price of a night for the guests of a company: the agreed one, or the one of the list.
+create function {{schema}}.price_for(p_company uuid, p_type uuid, p_night date)
+returns bigint language sql stable security definer set search_path = '' as $$
+  select coalesce((select price_minor from {{schema}}.company_prices
+    where company_id = p_company and type_id = p_type and p_night <= coalesce(until_date, p_night)),
+    {{schema}}.price_of(p_type, p_night));
+$$;
+
+-- Only people a company named stay at its cost, in every room of the booking. Anybody else
+-- pays their own bill until the company says yes.
+create function {{schema}}.check_company(p_booking uuid)
+returns void language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_company {{schema}}.companies;
+  v_name text;
+begin
+  select c.* into v_company from {{schema}}.companies c
+  join {{schema}}.bookings b on b.company_id = c.id where b.id = p_booking;
+  if v_company.id is null then
+    return;
+  end if;
+  select g.name into v_name from {{schema}}.bookings b join {{schema}}.guests g on g.id = b.guest_id
+  where b.id = p_booking and not exists (select 1 from {{schema}}.company_guests x
+    where x.company_id = v_company.id and x.guest_id = b.guest_id);
+  if v_name is null then
+    select r.guest_name into v_name from {{schema}}.booking_rooms r
+    where r.booking_id = p_booking and r.status in ('booked', 'in') and r.guest_name is not null
+      and not exists (select 1 from {{schema}}.company_guests x join {{schema}}.guests g on g.id = x.guest_id
+        where x.company_id = v_company.id and lower(trim(g.name)) = lower(trim(r.guest_name)))
+    limit 1;
+  end if;
+  if v_name is not null then
+    raise exception '% is not on the list of %. The Manager can add the name, or the guest pays.',
+      v_name, v_company.name using errcode = 'P0001';
+  end if;
+end;
+$$;
+
 -- What the front desk can offer: free rooms and the whole price, for each type.
-create function {{schema}}.offers(p_from date, p_until date, p_day_use boolean)
+create function {{schema}}.offers(p_from date, p_until date, p_day_use boolean, p_company uuid default null)
 returns table (type_id uuid, name text, detail text, sleeps int, free int, total_minor bigint,
   rooms jsonb)
 language plpgsql stable security definer set search_path = '' as $$
@@ -220,7 +301,7 @@ begin
   return query
   select t.id, t.name, t.detail, t.sleeps, count(f.id)::int,
     case when p_day_use then t.day_use_minor else (
-      select sum({{schema}}.price_of(t.id, n))::bigint
+      select sum({{schema}}.price_for(p_company, t.id, n))::bigint
       from {{schema}}.nights_of(p_from, p_until, false) n) end,
     coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'number', f.number, 'state', f.state)
       order by f.number) filter (where f.id is not null), '[]')
@@ -329,6 +410,7 @@ declare
   v_id uuid;
   v_price bigint;
   v_nights date[] := array(select {{schema}}.nights_of(p_from, p_until, p_day_use));
+  v_company uuid := (select company_id from {{schema}}.bookings where id = p_booking);
 begin
   if jsonb_typeof(p_rooms) is distinct from 'array' or jsonb_array_length(p_rooms) not between 1 and 60 then
     raise exception 'Choose at least one room.' using errcode = 'P0001';
@@ -371,9 +453,10 @@ begin
     returning id into v_id;
     perform {{schema}}.take_nights(v_id, v_room, v_nights);
     insert into {{schema}}.booking_nights (booking_room_id, night, price_minor)
-    select v_id, n, case when p_day_use then v_type.day_use_minor else {{schema}}.price_of(v_type.id, n) end
+    select v_id, n, case when p_day_use then v_type.day_use_minor else {{schema}}.price_for(v_company, v_type.id, n) end
     from unnest(v_nights) n;
   end loop;
+  perform {{schema}}.check_company(p_booking);
 end;
 $$;
 
@@ -401,7 +484,8 @@ $$;
 -- The screen makes the id, so pressing twice or sending again gives one booking.
 create function {{schema}}.add_booking(
   p_id uuid, p_guest uuid, p_from date, p_until date, p_day_use boolean, p_rooms jsonb,
-  p_adults int, p_children int, p_source text, p_arrives time, p_note text, p_hold_hours int)
+  p_adults int, p_children int, p_source text, p_arrives time, p_note text, p_hold_hours int,
+  p_company uuid default null)
 returns text language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_number text;
@@ -415,12 +499,18 @@ begin
   if found then
     return v_number;
   end if;
+  if p_company is not null then
+    perform {{schema}}.require_feature('companies');
+    if not (select active from {{schema}}.companies where id = p_company) then
+      raise exception 'This company has no account any more.' using errcode = 'P0001';
+    end if;
+  end if;
   perform {{schema}}.check_dates(p_from, p_until, p_day_use);
   perform {{schema}}.release_holds();
   v_number := {{schema}}.booking_number();
-  insert into {{schema}}.bookings (id, number, guest_id, source, adults, children, arrives_at, note,
+  insert into {{schema}}.bookings (id, number, guest_id, company_id, source, adults, children, arrives_at, note,
     hold_until, created_by)
-  values (coalesce(p_id, gen_random_uuid()), v_number, p_guest, p_source, coalesce(p_adults, 1),
+  values (coalesce(p_id, gen_random_uuid()), v_number, p_guest, p_company, p_source, coalesce(p_adults, 1),
     coalesce(p_children, 0), p_arrives, nullif(trim(p_note), ''),
     case when p_hold_hours between 1 and 720
       then {{schema}}.clock() + make_interval(hours => p_hold_hours) end,
@@ -447,6 +537,7 @@ returns void language plpgsql volatile security definer set search_path = '' as 
 begin
   perform {{schema}}.require_desk();
   update {{schema}}.booking_rooms set guest_name = nullif(trim(p_name), '') where id = p_id;
+  perform {{schema}}.check_company((select booking_id from {{schema}}.booking_rooms where id = p_id));
 end;
 $$;
 
@@ -518,7 +609,8 @@ begin
   update {{schema}}.booking_rooms set from_date = p_from, until_date = p_until where id = p_id;
   perform {{schema}}.take_nights(p_id, v_room.room_id, v_new);
   insert into {{schema}}.booking_nights (booking_room_id, night, price_minor)
-  select p_id, n, {{schema}}.price_of(v_room.type_id, n) from unnest(v_new) n;
+  select p_id, n, {{schema}}.price_for((select company_id from {{schema}}.bookings where id = v_room.booking_id),
+    v_room.type_id, n) from unnest(v_new) n;
 end;
 $$;
 
@@ -559,7 +651,8 @@ returns void language plpgsql volatile security definer set search_path = '' as 
 begin
   delete from {{schema}}.booking_nights where booking_room_id = p_id and night = any (p_nights);
   insert into {{schema}}.booking_nights (booking_room_id, night, price_minor)
-  select p_id, n, {{schema}}.price_of(p_type, n) from unnest(p_nights) n;
+  select p_id, n, {{schema}}.price_for((select b.company_id from {{schema}}.bookings b
+    join {{schema}}.booking_rooms r on r.booking_id = b.id where r.id = p_id), p_type, n) from unnest(p_nights) n;
   update {{schema}}.booking_rooms set type_id = p_type where id = p_id;
 end;
 $$;
@@ -643,9 +736,11 @@ $$;
 create view {{schema}}.booking_list with (security_invoker = true) as
 select b.id, b.number, b.source, b.adults, b.children, b.arrives_at, b.note, b.hold_until, b.created_at,
   g.id as guest_id, g.name as guest_name, g.phone as guest_phone,
-  r.from_date, r.until_date, r.day_use, r.rooms, r.room_numbers, r.types, r.status, r.total_minor
+  r.from_date, r.until_date, r.day_use, r.rooms, r.room_numbers, r.types, r.status, r.total_minor,
+  c.id as company_id, c.name as company_name
 from {{schema}}.bookings b
 join {{schema}}.guests g on g.id = b.guest_id
+left join {{schema}}.companies c on c.id = b.company_id
 join lateral (
   select min(br.from_date) as from_date, max(br.until_date) as until_date, bool_or(br.day_use) as day_use,
     count(*)::int as rooms,
@@ -673,7 +768,8 @@ grant select on {{schema}}.booking_list to authenticated;
 create function {{schema}}.audit_private_row()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare
-  v_private constant text[] := array['name', 'phone', 'email', 'note', 'guest_name', 'payload'];
+  v_private constant text[] := array['name', 'phone', 'email', 'note', 'guest_name', 'payload',
+    'contact', 'address'];
   v_before jsonb := case when tg_op <> 'INSERT' then to_jsonb(old) - v_private end;
   v_after jsonb := case when tg_op <> 'DELETE' then to_jsonb(new) - v_private end;
 begin
@@ -710,8 +806,13 @@ $$;
 
 -- Who reads what ---------------------------------------------------------------------------
 
-select {{schema}}.private_read_only(array['guests', 'bookings', 'booking_rooms']);
-select {{schema}}.read_only(array['booking_nights', 'room_nights']);
+select {{schema}}.private_read_only(array['guests', 'bookings', 'booking_rooms', 'companies']);
+select {{schema}}.read_only(array['booking_nights', 'room_nights', 'company_guests', 'company_prices']);
+create policy companies_read on {{schema}}.companies for select to authenticated using ((select {{schema}}.is_desk()));
+create policy company_guests_read on {{schema}}.company_guests
+  for select to authenticated using ((select {{schema}}.is_desk()));
+create policy company_prices_read on {{schema}}.company_prices
+  for select to authenticated using ((select {{schema}}.is_desk()));
 create policy guests_read on {{schema}}.guests
   for select to authenticated using ((select {{schema}}.is_desk()));
 create policy bookings_read on {{schema}}.bookings
@@ -735,4 +836,4 @@ select {{schema}}.close_functions(
     'mark_no_show', 'remove_room'],
   array['nights_must_match', 'never_changes', 'lock_house', 'nights_of', 'rooms_free', 'take_nights',
     'next_number', 'booking_number', 'release_holds', 'give_rooms', 'check_dates', 'open_booking_room', 'new_prices',
-    'end_rooms', 'audit_private_row', 'private_read_only']);
+    'end_rooms', 'price_for', 'check_company', 'audit_private_row', 'private_read_only']);

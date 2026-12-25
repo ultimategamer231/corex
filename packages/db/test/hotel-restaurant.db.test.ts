@@ -18,7 +18,7 @@ beforeAll(async () => {
   ] as const) {
     const id = crypto.randomUUID();
     item[name] = id;
-    await h.as("manager", `select $s.save_menu_item($1, $2, $3, $4)`, [id, part, name, price]);
+    await h.as("owner", `select $s.save_menu_item($1, $2, $3, $4)`, [id, part, name, price]);
   }
 }, 60_000);
 afterAll(() => h.close());
@@ -95,8 +95,8 @@ const food = async (bill: string) =>
 const state = (id: string) => only(`select state as v from $s.orders where id = $1`, [id]);
 
 describe("the menu", () => {
-  it("only the office sets prices; the restaurant says what is sold out", async () => {
-    for (const who of ["desk", "house", "bar"] as const) {
+  it("only the Owner sets prices; the restaurant says what is sold out", async () => {
+    for (const who of ["manager", "desk", "house", "bar"] as const) {
       await expect(
         h.as(who, `select $s.save_menu_item($1, 'Mains', 'Grilled snapper', 1)`, [
           item["Grilled snapper"],
@@ -108,7 +108,7 @@ describe("the menu", () => {
       ).rejects.toThrow("your role");
     }
     await expect(
-      h.as("manager", `select $s.save_menu_item(null, 'Drinks', 'club BEER ', 100)`),
+      h.as("owner", `select $s.save_menu_item(null, 'Drinks', 'club BEER ', 100)`),
     ).rejects.toThrow("already on the menu");
     for (const who of ["desk", "house"] as const)
       await expect(
@@ -121,7 +121,7 @@ describe("the menu", () => {
   it("a new price does not change a bill that is open", async () => {
     const id = await order([line("Cassava leaf", 2)]);
     const price = (n: number) =>
-      h.as("manager", `select $s.save_menu_item($1, 'Mains', 'Cassava leaf', $2)`, [
+      h.as("owner", `select $s.save_menu_item($1, 'Mains', 'Cassava leaf', $2)`, [
         item["Cassava leaf"],
         n,
       ]);

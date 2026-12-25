@@ -106,6 +106,11 @@ begin
     raise exception 'These guests do not have the same phone number.' using errcode = 'P0001';
   end if;
   update {{schema}}.bookings set guest_id = p_guest where id = p_booking;
+  insert into {{schema}}.company_guests (company_id, guest_id)
+  select company_id, p_guest from {{schema}}.company_guests where guest_id = v_old
+  on conflict do nothing;
+  delete from {{schema}}.company_guests where guest_id = v_old
+    and not exists (select 1 from {{schema}}.bookings b where b.guest_id = v_old);
   delete from {{schema}}.guests g where g.id = v_old
     and not exists (select 1 from {{schema}}.bookings b where b.guest_id = v_old)
     and not exists (select 1 from {{schema}}.guest_ids i where i.guest_id = v_old);

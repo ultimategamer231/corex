@@ -1,5 +1,5 @@
 // A small, fully fictional hotel for local development and end-to-end tests: three room
-// types, nine rooms and one sign-in per role. Local stack only; never run against a real
+// types, ten rooms and one sign-in per role. Local stack only; never run against a real
 // project.
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -78,7 +78,7 @@ export async function seedHotelFixture(
      insert into ${s}.rooms (number, type_id, floor)
      select r.number, t.id, r.floor
      from (values ('101', 'Standard', 0), ('102', 'Standard', 0), ('103', 'Standard', 0),
-       ('104', 'Standard', 0), ('201', 'Deluxe', 1), ('202', 'Deluxe', 1), ('203', 'Deluxe', 1),
+       ('104', 'Standard', 0), ('201', 'Deluxe', 1), ('202', 'Deluxe', 1), ('203', 'Deluxe', 1), ('204', 'Deluxe', 1),
        ('301', 'Family', 2), ('302', 'Family', 2)) r (number, type, floor)
      join ${s}.room_types t on t.name = r.type;
      insert into ${s}.seasons (name, from_date, until_date, percent)
@@ -99,6 +99,7 @@ async function seedStays(sql: Sql, s: string, users: HotelFixture["users"]) {
   const manager = users.manager.id;
   const housekeeper = users.housekeeper.id;
   const bar = users.restaurant.id;
+  const owner = users.admin.id;
   await travel(sql, s, async ({ today, at, as }) => {
     const guest = (name: string, phone: string | null, note: string | null = null) =>
       as(desk, `select $s.save_guest(null, $1, $2, null, $3, true)`, [name, phone, note]);
@@ -136,14 +137,76 @@ async function seedStays(sql: Sql, s: string, users: HotelFixture["users"]) {
         [id, name],
       );
 
-    await at(-2, "08:00");
-    await as(manager, `select $s.set_rate(190)`);
+    /** Days from today to a day of an earlier month. */
+    const before = (months: number, day: number) => {
+      const [y = 0, m = 0] = today.split("-").map(Number);
+      return Math.round((Date.UTC(y, m - 1 - months, day) - Date.parse(today)) / 86_400_000);
+    };
+    await at(before(2, 3), "08:00");
     for (const [name, price] of [
       ["Laundry", 500],
       ["Breakfast", 800],
       ["Ride to the airport", 6000],
     ] as const)
-      await as(users.admin.id, `select $s.save_extra(null, $1, $2)`, [name, price]);
+      await as(owner, `select $s.save_extra(null, $1, $2)`, [name, price]);
+
+    // A company account: one month paid, one month to send, and a guest who is here now.
+    const water = await as(
+      manager,
+      `select $s.save_company(null, 'Rivercess Water Project', 'Ruth Kollie', '+231770000310',
+         'office@water.example', 'Tubman Boulevard, Sinkor', null, 30)`,
+    );
+    await as(
+      manager,
+      `select $s.save_company_pays($1, true, true, 2000, '{"Beer and wine"}',
+         array(select id from $s.extras where name = 'Laundry'))`,
+      [water],
+    );
+    await as(
+      owner,
+      `select $s.save_company_price($1, (select id from $s.room_types where name = 'Deluxe'), 6000, null)`,
+      [water],
+    );
+    const naomi = await guest("Naomi Reeves", "+231770000311");
+    const joseph = await guest("Joseph Gaye", "+231770000312");
+    for (const who of [naomi, joseph])
+      await as(manager, `select $s.set_company_guest($1, $2, true)`, [water, who]);
+    const stayFor = async (who: string, from: number, nights: number) => {
+      const id = randomUUID();
+      await as(
+        desk,
+        `select $s.add_booking($1, $2, $3::date, $4::date, false,
+           (select jsonb_agg(jsonb_build_object('type', type_id, 'room', id)) from $s.rooms where number = '204'),
+           1, 0, 'phone', '15:00', null, 0, $5)`,
+        [id, who, addDays(today, from), addDays(today, from + nights), water],
+      );
+      await at(from, "15:00");
+      await checkIn(id);
+      return id;
+    };
+    const leave = async (id: string, day: number) => {
+      await at(day, "10:00");
+      await as(
+        desk,
+        `select $s.check_out(id, null, null, null) from $s.booking_rooms where booking_id = $1`,
+        [id],
+      );
+      await as(desk, `select $s.set_room_state(id, 'clean') from $s.rooms where number = '204'`);
+    };
+    await leave(await stayFor(naomi, before(2, 5), 4), before(2, 9));
+    await at(before(1, 1), "09:00");
+    await as(manager, `select $s.send_invoice(id) from $s.bills where company_id = $1`, [water]);
+    await as(
+      manager,
+      `select $s.pay_company(gen_random_uuid(), $1, 'bank', 'USD', 24000, 'Transfer 118', true)`,
+      [water],
+    );
+    const josephStay = await stayFor(joseph, before(1, 5), 3);
+    await extra(josephStay, "Laundry");
+    await leave(josephStay, before(1, 8));
+
+    await at(-2, "08:00");
+    await as(manager, `select $s.set_rate(190)`);
     const move = (currency: string, amount: number, into: boolean, why: string) =>
       as(manager, `select $s.move_cash(null, $1, $2, $3, $4)`, [currency, amount, into, why]);
     await move("USD", 10000, true, "Change for the start");
@@ -170,6 +233,8 @@ async function seedStays(sql: Sql, s: string, users: HotelFixture["users"]) {
     const samuel = await guest("Samuel Toe", "+231770000305");
     const samuelStay = await book(samuel, -2, 5, ["201"]);
     await checkIn(samuelStay);
+    await at(-1, "14:00");
+    await stayFor(naomi, -1, 4);
     await at(-1, "19:00");
     await as(desk, `select $s.catch_up()`);
     await extra(danielStay, "Laundry");
@@ -254,7 +319,7 @@ async function seedStays(sql: Sql, s: string, users: HotelFixture["users"]) {
     };
     for (const [part, items] of Object.entries(menu))
       for (const [name, price] of items)
-        await as(manager, `select $s.save_menu_item(null, $1, $2, $3)`, [part, name, price]);
+        await as(owner, `select $s.save_menu_item(null, $1, $2, $3)`, [part, name, price]);
     await as(
       bar,
       `select $s.set_sold_out(id, true) from $s.menu_items where name = 'Jollof rice with beef'`,

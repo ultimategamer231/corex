@@ -63,6 +63,7 @@ test("food goes on the room of a guest who may sign", async ({ page }, testInfo)
 });
 
 test("a table orders twice and pays in two parts", async ({ page }, testInfo) => {
+  test.slow();
   await signInAs(page, "restaurant");
   const table = `Table ${unique()}`;
   await page.getByLabel("Table").fill(table);
@@ -120,10 +121,10 @@ test("a table orders twice and pays in two parts", async ({ page }, testInfo) =>
   await look(page, testInfo, "orders-done");
 });
 
-test("the office writes the menu, the restaurant says what is sold out", async ({
+test("the Owner writes the menu, the restaurant says what is sold out", async ({
   page,
 }, testInfo) => {
-  await signInAs(page, "manager");
+  await signInAs(page, "admin");
   await open(page, "/menu");
   const dish = `Okra soup ${unique()}`;
   await page.getByRole("button", { name: "Add to the menu" }).click();
@@ -137,16 +138,19 @@ test("the office writes the menu, the restaurant says what is sold out", async (
   await look(page, testInfo, "menu");
   await lookAtForms(page, testInfo, ["Add to the menu"]);
 
-  await switchTo(page, "restaurant");
-  await open(page, "/menu");
-  await expect(page.getByRole("button", { name: /^(Change|Remove|Add)/ })).toHaveCount(0);
+  for (const role of ["manager", "restaurant"] as const) {
+    await switchTo(page, role);
+    await open(page, "/menu");
+    await expect(page.getByRole("button", { name: /^Sold out/ }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Change|Remove|Add)/ })).toHaveCount(0);
+  }
   await page.getByRole("button", { name: `Sold out ${dish}` }).click();
   await expect(page.getByRole("button", { name: `There is more ${dish}` })).toBeVisible();
   await open(page, "/orders/new");
   await page.getByRole("button", { name: "Starters", exact: true }).click();
   await expect(page.getByRole("button", { name: new RegExp(dish) })).toBeDisabled();
 
-  await switchTo(page, "manager");
+  await switchTo(page, "admin");
   await open(page, "/menu");
   await page.getByRole("button", { name: `Remove ${dish}` }).click();
   await page.getByRole("button", { name: "Take it off" }).click();

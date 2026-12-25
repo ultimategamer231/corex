@@ -30,6 +30,7 @@ export function PayForm({
   bill,
   leaving,
   guest,
+  company = false,
   currency,
   balance,
   coming,
@@ -41,6 +42,8 @@ export function PayForm({
   bill: string;
   leaving?: string;
   guest: string;
+  /** The guest is a company, and the bill all its invoices. */
+  company?: boolean;
   currency: Currency;
   balance: number;
   /** Nights that are not on the bill yet. */
@@ -61,12 +64,15 @@ export function PayForm({
       action={action}
       aria-label="Take a payment"
       resetOnSuccess={false}
-      className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]"
+      className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:[&>:is([role=alert],[role=status])]:col-span-2"
     >
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="bill" value={bill} />
       {leaving ? <input type="hidden" name="leaving" value={leaving} /> : null}
-      <Panel id="given" title="What did the guest give you?">
+      <Panel
+        id="given"
+        title={company ? "What did the company pay?" : "What did the guest give you?"}
+      >
         <div className="flex flex-col gap-5">
           <Choice
             name="method"
@@ -92,7 +98,13 @@ export function PayForm({
           <FormField
             name="amount"
             label={`Amount in ${CURRENCY_NAMES[paid]}`}
-            hint={due ? `The bill is ${money(due, paid)} now` : undefined}
+            hint={
+              due
+                ? company
+                  ? `Not paid yet: ${money(due, paid)}`
+                  : `The bill is ${money(due, paid)} now`
+                : undefined
+            }
             required
           >
             <Input
@@ -126,7 +138,7 @@ export function PayForm({
             <>
               <FormField
                 name="reference"
-                label="Number in the money message"
+                label={method === "bank" ? "Number of the transfer" : "Number in the money message"}
                 hint="Each number works once in the whole hotel"
                 required
               >
@@ -146,7 +158,7 @@ export function PayForm({
         </div>
       </Panel>
       <div className="flex min-w-0 flex-col gap-6">
-        <Panel id="bill" title={`Bill of ${guest}`}>
+        <Panel id="bill" title={company ? "Invoices" : `Bill of ${guest}`}>
           <Facts
             rows={[
               [
@@ -161,7 +173,10 @@ export function PayForm({
                 </span>,
               ],
               ...(coming > 0
-                ? ([["Nights to come", money(coming, currency)]] as [string, string][])
+                ? ([[company ? "Not invoiced yet" : "Nights to come", money(coming, currency)]] as [
+                    string,
+                    string,
+                  ][])
                 : []),
             ]}
           />

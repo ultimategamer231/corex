@@ -7,7 +7,7 @@ import { must, orNull, requiredText, runAction } from "@/lib/action";
 import { amountField, optionalText } from "@corex/product/fields";
 import { CURRENCY_NAMES, METHODS } from "@/lib/money";
 import { orderSchema } from "@/lib/orders";
-import { BAR, OFFICE } from "@/lib/roles";
+import { BAR, OFFICE, OWNER } from "@/lib/roles";
 import { checkbox, keyOf } from "@/lib/schemas";
 
 const ALL_PAGES = ["/"];
@@ -101,7 +101,7 @@ const itemSchema = z
 export async function saveMenuItem(_previous: FormState, formData: FormData): Promise<FormState> {
   return runAction(
     formData,
-    { roles: OFFICE, schema: itemSchema, revalidate: ALL_PAGES },
+    { roles: OWNER, schema: itemSchema, revalidate: ALL_PAGES },
     async (d, { supabase }) => {
       must(
         await supabase.rpc("save_menu_item", {
@@ -119,7 +119,7 @@ export async function saveMenuItem(_previous: FormState, formData: FormData): Pr
 export async function removeMenuItem(_previous: FormState, formData: FormData): Promise<FormState> {
   return runAction(
     formData,
-    { roles: OFFICE, schema: z.object({ id: z.uuid() }), revalidate: ALL_PAGES },
+    { roles: OWNER, schema: z.object({ id: z.uuid() }), revalidate: ALL_PAGES },
     async (d, { supabase }) => {
       must(await supabase.rpc("remove_menu_item", { p_id: d.id }));
       return "Off the menu. Old bills keep it.";

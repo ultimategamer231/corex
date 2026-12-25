@@ -66,6 +66,9 @@ export async function reconnect(page: Page, context: BrowserContext) {
   await expect
     .poll(() => outboxItems(page, "hotel").catch(() => ["the page changes"]), { timeout: 30_000 })
     .toHaveLength(0);
+  // Everything is sent before the page of the server has replaced the one of the device.
+  await expect(page.getByText(/^No internet since/)).toHaveCount(0);
+  await page.waitForLoadState("networkidle");
 }
 
 export { open };

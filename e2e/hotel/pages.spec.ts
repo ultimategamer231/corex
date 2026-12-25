@@ -13,6 +13,8 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "front-desk", path: "/rooms", heading: "Room board" },
   { role: "front-desk", path: "/rooms?look=list", heading: "Room board" },
   { role: "front-desk", path: "/walk-in", heading: "Walk-in guest" },
+  { role: "front-desk", path: "/companies", heading: "Companies" },
+  { role: "manager", path: "/companies", heading: "Companies" },
   { role: "manager", path: "/repairs", heading: "Repairs" },
   { role: "housekeeper", path: "/clean", heading: "Rooms to clean" },
   { role: "housekeeper", path: "/repairs", heading: "Repairs" },

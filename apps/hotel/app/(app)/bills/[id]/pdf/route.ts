@@ -1,7 +1,7 @@
 import { renderGuestBillPdf } from "@corex/pdf";
 import { isUuid } from "@corex/product/ids";
 import { pdfResponse, toMoney } from "@corex/product/pdf";
-import { selectAll } from "@corex/product/queries";
+import { rows, selectAll } from "@corex/product/queries";
 import { notFound } from "next/navigation";
 import { must } from "@/lib/action";
 import { getBill } from "@/lib/bill";
@@ -23,7 +23,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     selectAll((from, to) =>
       supabase
         .from("bill_lines")
-        .select("id, kind, what, night, day, amount_minor, tax_minor, reverses_id")
+        .select(
+          "id, kind, what, night, day, amount_minor, tax_minor, reverses_id, booking_rooms (guest_name), bookings (guests (name))",
+        )
         .eq("bill_id", id)
         .order("created_at")
         .order("night", { nullsFirst: true })
@@ -46,6 +48,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     getRules(),
   ]);
   if (!bill) notFound();
+  const firm = bill.company_id
+    ? await supabase
+        .from("companies")
+        .select("address, contact")
+        .eq("id", bill.company_id)
+        .maybeSingle()
+        .then(rows)
+    : null;
   const c = bill.currency;
   const gone = new Set(lines.flatMap((l) => (l.reverses_id ? [l.id, l.reverses_id] : [])));
   const undone = new Set(payments.flatMap((p) => (p.reverses_id ? [p.id, p.reverses_id] : [])));
@@ -53,6 +63,17 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     org: await letterhead(),
     timezone: settings.timezone,
     number: bill.number,
+    ...(firm
+      ? {
+          title: "Invoice",
+          whose: "Company",
+          notes: [
+            firm.contact ?? "",
+            firm.address ?? "",
+            bill.due ? `Please pay until ${shortDay(bill.due)}` : "",
+          ].filter(Boolean),
+        }
+      : {}),
     guest: bill.guest_name,
     stay:
       bill.kind === "stay"
@@ -67,6 +88,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       .map((l) => ({
         day: shortDay(l.night ?? l.day),
         what: l.what,
+        who: l.bookings ? (l.booking_rooms?.guest_name ?? l.bookings.guests.name) : undefined,
         amount: toMoney(l.amount_minor, c),
       })),
     discount: bill.discount_minor ? toMoney(bill.discount_minor, c) : null,
@@ -88,5 +110,5 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     balance: toMoney(bill.balance_minor, c),
     generatedAt: new Date(),
   });
-  return pdfResponse(pdf, `Bill-${bill.number}.pdf`);
+  return pdfResponse(pdf, `${firm ? "Invoice" : "Bill"}-${bill.number}.pdf`);
 }

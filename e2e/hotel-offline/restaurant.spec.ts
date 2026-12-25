@@ -19,7 +19,7 @@ test("the restaurant goes on without internet", async ({ page, context }, testIn
   await open(page, "/orders");
   await context.setOffline(true);
   await cut(page, context);
-  await expect(page.getByText("Table 2")).toBeVisible();
+  await expect(page.getByText("Table 2", { exact: true })).toBeVisible();
   await look(page, testInfo, "offline-orders");
 
   // Cash at the table, with a paper.
@@ -40,7 +40,7 @@ test("the restaurant goes on without internet", async ({ page, context }, testIn
 
   // More for a table that was open already, and all of it on a room.
   await page.getByRole("link", { name: "Restaurant bills" }).first().click();
-  await page.getByRole("link", { name: /Table 2/ }).click();
+  await page.getByRole("link", { name: /Table 2\b/ }).click();
   await add(page, "Desserts", "Fruit salad", 2);
   await page.getByText("On a room", { exact: true }).click();
   await page.getByRole("combobox", { name: /^Room/ }).selectOption({ label: "201, Toe" });
@@ -62,10 +62,10 @@ test("the restaurant goes on without internet", async ({ page, context }, testIn
   await reconnect(page, context);
   await open(page, "/orders");
   await expect(page.getByRole("link", { name: new RegExp(later) })).toBeVisible();
-  await expect(page.getByText("Table 2")).toHaveCount(0);
+  await expect(page.getByText("Table 2", { exact: true })).toHaveCount(0);
   await open(page, "/orders?show=done");
   await expect(page.getByRole("link", { name: new RegExp(table) })).toContainText("Paid");
-  await expect(page.getByRole("link", { name: /Table 2/ })).toContainText("Room 201");
+  await expect(page.getByRole("link", { name: /Table 2\b/ })).toContainText("Room 201");
 });
 
 test("the housekeeper writes down what was found", async ({ page, context }, testInfo) => {

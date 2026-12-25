@@ -405,7 +405,7 @@ begin
   end if;
   return (
     with stay as (
-      select br.*, b.number, b.adults, b.children, b.arrives_at, b.hold_until, coalesce(br.guest_name, g.name) as guest, g.phone
+      select br.*, b.number, b.company_id, b.adults, b.children, b.arrives_at, b.hold_until, coalesce(br.guest_name, g.name) as guest, g.phone
       from {{schema}}.booking_rooms br
       join {{schema}}.bookings b on b.id = br.booking_id
       join {{schema}}.guests g on g.id = b.guest_id
@@ -435,8 +435,12 @@ begin
           'day_use', s.day_use, 'status', s.status, 'leave_by', s.leave_by, 'arrives_at', s.arrives_at,
           'waiting', s.hold_until is not null,
           'adults', s.adults, 'children', s.children,
+          -- What the company of this guest pays is not on the bill of the guest.
+          'company', (select jsonb_build_object('name', c.name, 'room', c.pays_room, 'extras', c.pays_extras,
+              'food', c.pays_food, 'food_a_day', c.food_a_day_minor, 'food_left', c.food_a_day_minor - {{schema}}.food_today(s.id), 'guest_parts', c.guest_parts)
+            from {{schema}}.companies c where c.id = s.company_id),
           -- Day use that lasts too long costs the whole night.
-          'night_price', {{schema}}.price_of(s.type_id, s.from_date),
+          'night_price', {{schema}}.price_for(s.company_id, s.type_id, s.from_date),
           'nights', (select jsonb_agg(jsonb_build_object('night', n.night, 'price', n.price_minor) order by n.night)
             from {{schema}}.booking_nights n where n.booking_room_id = s.id)) order by s.from_date, s.id), '[]')
         from stay s),
@@ -445,8 +449,8 @@ begin
             where o.booking_id = b.booking_id and o.status in ('booked', 'in')),
           'lines', (select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'kind', l.kind, 'what', l.what,
               'amount', l.amount_minor, 'stay', l.booking_room_id, 'night', l.night,
-              'back', l.reverses_id is not null) order by l.created_at, l.id), '[]')
-            from {{schema}}.bill_lines l where l.bill_id = b.id),
+              'back', l.reverses_id is not null, 'company', l.bill_id <> b.id) order by l.created_at, l.id), '[]')
+            from {{schema}}.bill_lines l where l.bill_id = b.id or l.booking_id = b.booking_id),
           'payments', (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'receipt', p.receipt, 'method', p.method,
               'currency', p.currency, 'amount', p.amount_minor, 'counts', p.counts_minor, 'state', p.state,
               'at', p.taken_at) order by p.taken_at, p.id), '[]')

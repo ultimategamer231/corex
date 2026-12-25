@@ -60,6 +60,8 @@ export type ToCheck = {
   method: string;
   currency: string;
   amount_minor: number;
+  /** One payment for several invoices of a company: all of it. */
+  whole_minor: number | null;
   reference: string | null;
 };
 
@@ -77,7 +79,7 @@ export function MoneyToCheck({
         <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
           <div className="min-w-0">
             <p className="font-semibold">
-              {money(p.amount_minor, p.currency)} from {guestOf(p.bill_id)}
+              {money(p.whole_minor ?? p.amount_minor, p.currency)} from {guestOf(p.bill_id)}
             </p>
             <p className="text-sm text-ink-soft">
               {methodName(p.method)}, number{" "}

@@ -27,6 +27,18 @@ export type CopyStay = {
   children: number;
   night_price: number;
   nights: { night: string; price: number }[] | null;
+  /** What a company pays for this guest; the guest pays the rest. */
+  company?: {
+    name: string;
+    room: boolean;
+    extras: string[];
+    food: boolean;
+    /** For one day; null without a limit. */
+    food_a_day: number | null;
+    /** What is left of it on the day of the copy. */
+    food_left: number | null;
+    guest_parts: string[];
+  } | null;
   /** Made on this device; the server does not know its id yet. */
   local?: boolean;
 };
@@ -39,6 +51,8 @@ export type CopyLine = {
   stay: string | null;
   night: string | null;
   back: boolean;
+  /** On the invoice of the company, not on the bill of the guest. */
+  company?: boolean;
 };
 
 export type CopyPayment = {

@@ -61,13 +61,15 @@ function billAt(copy: DeskCopy, bill: CopyBill, stays: readonly CopyStay[], now:
           stay: s.id,
           night: n.night,
           back: false,
+          company: s.company?.room ?? false,
         });
-      else coming += n.price;
+      else if (!s.company?.room) coming += n.price;
     }
   }
   const sum = (state: string) =>
     bill.payments.filter((p) => p.state === state).reduce((t, p) => t + p.counts, 0);
-  const charged = lines.reduce((t, l) => t + l.amount, 0);
+  // What a company pays is on its own invoice; it stays here so that nothing counts twice.
+  const charged = lines.filter((l) => !l.company).reduce((t, l) => t + l.amount, 0);
   const paid = sum("counted");
   const isNight = (l: CopyBill["lines"][number]) => l.night !== null;
   return {
@@ -145,6 +147,8 @@ export function deskNow(copy: DeskCopy, work: readonly Work[], now: Date): Desk 
   const find = (d: { booking: string; stay: string | null }) =>
     stays.find((s) => (d.stay === null ? s.booking === d.booking : s.id === d.stay));
   const orders = copy.bar ? ordersNow(copy.bar, work) : [];
+  // Food of a guest on one day that the company pays, from this device.
+  const eaten = new Map<string, number>();
   const inside = (room: string) => stays.some((s) => s.room === room && s.status === "in");
 
   for (const w of work) {
@@ -219,6 +223,7 @@ export function deskNow(copy: DeskCopy, work: readonly Work[], now: Date): Desk 
         const { data: d } = w;
         const bill = bills.get(d.booking);
         if (!bill || bill.lines.some((l) => l.id === w.id)) break;
+        const company = stays.find((s) => s.booking === d.booking)?.company;
         const name = copy.extras.find((x) => x.id === d.extra)?.name ?? d.what ?? "";
         bill.lines.push({
           id: w.id,
@@ -228,19 +233,25 @@ export function deskNow(copy: DeskCopy, work: readonly Work[], now: Date): Desk 
           stay: null,
           night: null,
           back: false,
+          company: d.extra !== null && (company?.extras.includes(d.extra) ?? false),
         });
         break;
       }
       case "order": {
-        const { stay, order } = w.data;
-        const bill = bills.get(stays.find((s) => s.id === stay)?.booking ?? "");
-        if (bill && stay)
-          bill.lines.push(
-            ...foodOn(
-              orders.filter((o) => o.id === order),
-              stay,
-            ),
-          );
+        const { stay: room, order: id } = w.data;
+        const s = stays.find((x) => x.id === room);
+        const bill = bills.get(s?.booking ?? "");
+        const order = orders.find((o) => o.id === id && o.end?.stay === room);
+        if (!s || !bill || !order) break;
+        const day = dayOf(at, timezone, rules.day_starts);
+        const key = `${s.id} ${day}`;
+        const limit = day === copy.day ? s.company?.food_left : s.company?.food_a_day;
+        const lines = foodOn(order, s.id, s.company, (limit ?? Infinity) - (eaten.get(key) ?? 0));
+        eaten.set(
+          key,
+          lines.reduce((t, l) => t + (l.company ? l.amount : 0), eaten.get(key) ?? 0),
+        );
+        bill.lines.push(...lines);
         break;
       }
       case "late": {
@@ -256,6 +267,7 @@ export function deskNow(copy: DeskCopy, work: readonly Work[], now: Date): Desk 
             stay: s.id,
             night: null,
             back: false,
+            company: s.company?.room ?? false,
           });
         break;
       }

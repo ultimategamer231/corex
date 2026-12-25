@@ -35,6 +35,13 @@ create table {{schema}}.bills (
   -- Whose bill it is when there is no booking: "Table 4".
   title text check (length(trim(title)) between 1 and 160),
   detail text check (length(trim(detail)) between 1 and 200),
+  -- The invoice of a company for one month (0009_companies.sql).
+  company_id uuid references {{schema}}.companies (id),
+  month date check (extract(day from month) = 1),
+  -- From then on nothing new goes on it, and the company has until this day to pay.
+  sent_at timestamptz,
+  sent_by uuid,
+  due date,
   currency text not null check (currency in ('USD', 'LRD')),
   created_at timestamptz not null default now(),
   -- The guest left before everything was paid: who allowed it, why, and when it will be paid.
@@ -43,6 +50,9 @@ create table {{schema}}.bills (
   left_open_reason text check (length(trim(left_open_reason)) between 1 and 300),
   pay_by date,
   check ((kind = 'stay') = (booking_id is not null) and (kind = 'stay') = (title is null)),
+  unique (company_id, month),
+  check ((kind = 'company') = (company_id is not null) and (kind = 'company') = (month is not null)),
+  check ((sent_at is null) = (due is null) and (sent_at is null or kind = 'company')),
   check ((left_open_at is null) = (left_open_reason is null)
     and (left_open_at is null) = (pay_by is null))
 );
@@ -79,6 +89,8 @@ create table {{schema}}.bill_lines (
   kind text not null check (kind in ('night', 'day_use', 'late', 'extra', 'kept', 'discount')),
   what text not null check (length(trim(what)) between 1 and 200),
   booking_room_id uuid references {{schema}}.booking_rooms (id),
+  -- Whose stay it was, for a line on the invoice of a company.
+  booking_id uuid references {{schema}}.bookings (id),
   night date,
   extra_id uuid references {{schema}}.extras (id),
   -- What the guest pays, with the tax inside. Discounts and lines taken back are below zero.
@@ -101,6 +113,7 @@ create table {{schema}}.bill_lines (
 );
 create index bill_lines_bill_idx on {{schema}}.bill_lines (bill_id);
 create index bill_lines_day_idx on {{schema}}.bill_lines (day);
+create index bill_lines_booking_idx on {{schema}}.bill_lines (booking_id) where booking_id is not null;
 -- A night is on the bill once, however often the counting runs, and one that was taken back
 -- does not return by itself (HOT-03).
 create unique index bill_lines_one_night on {{schema}}.bill_lines (booking_room_id, night)
@@ -129,6 +142,10 @@ create table {{schema}}.bill_payments (
   -- The day whose takings it belongs to: for mobile money, the day somebody found it.
   counted_day date,
   request_id uuid references {{schema}}.requests (id),
+  -- One payment of a company for several invoices: the first row has the reference and the
+  -- whole amount, and what happens to it happens to the others.
+  part_of uuid references {{schema}}.bill_payments (id),
+  whole_minor bigint check (whole_minor > amount_minor),
   reverses_id uuid unique references {{schema}}.bill_payments (id),
   reason text check (length(trim(reason)) between 1 and 300),
   taken_at timestamptz not null default now(),
@@ -139,6 +156,7 @@ create table {{schema}}.bill_payments (
   check ((kind = 'payment') = (amount_minor > 0))
 );
 create index bill_payments_bill_idx on {{schema}}.bill_payments (bill_id);
+create index bill_payments_part_idx on {{schema}}.bill_payments (part_of) where part_of is not null;
 create index bill_payments_day_idx on {{schema}}.bill_payments (counted_day);
 create unique index bill_payments_reference on {{schema}}.bill_payments (reference_key)
   where reference_key is not null and state <> 'not_found';
@@ -239,19 +257,29 @@ returns text language sql immutable set search_path = '' as $$
   select case p_currency when 'USD' then 'US$' else 'L$' end || to_char(p_minor / 100.0, 'FM999,999,999,990.00');
 $$;
 
+-- Whose bill something of a stay belongs on: the guest's. Companies come in 0009_companies.sql.
+create function {{schema}}.stay_bill(p_booking uuid, p_kind text, p_day date, p_extra uuid default null)
+returns uuid language sql volatile security definer set search_path = '' as $$
+  select id from {{schema}}.bills where booking_id = p_booking;
+$$;
+
 -- The one way a line gets on a bill. The tax is inside the price, at the rate of now (HOT-17).
 create function {{schema}}.write_line(
   p_id uuid, p_bill uuid, p_kind text, p_what text, p_amount bigint, p_room uuid default null,
   p_night date default null, p_extra uuid default null, p_level int default null,
-  p_request uuid default null)
+  p_request uuid default null, p_booking uuid default null)
 returns void language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_percent numeric := case when p_kind in ('night', 'day_use', 'late', 'discount')
     then (select tax_percent from {{schema}}.rules) else 0 end;
 begin
-  insert into {{schema}}.bill_lines (id, bill_id, kind, what, booking_room_id, night, extra_id,
+  insert into {{schema}}.bill_lines (id, bill_id, kind, what, booking_room_id, booking_id, night, extra_id,
     amount_minor, tax_percent, tax_minor, day, level, request_id, created_at, created_by)
-  values (coalesce(p_id, gen_random_uuid()), p_bill, p_kind, p_what, p_room, p_night, p_extra, p_amount,
+  values (coalesce(p_id, gen_random_uuid()), p_bill, p_kind, p_what, p_room,
+    -- On the bill of the guest it is clear whose stay it is.
+    case when (select booking_id from {{schema}}.bills where id = p_bill) is null then
+      coalesce(p_booking, (select booking_id from {{schema}}.booking_rooms where id = p_room)) end,
+    p_night, p_extra, p_amount,
     v_percent, round(p_amount * v_percent / (100 + v_percent)),
     {{schema}}.book_day(coalesce(p_night, {{schema}}.today())), p_level, p_request,
     {{schema}}.clock(), (select auth.uid()))
@@ -270,9 +298,8 @@ declare
   v_row record;
 begin
   for v_row in
-    select br.id, b.id as bill_id, n.night, n.price_minor, r.number
+    select br.id, br.booking_id, n.night, n.price_minor, r.number
     from {{schema}}.booking_rooms br
-    join {{schema}}.bills b on b.booking_id = br.booking_id
     join {{schema}}.booking_nights n on n.booking_room_id = br.id
     join {{schema}}.rooms r on r.id = coalesce((select x.room_id from {{schema}}.room_nights x
       where x.booking_room_id = br.id and x.night = n.night), br.room_id)
@@ -283,8 +310,8 @@ begin
         where l.booking_room_id = br.id and l.night = n.night and l.kind = 'night')
     order by br.id, n.night
   loop
-    perform {{schema}}.write_line(null, v_row.bill_id, 'night', 'Night in room ' || v_row.number,
-      v_row.price_minor, v_row.id, v_row.night);
+    perform {{schema}}.write_line(null, {{schema}}.stay_bill(v_row.booking_id, 'night', v_row.night), 'night',
+      'Night in room ' || v_row.number, v_row.price_minor, v_row.id, v_row.night);
   end loop;
 end;
 $$;
@@ -357,7 +384,7 @@ begin
   end if;
   select id into v_bill from {{schema}}.bills where booking_id = new.booking_id for update;
   if new.status = 'in' and new.day_use then
-    perform {{schema}}.write_line(null, v_bill, 'day_use', 'Day use of room '
+    perform {{schema}}.write_line(null, {{schema}}.stay_bill(new.booking_id, 'day_use', new.from_date), 'day_use', 'Day use of room '
       || (select number from {{schema}}.rooms where id = new.room_id),
       (select price_minor from {{schema}}.booking_nights where booking_room_id = new.id order by night limit 1),
       new.id);
@@ -429,7 +456,9 @@ create function {{schema}}.write_payment(
   p_id uuid, p_bill uuid, p_method text, p_currency text, p_amount bigint, p_reference text,
   p_seen boolean, p_receipt text default null, p_rate numeric default null,
   -- What it counts for at most: nobody pays L$3,231.90, so a few cents too much stay out.
-  p_most bigint default null)
+  p_most bigint default null,
+  -- The rest of a payment that another row has the reference of.
+  p_part_of uuid default null, p_whole bigint default null)
 returns text language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_bill {{schema}}.bills;
@@ -447,8 +476,11 @@ begin
   if coalesce(p_amount, 0) not between 1 and 10000000000 then
     raise exception 'Enter the amount.' using errcode = 'P0001';
   end if;
-  if p_method <> 'cash' and length(coalesce(v_key, '')) < 4 then
-    raise exception 'Enter the number in the money message.' using errcode = 'P0001';
+  if p_part_of is not null then
+    v_key := null;
+  elsif p_method <> 'cash' and length(coalesce(v_key, '')) < 4 then
+    raise exception '%', case p_method when 'bank' then 'Enter the number of the transfer.' else 'Enter the number in the money message.' end
+      using errcode = 'P0001';
   end if;
   select receipt into v_old from {{schema}}.bill_payments
   where reference_key = v_key and state <> 'not_found' and p_method <> 'cash';
@@ -458,7 +490,8 @@ begin
   v_receipt := coalesce(p_receipt, {{schema}}.next_receipt());
   v_day := {{schema}}.book_day({{schema}}.today());
   insert into {{schema}}.bill_payments (id, bill_id, receipt, kind, method, currency, amount_minor, lrd_per_usd,
-    counts_minor, reference, reference_key, state, checked_at, checked_by, day, counted_day, taken_at, taken_by)
+    counts_minor, reference, reference_key, state, checked_at, checked_by, day, counted_day, taken_at, taken_by,
+    part_of, whole_minor)
   values (coalesce(p_id, gen_random_uuid()), p_bill, v_receipt, 'payment', p_method, p_currency, p_amount,
     case when p_currency <> v_bill.currency then coalesce(p_rate, {{schema}}.current_rate()) end,
     least({{schema}}.counts_for(p_amount, p_currency, v_bill.currency, p_rate), p_most),
@@ -467,7 +500,7 @@ begin
     case when v_seen then 'counted' else 'to_check' end,
     case when v_seen and p_method <> 'cash' then {{schema}}.clock() end,
     case when v_seen and p_method <> 'cash' then (select auth.uid()) end,
-    v_day, case when v_seen then v_day end, {{schema}}.clock(), (select auth.uid()));
+    v_day, case when v_seen then v_day end, {{schema}}.clock(), (select auth.uid()), p_part_of, p_whole);
   if v_seen then
     perform {{schema}}.deposit_came(p_bill);
   end if;
@@ -487,20 +520,38 @@ begin
 end;
 $$;
 
+-- The bills a payment is for: one, or several invoices of a company, always in the same order.
+create function {{schema}}.lock_bills_of(p_whole uuid)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_bill uuid;
+begin
+  for v_bill in
+    select distinct bill_id from {{schema}}.bill_payments where id = p_whole or part_of = p_whole order by bill_id
+  loop
+    perform {{schema}}.lock_bill(v_bill);
+  end loop;
+  if v_bill is null then
+    raise exception 'This payment is no longer there.' using errcode = 'P0001';
+  end if;
+end;
+$$;
+
 -- Somebody looked in the account: the money is there, or it is not.
 create function {{schema}}.check_payment(p_id uuid, p_found boolean)
 returns void language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_bill uuid;
+  v_whole uuid;
 begin
   perform {{schema}}.require_desk();
-  select bill_id into v_bill from {{schema}}.bill_payments where id = p_id;
-  perform {{schema}}.lock_bill(v_bill);
+  select bill_id, coalesce(part_of, id) into v_bill, v_whole from {{schema}}.bill_payments where id = p_id;
+  perform {{schema}}.lock_bills_of(v_whole);
   update {{schema}}.bill_payments
   set state = case when p_found then 'counted' else 'not_found' end,
     counted_day = case when p_found then {{schema}}.book_day({{schema}}.today()) end,
     checked_at = {{schema}}.clock(), checked_by = (select auth.uid())
-  where id = p_id and state = 'to_check';
+  where (id = v_whole or part_of = v_whole) and state = 'to_check';
   if not found then
     raise exception 'Somebody has already checked this payment.' using errcode = 'P0001';
   end if;
@@ -532,7 +583,7 @@ begin
   if v_pay.id is null or v_pay.kind <> 'payment' or v_pay.state <> 'counted' then
     raise exception 'Only a payment that counts can be taken back.' using errcode = 'P0001';
   end if;
-  perform {{schema}}.lock_bill(v_pay.bill_id);
+  perform {{schema}}.lock_bills_of(coalesce(v_pay.part_of, p_id));
   if v_pay.taken_by is not distinct from (select auth.uid()) then
     raise exception 'You took this payment yourself, so somebody else has to take it back.'
       using errcode = 'P0001';
@@ -543,16 +594,22 @@ begin
   if exists (select 1 from {{schema}}.bill_payments where reverses_id = p_id) then
     raise exception 'This payment was already taken back.' using errcode = 'P0001';
   end if;
-  select * into v_state from {{schema}}.bill_state(v_pay.bill_id);
-  if v_state.paid < v_pay.counts_minor then
-    raise exception 'Part of this money was already given back to the guest.' using errcode = 'P0001';
-  end if;
-  insert into {{schema}}.bill_payments (bill_id, receipt, kind, method, currency, amount_minor, lrd_per_usd,
-    counts_minor, reference, day, counted_day, reverses_id, reason, taken_at, taken_by)
-  values (v_pay.bill_id, {{schema}}.next_receipt(), 'correction', v_pay.method, v_pay.currency,
-    -v_pay.amount_minor, v_pay.lrd_per_usd, -v_pay.counts_minor, v_pay.reference,
-    v_day, v_day, p_id, trim(p_reason), {{schema}}.clock(), (select auth.uid()));
-  update {{schema}}.bill_payments set reference_key = null where id = p_id and reference_key is not null;
+  -- A payment for several invoices was one payment, so all of it is taken back.
+  for v_pay in
+    select * from {{schema}}.bill_payments
+    where id = coalesce(v_pay.part_of, p_id) or part_of = coalesce(v_pay.part_of, p_id) order by receipt
+  loop
+    select * into v_state from {{schema}}.bill_state(v_pay.bill_id);
+    if v_state.paid < v_pay.counts_minor then
+      raise exception 'Part of this money was already given back to the guest.' using errcode = 'P0001';
+    end if;
+    insert into {{schema}}.bill_payments (bill_id, receipt, kind, method, currency, amount_minor, lrd_per_usd,
+      counts_minor, reference, day, counted_day, reverses_id, reason, taken_at, taken_by)
+    values (v_pay.bill_id, {{schema}}.next_receipt(), 'correction', v_pay.method, v_pay.currency,
+      -v_pay.amount_minor, v_pay.lrd_per_usd, -v_pay.counts_minor, v_pay.reference,
+      v_day, v_day, v_pay.id, trim(p_reason), {{schema}}.clock(), (select auth.uid()));
+    update {{schema}}.bill_payments set reference_key = null where id = v_pay.id and reference_key is not null;
+  end loop;
 end;
 $$;
 
@@ -589,7 +646,12 @@ declare
 begin
   perform {{schema}}.require_desk();
   v_bill := {{schema}}.lock_bill(p_bill);
-  if not {{schema}}.is_office() and not exists (select 1 from {{schema}}.booking_rooms
+  if v_bill.kind = 'company' then
+    perform {{schema}}.require_office();
+    if v_bill.sent_at is not null then
+      raise exception 'This invoice was already sent. Add it to the next one.' using errcode = 'P0001';
+    end if;
+  elsif not {{schema}}.is_office() and not exists (select 1 from {{schema}}.booking_rooms
     where booking_id = v_bill.booking_id and status in ('booked', 'in')) then
     raise exception 'This stay is over. Only the Manager or the Owner can add to its bill.'
       using errcode = 'P0001';
@@ -611,9 +673,11 @@ begin
   if v_what is null or coalesce(v_amount, 0) not between 1 and 100000000 then
     raise exception 'Write down what it is and the amount.' using errcode = 'P0001';
   end if;
-  perform {{schema}}.write_line(p_id, p_bill, 'extra',
+  -- What the company of the guest pays goes on its invoice.
+  perform {{schema}}.write_line(p_id, case when v_bill.booking_id is null then p_bill
+      else {{schema}}.stay_bill(v_bill.booking_id, 'extra', {{schema}}.today(), p_extra) end, 'extra',
     case when coalesce(p_count, 1) > 1 then p_count || ' x ' else '' end || v_what,
-    v_amount * coalesce(p_count, 1), null, null, p_extra);
+    v_amount * coalesce(p_count, 1), null, null, p_extra, null, null, v_bill.booking_id);
 end;
 $$;
 
@@ -649,7 +713,10 @@ declare
   v_state record;
 begin
   perform {{schema}}.require_desk();
-  perform {{schema}}.lock_bill(p_bill);
+  if ({{schema}}.lock_bill(p_bill)).kind = 'company' then
+    -- A few percent of a whole month is no small discount.
+    perform {{schema}}.require_office();
+  end if;
   if exists (select 1 from {{schema}}.bill_lines where id = p_id) then
     return 'given';
   end if;
@@ -689,9 +756,9 @@ declare
   v_line {{schema}}.bill_lines;
 begin
   select * into v_line from {{schema}}.bill_lines where id = p_line;
-  insert into {{schema}}.bill_lines (bill_id, kind, what, booking_room_id, night, extra_id, amount_minor,
+  insert into {{schema}}.bill_lines (bill_id, kind, what, booking_room_id, booking_id, night, extra_id, amount_minor,
     tax_percent, tax_minor, day, level, request_id, reverses_id, reason, created_at, created_by)
-  values (v_line.bill_id, v_line.kind, v_line.what, v_line.booking_room_id, v_line.night, v_line.extra_id,
+  values (v_line.bill_id, v_line.kind, v_line.what, v_line.booking_room_id, v_line.booking_id, v_line.night, v_line.extra_id,
     -v_line.amount_minor, v_line.tax_percent, -v_line.tax_minor, {{schema}}.book_day({{schema}}.today()),
     v_line.level, p_request, p_line, trim(p_reason), {{schema}}.clock(), (select auth.uid()));
   if {{schema}}.over_limit(v_line.bill_id) is not null then
@@ -855,7 +922,8 @@ begin
   where l.booking_room_id = p_id and l.kind = 'late';
   if v_room.day_use then
     if v_now > v_room.leave_by then
-      amount_minor := greatest(0, {{schema}}.price_of(v_room.type_id, v_room.from_date) - v_price - v_paid);
+      amount_minor := greatest(0, {{schema}}.price_for(
+        (select company_id from {{schema}}.bookings where id = v_room.booking_id), v_room.type_id, v_room.from_date) - v_price - v_paid);
       what := 'Stayed longer than day use';
     end if;
   elsif v_room.from_date < v_today or v_room.until_date <= v_today then
@@ -900,7 +968,7 @@ begin
   end if;
   select price_minor into v_price from {{schema}}.booking_nights
   where booking_room_id = p_id order by night desc limit 1;
-  perform {{schema}}.write_line(null, (select id from {{schema}}.bills where booking_id = v_room.booking_id), 'late',
+  perform {{schema}}.write_line(null, {{schema}}.stay_bill(v_room.booking_id, 'late', {{schema}}.today()), 'late',
     'Late check-out, until ' || to_char(v_rules.late_until, 'HH24:MI'),
     round(v_price * v_rules.late_percent / 100.0)::bigint, p_id);
   update {{schema}}.booking_rooms
@@ -922,7 +990,8 @@ begin
   perform {{schema}}.count_nights();
   select * into v_late from {{schema}}.late_fee(p_id);
   if v_late.amount_minor > 0 then
-    perform {{schema}}.write_line(null, v_bill, 'late', v_late.what, v_late.amount_minor, p_id);
+    perform {{schema}}.write_line(null, {{schema}}.stay_bill(
+      (select booking_id from {{schema}}.bills where id = v_bill), 'late', {{schema}}.today()), 'late', v_late.what, v_late.amount_minor, p_id);
   end if;
 end;
 $$;
@@ -1012,10 +1081,12 @@ select b.id, b.number, b.kind, b.detail, b.currency, b.booking_id, k.guest_id,
   -- What nobody has paid or sent yet.
   l.charged_minor + l.discount_minor - p.paid_minor - p.to_check_minor as open_minor,
   b.left_open_at, b.left_open_by, b.left_open_reason, b.pay_by,
-  -- Nights that are agreed and not on the bill yet.
+  b.company_id, b.month, b.sent_at, b.sent_by, b.due, k.company_name,
+  -- Nights that are agreed and not on the bill yet. What the company pays is on no bill of the guest.
   (select coalesce(sum(n.price_minor), 0)::bigint from {{schema}}.booking_nights n
     join {{schema}}.booking_rooms r on r.id = n.booking_room_id
-    where r.booking_id = b.booking_id and r.status in ('booked', 'in') and not exists (
+    where not coalesce((select c.pays_room from {{schema}}.companies c where c.id = k.company_id), false)
+      and r.booking_id = b.booking_id and r.status in ('booked', 'in') and not exists (
       select 1 from {{schema}}.bill_lines x where x.booking_room_id = r.id
         and (x.night = n.night or x.kind = 'day_use'))) as coming_minor
 from {{schema}}.bills b
@@ -1049,5 +1120,5 @@ select {{schema}}.close_functions(
   array['catch_up', 'set_rate', 'take_payment', 'check_payment', 'correct_payment', 'save_extra', 'remove_extra',
     'add_extra', 'give_discount', 'cancel_line', 'ask_refund', 'decide_request', 'late_fee', 'charge_late', 'allow_late', 'check_out'],
   array['never_deleted', 'payment_guard', 'book_day', 'open_bill', 'bill_state', 'lock_bill', 'money_text',
-    'write_line', 'count_nights', 'night_is_charged', 'keep_deposit', 'room_money', 'current_rate', 'counts_for', 'reference_key',
+    'stay_bill', 'lock_bills_of', 'write_line', 'count_nights', 'night_is_charged', 'keep_deposit', 'room_money', 'current_rate', 'counts_for', 'reference_key',
     'next_receipt', 'deposit_came', 'write_payment', 'my_level', 'over_limit', 'reverse_line', 'refundable']);

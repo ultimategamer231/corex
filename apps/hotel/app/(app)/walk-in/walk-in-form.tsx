@@ -10,9 +10,10 @@ import { KeyRound } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { Facts } from "@/components/bits";
-import { GuestPicker } from "@/components/guest-picker";
+import { WhoPays } from "@/components/who-pays";
 import { IdFields } from "@/components/id-fields";
 import type { Offer } from "@/lib/bookings";
+import type { Payer } from "@/lib/company-data";
 import { addDays, nightsBetween, nightWords } from "@/lib/days";
 import { walkIn } from "../bookings/actions";
 import { getOffers } from "../bookings/offers";
@@ -24,18 +25,21 @@ export function WalkInForm({
   currency,
   dayUseHours,
   askId,
+  payers,
 }: {
   today: string;
   offers: Offer[];
   currency: string;
   dayUseHours: number;
   askId: boolean;
+  payers: readonly Payer[];
 }) {
   const [id] = useState(() => crypto.randomUUID());
   const [until, setUntil] = useState(addDays(today, 1));
   const [dayUse, setDayUse] = useState(false);
   const [offers, setOffers] = useState(first);
   const [picked, setPicked] = useState<string[]>([]);
+  const [company, setCompany] = useState("");
   const [failed, setFailed] = useState(false);
   const [loading, load] = useTransition();
   const [started, setStarted] = useState(false);
@@ -46,7 +50,7 @@ export function WalkInForm({
     if (!started || !valid) return;
     load(async () => {
       try {
-        const next = await getOffers(today, dayUse ? today : until, dayUse);
+        const next = await getOffers(today, dayUse ? today : until, dayUse, company);
         setFailed(false);
         setOffers(next);
         const free = new Set(next.flatMap((o) => o.rooms.map((r) => r.id)));
@@ -55,7 +59,7 @@ export function WalkInForm({
         setFailed(true);
       }
     });
-  }, [today, until, dayUse, valid, started]);
+  }, [today, until, dayUse, company, valid, started]);
 
   const usable = valid && !failed ? offers.filter((o) => o.total_minor !== null) : [];
   const clean = usable
@@ -66,12 +70,13 @@ export function WalkInForm({
     o.rooms.filter((r) => picked.includes(r.id)).map((r) => ({ ...r, offer: o })),
   );
   const total = chosen.reduce((sum, r) => sum + (r.offer.total_minor ?? 0), 0);
+  const payer = payers.find((p) => p.id === company);
   return (
     <ActionForm
       action={walkIn}
       resetOnSuccess={false}
       aria-label="Walk-in guest"
-      className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]"
+      className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:[&>:is([role=alert],[role=status])]:col-span-2"
     >
       <input type="hidden" name="id" value={id} />
       <input
@@ -178,7 +183,14 @@ export function WalkInForm({
         </Panel>
         <Panel id="guest" title="Guest">
           <div className="flex flex-col gap-4">
-            <GuestPicker />
+            <WhoPays
+              payers={payers}
+              company={company}
+              onCompany={(c) => {
+                setStarted(true);
+                setCompany(c);
+              }}
+            />
             {askId ? <IdFields /> : null}
             <FormField name="note" label="Note for the front desk">
               <Input maxLength={500} />
@@ -206,6 +218,11 @@ export function WalkInForm({
               ]}
             />
           )}
+          {payer?.room ? (
+            <p className="text-sm text-ink-soft">
+              It goes on the invoice of {payer.name}, not on the bill of the guest.
+            </p>
+          ) : null}
           <SubmitButton
             variant="accent"
             className="w-full"

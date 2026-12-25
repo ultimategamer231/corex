@@ -128,7 +128,7 @@ $$;
 -- A guest at the door without a booking: booked and checked in in one step, or neither.
 create function {{schema}}.walk_in(
   p_id uuid, p_guest uuid, p_until date, p_day_use boolean, p_rooms jsonb,
-  p_adults int, p_children int, p_note text)
+  p_adults int, p_children int, p_note text, p_company uuid default null)
 returns text language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_number text;
@@ -140,7 +140,7 @@ begin
     return v_number;
   end if;
   v_number := {{schema}}.add_booking(p_id, p_guest, {{schema}}.today(), p_until, p_day_use, p_rooms,
-    p_adults, p_children, 'walk_in', null, p_note, null);
+    p_adults, p_children, 'walk_in', null, p_note, null, p_company);
   perform {{schema}}.check_in(p_id, null);
   return v_number;
 end;
@@ -544,6 +544,7 @@ begin
     raise exception 'This guest has a booking or is here now.' using errcode = 'P0001';
   end if;
   delete from {{schema}}.guest_ids where guest_id = p_guest;
+  delete from {{schema}}.company_guests where guest_id = p_guest;
   update {{schema}}.booking_rooms br set guest_name = null
   from {{schema}}.bookings b where b.id = br.booking_id and b.guest_id = p_guest;
   update {{schema}}.bookings set note = null where guest_id = p_guest;

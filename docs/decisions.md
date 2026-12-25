@@ -583,7 +583,7 @@ The plan with the seven choices you approved on 25 December 2026 is in [hotel-pl
 
 **HOTEL-41. The unit tests on GitHub run four programs at a time, not ten.** With one more product the ten together made a small test of the shared guided tour run out of its five seconds on GitHub's slow computer. The test and its time limit stay as they are. To change it: `test` in `package.json`.
 
-**HOTEL-42. The office writes the menu, the restaurant only says "sold out".** Prices are money rules, so a waiter cannot change them. A line on a bill keeps the price of the moment it was ordered.
+**HOTEL-42. Only the Owner writes the menu and its prices.** The Manager and the restaurant say what is sold out, nothing else, as with the prices of rooms. A line on a bill keeps the price of the moment it was ordered.
 
 **HOTEL-43. The whole hotel has one cash box.** Cash from the restaurant is counted with the cash of the front desk when the day is closed. A second box with its own count can be added when a client asks for it.
 
@@ -604,6 +604,22 @@ The plan with the seven choices you approved on 25 December 2026 is in [hotel-pl
 **HOTEL-51. A repair costs what its expenses cost.** "Ask for money" on a repair makes a normal expense, so somebody else approves it. Only the office sees the sum.
 
 **HOTEL-52. Lost and found.** Housekeepers write down what they found, also without internet, and never see whose room it was. The front desk sees the last three guests of the room and writes down who got it back. Only the office can write down that something was given away. Nothing is deleted.
+
+**HOTEL-53. Company accounts: who does what.** Only the Owner agrees prices. The Manager opens accounts, names who may stay, chooses what the company pays, sends invoices and closes accounts. The front desk sees it all, books for a company and takes its money.
+
+**HOTEL-54. What a company pays goes straight on its invoice of that month, never on the bill of the guest.** So the guest sees and pays only their own part. A late check-out goes where the room goes. Something typed by hand ("Something else") is always for the guest.
+
+**HOTEL-55. The limit for meals is for one guest and one day.** A meal over the limit is split: a part for the company, the rest for the guest. The Manager can choose parts of the menu, for example beer and wine, that the guest always pays.
+
+**HOTEL-56. Only people the company named can stay at its cost.** Taking a name off the list does not end a stay that is running. Changing who pays for a booking counts for the nights that are not on a bill yet.
+
+**HOTEL-57. An invoice is sent after the month is over.** The Manager sends it and writes that down; the days to pay start then. Anything that comes later goes on the invoice of the next month. A discount on an invoice is for the office.
+
+**HOTEL-58. One payment of a company can pay several invoices, the oldest first.** What is left over waits for the next invoice and shows as paid ahead. It has one receipt, is checked once, and is taken back as a whole.
+
+**HOTEL-59. A company guest who does not come is not charged to the company by itself.** The office can add a line to the invoice when that was agreed.
+
+**HOTEL-60. An account is closed only when nobody of the company is here or booked and everything is paid.** The same counts for switching the feature off. Old invoices stay.
 
 ---
 

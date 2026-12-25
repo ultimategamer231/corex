@@ -299,6 +299,12 @@ export function OfflineStay({ booking, saved }: { booking: string; saved: string
                 Nights to come: {money(bill.coming, bill.currency)}
               </p>
             ) : null}
+            {first.company ? (
+              <p className="text-[15px] text-ink-soft">
+                {first.company.name} pays {first.company.room ? "the room" : "a part"}. What it pays
+                is not on this bill.
+              </p>
+            ) : null}
           </div>
         </Panel>
         <div className="flex min-w-0 flex-col gap-6">

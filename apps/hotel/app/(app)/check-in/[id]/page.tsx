@@ -50,6 +50,7 @@ export default async function CheckInPage({ params }: { params: Promise<{ id: st
         r.next_from ?? today,
         r.next_day_use ? (r.next_from ?? today) : (r.next_until ?? today),
         r.next_day_use ?? false,
+        booking.company_id ?? "",
       ),
     ),
   );
@@ -157,6 +158,9 @@ export default async function CheckInPage({ params }: { params: Promise<{ id: st
                 `${booking.adults + booking.children} ${booking.adults + booking.children === 1 ? "person" : "people"}`,
               ],
               ["Agreed price", money(booking.total_minor, baseCurrency)],
+              ...(booking.company_name
+                ? ([["Who pays", `${booking.company_name}, see the booking`]] as [string, string][])
+                : []),
               ...(booking.note ? ([["Note", booking.note]] as [string, string][]) : []),
             ]}
           />
