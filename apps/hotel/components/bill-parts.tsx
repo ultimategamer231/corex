@@ -11,7 +11,13 @@ import type { Bill } from "@/lib/bill";
 import { balanceWords, methodName, rateWords } from "@/lib/money";
 
 /** Total, paid and what is left; what the coming nights add is said, not added. */
-export function BillFacts({ bill, className }: { bill: Bill; className?: string }) {
+export function BillFacts({
+  bill,
+  className,
+}: {
+  bill: Omit<Bill, "guest_name">;
+  className?: string;
+}) {
   const c = bill.currency;
   const left = balanceWords(bill.balance_minor ?? 0);
   return (

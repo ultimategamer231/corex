@@ -67,22 +67,23 @@ export async function freeTonightAction(
   );
 }
 
-const problemSchema = z
-  .object({
-    id: z.uuid(),
-    room: z.union([z.uuid(), z.literal("")]),
-    place: z.string().trim().max(80, "Use at most 80 characters").optional(),
-    what: requiredText("what is wrong", 300),
-  })
-  .refine((d) => d.room !== "" || Boolean(d.place), {
-    path: ["place"],
-    message: "Write down where it is",
-  });
+const placeSchema = (what: string, max: number) =>
+  z
+    .object({
+      id: z.uuid(),
+      room: z.union([z.uuid(), z.literal("")]),
+      place: z.string().trim().max(80, "Use at most 80 characters").optional(),
+      what: requiredText(what, max),
+    })
+    .refine((d) => d.room !== "" || Boolean(d.place), {
+      path: ["place"],
+      message: "Write down where it is",
+    });
 
 export async function reportProblem(_previous: FormState, formData: FormData): Promise<FormState> {
   return runAction(
     formData,
-    { roles: CLEANERS, schema: problemSchema, revalidate: ALL_PAGES },
+    { roles: CLEANERS, schema: placeSchema("what is wrong", 300), revalidate: ALL_PAGES },
     async (d, { supabase }) => {
       must(
         await supabase.rpc("report_problem", {
@@ -93,6 +94,40 @@ export async function reportProblem(_previous: FormState, formData: FormData): P
         }),
       );
       return "Reported. The front desk sees it now.";
+    },
+  );
+}
+
+export async function foundThing(_previous: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    { roles: CLEANERS, schema: placeSchema("what you found", 200), revalidate: ALL_PAGES },
+    async (d, { supabase }) => {
+      must(
+        await supabase.rpc("found_thing", {
+          p_id: d.id,
+          p_room: orNull(d.room || null),
+          p_place: orNull(d.place),
+          p_what: d.what,
+          p_kept_at: "",
+        }),
+      );
+      return "Written down. Bring it to the front desk.";
+    },
+  );
+}
+
+export async function setFixer(_previous: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    {
+      roles: DESK,
+      schema: z.object({ id: z.uuid(), fixer: z.string().trim().max(120).optional() }),
+      revalidate: ALL_PAGES,
+    },
+    async (d, { supabase }) => {
+      must(await supabase.rpc("set_fixer", { p_id: d.id, p_fixer: d.fixer ?? "" }));
+      return "Saved.";
     },
   );
 }

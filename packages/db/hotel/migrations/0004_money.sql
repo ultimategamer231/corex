@@ -30,6 +30,11 @@ create table {{schema}}.bills (
   id uuid primary key default gen_random_uuid(),
   number text not null unique,
   booking_id uuid unique references {{schema}}.bookings (id),
+  -- Not only stays have a bill: also a table in the restaurant, an event, a company's month.
+  kind text not null default 'stay' check (kind in ('stay', 'order', 'event', 'company')),
+  -- Whose bill it is when there is no booking: "Table 4".
+  title text check (length(trim(title)) between 1 and 160),
+  detail text check (length(trim(detail)) between 1 and 200),
   currency text not null check (currency in ('USD', 'LRD')),
   created_at timestamptz not null default now(),
   -- The guest left before everything was paid: who allowed it, why, and when it will be paid.
@@ -37,6 +42,7 @@ create table {{schema}}.bills (
   left_open_by uuid,
   left_open_reason text check (length(trim(left_open_reason)) between 1 and 300),
   pay_by date,
+  check ((kind = 'stay') = (booking_id is not null) and (kind = 'stay') = (title is null)),
   check ((left_open_at is null) = (left_open_reason is null)
     and (left_open_at is null) = (pay_by is null))
 );
@@ -421,7 +427,9 @@ $$;
 -- internet brings its own number and the rate that is printed on it (HOT-21).
 create function {{schema}}.write_payment(
   p_id uuid, p_bill uuid, p_method text, p_currency text, p_amount bigint, p_reference text,
-  p_seen boolean, p_receipt text default null, p_rate numeric default null)
+  p_seen boolean, p_receipt text default null, p_rate numeric default null,
+  -- What it counts for at most: nobody pays L$3,231.90, so a few cents too much stay out.
+  p_most bigint default null)
 returns text language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_bill {{schema}}.bills;
@@ -453,7 +461,7 @@ begin
     counts_minor, reference, reference_key, state, checked_at, checked_by, day, counted_day, taken_at, taken_by)
   values (coalesce(p_id, gen_random_uuid()), p_bill, v_receipt, 'payment', p_method, p_currency, p_amount,
     case when p_currency <> v_bill.currency then coalesce(p_rate, {{schema}}.current_rate()) end,
-    {{schema}}.counts_for(p_amount, p_currency, v_bill.currency, p_rate),
+    least({{schema}}.counts_for(p_amount, p_currency, v_bill.currency, p_rate), p_most),
     case when p_method <> 'cash' then trim(p_reference) end,
     case when p_method <> 'cash' then v_key end,
     case when v_seen then 'counted' else 'to_check' end,
@@ -997,9 +1005,12 @@ $$;
 -- One row for each bill, as the lists show it ----------------------------------------------------------------
 
 create view {{schema}}.bill_list with (security_invoker = true) as
-select b.id, b.number, b.currency, b.booking_id, k.guest_id, k.guest_name, k.guest_phone, k.room_numbers,
-  k.from_date, k.until_date, k.status, l.charged_minor, l.discount_minor, l.tax_minor, p.paid_minor, p.to_check_minor,
+select b.id, b.number, b.kind, b.detail, b.currency, b.booking_id, k.guest_id,
+  coalesce(k.guest_name, b.title) as guest_name, k.guest_phone, k.room_numbers,
+  k.from_date, k.until_date, coalesce(k.status, 'other') as status, l.charged_minor, l.discount_minor, l.tax_minor, p.paid_minor, p.to_check_minor,
   l.charged_minor + l.discount_minor - p.paid_minor as balance_minor,
+  -- What nobody has paid or sent yet.
+  l.charged_minor + l.discount_minor - p.paid_minor - p.to_check_minor as open_minor,
   b.left_open_at, b.left_open_by, b.left_open_reason, b.pay_by,
   -- Nights that are agreed and not on the bill yet.
   (select coalesce(sum(n.price_minor), 0)::bigint from {{schema}}.booking_nights n
@@ -1008,7 +1019,7 @@ select b.id, b.number, b.currency, b.booking_id, k.guest_id, k.guest_name, k.gue
       select 1 from {{schema}}.bill_lines x where x.booking_room_id = r.id
         and (x.night = n.night or x.kind = 'day_use'))) as coming_minor
 from {{schema}}.bills b
-join {{schema}}.booking_list k on k.id = b.booking_id
+left join {{schema}}.booking_list k on k.id = b.booking_id
 join lateral (
   select coalesce(sum(amount_minor) filter (where kind <> 'discount'), 0)::bigint as charged_minor,
     coalesce(sum(amount_minor) filter (where kind = 'discount'), 0)::bigint as discount_minor,

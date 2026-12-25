@@ -118,7 +118,7 @@ export async function talk(me: Me): Promise<Answer> {
         work: work.filter((w) => unsent.has(w.id) || !known.has(w.id)),
       });
     });
-    if (copy.kind === "house") return "ok";
+    if (copy.kind !== "desk") return "ok";
   }
   return "ok";
 }

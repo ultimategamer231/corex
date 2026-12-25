@@ -5,6 +5,7 @@ import type { NightRow } from "@/lib/calendar";
 import { addDays, dayRange, nightsBetween, nightWords } from "@/lib/days";
 import type { Job } from "@/lib/jobs";
 import { countsFor } from "@/lib/money";
+import { foodOn, ordersNow } from "./bar";
 import { atTime, dayOf } from "./time";
 import type { Copy, CopyBill, CopyStay, DeskCopy, RoomState, Work } from "./types";
 
@@ -143,6 +144,7 @@ export function deskNow(copy: DeskCopy, work: readonly Work[], now: Date): Desk 
   const kept = new Set(copy.kept);
   const find = (d: { booking: string; stay: string | null }) =>
     stays.find((s) => (d.stay === null ? s.booking === d.booking : s.id === d.stay));
+  const orders = copy.bar ? ordersNow(copy.bar, work) : [];
   const inside = (room: string) => stays.some((s) => s.room === room && s.status === "in");
 
   for (const w of work) {
@@ -227,6 +229,18 @@ export function deskNow(copy: DeskCopy, work: readonly Work[], now: Date): Desk 
           night: null,
           back: false,
         });
+        break;
+      }
+      case "order": {
+        const { stay, order } = w.data;
+        const bill = bills.get(stays.find((s) => s.id === stay)?.booking ?? "");
+        if (bill && stay)
+          bill.lines.push(
+            ...foodOn(
+              orders.filter((o) => o.id === order),
+              stay,
+            ),
+          );
         break;
       }
       case "late": {

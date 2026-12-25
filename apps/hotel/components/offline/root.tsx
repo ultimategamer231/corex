@@ -26,7 +26,8 @@ import {
 } from "./look-pages";
 import { OfflineCheckIn, OfflineNewBooking, OfflineWalkIn } from "./arrive-pages";
 import { OfflineCheckOut, OfflineCount, OfflinePay, OfflineReceipt } from "./money-pages";
-import { OfflineClean, OfflineRepairs } from "./house-pages";
+import { OfflineNewOrder, OfflineOrder, OfflineOrders } from "./bar-pages";
+import { OfflineClean, OfflineFound, OfflineRepairs } from "./house-pages";
 
 type Loaded = { file: DeviceFile; work: Work[]; now: Date };
 /** `null`: nothing on this device to work with. `undefined`: not looked yet. */
@@ -98,10 +99,12 @@ export function OfflineRoot() {
 const SAVED: Record<string, string> = {
   out: "Checked out. The room is on the list to clean.",
   count: "The count is kept. The Manager sees it when the internet is back.",
+  order: "Kept. The bill stays open.",
   booking: "Written down. It is confirmed when the internet is back and a room is free.",
 };
+const TITLES = { desk: "Front desk", house: "Rooms to clean", bar: "Restaurant" };
 /** Pages where somebody may be typing: they are never taken away. */
-const FORM = /^\/(walk-in|close|check-in|check-out|bookings\/new|bills\/[^/]+\/pay)/;
+const FORM = /^\/(walk-in|close|check-in|check-out|bookings\/new|bills\/[^/]+\/pay|orders\/.)/;
 
 function Desk({ url }: { url: URL }) {
   const { file, desk, go, reload } = useOfflineDevice();
@@ -119,7 +122,8 @@ function Desk({ url }: { url: URL }) {
   const online = useCallback(() => {
     // Numbers made here mean something only here; the booking has the same one everywhere.
     const [page, id = ""] = pathname.split("/").filter(Boolean);
-    let to = pathname + url.search;
+    // Without internet every address works; with it the room board is for the front desk.
+    let to = !desk && page === "rooms" ? "/" : pathname + url.search;
     if (desk && ["check-out", "bills", "receipt"].includes(page ?? "") && id) {
       const booking =
         desk.stays.find((s) => s.id === id)?.booking ??
@@ -177,7 +181,7 @@ function Desk({ url }: { url: URL }) {
     };
   }, []);
 
-  const title = `${copy.kind === "desk" ? "Front desk" : "Rooms to clean"} without internet`;
+  const title = `${TITLES[copy.kind]} without internet`;
   useEffect(() => {
     document.title = title;
   }, [title]);
@@ -245,7 +249,7 @@ function Desk({ url }: { url: URL }) {
           >
             {copy.kind === "desk"
               ? "Check-in, payments, extras and check-out are kept on this computer and sent by themselves later."
-              : "Everything is kept on this phone and sent by itself later."}
+              : "Everything is kept on this device and sent by itself later."}
           </CutBanner>
         )}
         {saved && SAVED[saved] ? (
@@ -260,8 +264,15 @@ function Desk({ url }: { url: URL }) {
 }
 
 function Page({ pathname, query }: { pathname: string; query: URLSearchParams }) {
-  const { desk } = useOfflineDevice();
+  const { desk, file } = useOfflineDevice();
   const [page = "rooms", id, more] = pathname.split("/").filter(Boolean);
+  if (file.copy.bar && page === "orders") {
+    if (!id) return <OfflineOrders />;
+    return id === "new" ? <OfflineNewOrder /> : <OfflineOrder id={id} />;
+  }
+  if (file.copy.kind === "bar")
+    return page === "rooms" ? <OfflineNewOrder /> : <NeedsInternet home="/orders/new" />;
+  if (page === "found") return <OfflineFound />;
   if (page === "clean") return <OfflineClean />;
   if (page === "repairs") return <OfflineRepairs />;
   if (!desk) return page === "rooms" ? <OfflineClean /> : <NeedsInternet home="/clean" />;

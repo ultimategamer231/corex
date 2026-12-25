@@ -583,6 +583,28 @@ The plan with the seven choices you approved on 25 December 2026 is in [hotel-pl
 
 **HOTEL-41. The unit tests on GitHub run four programs at a time, not ten.** With one more product the ten together made a small test of the shared guided tour run out of its five seconds on GitHub's slow computer. The test and its time limit stay as they are. To change it: `test` in `package.json`.
 
+**HOTEL-42. The office writes the menu, the restaurant only says "sold out".** Prices are money rules, so a waiter cannot change them. A line on a bill keeps the price of the moment it was ordered.
+
+**HOTEL-43. The whole hotel has one cash box.** Cash from the restaurant is counted with the cash of the front desk when the day is closed. A second box with its own count can be added when a client asks for it.
+
+**HOTEL-44. Taking something off a table's bill.** Before anything is paid, the waiter takes off what they wrote themselves today, with a reason; everything else is for the office. The office sees every line that was taken off, with the name, under Restaurant bills. After the first payment the rules of every other bill count, with two persons. When the last line is taken off, the bill is cancelled.
+
+**HOTEL-45. Guests may put food on their room, unless the front desk says no.** On every booking the front desk can change it to "pays at the table". The restaurant sees only the room number and the last name of guests who are here and may sign, and asks the guest for that name.
+
+**HOTEL-46. Food has no hotel tax,** like the extras (breakfast, laundry). The tax of the rooms stays on the nights. Ask an accountant whether the restaurant needs a tax of its own; it is not built.
+
+**HOTEL-47. Mobile money in the restaurant counts when the front desk or the office has seen it,** as everywhere in the hotel. The waiter writes down the number of the message and the table can leave.
+
+**HOTEL-48. The restaurant works without internet on any phone or tablet,** because it keeps no records of guests: only the menu, open bills, and the room and last name of who may sign. Without internet it takes cash for the whole bill, puts food on a room, or keeps a bill open. Mobile money and taking things off wait. The paper then shows a short code; the receipt gets its R- number when it arrives.
+
+**HOTEL-49. What was eaten without internet is never lost.** The price the guest was told stays, and the Manager reads about a difference. If the guest has left the hotel meanwhile, the bill stays open in the restaurant and the Manager is told.
+
+**HOTEL-50. Cash on a restaurant phone that was not sent yet is not known when the day is closed.** The count then shows too much on that day and too little on the next. The front desk computers do warn. Connect the phone before closing the day.
+
+**HOTEL-51. A repair costs what its expenses cost.** "Ask for money" on a repair makes a normal expense, so somebody else approves it. Only the office sees the sum.
+
+**HOTEL-52. Lost and found.** Housekeepers write down what they found, also without internet, and never see whose room it was. The front desk sees the last three guests of the room and writes down who got it back. Only the office can write down that something was given away. Nothing is deleted.
+
 ---
 
 ## What Claude always leaves to you

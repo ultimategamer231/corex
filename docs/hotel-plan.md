@@ -230,7 +230,7 @@ Each block ends with tests, a check for faults and a push. The database rules co
 - [x] **H5. The day and expenses:** counting the cash, closing the day, corrections, expenses with asking and approving, the Manager's and Owner's dashboards
 - [x] **H6. Without internet:** front desk computers, kept rooms, everything in the list above, "Needs attention"
 - [x] **H7. The booking page:** for guests on their phone, deposits, cancelling, protection against people who block rooms and never pay
-- [ ] **H8. Restaurant and house extras:** menu, tables, bills on a room, repairs with their cost, lost and found
+- [x] **H8. Restaurant and house extras:** menu, tables, bills on a room, repairs with their cost, lost and found
 - [ ] **H9. Companies:** agreed prices, who may stay, what the company pays, one invoice for each month, statements
 - [ ] **H10. Halls and events:** hall calendar, by the hour or day, packages, setting up, deposits and parts, rooms for the event
 - [ ] **H11. Messages:** WhatsApp texts ready to send, texts the hotel can change, optional SMS, who agreed

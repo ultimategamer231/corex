@@ -6,8 +6,10 @@ import {
   Footprints,
   LogIn,
   LogOut,
+  PackageSearch,
   ReceiptText,
   SprayCan,
+  UtensilsCrossed,
   Wrench,
 } from "lucide-react";
 import type * as React from "react";
@@ -22,6 +24,8 @@ export const WORK_ICON: Record<WorkKind, React.ReactElement> = {
   check_out: <LogOut />,
   clean: <SprayCan />,
   problem: <Wrench />,
+  found: <PackageSearch />,
+  order: <UtensilsCrossed />,
   count: <ClipboardCheck />,
   booking: <CalendarPlus />,
 };

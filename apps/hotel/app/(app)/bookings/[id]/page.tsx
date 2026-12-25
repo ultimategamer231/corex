@@ -25,6 +25,7 @@ import { BillFacts } from "@/components/bill-parts";
 import { Back, Facts, Lines } from "@/components/bits";
 import { FormDialog } from "@/components/form-dialog";
 import { GuestLink } from "@/components/guest-link";
+import { MaySign } from "@/components/may-sign";
 import { MoveDialog } from "@/components/move-dialog";
 import { StateBadge } from "@/components/state-badge";
 import { CheckOutLink } from "@/components/today-lists";
@@ -87,11 +88,12 @@ export default async function BookingPage({ params, searchParams }: Props) {
     ]);
   if (!booking) notFound();
   bookingRooms.sort((a, b) => a.from_date.localeCompare(b.from_date) || byNumber(a.rooms, b.rooms));
-  const [{ on }, rules, guest, bill] = await Promise.all([
+  const [{ on }, rules, guest, bill, sign] = await Promise.all([
     getFeatures(),
     getRules(),
     supabase.from("guests").select("*").eq("id", booking.guest_id).maybeSingle().then(rows),
     supabase.from("bill_list").select("*").eq("booking_id", id).maybeSingle().then(rows),
+    supabase.from("bookings").select("may_sign").eq("id", id).maybeSingle().then(rows),
   ]);
   if (!guest) notFound();
   // Somebody who booked on the page is a new guest until the front desk has looked.
@@ -409,6 +411,9 @@ export default async function BookingPage({ params, searchParams }: Props) {
                 <p className="text-[15px] text-ink-soft">No phone number</p>
               )}
               {guest.note ? <p className="text-[15px]">{guest.note}</p> : null}
+              {open && on.has("restaurant") ? (
+                <MaySign booking={id} may={sign?.may_sign ?? false} />
+              ) : null}
               {known.map((k) => (
                 <div key={k.id} className="flex flex-col items-start gap-2 rounded-lg bg-tint p-3">
                   <p className="text-[15px]">

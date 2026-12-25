@@ -602,9 +602,10 @@ describe("HOT-10: who never sees money", () => {
         "bill_lines",
         "bill_payments",
         "requests",
-        "rates",
         "extras",
         "bill_list",
+        // The restaurant takes Liberian dollars too, so it knows the rate.
+        ...(who === "house" ? ["rates"] : []),
       ])
         expect(await h.as(who, `select * from $s.${table}`), `${who} ${table}`).toEqual([]);
       await expect(pay(s, 100, { who })).rejects.toThrow("your role");

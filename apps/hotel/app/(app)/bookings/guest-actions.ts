@@ -6,6 +6,7 @@ import type { FormState } from "@corex/product/form-state";
 import { z } from "zod";
 import { dbMessage, must, runAction, uuid } from "@/lib/action";
 import { DESK } from "@/lib/roles";
+import { checkbox } from "@/lib/schemas";
 import { requireRoles } from "@/lib/session";
 
 /** A link that opens this booking on the guest's phone, once (HOT-18). Only its hash is kept. */
@@ -35,6 +36,21 @@ export async function sameGuest(_previous: FormState, formData: FormData): Promi
     async ({ booking, guest }, { supabase }) => {
       must(await supabase.rpc("same_guest", { p_booking: booking, p_guest: guest }));
       return "Saved. The booking is with the past stays now.";
+    },
+  );
+}
+
+export async function setMaySign(_previous: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    {
+      roles: DESK,
+      schema: z.object({ booking: uuid("a booking"), may: checkbox }),
+      revalidate: ["/"],
+    },
+    async ({ booking, may }, { supabase }) => {
+      must(await supabase.rpc("set_may_sign", { p_booking: booking, p_may: may }));
+      return "Saved.";
     },
   );
 }

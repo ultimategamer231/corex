@@ -38,7 +38,9 @@ function listOf(supabase: HotelDb, show: BillsShow, search: string) {
     );
   }
   if (show === "here") return query.eq("status", "in");
-  if (show === "open") return query.neq("status", "in").gt("balance_minor", 0);
+  // A restaurant bill that was paid with mobile money only waits for the front desk to look.
+  if (show === "open")
+    return query.neq("status", "in").or("open_minor.gt.0,and(kind.eq.stay,balance_minor.gt.0)");
   if (show === "back") return query.not("status", "in", "(booked,in)").lt("balance_minor", 0);
   return query;
 }
@@ -84,6 +86,12 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
   );
   const link = (p: Params) =>
     `/bills?${new URLSearchParams(Object.entries(p).filter(([, v]) => v) as [string, string][]).toString()}`;
+  const roomsOf = (b: (typeof bills)[number]) =>
+    `${b.room_numbers?.includes(",") ? "Rooms" : "Room"} ${b.room_numbers}`;
+  const daysOf = (b: (typeof bills)[number]) =>
+    b.kind === "stay"
+      ? stayWords(b.from_date ?? "", b.until_date ?? "", b.from_date === b.until_date)
+      : b.detail;
   const left = (balance: number | null, currency: string) => {
     const words = balanceWords(balance ?? 0);
     return words.amount === 0 ? (
@@ -175,7 +183,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
                     <p className="-mt-2 text-sm text-muted">{b.number}</p>
                   </Cell>
                   <Cell className="whitespace-nowrap">
-                    {stayWords(b.from_date ?? "", b.until_date ?? "", b.from_date === b.until_date)}
+                    {daysOf(b)}
                     {b.pay_by && (b.balance_minor ?? 0) > 0 ? (
                       <span
                         className={
@@ -212,12 +220,8 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
                 }
                 badge={<span className="text-right">{left(b.balance_minor, b.currency)}</span>}
               >
-                <span>
-                  {b.room_numbers?.includes(",") ? "Rooms" : "Room"} {b.room_numbers}
-                </span>
-                <span>
-                  {stayWords(b.from_date ?? "", b.until_date ?? "", b.from_date === b.until_date)}
-                </span>
+                {b.room_numbers ? <span>{roomsOf(b)}</span> : null}
+                <span>{daysOf(b)}</span>
                 <span>{b.number}</span>
                 {b.guest_phone ? <span>{formatPhone(b.guest_phone)}</span> : null}
               </CardListItem>

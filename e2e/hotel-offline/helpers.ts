@@ -62,7 +62,10 @@ export async function cut(page: Page, context: BrowserContext) {
 /** Back again: everything is sent, and the page comes from the server. */
 export async function reconnect(page: Page, context: BrowserContext) {
   await context.setOffline(false);
-  await expect.poll(() => outboxItems(page, "hotel"), { timeout: 30_000 }).toHaveLength(0);
+  // The page goes back to the server by itself in between, which ends a question to the old one.
+  await expect
+    .poll(() => outboxItems(page, "hotel").catch(() => ["the page changes"]), { timeout: 30_000 })
+    .toHaveLength(0);
 }
 
 export { open };

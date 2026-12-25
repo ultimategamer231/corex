@@ -16,14 +16,13 @@ export function WaitingToSend() {
   const { file, work } = useOfflineDevice();
   const ids = new Set(items.map((i) => i.id));
   const list = work.filter((w) => ids.has(w.id));
-  const phone = file.copy.kind === "house";
   if (list.length === 0) return null;
   const look = lookOf(file, work);
   return (
     <Panel
       id="waiting"
       title="Waiting to be sent"
-      caption={`${list.length} on this ${phone ? "phone" : "computer"}`}
+      caption={`${list.length} on this ${file.copy.kind === "desk" ? "computer" : "device"}`}
     >
       <Lines className="max-h-96 overflow-y-auto">
         {list.map((w) => {
@@ -47,7 +46,7 @@ export function WaitingToSend() {
   );
 }
 
-function Points({ works, list }: { works: boolean; list: string[] }) {
+export function Points({ works, list }: { works: boolean; list: string[] }) {
   const Icon = works ? Check : Clock;
   return (
     <ul className="flex flex-col gap-2.5 text-[15px]">

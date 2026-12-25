@@ -49,6 +49,12 @@ export async function switchTo(page: Page, role: Role) {
 }
 
 export async function check(page: Page) {
+  // A message that is just appearing or fading is half see-through; measure before or after.
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll("[data-sonner-toast]")].every(
+      (t) => getComputedStyle(t).opacity === "1",
+    ),
+  );
   await expectNoSeriousA11yViolations(page);
   await expectNoHorizontalOverflow(page);
   await expectTouchTargets(page);

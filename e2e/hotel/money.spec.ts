@@ -76,7 +76,10 @@ test("a bill from the first line to the refund", async ({ page }) => {
   await switchTo(page, "manager");
   await open(page, "/refunds");
   await page.getByRole("button", { name: `Approve for ${name}` }).click();
-  await expect(page.getByRole("button", { name: `Approve for ${name}` })).toHaveCount(0);
+  // The button changes its words at once; the answer is there when the line has moved.
+  await expect(
+    page.getByRole("listitem").filter({ hasText: name }).filter({ hasText: "Approved by" }),
+  ).toBeVisible();
   await open(page, bill);
   await expect(row("Given back, cash")).toContainText("-US$1.00");
   await expect(sum).toContainText("Left to payUS$0.00");

@@ -5,19 +5,18 @@ import { Badge } from "@corex/ui/components/badge";
 import { buttonVariants } from "@corex/ui/components/button";
 import { Panel } from "@corex/ui/components/dashboard";
 import { EmptyState } from "@corex/ui/components/empty-state";
-import { Input } from "@corex/ui/components/input";
 import { PageHeader } from "@corex/ui/components/page-header";
-import { Select } from "@corex/ui/components/select";
 import { ChevronLeft, ChevronRight, Plus, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
+import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Facts, Lines } from "@/components/bits";
+import { ExpenseFields } from "@/components/expense-fields";
 import { FormDialog } from "@/components/form-dialog";
 import { Cell, Head, HotelTable, WIDE } from "@/components/table";
 import { type ExpenseKind, expenseName, EXPENSES } from "@/lib/cash";
 import { addDays, monthYear, shortDay } from "@/lib/days";
-import { CURRENCY_NAMES, methodName, METHODS } from "@/lib/money";
+import { CURRENCY_NAMES, methodName } from "@/lib/money";
 import { DESK, OFFICE } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 import { staffNames } from "@/lib/staff";
@@ -111,48 +110,7 @@ export default async function ExpensesPage({
             action={askExpense}
             submit="Ask"
           >
-            <FormField name="what" label="What for?" required>
-              <Input maxLength={200} autoComplete="off" />
-            </FormField>
-            <div className="grid grid-cols-2 gap-4">
-              <FormField name="amount" label="Amount" required>
-                <Input inputMode="decimal" autoComplete="off" />
-              </FormField>
-              <FormField name="currency" label="Currency">
-                <Select defaultValue="USD">
-                  {Object.entries(CURRENCY_NAMES).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-              </FormField>
-              <FormField name="kind" label="Kind">
-                <Select defaultValue="other">
-                  {Object.entries(EXPENSES).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-              </FormField>
-              <FormField name="method" label="Paid from">
-                <Select defaultValue="cash">
-                  {Object.entries(METHODS).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {key === "cash" ? "Cash box" : label}
-                    </option>
-                  ))}
-                </Select>
-              </FormField>
-            </div>
-            <FormField
-              name="detail"
-              label="How much and why"
-              hint="For example 40 gallons at US$4.50"
-            >
-              <Input maxLength={500} autoComplete="off" />
-            </FormField>
+            <ExpenseFields />
           </FormDialog>
         }
       />

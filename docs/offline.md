@@ -34,5 +34,6 @@ The front desk of a hotel cannot stop, so Hotel goes further than the other apps
 - **A front desk computer** is named by the Owner in Settings, Computers, on the computer itself. Its secret is in a cookie that pages cannot read (`corex-desk`), and the database keeps only the hash.
 - **The copy of today** (`desk_copy()`) is on the device in the cache `hotel-desk`: rooms, guests of today and tomorrow, their bills, and two weeks of the calendar. It never has ID numbers. It is asked for every minute and after every page, and removed when somebody signs out.
 - **Without internet** the service worker answers every page with `/~offline`, which shows the same pages from the copy and the work done since (`lib/offline/state.ts`, `components/offline`).
+- **The restaurant** (menu, open bills, room and last name of who may sign) and **the housekeeper** (rooms to clean) keep their own small copy on any phone or tablet.
 - **Work** goes to the outbox and later, in order, to `/api/desk/entries` and `desk_apply()`. That function stores it first and then uses it. What cannot be used waits in "Needs attention".
 - **Tests:** `packages/db/test/hotel-offline.db.test.ts`, `apps/hotel/lib/offline/state.test.ts` and the Playwright project `hotel-offline`, which cuts the internet.

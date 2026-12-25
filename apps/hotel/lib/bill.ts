@@ -1,5 +1,6 @@
 import { rows } from "@corex/product/queries";
 import { cache } from "react";
+import { stayWords } from "./days";
 import { getSession } from "./session";
 
 /** Liberian dollars for one US dollar, by the rate that counts now; null when none was set. */
@@ -31,8 +32,18 @@ export async function dueOf(bookings: (string | null)[]) {
   );
 }
 
+/** What a bill is about, next to its number: "SG-1002, room 104, Tue 12 to Fri 15 Jan, 3 nights". */
+export function billWords(b: Pick<Bill, "kind" | "number" | "detail"> & Partial<Bill>): string {
+  if (b.kind !== "stay") return [b.number, b.detail].filter(Boolean).join(", ");
+  const room = b.room_numbers?.includes(",") ? "rooms" : "room";
+  const stay = stayWords(b.from_date ?? "", b.until_date ?? "", b.from_date === b.until_date);
+  return `${b.number}, ${room} ${b.room_numbers}, ${stay}`;
+}
+
 export const getBill = cache(async (id: string) => {
   const { supabase } = await getSession();
-  return supabase.from("bill_list").select("*").eq("id", id).maybeSingle().then(rows);
+  const bill = await supabase.from("bill_list").select("*").eq("id", id).maybeSingle().then(rows);
+  // The guest, or the table: one of them is always there.
+  return bill && { ...bill, guest_name: bill.guest_name ?? "" };
 });
 export type Bill = NonNullable<Awaited<ReturnType<typeof getBill>>>;

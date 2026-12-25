@@ -25,6 +25,8 @@ create table {{schema}}.expenses (
   -- The day it was paid, and belongs to.
   day date,
   reverses_id uuid unique references {{schema}}.expenses (id),
+  -- What a repair cost is the sum of its expenses, so nothing is written down twice.
+  repair_id uuid references {{schema}}.repairs (id),
   check ((state = 'waiting') = (decided_at is null)),
   check ((state = 'paid') = (paid_at is not null) and (state = 'paid') = (day is not null)),
   check ((reverses_id is null) = (amount_minor > 0)),
@@ -32,6 +34,7 @@ create table {{schema}}.expenses (
   constraint expenses_two_people check (decided_by is distinct from asked_by or reverses_id is not null)
 );
 create index expenses_day_idx on {{schema}}.expenses (day);
+create index expenses_repair_idx on {{schema}}.expenses (repair_id) where repair_id is not null;
 create index expenses_open_idx on {{schema}}.expenses (asked_at) where state in ('waiting', 'approved');
 
 create table {{schema}}.cash_counts (
@@ -325,16 +328,18 @@ $$;
 -- Expenses ---------------------------------------------------------------------------------------------
 
 create function {{schema}}.ask_expense(
-  p_id uuid, p_kind text, p_what text, p_detail text, p_amount bigint, p_currency text, p_method text)
+  p_id uuid, p_kind text, p_what text, p_detail text, p_amount bigint, p_currency text, p_method text,
+  p_repair uuid default null)
 returns void language plpgsql volatile security definer set search_path = '' as $$
 begin
   perform {{schema}}.require_desk();
   if coalesce(p_amount, 0) not between 1 and 10000000000 then
     raise exception 'Enter the amount.' using errcode = 'P0001';
   end if;
-  insert into {{schema}}.expenses (id, kind, what, detail, amount_minor, currency, method, asked_at, asked_by, asked_day)
+  insert into {{schema}}.expenses (id, kind, what, detail, amount_minor, currency, method, asked_at, asked_by, asked_day,
+    repair_id)
   values (coalesce(p_id, gen_random_uuid()), p_kind, trim(p_what), nullif(trim(p_detail), ''), p_amount, p_currency,
-    p_method, {{schema}}.clock(), (select auth.uid()), {{schema}}.today())
+    p_method, {{schema}}.clock(), (select auth.uid()), {{schema}}.today(), p_repair)
   on conflict (id) do nothing;
 end;
 $$;
@@ -425,9 +430,10 @@ begin
     raise exception 'Write down why.' using errcode = 'P0001';
   end if;
   insert into {{schema}}.expenses (id, kind, what, detail, amount_minor, currency, method, state, asked_at, asked_by,
-    asked_day, decided_at, decided_by, paid_at, paid_by, day, reverses_id)
+    asked_day, decided_at, decided_by, paid_at, paid_by, day, reverses_id, repair_id)
   values (v_new, v_row.kind, v_row.what, trim(p_reason), -v_row.amount_minor, v_row.currency, v_row.method, 'paid',
-    {{schema}}.clock(), v_me, {{schema}}.today(), {{schema}}.clock(), v_me, {{schema}}.clock(), v_me, v_day, p_id);
+    {{schema}}.clock(), v_me, {{schema}}.today(), {{schema}}.clock(), v_me, {{schema}}.clock(), v_me, v_day, p_id,
+    v_row.repair_id);
   if v_row.method = 'cash' then
     insert into {{schema}}.box_moves (kind, currency, amount_minor, expense_id, day, moved_at, moved_by)
     values ('expense', v_row.currency, v_row.amount_minor, v_new, v_day, {{schema}}.clock(), v_me);

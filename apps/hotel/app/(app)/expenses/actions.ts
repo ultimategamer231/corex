@@ -23,6 +23,7 @@ export async function askExpense(_previous: FormState, formData: FormData): Prom
         amount: amountField("Enter an amount, for example 45", { max: 10_000_000_000n }),
         currency: z.enum(keyOf(CURRENCY_NAMES)),
         method: z.enum(keyOf(METHODS)),
+        repair: z.uuid().optional(),
       }),
       revalidate: ALL_PAGES,
     },
@@ -36,6 +37,7 @@ export async function askExpense(_previous: FormState, formData: FormData): Prom
           p_amount: d.amount,
           p_currency: d.currency,
           p_method: d.method,
+          p_repair: orNull(d.repair),
         }),
       );
       return "Asked. Somebody else says yes or no.";

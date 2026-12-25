@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { Back } from "@/components/bits";
 import { PayForm } from "@/components/pay-form";
 import { must } from "@/lib/action";
-import { getBill, getRate } from "@/lib/bill";
+import { billWords, getBill, getRate } from "@/lib/bill";
 import { DESK } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { takePayment } from "../../actions";
@@ -32,10 +32,7 @@ export default async function PayPage({
       <Back href={leaving ? `/check-out/${leaving}` : `/bills/${id}`}>
         {leaving ? "Check-out" : "Bill"}
       </Back>
-      <PageHeader
-        title="Take a payment"
-        description={`${bill.guest_name}, ${bill.room_numbers?.includes(",") ? "rooms" : "room"} ${bill.room_numbers}`}
-      />
+      <PageHeader title="Take a payment" description={`${bill.guest_name}, ${billWords(bill)}`} />
       <PayForm
         action={takePayment}
         bill={id}

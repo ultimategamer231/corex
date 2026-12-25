@@ -37,7 +37,7 @@ create table {{schema}}.desk_entries (
   id uuid primary key,
   computer_id uuid references {{schema}}.desk_computers (id),
   kind text not null check (kind in ('check_in', 'walk_in', 'payment', 'extra', 'late', 'check_out',
-    'clean', 'problem', 'count', 'booking')),
+    'clean', 'problem', 'count', 'booking', 'order', 'found')),
   payload jsonb not null,
   happened_at timestamptz not null,
   received_at timestamptz not null,
@@ -672,7 +672,8 @@ declare
   v_tonight date := {{schema}}.today();
 begin
   select * into e from {{schema}}.desk_entries where id = p_id for update;
-  if e.computer_id is null and not p_confirmed and e.kind not in ('clean', 'problem') then
+  -- A housekeeper and the restaurant work on their own phone or tablet.
+  if e.computer_id is null and not p_confirmed and e.kind not in ('clean', 'problem', 'order', 'found') then
     update {{schema}}.desk_entries
     set problem = 'This came from a computer that is not a front desk computer.' where id = p_id;
     return 'attention';
@@ -718,7 +719,7 @@ declare
   v_me uuid := {{schema}}.my_computer();
   v_now timestamptz := {{schema}}.clock();
 begin
-  perform {{schema}}.require_role(array['admin', 'manager', 'front_desk', 'housekeeper']);
+  perform {{schema}}.require_role(array['admin', 'manager', 'front_desk', 'housekeeper', 'restaurant']);
   if p_id is null or jsonb_typeof(p_payload) is distinct from 'object' or pg_column_size(p_payload) > 20000 then
     raise exception 'This cannot be read.' using errcode = '22023';
   end if;

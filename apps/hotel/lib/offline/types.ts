@@ -6,6 +6,7 @@ import type { NoteCounts } from "@/lib/cash";
 import type { FeatureId } from "@/lib/features";
 import type { Job } from "@/lib/jobs";
 import type { Method } from "@/lib/money";
+import type { MenuItem, SigningRoom } from "@/lib/orders";
 
 export type CopyStay = {
   /** For a guest who came to the door without internet: the id of the booking. */
@@ -80,6 +81,21 @@ export type CopyNight = {
   waiting: boolean | null;
 };
 
+/** For whoever works in the restaurant, on any device. */
+export type BarPart = {
+  currency: Currency;
+  rate: number | null;
+  menu: MenuItem[];
+  signing: SigningRoom[];
+  orders: {
+    id: string;
+    number: string;
+    place: string;
+    opened_at: string;
+    items: { id: string; item: string; name: string; price_minor: number; count: number }[];
+  }[];
+};
+
 export type DeskCopy = {
   kind: "desk";
   day: string;
@@ -101,6 +117,7 @@ export type DeskCopy = {
   stays: CopyStay[];
   bills: CopyBill[];
   nights: CopyNight[];
+  bar?: BarPart;
 };
 
 export type HouseCopy = {
@@ -111,9 +128,19 @@ export type HouseCopy = {
   day_starts: string;
   cleaning: Job[];
   rooms: { id: string; number: string }[];
+  bar?: BarPart;
 };
 
-export type Copy = DeskCopy | HouseCopy;
+export type BarCopy = {
+  kind: "bar";
+  day: string;
+  at: string;
+  timezone: string;
+  day_starts: string;
+  bar: BarPart;
+};
+
+export type Copy = DeskCopy | HouseCopy | BarCopy;
 
 export type RoomState = "clean" | "dirty" | "cleaning";
 
@@ -154,6 +181,15 @@ export type WorkData = {
   check_out: { booking: string; stay: string | null; late_reason: string | null };
   clean: { room: string; state: RoomState };
   problem: { room: string | null; place: string | null; what: string };
+  found: { room: string | null; place: string | null; what: string };
+  /** What came on the bill of a table now, and how it ended if it did. */
+  order: {
+    order: string;
+    place: string;
+    items: { id: string; item: string; count: number; told: number }[];
+    pay: { id: string; currency: Currency; amount: number; rate: number | null } | null;
+    stay: string | null;
+  };
   count: { day: string; notes: NoteCounts };
   booking: {
     booking: string;

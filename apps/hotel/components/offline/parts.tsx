@@ -11,7 +11,7 @@ import { optionalText, requiredText } from "@corex/product/fields";
 import { balanceWords, methodName } from "@/lib/money";
 import { type DeskBill } from "@/lib/offline/state";
 import type { CopyStay } from "@/lib/offline/types";
-import { type NewWork, useWorkForm } from "./context";
+import { type NewWork, useOfflineDevice, useWorkForm } from "./context";
 
 export const TWO = "grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]";
 export const LINK = "inline-flex min-h-11 items-center font-semibold text-primary hover:underline";
@@ -25,21 +25,31 @@ export const walkInOf = (made: NewWork[]) =>
   made.find((w) => w.kind === "walk_in")?.data.booking ?? "";
 export const GONE = "This has just changed on this computer. Look at the list again.";
 
+const placed = (what: string, max: number) =>
+  z
+    .object({
+      room: z.uuid().or(z.literal("")).optional(),
+      place: optionalText,
+      what: requiredText(what, max),
+    })
+    .refine((d) => d.room || d.place, { path: ["place"], message: "Enter the place" });
+
 export function useCleaning() {
+  const { file } = useOfflineDevice();
+  const found = useWorkForm(
+    placed("what you found", 200),
+    (d) => [{ kind: "found", data: { room: d.room || null, place: d.place, what: d.what } }],
+    "Kept on this device. Bring it to the front desk.",
+  );
   return {
+    found: file.me.features.includes("lost_found") ? found : undefined,
     setState: useWorkForm(
       z.object({ id: z.uuid(), state: z.enum(["clean", "dirty", "cleaning"]) }),
       (d) => [{ kind: "clean", data: { room: d.id, state: d.state } }],
       "",
     ),
     report: useWorkForm(
-      z
-        .object({
-          room: z.uuid().or(z.literal("")).optional(),
-          place: optionalText,
-          what: requiredText("what is wrong", 300),
-        })
-        .refine((d) => d.room || d.place, { path: ["place"], message: "Enter the place" }),
+      placed("what is wrong", 300),
       (d) => [{ kind: "problem", data: { room: d.room || null, place: d.place, what: d.what } }],
       "Kept on this device. The front desk sees it when the internet is back.",
     ),
@@ -112,6 +122,8 @@ export function NotHere() {
   );
 }
 
+const HOMES = { "/clean": "Rooms to clean", "/orders/new": "New bill" };
+
 export function NeedsInternet({ home }: { home: string }) {
   return (
     <div className="flex flex-col items-start gap-4">
@@ -120,7 +132,7 @@ export function NeedsInternet({ home }: { home: string }) {
         It opens again by itself when the connection is back.
       </p>
       <Link href={home} className={buttonVariants({ variant: "primary" })}>
-        {home === "/clean" ? "Rooms to clean" : "Room board"}
+        {HOMES[home as keyof typeof HOMES] ?? "Room board"}
       </Link>
     </div>
   );

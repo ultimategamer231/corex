@@ -267,10 +267,13 @@ describe("HOT-10: what a housekeeper never sees", () => {
       types.map((t) => (t === "uuid" ? `'${rooms[0]?.id ?? ""}'::uuid` : `null::${t}`)).join(", ");
     for (const who of ["house", "bar"] as const) {
       const heard: string[] = [];
+      // To put a bill on a room the restaurant needs the last name of who is in it, and only
+      // these two answer it.
+      const names: string[] = [];
       for (const { name } of tables)
         heard.push(JSON.stringify(await h.as(who, `select * from $s.${name}`)));
       for (const f of functions)
-        heard.push(
+        (who === "bar" && ["signing_rooms", "desk_copy"].includes(f.name) ? names : heard).push(
           JSON.stringify(
             await h
               .as(who, `select $s.${f.name}(${ask(f.types)})::text as v`)
@@ -280,6 +283,13 @@ describe("HOT-10: what a housekeeper never sees", () => {
       const all = heard.join("\n");
       expect(all.length).toBeGreaterThan(500);
       expect(all).not.toMatch(/Nimely|Patience|770000001|_minor":"?[1-9]/);
+      if (who === "house") expect(names).toEqual([]);
+      else expect(names).toHaveLength(2);
+      for (const answer of names) {
+        expect(answer).toContain("101");
+        expect(answer.match(/Nimely/g)).toHaveLength(1);
+        expect(answer).not.toMatch(/Patience|770000001|102/);
+      }
     }
   });
 });

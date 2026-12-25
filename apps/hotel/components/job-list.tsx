@@ -1,7 +1,7 @@
 import { Badge } from "@corex/ui/components/badge";
 import { EmptyState } from "@corex/ui/components/empty-state";
 import { cn } from "@corex/ui/lib/utils";
-import { Check, Clock, DoorClosed, Sparkles, SprayCan, Wrench } from "lucide-react";
+import { Check, Clock, DoorClosed, PackageSearch, Sparkles, SprayCan, Wrench } from "lucide-react";
 import { FormDialog } from "@/components/form-dialog";
 import { ProblemFields } from "@/components/problem-form";
 import { type FormAction, StateButton } from "@/components/state-button";
@@ -9,7 +9,12 @@ import type { Job } from "@/lib/jobs";
 import { byNumber, floorName } from "@/lib/rooms";
 
 const HEADING = "text-base font-bold";
-type Actions = { setState: FormAction; report: FormAction };
+type Actions = {
+  setState: FormAction;
+  report: FormAction;
+  /** Only when the hotel has Lost and found. */
+  found?: FormAction;
+};
 
 /** The housekeeper's list: what is being cleaned, what comes next, and what is not empty yet. */
 export function JobList({ list, ...actions }: { list: readonly Job[] } & Actions) {
@@ -106,6 +111,7 @@ function JobCard({
   first = false,
   setState,
   report,
+  found,
 }: {
   job: Job;
   started?: boolean;
@@ -157,22 +163,41 @@ function JobCard({
           Start<span className="sr-only"> room {j.number}</span>
         </StateButton>
       )}
-      <FormDialog
-        variant="ghost"
-        className="-mt-1 -mb-1.5 w-full text-primary"
-        trigger={
-          <>
-            <Wrench aria-hidden="true" />
-            Report a problem<span className="sr-only"> in room {j.number}</span>
-          </>
-        }
-        title={`A problem in room ${j.number}`}
-        description="The front desk sees it at once."
-        action={report}
-        submit="Report"
-      >
-        <ProblemFields rooms={[]} room={j.room_id} />
-      </FormDialog>
+      <div className="-mt-1 -mb-1.5 flex gap-2 *:flex-1">
+        <FormDialog
+          variant="ghost"
+          className="px-2 text-primary"
+          trigger={
+            <>
+              <Wrench aria-hidden="true" />
+              Problem<span className="sr-only"> in room {j.number}</span>
+            </>
+          }
+          title={`A problem in room ${j.number}`}
+          description="The front desk sees it at once."
+          action={report}
+          submit="Report"
+        >
+          <ProblemFields rooms={[]} room={j.room_id} />
+        </FormDialog>
+        {found ? (
+          <FormDialog
+            variant="ghost"
+            className="px-2 text-primary"
+            trigger={
+              <>
+                <PackageSearch aria-hidden="true" />
+                Found<span className="sr-only"> something in room {j.number}</span>
+              </>
+            }
+            title={`Found in room ${j.number}`}
+            description="Bring it to the front desk. They look for the guest."
+            action={found}
+          >
+            <ProblemFields about="found" rooms={[]} room={j.room_id} />
+          </FormDialog>
+        ) : null}
+      </div>
     </li>
   );
 }

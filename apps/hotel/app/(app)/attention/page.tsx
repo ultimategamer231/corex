@@ -59,12 +59,22 @@ async function lookup(supabase: Session["supabase"], entries: Entry[], currency:
     const name = text(e, "name");
     if (booking && name && !names.has(booking)) names.set(booking, name);
   }
+  const stays = [...new Set(entries.map((e) => text(e, "stay")).filter((s) => s !== null))];
+  const signed =
+    stays.length === 0
+      ? []
+      : await supabase
+          .from("booking_rooms")
+          .select("id, rooms (number)")
+          .in("id", stays)
+          .then(rows);
   const look: Look = {
     room: (id) => rooms.find((r) => r.id === id)?.number ?? "",
     guest: (booking) => ({
       name: names.get(booking) ?? "Guest",
       room: bills.find((b) => b.booking_id === booking)?.room_numbers ?? "",
     }),
+    stay: (id) => signed.find((s) => s.id === id)?.rooms.number,
     extra: (id) => extras.find((x) => x.id === id)?.name,
     currency,
   };

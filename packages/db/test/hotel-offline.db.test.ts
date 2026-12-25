@@ -428,9 +428,11 @@ describe("Who may do what", () => {
     expect(await send("payment", { booking: crypto.randomUUID() }, { who: "house" })).toBe(
       "attention",
     );
-    await expect(send("clean", { room, state: "clean" }, { who: "bar" })).rejects.toThrow(
-      "your role",
+    const cleaned = crypto.randomUUID();
+    expect(await send("clean", { room, state: "clean" }, { who: "bar", id: cleaned })).toBe(
+      "attention",
     );
+    expect(await problem(cleaned)).toContain("your role");
     for (const who of ["manager", "desk", "house", "bar"] as const)
       await expect(
         h.as(who, `select $s.add_computer('Mine', $1)`, ["c".repeat(43)]),
@@ -453,7 +455,8 @@ describe("Who may do what", () => {
     expect(text).toContain("Naomi Reeves");
     for (const who of EVERYBODY) {
       const copy = await h.one<{ kind: string } | null>(who, `$s.desk_copy()`);
-      if (who !== "house") expect(copy, who).toBeNull();
+      if (who === "bar") expect(copy?.kind).toBe("bar");
+      else if (who !== "house") expect(copy, who).toBeNull();
       else {
         expect(copy?.kind).toBe("house");
         expect(JSON.stringify(copy)).not.toMatch(/Naomi|77000|amount|price/);
@@ -462,7 +465,11 @@ describe("Who may do what", () => {
     await expect(h.as("manager", `select * from $s.desk_computers`)).rejects.toThrow(
       "permission denied",
     );
-    expect(await h.as("bar", `select * from $s.desk_entries`)).toEqual([]);
+    // Only what they sent themselves.
+    for (const who of ["house", "bar"] as const)
+      expect(
+        await h.as(who, `select * from $s.desk_entries where user_id <> $1`, [h.users[who]]),
+      ).toEqual([]);
   });
 
   it("a guest who is forgotten is forgotten in what arrived", async () => {

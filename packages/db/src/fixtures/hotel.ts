@@ -97,6 +97,8 @@ const addDays = (day: string, n: number) =>
 async function seedStays(sql: Sql, s: string, users: HotelFixture["users"]) {
   const desk = users.front_desk.id;
   const manager = users.manager.id;
+  const housekeeper = users.housekeeper.id;
+  const bar = users.restaurant.id;
   await travel(sql, s, async ({ today, at, as }) => {
     const guest = (name: string, phone: string | null, note: string | null = null) =>
       as(desk, `select $s.save_guest(null, $1, $2, null, $3, true)`, [name, phone, note]);
@@ -213,6 +215,55 @@ async function seedStays(sql: Sql, s: string, users: HotelFixture["users"]) {
     await as(
       desk,
       `select $s.report_problem(null, id, null, 'The tap drips') from $s.rooms where number = '104'`,
+    );
+
+    const lamp = randomUUID();
+    await as(housekeeper, `select $s.report_problem($1, null, 'Stairs', 'The lamp is broken')`, [
+      lamp,
+    ]);
+    await as(desk, `select $s.set_fixer($1, 'Moses the electrician')`, [lamp]);
+    const bulb = randomUUID();
+    await as(
+      desk,
+      `select $s.ask_expense($1, 'repairs', 'Stairs: a new lamp', null, 2500, 'USD', 'bank', $2)`,
+      [bulb, lamp],
+    );
+    await approve(bulb);
+    await as(desk, `select $s.pay_expense($1)`, [bulb]);
+    await as(
+      housekeeper,
+      `select $s.found_thing(null, id, null, 'A black phone charger', null) from $s.rooms where number = '101'`,
+    );
+
+    const menu: Record<string, [name: string, price: number][]> = {
+      Mains: [
+        ["Grilled snapper and plantain", 1700],
+        ["Cassava leaf with rice", 1300],
+        ["Palm butter", 1500],
+        ["Pepper chicken", 1200],
+        ["Jollof rice with beef", 1200],
+        ["Club sandwich", 1000],
+      ],
+      Starters: [
+        ["Goat pepper soup", 900],
+        ["Fried plantain", 400],
+      ],
+      Desserts: [["Fruit salad", 500]],
+      "Beer and wine": [["Club beer", 400]],
+      "Soft drinks": [["Homemade ginger beer", 300]],
+    };
+    for (const [part, items] of Object.entries(menu))
+      for (const [name, price] of items)
+        await as(manager, `select $s.save_menu_item(null, $1, $2, $3)`, [part, name, price]);
+    await as(
+      bar,
+      `select $s.set_sold_out(id, true) from $s.menu_items where name = 'Jollof rice with beef'`,
+    );
+    await as(
+      bar,
+      `select $s.save_order(gen_random_uuid(), 'Table 2', (select jsonb_agg(jsonb_build_object(
+         'id', gen_random_uuid(), 'item', id, 'count', 2)) from $s.menu_items
+         where name in ('Pepper chicken', 'Club beer')))`,
     );
   });
 }

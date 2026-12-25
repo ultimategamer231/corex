@@ -54,11 +54,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     timezone: settings.timezone,
     number: bill.number,
     guest: bill.guest_name,
-    stay: `${bill.room_numbers?.includes(",") ? "Rooms" : "Room"} ${bill.room_numbers}, ${stayWords(
-      bill.from_date ?? "",
-      bill.until_date ?? "",
-      bill.from_date === bill.until_date,
-    )}`,
+    stay:
+      bill.kind === "stay"
+        ? `${bill.room_numbers?.includes(",") ? "Rooms" : "Room"} ${bill.room_numbers}, ${stayWords(
+            bill.from_date ?? "",
+            bill.until_date ?? "",
+            bill.from_date === bill.until_date,
+          )}`
+        : (bill.detail ?? ""),
     lines: lines
       .filter((l) => l.kind !== "discount" && !gone.has(l.id))
       .map((l) => ({

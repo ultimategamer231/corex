@@ -7,17 +7,20 @@ import {
   ClipboardCheck,
   ConciergeBell,
   LayoutDashboard,
+  ListChecks,
+  PackageSearch,
   ReceiptText,
   Settings,
   SprayCan,
   Tags,
   Undo2,
   Users,
+  UtensilsCrossed,
   Wallet,
   Wrench,
 } from "lucide-react";
 import type { FeatureId } from "./features";
-import { DESK, hasAnyRole, HOUSE, OFFICE, OWNER, type Role } from "./roles";
+import { BAR, DESK, hasAnyRole, HOUSE, OFFICE, OWNER, type Role } from "./roles";
 
 type Item = Omit<ShellNavItem, "primary"> & {
   roles: readonly Role[];
@@ -29,6 +32,7 @@ type Item = Omit<ShellNavItem, "primary"> & {
 
 const ROOMS = "Rooms";
 const HOUSE_WORK = "House";
+const FOOD = "Restaurant";
 const MONEY = "Money";
 const OFFICE_WORK = "Office";
 
@@ -91,6 +95,45 @@ const ITEMS: Item[] = [
     icon: <Wrench />,
     roles: [...DESK, ...HOUSE],
     bottom: HOUSE,
+  },
+  {
+    href: "/found",
+    label: "Lost and found",
+    shortLabel: "Found",
+    group: HOUSE_WORK,
+    icon: <PackageSearch />,
+    roles: [...DESK, ...HOUSE],
+    bottom: HOUSE,
+    feature: "lost_found",
+  },
+  {
+    href: "/orders/new",
+    label: "New bill",
+    group: FOOD,
+    icon: <UtensilsCrossed />,
+    roles: [...OFFICE, ...BAR],
+    bottom: BAR,
+    feature: "restaurant",
+  },
+  {
+    href: "/orders",
+    label: "Restaurant bills",
+    shortLabel: "Open bills",
+    group: FOOD,
+    icon: <ReceiptText />,
+    exact: true,
+    roles: [...OFFICE, ...BAR],
+    bottom: BAR,
+    feature: "restaurant",
+  },
+  {
+    href: "/menu",
+    label: "Menu",
+    group: FOOD,
+    icon: <ListChecks />,
+    roles: [...OFFICE, ...BAR],
+    bottom: BAR,
+    feature: "restaurant",
   },
   {
     href: "/bills",

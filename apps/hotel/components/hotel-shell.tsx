@@ -12,7 +12,7 @@ import { clockTime } from "@/lib/board";
 import { type Answer, APP, heardAt, readFile, sendWork, talk } from "@/lib/offline/device";
 import { usable } from "@/lib/offline/state";
 import type { Me } from "@/lib/offline/types";
-import { CLEANERS, hasAnyRole } from "@/lib/roles";
+import { hasAnyRole, STAFF } from "@/lib/roles";
 import { CutBanner } from "./offline/banner";
 
 type Props = Omit<AppShellProps, "pendingSyncCount" | "onSignOut"> & {
@@ -40,7 +40,7 @@ function Live({ me, signOut, children, ...shell }: Props) {
   // The offline desk has something to work with, on this device.
   const [ready, setReady] = useState(false);
   const [others, setOthers] = useState(0);
-  const talks = hasAnyRole(me.roles, CLEANERS);
+  const talks = hasAnyRole(me.roles, STAFF);
   const busy = useRef(false);
   const wasCut = useRef(false);
 

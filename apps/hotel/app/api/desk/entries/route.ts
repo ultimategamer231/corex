@@ -4,7 +4,7 @@ import { z } from "zod";
 import { dbMessage } from "@/lib/action";
 import { WORK_KINDS } from "@/lib/offline/work";
 import { product } from "@/lib/product";
-import { CLEANERS } from "@/lib/roles";
+import { STAFF } from "@/lib/roles";
 import { sameOrigin } from "@/lib/same-origin";
 
 const workSchema = z.object({ at: z.iso.datetime(), data: z.record(z.string(), z.json()) });
@@ -24,7 +24,8 @@ export async function POST(request: Request): Promise<Response> {
         WORK_KINDS.map((kind) => [
           kind,
           async ({ id, payload }) => {
-            allowed(CLEANERS);
+            // Which work belongs to which role is in the database.
+            allowed(STAFF);
             const { at, data } = parse(workSchema, payload);
             const answer = await supabase.rpc("desk_apply", {
               p_id: id,

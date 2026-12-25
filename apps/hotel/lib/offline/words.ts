@@ -12,13 +12,15 @@ export type Look = {
   room: (id: string | null) => string;
   guest: (booking: string) => { name: string; room: string };
   extra: (id: string) => string | undefined;
+  /** The room of a guest who put food on it. */
+  stay: (id: string) => string | undefined;
   currency: Currency;
 };
 
 /** The names a device knows. */
 export function lookOf({ copy }: DeviceFile, all: readonly Work[]): Look {
-  const room = (id: string | null) =>
-    (copy.rooms as { id: string; number: string }[]).find((r) => r.id === id)?.number ?? "";
+  const rooms: readonly { id: string; number: string }[] = "rooms" in copy ? copy.rooms : [];
+  const room = (id: string | null) => rooms.find((r) => r.id === id)?.number ?? "";
   return {
     room,
     guest: (booking) => {
@@ -28,14 +30,15 @@ export function lookOf({ copy }: DeviceFile, all: readonly Work[]): Look {
       return { name: s?.guest ?? "Guest", room: room(s?.room ?? null) };
     },
     extra: (id) => (copy.kind === "desk" ? copy.extras.find((x) => x.id === id)?.name : undefined),
-    currency: copy.kind === "desk" ? copy.currency : "USD",
+    stay: (id) => copy.bar?.signing.find((r) => r.stay === id)?.room,
+    currency: copy.kind === "desk" ? copy.currency : (copy.bar?.currency ?? "USD"),
   };
 }
 
 /** One line of work: what, and where. */
 export function workWords(
   w: Work,
-  { room, guest, extra, currency }: Look,
+  { room, guest, extra, stay, currency }: Look,
 ): { title: string; detail: string } {
   switch (w.kind) {
     case "check_in":
@@ -80,6 +83,27 @@ export function workWords(
         title: `${w.data.room ? `Room ${room(w.data.room)}` : w.data.place}: ${w.data.what}`,
         detail: "Problem",
       };
+    case "found":
+      return {
+        title: `${w.data.room ? `Room ${room(w.data.room)}` : w.data.place}: ${w.data.what}`,
+        detail: "Found",
+      };
+    case "order": {
+      const { place, items, pay } = w.data;
+      const sum = items.reduce((t, i) => t + i.told * i.count, 0);
+      const signed = w.data.stay ? (stay(w.data.stay) ?? "") : null;
+      return {
+        title: pay
+          ? `${money(pay.amount, pay.currency)} cash, ${place}`
+          : `${place}, ${money(sum, currency)}`,
+        detail:
+          signed === null
+            ? pay
+              ? "Restaurant, paid"
+              : "Restaurant, still open"
+            : `Restaurant, on room ${signed}`.trim(),
+      };
+    }
     case "count":
       return { title: "The cash was counted", detail: shortDay(w.data.day) };
     case "booking":

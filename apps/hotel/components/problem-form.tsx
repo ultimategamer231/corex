@@ -6,15 +6,23 @@ import { Textarea } from "@corex/ui/components/textarea";
 import { useState } from "react";
 import { FormField } from "@/components/action-form";
 
-/** What is wrong and where; a place is asked for only when it is not a room. */
+const WORDS = {
+  problem: { what: "What is wrong?", example: "the tap drips", places: "generator, stairs" },
+  found: { what: "What did you find?", example: "a black phone charger", places: "lobby, garden" },
+};
+
+/** What is wrong, or what was found, and where; a place is asked for only when it is not a room. */
 export function ProblemFields({
+  about = "problem",
   rooms,
   room = "",
 }: {
+  about?: keyof typeof WORDS;
   rooms: { id: string; number: string }[];
   /** The room somebody is looking at. */
   room?: string;
 }) {
+  const words = WORDS[about];
   const [id] = useState(() => crypto.randomUUID());
   const [where, setWhere] = useState(room);
   return (
@@ -36,11 +44,15 @@ export function ProblemFields({
       )}
       {where === "" ? (
         <FormField name="place" label="Which place?" required>
-          <Input placeholder="For example: generator, stairs" maxLength={80} />
+          <Input placeholder={`For example: ${words.places}`} maxLength={80} />
         </FormField>
       ) : null}
-      <FormField name="what" label="What is wrong?" required>
-        <Textarea rows={3} maxLength={300} placeholder="For example: the tap drips" />
+      <FormField name="what" label={words.what} required>
+        <Textarea
+          rows={3}
+          maxLength={about === "found" ? 200 : 300}
+          placeholder={`For example: ${words.example}`}
+        />
       </FormField>
     </>
   );

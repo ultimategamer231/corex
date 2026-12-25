@@ -10,6 +10,8 @@ export const WORK_LABEL: Record<WorkKind, string> = {
   check_out: "Check-out",
   clean: "Room",
   problem: "Problem",
+  found: "Found",
+  order: "Restaurant",
   count: "Cash count",
   booking: "New booking",
 };

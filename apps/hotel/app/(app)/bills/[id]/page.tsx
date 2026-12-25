@@ -19,8 +19,8 @@ import { Back, Lines, Note } from "@/components/bits";
 import { FormDialog } from "@/components/form-dialog";
 import { Cell, Head, HotelTable, WIDE } from "@/components/table";
 import { must } from "@/lib/action";
-import { getBill } from "@/lib/bill";
-import { shortDay, stayWords } from "@/lib/days";
+import { billWords, getBill } from "@/lib/bill";
+import { shortDay } from "@/lib/days";
 import { CURRENCY_NAMES, methodName, METHODS, rateWords, requestKind } from "@/lib/money";
 import { DESK, OFFICE, OWNER } from "@/lib/roles";
 import { getRules } from "@/lib/rules";
@@ -90,13 +90,14 @@ export default async function BillPage({
     : office
       ? `Up to ${rules.manager_discount_percent}% of the bill, with the discounts already on it. For more the Owner is asked.`
       : `Up to ${rules.front_discount_percent}% of the bill. For more the office is asked.`;
+  // What the restaurant sold is put right in the restaurant until something is paid.
   const over = !["in", "booked"].includes(bill.status ?? "");
   return (
     <>
       <Back href="/bills">Bills</Back>
       <PageHeader
         title={`Bill of ${bill.guest_name}`}
-        description={`${bill.number}, ${bill.room_numbers?.includes(",") ? "rooms" : "room"} ${bill.room_numbers}, ${stayWords(bill.from_date ?? "", bill.until_date ?? "", bill.from_date === bill.until_date)}`}
+        description={billWords(bill)}
         actions={
           <>
             <a

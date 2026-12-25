@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { must, orNull } from "@/lib/action";
 import { isDay } from "@/lib/days";
-import { DESK, HOUSE } from "@/lib/roles";
+import { BAR, DESK, HOUSE } from "@/lib/roles";
 import { sameOrigin } from "@/lib/same-origin";
 import { getSession, memberHas } from "@/lib/session";
 
@@ -39,10 +39,11 @@ export async function POST(request: Request): Promise<Response> {
       now === stamp ? { stamp: now } : { stamp: now, copy: must(await supabase.rpc("desk_copy")) },
     );
   }
-  if (memberHas(member, HOUSE)) {
-    // The list of a phone is good for five minutes.
+  const bar = memberHas(member, BAR);
+  if (bar || memberHas(member, HOUSE)) {
+    // The list of rooms is good for five minutes. Open bills change with every order.
     const made = Date.parse(stamp ?? "");
-    if (Date.now() - made < 5 * 60_000) return answer({ stamp });
+    if (Date.now() - made < (bar ? 5_000 : 5 * 60_000)) return answer({ stamp });
     return answer({
       stamp: new Date().toISOString(),
       copy: must(await supabase.rpc("desk_copy")),
