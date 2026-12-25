@@ -45,6 +45,11 @@ export const NOW = "2027-01-15 14:20+00";
 
 export async function openHotel(prefix: string) {
   const sql = testDb();
+  // One connection does one thing at a time, so "at the same moment" needs several people
+  // with a connection each. They open when they are first used.
+  const people = Array.from({ length: 10 }, () => testDb());
+  let turn = 0;
+  const nextPerson = () => people[turn++ % people.length] as typeof sql;
   const keys = localKeys();
   const s = uniqueSchema(prefix);
   await migrateSchema(sql, s, "hotel");
@@ -81,7 +86,7 @@ export async function openHotel(prefix: string) {
 
   /** Runs one statement as a person, the way the app does. `$s` is the schema. */
   const as = <T extends Row = Row>(who: Person | null, query: string, args: unknown[] = []) =>
-    asUser(sql, who && users[who], async (tx) => [
+    asUser(nextPerson(), who && users[who], async (tx) => [
       ...(await tx.unsafe<T[]>(query.replaceAll("$s", s), args as never[])),
     ]);
   const one = async <T = unknown>(who: Person | null, query: string, args: unknown[] = []) =>
@@ -102,6 +107,7 @@ export async function openHotel(prefix: string) {
     (await raw<{ id: string }>(`select id from $s.rooms where number = $1`, [number]))[0]
       ?.id as string;
   const close = async () => {
+    await Promise.all(people.map((p) => p.end()));
     await dropSchemas(sql, s);
     await deleteTestUsers(keys, ...Object.values(users));
     await sql.end();

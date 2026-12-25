@@ -53,3 +53,17 @@ export const dayList = z
   .optional()
   .transform((v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]).map(Number))
   .pipe(z.array(z.number().int().min(0).max(6)));
+
+/** An hour of the day, or null when the field is empty. */
+export const optionalTime = z
+  .string()
+  .optional()
+  .transform((v) => v || null)
+  .pipe(z.union([z.null(), timeOfDay]));
+
+export const whole = (label: string, min: number, max: number) =>
+  z.coerce
+    .number({ error: `Enter ${label}` })
+    .int(`Enter ${label}`)
+    .min(min, `Enter ${label}, at least ${min}`)
+    .max(max, `Enter ${label}, at most ${max}`);

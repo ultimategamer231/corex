@@ -1,10 +1,17 @@
 // Every Hotel screen: accessibility, layout and touch targets at every width.
-import { expect, test } from "@playwright/test";
-import { look, lookAtForms, open, type Role, signInAs } from "./helpers";
+import { expect, type Page, test } from "@playwright/test";
+import { saveScreenshot, setWidth } from "../helpers";
+import { check, look, lookAtForms, open, type Role, signInAs } from "./helpers";
 
 const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "admin", path: "/", heading: /^Good (morning|afternoon|evening),/ },
   { role: "admin", path: "/prices", heading: "Rooms and prices" },
+  { role: "front-desk", path: "/calendar", heading: "Calendar" },
+  { role: "front-desk", path: "/calendar?days=28", heading: "Calendar" },
+  { role: "front-desk", path: "/bookings", heading: "Bookings" },
+  { role: "front-desk", path: "/bookings?show=waiting", heading: "Bookings" },
+  { role: "front-desk", path: "/bookings/new", heading: "New booking" },
+  { role: "front-desk", path: "/guests", heading: "Guests" },
   { role: "manager", path: "/prices", heading: "Rooms and prices" },
   { role: "admin", path: "/settings", heading: "Settings" },
   { role: "admin", path: "/settings?tab=features", heading: "Settings" },
@@ -31,4 +38,44 @@ test("the forms of rooms and prices are accessible and fit", async ({ page }, te
     "Add a season",
     "Change room 101",
   ]);
+});
+
+/** The first booking of a guest of the fixture. */
+async function openBooking(page: Page, guest: string) {
+  await open(page, `/bookings?q=${encodeURIComponent(guest)}`);
+  await page.getByRole("link", { name: guest }).filter({ visible: true }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: guest })).toBeVisible();
+}
+
+test("a booking, its forms and its guest are accessible and fit", async ({ page }, testInfo) => {
+  await signInAs(page, "front-desk");
+  await openBooking(page, "Kebbeh Varnie");
+  await look(page, testInfo, "booking");
+  await lookAtForms(page, testInfo, [
+    /Change days/,
+    /^Move/,
+    /Who sleeps here/,
+    /Cancel this room/,
+    "Add a room",
+    "Cancel the booking",
+    "Change details",
+  ]);
+  await page.getByRole("link", { name: "Open guest" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Kebbeh Varnie" })).toBeVisible();
+  await look(page, testInfo, "guest");
+});
+
+test("a stay in the calendar opens beside it", async ({ page }, testInfo) => {
+  await signInAs(page, "front-desk");
+  await setWidth(page, 1440);
+  await open(page, "/calendar");
+  await page
+    .getByRole("button", { name: /Kebbeh Varnie/ })
+    .first()
+    .click();
+  await expect(page.getByRole("dialog", { name: "Kebbeh Varnie" })).toBeVisible();
+  await check(page);
+  await saveScreenshot(page, testInfo, "hotel-calendar-open-1440");
+  await page.getByRole("link", { name: /Open booking/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Kebbeh Varnie" })).toBeVisible();
 });

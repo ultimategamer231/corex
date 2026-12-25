@@ -13,7 +13,7 @@ import {
 } from "@/lib/action";
 import { FEATURE_IDS } from "@/lib/features";
 import { OWNER, ROLE_LABEL, ROLES } from "@/lib/roles";
-import { dayList, timeOfDay } from "@/lib/schemas";
+import { dayList, timeOfDay, whole } from "@/lib/schemas";
 
 const hotelSchema = z.object({
   org_name: requiredText("the name of the hotel", 80),
@@ -52,13 +52,6 @@ export async function switchFeature(_previous: FormState, formData: FormData): P
     },
   );
 }
-
-const whole = (label: string, min: number, max: number) =>
-  z.coerce
-    .number({ error: `Enter ${label}` })
-    .int(`Enter ${label}`)
-    .min(min, `Enter ${label}, at least ${min}`)
-    .max(max, `Enter ${label}, at most ${max}`);
 
 const timesSchema = z.object({
   day_starts: timeOfDay,

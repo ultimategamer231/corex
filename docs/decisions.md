@@ -511,6 +511,14 @@ The plan with the seven choices you approved on 25 December 2026 is in [hotel-pl
 
 **HOTEL-5. The Manager's limit for an expense in Liberian dollars starts at L$40,000,** about US$200. The Owner changes it under Settings.
 
+**HOTEL-6. A guest has one name field**, not first and last name, as people say it at the front desk. Two guests may have the same phone number: a family shares one.
+
+**HOTEL-7. A booking can wait 48 hours for its deposit.** After that the rooms are free again by themselves. The front desk chooses this for each booking.
+
+**HOTEL-8. Moving a guest to a better room keeps the agreed price,** unless the front desk chooses the price of the new room. So a guest you have to move does not pay for it.
+
+**HOTEL-9. The activity log says that a guest's details changed, never which name or phone number.** The log cannot be changed, so it must not hold what a guest may ask you to remove.
+
 ---
 
 ## What Claude always leaves to you

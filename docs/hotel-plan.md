@@ -125,7 +125,7 @@ Each rule gets a test with its number, first in the database and then on the scr
 - **A booking takes a real room from the start.** The system chooses the room, and the front desk can change it later. So a room type cannot be oversold either.
 - **All nights or none.** A booking of four rooms for three nights writes twelve rows in one step. If one is taken, nothing is saved, and the screen offers what is still free.
 - **Nobody writes to this table directly.** No role has permission, also not the server's own key. Only the booking functions can, and they check the role first.
-- **Two people at once:** the functions lock the rooms of that type in a fixed order. The second person waits a moment and then sees the room as taken. If a lock were ever forgotten, the primary key would still refuse.
+- **Two people at once:** whatever gives, moves or frees a room takes the same lock first, so people take turns. The second person waits a moment and then sees the room as taken. If a lock were ever forgotten, the primary key would still refuse.
 - **A second guard:** when a change is saved, the database checks that every open booking has exactly its own nights, no more and no less.
 - A longer stay adds rows. A shorter stay or a cancellation frees the coming nights. Moving changes the room of the coming nights in one step.
 - Halls work the same way with one row for each hall and half hour.
@@ -224,7 +224,7 @@ Users, settings, features and the activity log are the shared parts all Corex pr
 Each block ends with tests, a check for faults and a push. The database rules come first in each block, then the screens, on a computer and on a phone.
 
 - [x] **H1. Foundation:** the new app, sign-in and the five roles, settings, features, rooms, room types, prices, weekends and seasons, the first-day screen for a new hotel
-- [ ] **H2. Bookings:** HOT-01 and HOT-02, new booking with one or more rooms, walk-in, moving, longer and shorter stays, cancelling, guests and past stays, the calendar on a computer and a phone
+- [x] **H2. Bookings:** HOT-01 and HOT-02, new booking with one or more rooms, walk-in, moving, longer and shorter stays, cancelling, guests and past stays, the calendar on a computer and a phone
 - [ ] **H3. The house:** room board, check-in, day use, rooms under repair, the housekeeper's phone
 - [ ] **H4. Bills and payments:** nights by themselves, extras, discounts, both currencies and the rate, receipts as PDF, mobile money to check, refunds, check-out
 - [ ] **H5. The day and expenses:** counting the cash, closing the day, corrections, expenses with asking and approving, the Manager's and Owner's dashboards

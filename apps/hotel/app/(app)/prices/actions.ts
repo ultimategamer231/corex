@@ -6,6 +6,7 @@ import { must, optionalText, orNull, requiredText, runAction, uuid } from "@/lib
 import { amountField, isoDate } from "@corex/product/fields";
 import { OWNER } from "@/lib/roles";
 import { roomNumbersField } from "@/lib/rooms";
+import { whole } from "@/lib/schemas";
 
 const price = amountField("Enter a price, for example 45");
 const optionalPrice = z
@@ -13,12 +14,6 @@ const optionalPrice = z
   .optional()
   .transform((v) => v?.trim() || null)
   .pipe(z.union([z.null(), amountField("Enter a price, or leave it empty")]));
-const whole = (label: string, min: number, max: number) =>
-  z.coerce
-    .number({ error: `Enter ${label}` })
-    .int(`Enter ${label}`)
-    .min(min, `Enter ${label}, at least ${min}`)
-    .max(max, `Enter ${label}, at most ${max}`);
 
 const typeSchema = z.object({
   id: z.uuid().optional(),

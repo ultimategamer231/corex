@@ -1,5 +1,5 @@
 import type { ShellNavItem } from "@corex/ui/shell";
-import { LayoutDashboard, Settings, Tags } from "lucide-react";
+import { BookOpenCheck, CalendarDays, LayoutDashboard, Settings, Tags, Users } from "lucide-react";
 import type { FeatureId } from "./features";
 import { DESK, hasAnyRole, OFFICE, OWNER, type Role } from "./roles";
 
@@ -11,6 +11,7 @@ type Item = Omit<ShellNavItem, "primary"> & {
   feature?: FeatureId;
 };
 
+const ROOMS = "Rooms";
 const OFFICE_WORK = "Office";
 
 const ITEMS: Item[] = [
@@ -23,6 +24,23 @@ const ITEMS: Item[] = [
     roles: DESK,
     bottom: DESK,
   },
+  {
+    href: "/calendar",
+    label: "Calendar",
+    group: ROOMS,
+    icon: <CalendarDays />,
+    roles: DESK,
+    bottom: DESK,
+  },
+  {
+    href: "/bookings",
+    label: "Bookings",
+    group: ROOMS,
+    icon: <BookOpenCheck />,
+    roles: DESK,
+    bottom: DESK,
+  },
+  { href: "/guests", label: "Guests", group: ROOMS, icon: <Users />, roles: DESK },
   {
     href: "/prices",
     label: "Rooms and prices",

@@ -81,6 +81,34 @@ export async function seedHotelFixture(
      select 'Christmas and New Year', make_date(y, 12, 20), make_date(y + 1, 1, 3), 20
      from (select extract(year from current_date + 60)::int) t (y);`,
   );
+  await seedStays(sql, s, users.front_desk.id);
   await exposeSchemaLocally(sql, s);
   return { schema: s, users };
+}
+
+/** Guests and bookings around today, made with the same functions the pages use. */
+async function seedStays(sql: Sql, s: string, desk: string) {
+  await sql.begin(async (tx) => {
+    await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: desk, role: "authenticated" })}, true)`;
+    const run = async (query: string, values: (string | number | boolean | null)[] = []) =>
+      String((await tx.unsafe(query.replaceAll("$s", s), values))[0]?.v);
+    const guest = (name: string, phone: string | null, note: string | null = null) =>
+      run(`select $s.save_guest(null, $1, $2, null, $3, true) as v`, [name, phone, note]);
+    const book = (name: string, from: number, nights: number, rooms: string[], hold = 0) =>
+      run(
+        `select $s.add_booking(gen_random_uuid(), $1, $s.today() + $2::int, $s.today() + $3::int, false,
+           (select jsonb_agg(jsonb_build_object('type', type_id, 'room', id)) from $s.rooms
+            where number = any (string_to_array($4, ','))), 2, 0, 'phone', '15:00', null, $5) as v`,
+        [name, from, from + nights, rooms.join(","), hold],
+      );
+    const patience = await guest("Patience Nimely", "+231770000301");
+    const kebbeh = await guest("Kebbeh Varnie", "+231770000302", "Likes the ground floor");
+    const emmanuel = await guest("Emmanuel Brown", "+231880000303");
+    const linda = await guest("Linda Cole", null);
+    await book(patience, 0, 2, ["102"]);
+    await book(kebbeh, 1, 3, ["103", "104"]);
+    await book(emmanuel, 0, 1, ["202"]);
+    await book(linda, 3, 4, ["203"], 48);
+    await book(patience, 20, 5, ["301"]);
+  });
 }
