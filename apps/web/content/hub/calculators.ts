@@ -101,8 +101,13 @@ export const planCopy = {
   handover: "Handover",
   handoverNote: (once: string, own: string) =>
     `${once} to Corex once (dark), and ${own} in your own costs (light).`,
-  quotedSeparately:
-    "This covers what every hospital or clinic gets. The features you choose, such as the lab, wards and pharmacy, are quoted separately.",
+  /** For the systems where a client chooses features. */
+  quotedSeparately: {
+    clinic:
+      "This covers what every hospital or clinic gets. The features you choose, such as the lab, wards and pharmacy, are quoted separately.",
+    hotel:
+      "This covers what every hotel gets. The features you choose, such as the restaurant, halls and the booking page, are quoted separately.",
+  },
   starting:
     "Worked out with our starting prices. Your quote depends on the changes you need, your branches and how much data we move in.",
   quote: "Get an exact quote",

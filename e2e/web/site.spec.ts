@@ -175,10 +175,14 @@ test("Church Management is a system of its own, with its prices and its demo", a
   await expect(page.locator("#f-product")).toHaveValue("church");
 });
 
-test("Hotel & Guesthouse Management has its page, its features and a way to ask", async ({
+test("Hotel & Guesthouse Management has its prices, its features and a way to ask", async ({
   page,
 }) => {
   await page.goto("/software/hotel");
+  const row = page.getByRole("row", { name: /Hotel & Guesthouse Management/ });
+  for (const price of ["$1,100", "$350", "$2,500"]) await expect(row).toContainText(price);
+  await expect(page.getByText("$75 a month, plus $150 setup")).toBeVisible();
+  await expect(page.getByText("$400 a year or $40 a month")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Choose your features" })).toBeVisible();
   // Until the demo has its address, its buttons ask for a demonstration.
   await expect(page.getByRole("link", { name: "Try the Hotel demo" })).toHaveCount(0);

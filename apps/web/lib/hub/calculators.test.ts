@@ -145,6 +145,7 @@ describe("Managed or Handover", () => {
       ["$3,000", "$750", "$4,000"],
       ["$600", "$450", "$1,500"],
       ["$950", "$450", "$2,200"],
+      ["$1,100", "$350", "$2,500"],
     ]);
     expect(price("loyalty").more?.items).toEqual([
       { name: "Managed, paid by the month", price: "$45 a month, plus $150 setup" },
@@ -157,6 +158,10 @@ describe("Managed or Handover", () => {
       { name: "Maintenance after a Handover, if you want it", price: "$400 a year or $40 a month" },
       { name: "Each extra branch", price: "$200 a year or $20 a month" },
       { name: "Connecting your SMS provider", price: "$100 once" },
+    ]);
+    expect(price("hotel").more?.items.slice(0, 2)).toEqual([
+      { name: "Managed, paid by the month", price: "$75 a month, plus $150 setup" },
+      { name: "Maintenance after a Handover, if you want it", price: "$400 a year or $40 a month" },
     ]);
   });
 });

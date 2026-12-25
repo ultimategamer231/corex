@@ -740,7 +740,7 @@ The plan with the seven choices you approved on 25 December 2026 is in [hotel-pl
 
 **HOTEL-86. The calendar shows half a day more on both sides.** A guest who leaves on the first day, or comes on the last one, was a very small bar. Now it is large enough to press.
 
-**HOTEL-87. The hotel page is ready before the prices are.** Until you approve them it says "Your price", explains what the price depends on, and invites people to ask. The demo buttons say "Ask for a demonstration" until the demo has its own address. To change it: tell me the prices, and they go into the price list, the page and the calculator together.
+**HOTEL-87. The hotel's prices, as you set them on 25 December 2026.** Managed $1,100 the first year, then $350 a year. By the month $75, and $150 setup. Handover $2,500 once, and maintenance after it $400 a year or $40 a month. I added one line of my own: the features a hotel chooses are "In your quote", as for the hospital. To change it: `apps/web/content/pricing.ts`; the page, the price list, the calculator and the search data follow. The demo buttons say "Ask for a demonstration" until the demo has its own address.
 
 **HOTEL-88. An old dollar rate from a computer without internet does not count.** The rate must have been in force within the last three days before the money was taken. Otherwise the rate of now counts, and at the front desk the Manager sees it. Three days, because a long power cut or a weekend without internet happens.
 

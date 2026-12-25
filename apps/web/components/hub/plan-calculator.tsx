@@ -150,9 +150,9 @@ export function PlanCalculator() {
                 {copy.waiting}
               </p>
             )}
-            {price.id === "clinic" ? (
+            {price.id === "clinic" || price.id === "hotel" ? (
               <p className="mt-7 rounded-xl bg-notice-subtle px-4 py-3 text-[15px] text-notice">
-                {copy.quotedSeparately}
+                {copy.quotedSeparately[price.id]}
               </p>
             ) : null}
             <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3.5">

@@ -1071,7 +1071,7 @@ export const products: Record<ProductSlug, Product> = {
         soon: "We bring the demo to you. Book a room as a guest, then see it as the front desk, the housekeeper and the owner.",
       },
     ],
-    priceIds: [],
+    priceIds: ["hotel"],
     faqs: [
       {
         q: "Can the same room be booked twice?",

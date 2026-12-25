@@ -244,6 +244,11 @@ test("the plan calculator covers every system on the Pricing page", async ({ pag
   await system.selectOption({ label: "Hospital & Clinic Management" });
   await expect(page.getByText("are quoted separately")).toBeVisible();
 
+  await system.selectOption({ label: "Hotel & Guesthouse Management" });
+  await expect(page.getByText("what every hotel gets")).toBeVisible();
+  await page.getByRole("button", { name: "By the month" }).click();
+  await expect(page.getByRole("row", { name: /^Year 1/ })).toContainText("$1,050");
+
   await system.selectOption({ label: "Church Management" });
   await expect(page.getByText("are quoted separately")).toBeHidden();
   await expect(page.getByLabel("Support and updates (USD)")).toHaveValue("400");

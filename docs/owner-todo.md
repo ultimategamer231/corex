@@ -15,7 +15,7 @@ Only the things that need you. Claude updates this list after every block of wor
 | 5. Corex Church           | With part 4        | Ready for you |
 | 6. Hospital & Clinic      | After part 1       | Ready for you |
 | 7. Business Hub           | When you have time | Ready for you |
-| 8. Hotel & Guesthouse     | Today: the prices  | Ready for you |
+| 8. Hotel & Guesthouse     | After the merge    | Ready for you |
 | 9. Monthly billing        | After the release  | Waiting       |
 | 10. New designs and rules | Today              | Ready for you |
 
@@ -253,7 +253,7 @@ A new product, built by a second Claude session on its own branch. It never merg
 - [x] Hotel first, then the susu system, then the shop system
 - [x] The session is started and makes the mock-ups
 - [x] You approved the mock-up and the plan
-- [ ] **Approve the prices.** Until then the page on the website says "Your price" and invites people to ask
+- [x] The prices approved
 - [ ] **When the session is finished,** paste its last message into the session that checks and merges
 
 ### After the merge
@@ -282,7 +282,7 @@ A new product, built by a second Claude session on its own branch. It never merg
 Built with the rules you approved on 25 December. It goes live together with the new rule in part 10. Corex Admin then makes monthly and maintenance invoices by itself. How it works: section 7 of [admin-guide.md](admin-guide.md).
 
 - [x] The plan and its five rules approved
-- [ ] **Add the monthly prices** in Admin, **Settings**, **Price list**: Loyalty $45 and setup $150, Church $70 and setup $200, extra branch $20
+- [ ] **Add the monthly prices** in Admin, **Settings**, **Price list**: Loyalty $45 and setup $150, Church $70 and setup $200, extra branch $20. For the hotel also the others: first year $1,100, renewal $350, Handover $2,500, monthly $75 and setup $150
 - [ ] [M-27](decisions.md#m-27-time-a-system-is-paused-is-not-billed-by-the-month): a paused client does not pay for the paused time
 
 ---
