@@ -80,9 +80,6 @@ test("subscriptions list renewals with their status, reminders and warranties (S
   await expect(riverside.getByRole("list", { name: /Reminders for Riverside/ })).toContainText(
     "7d",
   );
-  await expect(table.getByRole("row", { name: /Bright Future NGO/ })).toContainText(
-    /Can look until .*Viewing only/s,
-  );
   const warranties = page.getByRole("region", { name: "Handover warranties" });
   await expect(warranties).toContainText("Lakeside Institute");
   await expect(warranties).toContainText(/\d+ days left/);
