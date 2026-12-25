@@ -1,3 +1,4 @@
+import type { Renews } from "./invoice-email-text";
 import { todayIso } from "./format";
 import { type InvoiceStatus, invoiceStatus } from "./invoices";
 import type { AdminDb } from "./supabase";
@@ -282,4 +283,18 @@ export async function getInvoice(db: AdminDb, id: string) {
     .eq("invoice_id", id)
     .order("position");
   return { invoice: summary as InvoiceSummary, lines: (lines ?? []) as InvoiceLineRow[] };
+}
+
+/** What an invoice pays for: the next period of a system or of maintenance, or neither. */
+export async function renewsWhat(
+  db: AdminDb,
+  invoice: { kind: string; contract_id: string | null },
+): Promise<Renews> {
+  if (invoice.kind !== "renewal" || !invoice.contract_id) return null;
+  const { data } = await db
+    .from("subscriptions")
+    .select("purpose")
+    .eq("contract_id", invoice.contract_id)
+    .maybeSingle();
+  return data ? (data.purpose === "maintenance" ? "support" : "system") : null;
 }

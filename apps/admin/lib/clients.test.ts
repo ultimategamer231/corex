@@ -22,19 +22,23 @@ const live: StatusInput = {
 const today = "2026-10-29";
 
 describe("derived client status (SPEC-ADMIN.md 8.2)", () => {
-  it("follows the deployment and the renewal date", () => {
+  it("follows the deployment, then the state of the subscription", () => {
     expect(clientStatus({ ...live, environment: "setup" }, today)).toBe("setting_up");
     expect(clientStatus({ ...live, environment: "staging" }, today)).toBe("setting_up");
     expect(clientStatus({ ...live, environment: null }, today)).toBe("setting_up");
     expect(clientStatus(live, today)).toBe("active");
-    expect(clientStatus({ ...live, nextRenewalOn: "2026-11-28" }, today)).toBe("renewal_due");
-    expect(clientStatus({ ...live, nextRenewalOn: "2026-11-29" }, today)).toBe("active");
-    expect(clientStatus({ ...live, nextRenewalOn: "2026-10-29" }, today)).toBe("renewal_due");
-    expect(clientStatus({ ...live, nextRenewalOn: "2026-10-17" }, today)).toBe("grace_period");
     expect(clientStatus({ ...live, environment: "paused" }, today)).toBe("paused");
     expect(clientStatus({ ...live, subscriptionPaused: true }, today)).toBe("paused");
     expect(clientStatus({ ...live, environment: "ended" }, today)).toBe("ended");
     expect(clientStatus({ ...live, subscriptionEnded: true }, today)).toBe("ended");
+    const as = (subscriptionState: string) => clientStatus({ ...live, subscriptionState }, today);
+    expect(as("active")).toBe("active");
+    expect(as("due_soon")).toBe("renewal_due");
+    expect(as("view_only")).toBe("view_only");
+    expect(as("closed")).toBe("closed");
+    expect(as("stopping")).toBe("stopping");
+    expect(as("stop_now")).toBe("stopping");
+    expect(inGroup("stopping", "active")).toBe(true);
   });
 
   it("shows Handover clients in warranty until the warranty ends", () => {
@@ -44,28 +48,15 @@ describe("derived client status (SPEC-ADMIN.md 8.2)", () => {
     expect(clientStatus({ ...handover, warrantyEndsOn: "2026-10-28" }, today)).toBe("active");
   });
 
-  it("follows the invoices of a monthly client, not the 30 days of a yearly one", () => {
-    const monthly = { ...live, period: "month", nextRenewalOn: "2026-11-05" };
-    const as = (subscriptionState: string) =>
-      clientStatus({ ...monthly, subscriptionState }, today);
-    expect(as("active")).toBe("active");
-    expect(as("due_soon")).toBe("renewal_due");
-    expect(as("grace")).toBe("grace_period");
-    expect(as("pause_flag")).toBe("grace_period");
-    expect(as("stopping")).toBe("stopping");
-    expect(as("stop_now")).toBe("stopping");
-    expect(clientStatus({ ...live, subscriptionState: "stopping" }, today)).toBe("stopping");
-    expect(inGroup("stopping", "active")).toBe(true);
-  });
-
   it("a client who bought the system stays active when maintenance ends", () => {
     const bought = { ...live, plan: "handover", warrantyEndsOn: "2026-10-01" };
-    expect(clientStatus({ ...bought, nextRenewalOn: "2026-10-17" }, today)).toBe("grace_period");
+    expect(clientStatus({ ...bought, subscriptionState: "support_off" }, today)).toBe(
+      "support_off",
+    );
     expect(
       clientStatus(
         {
           ...bought,
-          nextRenewalOn: "2026-10-17",
           subscriptionEnded: true,
           subscriptionState: "ended",
         },
@@ -76,7 +67,7 @@ describe("derived client status (SPEC-ADMIN.md 8.2)", () => {
 
   it("groups statuses into the list's tabs", () => {
     expect(inGroup("in_warranty", "active")).toBe(true);
-    expect(inGroup("grace_period", "due")).toBe(true);
+    expect(inGroup("view_only", "due")).toBe(true);
     expect(inGroup("renewal_due", "active")).toBe(false);
     expect(inGroup("ended", "all")).toBe(true);
   });

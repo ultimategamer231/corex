@@ -153,7 +153,7 @@ export function ClientForm({ values }: { values: ClientFormValues }) {
               required
               hint={
                 monthly
-                  ? "The first month is due on the day the system goes live"
+                  ? "The first month is due 7 days after the system goes live"
                   : "Charged each year from one year after go-live"
               }
             >
@@ -164,7 +164,7 @@ export function ClientForm({ values }: { values: ClientFormValues }) {
         {monthly ? (
           <p className="text-sm text-ink-soft">
             The setup is paid before the work begins. After that an invoice is made 7 days before
-            each month, due on its first day.
+            the last paid day, due on that day.
           </p>
         ) : null}
         {plan === "managed" ? <ExtrasEditor currency={currency} monthly={monthly} /> : null}

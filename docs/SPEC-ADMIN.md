@@ -171,10 +171,10 @@ Shared: `Sidebar.dc.html` and `Topbar.dc.html` (global search, notifications, Ne
 | Open pipeline | Leads in `new`, `contacted`, `demo_booked`, `quoted`; sub-line: count and sum of quotes sent (per currency) |
 | Outstanding | Sum of balances of `sent`, `partially_paid` and overdue invoices, **per currency**; sub-line: overdue count |
 | Collected this year | Sum of posted payments this calendar year, per currency |
-| Needs attention | Overdue invoices; follow-ups due today or tomorrow; uncontacted new leads; renewals due within 30 days; warranties ending within 45 days; clients past 30 days overdue, or 14 days for a monthly invoice (pause flag); clients who are stopping. Each links to its record |
+| Needs attention | Overdue invoices; follow-ups due today or tomorrow; uncontacted new leads; renewals due within 30 days; warranties ending within 45 days; systems that close within 7 days, that can only be looked at, that are closed, or that are not connected (9.8); clients who are stopping. Each links to its record |
 | Lead pipeline | Count per stage; win rate = won ÷ (won + lost) this year |
 | Collected by month | USD by month for the current year as a bar chart; LRD shown separately, never added |
-| Renewals | Next renewals and grace periods |
+| Renewals | Next renewals, and clients who can only look or are closed |
 | Recent activity | Last 6 activity log entries |
 
 All figures come from the database through tested query functions, not computed in components.
@@ -197,7 +197,7 @@ All figures come from the database through tested query functions, not computed 
 
 ### 8.2 Clients
 
-- Status shown in lists is derived, not stored: `setting up` (deployment not live), `active`, `renewal due` (within 30 days), `grace period` (renewal unpaid past due), `stopping` (notice given), `paused`, `ended`, `in warranty` (Handover, before `warranty_ends_on`). A monthly client follows its invoices: `renewal due` while one is waiting, `grace period` once one is late.
+- Status shown in lists is derived, not stored: `setting up` (deployment not live), `active`, `renewal due` (within 30 days), `viewing only` and `closed` (not paid, 9.8), `support stopped` (maintenance not paid), `stopping` (notice given), `paused`, `ended`, `in warranty` (Handover, before `warranty_ends_on`). A monthly client is `renewal due` only while an invoice is waiting.
 - Hosting-cost check: show a warning when what the client pays in a year is below (monthly hosting cost × 12 × the multiplier from Settings). Compare only when both use the same currency; otherwise show "cannot compare".
 - Documents: PDF, JPG, PNG up to 10 MB in a private bucket; download through signed URLs.
 
@@ -286,21 +286,40 @@ Plan: `docs/monthly-billing-plan.md`. Migration `packages/db/admin/migrations/00
 | ID | Rule |
 | --- | --- |
 | BIL-01 | A Managed client pays by the year or by the month. By the month, the contract is the setup: one payment, before the work begins |
-| BIL-02 | The first month starts, and is due, on the day of going live. A day entered long afterwards starts with the month that is running |
-| BIL-03 | The invoice for a month is made 7 days before it starts, once, and is due on its first day. Sent later than that, it is due on the day it is sent |
+| BIL-02 | The first month starts on the day of going live, and is due 7 days after its invoice is sent. A day entered long afterwards starts with the month that is running |
+| BIL-03 | The invoice for a month is made 7 days before the last day already paid, once, and is due on that last day. The client always has at least 7 days after it is sent |
 | BIL-04 | Months are counted from the first day, never from the previous date. A client who starts on the 31st pays on the last day of shorter months |
-| BIL-05 | An unpaid month does not hold back the next one. After two unpaid months (drafts count, an invoice for three months counts as three) no more are made by themselves; an admin can still make one |
-| BIL-06 | One reminder, when a monthly invoice is 3 days late |
-| BIL-07 | 14 days after the due date the client is flagged; an admin may pause. The job never pauses anything |
+| BIL-05 | No new invoice is made by itself while one is unpaid; an admin can still make one |
+| BIL-06 | One reminder, 1 day before the last day |
+| BIL-07 | Replaced by 9.8 |
 | BIL-08 | A voided payment reopens only its invoice. A voided invoice or a deleted draft opens its month again |
 | BIL-09 | Notice is 30 days. A monthly client then pays to the end of the month that has started, a yearly one keeps the year they paid for. No invoice goes past the last day |
 | BIL-10 | Maintenance is for Handover clients who ask for it, by the year or by the month, and starts the day after the free warranty |
-| BIL-11 | Yearly clients: dates, invoices and reminders as before (PAY-06) |
+| BIL-11 | Yearly clients: dates and invoices as before (PAY-06), reminders as in 9.8 |
 | BIL-12 | Changing between yearly and monthly waits until no renewal invoice is open |
 
 - Extras (for example an extra branch) are lines on the same invoice. One invoice covers 1, 3, 6 or 12 months.
 - A paused system gets no invoices, and the time it was paused is not billed by the month.
 - New prices are used from the next invoice; invoices already made do not change.
+
+### 9.8 The end of a subscription [must] (owner's decision, 25 December 2026)
+
+Plan: `docs/no-grace-plan.md`. Migration `packages/db/admin/migrations/0020_no_grace.sql`, the switch in `packages/product/src/subscription.ts`, the answer in `apps/admin/app/api/system/[id]/route.ts`. Tests: `packages/db/test/admin-monthly.db.test.ts`, `packages/product/src/subscription.test.ts`, `e2e/clinic-ended`, `e2e/admin/monthly.spec.ts`.
+
+| ID | Rule |
+| --- | --- |
+| END-01 | After the last paid day a system can be opened, printed and exported for 30 days. Nothing new can be added or changed, by anyone, also not by patients, guests or members on public pages, or by records that waited on a phone |
+| END-02 | After those 30 days every page shows one screen: how to pay, and that nothing is deleted |
+| END-03 | By the year: the invoice 30 days before the last day, reminders 7 days and 1 day before. By the month: every receipt says until when is paid, the invoice comes 7 days before, one reminder 1 day before |
+| END-04 | The dashboard and the phones say it the day before and on the last day, so the owner can check whether the money came in |
+| END-05 | An invoice for the next period is due on the last day already paid, and never sooner than 7 days after it is sent. An invoice that was never sent closes nothing |
+| END-06 | A payment recorded in Admin opens the system within minutes. If it was viewing only or closed, the new year or month starts on the day of payment |
+| END-07 | "Give more days": only the owner (the first active admin), with a reason, at most 30 days from today, in the activity log, and it can be taken back |
+| END-08 | Clients who signed before this rule keep their old 30 days until their next renewal is paid |
+| END-09 | A client's system asks Admin for its dates with its own random number (`COREX_SYSTEM_ID`) and gets only dates and yes-or-no facts. It keeps an answer 30 minutes, 1 minute when it is not open. Without an answer it keeps the last one; it never closes because Admin cannot be reached |
+| END-10 | A live Managed system that never asked is on the dashboard as not connected |
+| END-11 | Handover systems, demos, the website and Admin never close. For maintenance only support stops |
+| END-12 | Paused and Ended in Admin close a connected system at once |
 
 ---
 
@@ -310,10 +329,9 @@ Use the scheduler Version 1 already uses (GitHub Actions or Vercel Cron) to call
 
 | Step | Rule |
 | --- | --- |
-| Renewal invoice | 30 days before `next_renewal_on` (7 days for a monthly client, 9.7), create the renewal invoice if none exists for that period, send it (email if enabled) |
-| Reminders | 14 and 3 days before due, if unpaid; for a monthly invoice once, 3 days after |
-| Grace | After the due date, the subscription is in grace for 30 days (monthly: 14); nothing is switched off |
-| Pause flag | At 30 days overdue (monthly: 14), show "Pause flag" on dashboard and subscription. An admin exports the client's data, sends it and pauses by hand; the job never pauses anything |
+| Renewal invoice | 30 days before the last day (7 days for a monthly client, 9.7), create the renewal invoice if none exists for that period, send it (email if enabled) |
+| Reminders | 7 days and 1 day before the last day, if unpaid; for a monthly invoice only 1 day before |
+| Closing | Nothing to do: each system closes by itself from its dates (9.8). The run counts who closes tonight, who can only look and who is closed |
 | Warranties | Flag Handover warranties ending within 45 days |
 | Business Hub | Remove the name and number of buyers 2 years after their order (HUBA-14) |
 

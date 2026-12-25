@@ -7,7 +7,7 @@ import type { AdminDb } from "./supabase";
 const SUMMARY_COLUMNS = `id, name, city, country, created_at, source_lead_id,
   contracts (id, number, product, plan, total_minor, currency, signed_on, milestone_scheme),
   deployments (id, environment, target_go_live, went_live_on, warranty_ends_on, created_at),
-  subscriptions (id, contract_id, purpose, period, renewal_amount_minor, currency, months_per_invoice, extras, starts_on, next_renewal_on, notice_on, stops_on, paused_at, ended_at)`;
+  subscriptions (id, contract_id, purpose, period, renewal_amount_minor, currency, months_per_invoice, extras, starts_on, next_renewal_on, notice_on, stops_on, keep_open_until, keep_open_reason, paused_at, ended_at)`;
 
 type ContractRow = {
   id: string;
@@ -40,6 +40,9 @@ type SubscriptionRow = {
   next_renewal_on: string | null;
   notice_on: string | null;
   stops_on: string | null;
+  /** "Give more days": open at least until this day. */
+  keep_open_until: string | null;
+  keep_open_reason: string | null;
   paused_at: string | null;
   ended_at: string | null;
 };
@@ -101,7 +104,6 @@ export function summarize(
       nextRenewalOn: subscription?.next_renewal_on ?? null,
       subscriptionPaused: Boolean(subscription?.paused_at),
       subscriptionEnded: Boolean(subscription?.ended_at),
-      period: subscription?.period ?? null,
       subscriptionState: overview?.state ?? null,
     },
     today,
@@ -114,8 +116,10 @@ export function summarize(
           : "Go-live not set";
       case "in_warranty":
         return `Warranty ends ${formatDay(deployment?.warranty_ends_on)}`;
-      case "grace_period":
-        return `Was due ${formatDay(monthly ? overview?.invoice_due_on : subscription?.next_renewal_on)}`;
+      case "view_only":
+      case "closed":
+      case "support_off":
+        return overview ? subscriptionTiming(overview, formatDay) : "—";
       case "stopping":
         return `Stops ${formatDay(subscription?.stops_on)}`;
       case "renewal_due":

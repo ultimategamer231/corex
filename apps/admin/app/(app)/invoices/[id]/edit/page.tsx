@@ -55,7 +55,7 @@ export default async function EditInvoicePage({ params }: Props) {
               contractId: invoice.contract_id,
               milestoneNo: invoice.milestone_no,
               renewalFor: invoice.renewal_for,
-              dueWhenMonthStarts: invoice.renewal_until !== null,
+              dueByItself: invoice.kind === "renewal" && invoice.renewal_for !== null,
               currency: invoice.currency,
               termsDays: invoice.payment_terms_days ?? 7,
               discountType: (invoice.discount_type ?? "none") as "none" | "percent" | "fixed",

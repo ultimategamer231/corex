@@ -34,6 +34,7 @@ Once for the whole business:
 
 - [ ] Walk each role through its daily work, using the matching demo first if helpful (`docs/demos.md`).
 - [ ] Install the app on staff devices and show offline use where it matters: attendance, patient registration and vitals, expenses (`docs/offline.md`).
+- [ ] Managed plan: set `COREX_SYSTEM_ID` in the client's project (Corex Admin, client page, **Deployment**), redeploy, sign in once and check that Admin says **Connected**.
 - [ ] Agree a go-live date. On the day, check the first records, PDFs and reports together.
 - [ ] Give the administrator: the address, their responsibilities (users, settings), and how to reach support.
 

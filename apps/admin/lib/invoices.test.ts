@@ -230,7 +230,7 @@ describe("SPEC-ADMIN.md 9.4 and 9.6: documents and WhatsApp text", () => {
     expect(draft.meta[1]?.value).toBe("7 days after sending");
   });
 
-  it("a monthly draft shows the day its month starts as the due date, or today when that has passed", async () => {
+  it("a renewal draft is due on the last day already paid, or 7 days after sending (END-05)", async () => {
     const { invoiceDocument } = await import("./billing-document");
     const billing = billingFrom("Corex Digital Solutions", {});
     const month = {
@@ -269,27 +269,30 @@ describe("SPEC-ADMIN.md 9.4 and 9.6: documents and WhatsApp text", () => {
     const on = (day: string) =>
       invoiceDocument(month, [], billing, billTo, new Date(`${day}T09:00:00Z`));
     expect(on("2027-04-05").meta[1]?.value).toBe("12 Apr 2027");
-    expect(on("2027-04-15").meta[1]?.value).toBe("15 Apr 2027");
+    expect(on("2027-04-01").meta[1]?.value).toBe("11 Apr 2027");
+    expect(on("2027-04-15").meta[1]?.value).toBe("22 Apr 2027");
     expect(on("2027-04-05").terms).toBe("Payment is due on the due date shown above.");
   });
 
-  it("the emails say when the invoice is due, and a late one that it was due", () => {
+  it("the emails say when the invoice is due and what happens after that day (END-01)", () => {
     const p = {
       number: "CX-27-04-003",
       company: "Corex Digital Solutions",
       amount: "US$45.00",
-      due: "12 Apr 2027",
+      due: "11 Apr 2027",
     };
     expect(invoiceEmailText(p).subject).toBe("Invoice CX-27-04-003 from Corex Digital Solutions");
-    expect(invoiceEmailText({ ...p, reminder: "14d" })).toEqual(
-      invoiceEmailText({ ...p, reminder: "3d" }),
+    expect(invoiceEmailText(p).opening).not.toContain("last day");
+    expect(invoiceEmailText({ ...p, renews: "system" }).opening).toContain(
+      "look at your records and export them for 30 days",
     );
-    expect(invoiceEmailText({ ...p, reminder: "3d" }).subject).toContain("is due 12 Apr 2027");
-    const late = invoiceEmailText({ ...p, reminder: "late" });
-    expect(late.subject).toBe(
-      "Reminder: invoice CX-27-04-003 from Corex Digital Solutions was due 12 Apr 2027",
+    expect(invoiceEmailText({ ...p, renews: "support" }).opening).toContain(
+      "Your system keeps working after it",
     );
-    expect(late.opening).toContain("US$45.00 is not paid yet");
+    const reminder = invoiceEmailText({ ...p, renews: "system", reminder: "1d" });
+    expect(reminder.subject).toContain("is due 11 Apr 2027");
+    expect(reminder.opening).toContain("nothing new can be saved until the invoice is paid");
+    expect(reminder).toEqual(invoiceEmailText({ ...p, renews: "system", reminder: "7d" }));
   });
 
   it("builds a receipt with the full payment date, the status and what was paid before", async () => {
@@ -367,6 +370,19 @@ describe("SPEC-ADMIN.md 9.4 and 9.6: documents and WhatsApp text", () => {
       "Hello,",
       "Here is invoice CX-26-10-001 from Corex Digital Solutions for US$1,250.00. It is paid in full.",
     ]);
+    // For a system Corex runs it says what happens after that day (END-01).
+    const renewal = {
+      contact: null,
+      number: "CX-27-04-003",
+      company: "Corex Digital Solutions",
+      amount: "US$45.00",
+      due: "11 Apr 2027",
+      link: "https://admin.example/i/abc",
+      renewsSystem: true,
+    };
+    expect(whatsappText(renewal)).toContain("export them for 30 days");
+    expect(whatsappText({ ...renewal, late: true })).toContain("Your records are safe.");
+    expect(whatsappText({ ...renewal, paid: true })).not.toContain("records");
     // Past its due date it is a reminder, also when the client has paid a part.
     expect(
       whatsappText({

@@ -123,7 +123,9 @@ export type ClientStatus =
   | "setting_up"
   | "active"
   | "renewal_due"
-  | "grace_period"
+  | "view_only"
+  | "closed"
+  | "support_off"
   | "stopping"
   | "paused"
   | "ended"
@@ -133,7 +135,9 @@ export const STATUS_LABELS: Record<ClientStatus, string> = {
   setting_up: "Setting up",
   active: "Active",
   renewal_due: "Renewal due",
-  grace_period: "Grace period",
+  view_only: "Viewing only",
+  closed: "Closed",
+  support_off: "Support stopped",
   stopping: "Stopping",
   paused: "Paused",
   ended: "Ended",
@@ -152,7 +156,9 @@ export function statusBadge(
     case "renewal_due":
     case "stopping":
       return "warning";
-    case "grace_period":
+    case "view_only":
+    case "closed":
+    case "support_off":
       return "danger";
     default:
       return "neutral";
@@ -166,18 +172,13 @@ export type StatusInput = {
   nextRenewalOn: string | null;
   subscriptionPaused: boolean;
   subscriptionEnded: boolean;
-  /** The database's state (subscription_overview); decides for monthly clients. */
-  period?: string | null;
+  /** The database's state (subscription_overview), which knows the invoices. */
   subscriptionState?: string | null;
 };
 
-function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
-}
-
 /**
  * A client's status, derived and never stored (SPEC-ADMIN.md 8.2). `today` is the date
- * in Monrovia as YYYY-MM-DD.
+ * in Monrovia as YYYY-MM-DD, for the warranty.
  */
 export function clientStatus(input: StatusInput, today: string): ClientStatus {
   if (input.environment === "ended") return "ended";
@@ -189,25 +190,19 @@ export function clientStatus(input: StatusInput, today: string): ClientStatus {
     // Maintenance that has ended or was never taken: the system is still theirs.
     if (!input.nextRenewalOn || input.subscriptionEnded) return "active";
   }
-  if (input.subscriptionState === "stopping" || input.subscriptionState === "stop_now")
-    return "stopping";
-  if (input.period === "month") {
-    switch (input.subscriptionState) {
-      case "grace":
-      case "pause_flag":
-        return "grace_period";
-      case "due_soon":
-        return "renewal_due";
-      default:
-        return "active";
-    }
+  switch (input.subscriptionState) {
+    case "stopping":
+    case "stop_now":
+      return "stopping";
+    case "due_soon":
+      return "renewal_due";
+    case "view_only":
+    case "closed":
+    case "support_off":
+      return input.subscriptionState;
+    default:
+      return "active";
   }
-  if (input.nextRenewalOn) {
-    const days = daysBetween(today, input.nextRenewalOn);
-    if (days < 0) return "grace_period";
-    if (days <= 30) return "renewal_due";
-  }
-  return "active";
 }
 
 /** The status tabs on the clients list (Clients.dc.html). */
@@ -215,7 +210,7 @@ export const STATUS_GROUPS = [
   ["all", "All"],
   ["active", "Active"],
   ["setup", "Setting up"],
-  ["due", "Renewal due or overdue"],
+  ["due", "Due or closed"],
 ] as const;
 export type StatusGroup = (typeof STATUS_GROUPS)[number][0];
 
@@ -226,7 +221,7 @@ export function inGroup(status: ClientStatus, group: StatusGroup): boolean {
     case "setup":
       return status === "setting_up";
     case "due":
-      return status === "renewal_due" || status === "grace_period";
+      return ["renewal_due", "view_only", "closed", "support_off"].includes(status);
     default:
       return true;
   }

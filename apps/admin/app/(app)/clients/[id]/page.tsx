@@ -24,6 +24,7 @@ import { FormField } from "@/components/action-form";
 import { DocumentUpload } from "@/components/clients/document-upload";
 import { ClientStatusBadge } from "@/components/clients/status-badge";
 import { SubscriptionCard } from "@/components/clients/subscription-card";
+import { CopyLink } from "@/components/copy-link";
 import { InvoiceStatusBadge } from "@/components/invoices/status-badge";
 import { ConfirmAction } from "@/components/confirm-action";
 import { FormDialog } from "@/components/form-dialog";
@@ -220,10 +221,10 @@ export default async function ClientPage({ params, searchParams }: Props) {
 }
 
 async function Overview({ id, summary }: { id: string; summary: ClientSummary }) {
-  const { supabase } = await getAdminSession();
+  const { supabase, admin } = await getAdminSession();
   const { subscription } = summary;
   const monthly = subscription?.period === "month" && subscription.purpose === "managed";
-  const [{ data: contract }, { data: deployment }, minimum] = await Promise.all([
+  const [{ data: contract }, { data: deployment }, minimum, { data: ownerId }] = await Promise.all([
     supabase
       .from("contracts")
       .select(
@@ -243,6 +244,7 @@ async function Overview({ id, summary }: { id: string; summary: ClientSummary })
       .limit(1)
       .maybeSingle(),
     hostingMultiple(supabase),
+    supabase.rpc("owner_admin_id"),
   ]);
   const { data: contractInvoices } = contract
     ? await supabase
@@ -413,7 +415,7 @@ async function Overview({ id, summary }: { id: string; summary: ClientSummary })
               triggerLabel="Edit deployment"
               triggerIcon={<Pencil aria-hidden="true" />}
               title="Edit deployment"
-              description="Setting it to Live records today as the go-live date if none is given, and starts the subscription or warranty. Paused and Ended also stop the invoices."
+              description="Setting it to Live records today as the go-live date if none is given, and starts the subscription or warranty. Paused and Ended close a connected system at once and stop the invoices."
             >
               <input type="hidden" name="deploymentId" value={deployment.id} />
               <div className="grid gap-4 sm:grid-cols-2">
@@ -506,8 +508,23 @@ async function Overview({ id, summary }: { id: string; summary: ClientSummary })
                 <Detail term="Went live">{formatDay(deployment.went_live_on)}</Detail>
                 {contract?.plan === "handover" ? (
                   <Detail term="Warranty ends">{formatDay(deployment.warranty_ends_on)}</Detail>
+                ) : contract?.product !== "website" ? (
+                  <Detail term="Subscription check">
+                    {summary.overview?.connected_at ? (
+                      `Connected, last asked ${formatDateTime(summary.overview.connected_at)}`
+                    ) : (
+                      <Missing hint="Add the system number below in Vercel as COREX_SYSTEM_ID and redeploy. Until then this system cannot close by itself." />
+                    )}
+                  </Detail>
                 ) : null}
               </dl>
+              {contract?.plan === "managed" && contract.product !== "website" ? (
+                <CopyLink
+                  link={deployment.id}
+                  label="System number (COREX_SYSTEM_ID)"
+                  what="number"
+                />
+              ) : null}
               <p className="text-sm text-muted">
                 The admin keeps deployment details only. The client&apos;s own records stay in their
                 database and are never shown here.
@@ -521,6 +538,7 @@ async function Overview({ id, summary }: { id: string; summary: ClientSummary })
 
       <SubscriptionCard
         summary={summary}
+        owner={ownerId === admin.id}
         check={check}
         hosting={
           deployment?.hosting_cost_minor_per_month != null && deployment.hosting_cost_currency ? (

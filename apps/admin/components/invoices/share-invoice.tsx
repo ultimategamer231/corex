@@ -48,6 +48,7 @@ export function ShareInvoice({
   defaultEmail,
   paid = false,
   late = false,
+  renewsSystem = false,
 }: {
   invoiceId: string;
   sent: boolean;
@@ -62,6 +63,8 @@ export function ShareInvoice({
   paid?: boolean;
   /** Past its due date: the WhatsApp text is a reminder. */
   late?: boolean;
+  /** It pays for the next period of a system Corex runs. */
+  renewsSystem?: boolean;
 }) {
   const [link, setLink] = useState<string | null>(null);
   return (
@@ -139,7 +142,17 @@ export function ShareInvoice({
               <div className="flex flex-wrap gap-2">
                 <CopyButton text={link} label="Copy link" />
                 <CopyButton
-                  text={whatsappText({ contact, number, company, amount, due, link, paid, late })}
+                  text={whatsappText({
+                    contact,
+                    number,
+                    company,
+                    amount,
+                    due,
+                    link,
+                    paid,
+                    late,
+                    renewsSystem,
+                  })}
                   label="Copy for WhatsApp"
                 />
               </div>

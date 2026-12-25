@@ -674,8 +674,8 @@ async function RenewalsSection() {
         <CardHeader>
           <CardTitle>Renewal automation</CardTitle>
           <CardDescription>
-            A daily check runs every morning at 07:00 Monrovia time. Nothing is ever paused
-            automatically.
+            A daily check runs every morning at 07:00 Monrovia time and prepares invoices and
+            reminders.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -700,8 +700,9 @@ async function RenewalsSection() {
                 </div>
               ))}
               <p className="py-2 text-sm text-ink-soft">
-                After the renewal date the client has a 30-day grace period and their system keeps
-                running. This cannot be switched off.
+                After the last day that is paid, a client&apos;s system can only be looked at and
+                exported for 30 days, then it is closed until they pay. This cannot be switched off.
+                On a client&apos;s page the owner can give more days.
               </p>
             </fieldset>
             <FormField

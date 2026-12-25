@@ -140,7 +140,6 @@ const checkbox = z
 export const renewalsSchema = z.object({
   renewal_invoice: checkbox,
   reminders: checkbox,
-  pause_flag: checkbox,
   warranty_flag: checkbox,
   multiple: z.enum(MULTIPLE_CHOICES, "Choose 2×, 3× or 4×").transform(Number),
 });

@@ -8,6 +8,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { contractProductLabel, money } from "@/lib/clients";
 import {
+  isShut,
   JOB_RULES,
   paidPer,
   plural,
@@ -17,7 +18,7 @@ import {
   subscriptionTiming,
 } from "@/lib/dashboard";
 import { lastJobRun, subscriptionRows, warrantyRows } from "@/lib/dashboard-data";
-import { formatDateTime, formatDay, todayIso } from "@/lib/format";
+import { addDays, formatDateTime, formatDay, todayIso } from "@/lib/format";
 import { INVOICE_STATUS_TEXT } from "@/lib/invoices";
 import { getAdminSession } from "@/lib/session";
 
@@ -51,7 +52,7 @@ export default async function SubscriptionsPage() {
   const yearlyRows = rows.filter((r) => r.period === "year");
   const monthlyRows = rows.filter((r) => r.period === "month");
   const dueSoon = live.filter((r) => r.state === "due_soon").length;
-  const late = live.filter((r) => r.state === "grace" || r.state === "pause_flag").length;
+  const shut = live.filter((r) => isShut(r.state)).length;
 
   return (
     <div className="flex flex-col gap-6">
@@ -65,7 +66,7 @@ export default async function SubscriptionsPage() {
         <Stat label="Renewals per year" value={paidPer("year", rows)} />
         <Stat label="Payments per month" value={paidPer("month", rows)} />
         <Stat label="Due soon" value={String(dueSoon)} />
-        <Stat label="Late" value={String(late)} />
+        <Stat label="Viewing only or closed" value={String(shut)} />
       </dl>
 
       <section aria-labelledby="renewals-h" className="flex flex-col gap-3">
@@ -84,7 +85,7 @@ export default async function SubscriptionsPage() {
               <thead>
                 <tr>
                   <Th scope="col">Client</Th>
-                  <Th scope="col">Renewal date</Th>
+                  <Th scope="col">Next year starts</Th>
                   <Th scope="col" className="text-right">
                     Amount
                   </Th>
@@ -116,7 +117,7 @@ export default async function SubscriptionsPage() {
                         <span
                           className={cn(
                             "block text-sm",
-                            r.state === "grace" || r.state === "pause_flag"
+                            isShut(r.state)
                               ? "font-semibold text-danger"
                               : r.state === "due_soon"
                                 ? "font-semibold text-warning"
@@ -167,7 +168,7 @@ export default async function SubscriptionsPage() {
                           </Link>
                         ) : r.state === "stopping" || r.state === "stop_now" ? (
                           <span className="text-ink-soft">None, they are stopping</span>
-                        ) : r.next_renewal_on && (r.days_to_renewal ?? 99) <= 30 ? (
+                        ) : r.next_renewal_on && (r.days_to_renewal ?? 99) <= 31 ? (
                           <Link
                             href={`/clients/${r.client_id}`}
                             className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline"
@@ -177,7 +178,7 @@ export default async function SubscriptionsPage() {
                         ) : (
                           <span className="text-ink-soft">
                             {r.next_renewal_on
-                              ? `Prepared ${formatDay(addDays(r.next_renewal_on, -30))}`
+                              ? `Prepared ${formatDay(addDays(r.next_renewal_on, -31))}`
                               : "—"}
                           </span>
                         )}
@@ -218,7 +219,7 @@ export default async function SubscriptionsPage() {
               <tbody>
                 {monthlyRows.map((r) => {
                   const state = subscriptionState(r.state);
-                  const isLate = r.state === "grace" || r.state === "pause_flag";
+                  const late = isShut(r.state);
                   return (
                     <tr key={r.subscription_id}>
                       <Td>
@@ -245,13 +246,13 @@ export default async function SubscriptionsPage() {
                           <span
                             className={cn(
                               "block text-sm",
-                              isLate ? "font-semibold text-danger" : "text-ink-soft",
+                              late ? "font-semibold text-danger" : "text-ink-soft",
                             )}
                           >
                             {subscriptionTiming(r, formatDay)}
                           </span>
                         )}
-                        {r.stops_on && isLate ? (
+                        {r.stops_on && late ? (
                           <span className="block text-sm text-ink-soft">
                             Stops on {formatDay(r.stops_on)}
                           </span>
@@ -271,30 +272,20 @@ export default async function SubscriptionsPage() {
                         ) : (
                           "—"
                         )}
-                        {r.reminder_late ? (
+                        {r.reminder_1d ? (
                           <span
                             className={cn(
                               "mt-1 inline-block rounded-md px-2 py-0.5 text-xs font-semibold",
-                              CHIP_STYLE[
-                                r.reminder_late === "sent"
-                                  ? "done"
-                                  : r.reminder_late === "failed"
-                                    ? "failed"
-                                    : "skipped"
-                              ],
+                              CHIP_STYLE[reminderChips(r).at(-1)?.state ?? "todo"],
                             )}
                           >
-                            {r.reminder_late === "sent"
-                              ? "Reminder sent"
-                              : r.reminder_late === "failed"
-                                ? "Reminder failed"
-                                : "Reminder not emailed"}
+                            {reminderChips(r).at(-1)?.label}
                           </span>
                         ) : null}
                       </Td>
                       <Td className="whitespace-nowrap">
-                        {r.unpaid_months >= 2 && isLate
-                          ? "Waits until they pay"
+                        {late
+                          ? "The day they pay"
                           : r.next_renewal_on && r.state !== "stop_now"
                             ? r.stops_on && r.next_renewal_on >= r.stops_on
                               ? "None, they are stopping"
@@ -369,15 +360,15 @@ export default async function SubscriptionsPage() {
         <h3 className="font-semibold text-ink">By the year</h3>
         <ol className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <Rule
-            when="30 days before"
+            when="30 days before the last day"
             text={
               ruleOn(config, "renewal_invoice")
-                ? "The renewal invoice is prepared: a draft for you to send while client email is off."
+                ? "The invoice is prepared: a draft for you to send while client email is off."
                 : "Switched off: create renewal invoices by hand."
             }
           />
           <Rule
-            when="14 and 3 days before"
+            when="7 days and 1 day before"
             text={
               ruleOn(config, "reminders")
                 ? "Reminders while the invoice is unpaid (emailed once client email is on)."
@@ -385,45 +376,41 @@ export default async function SubscriptionsPage() {
             }
           />
           <Rule
-            when="Renewal date passes"
-            text="The client enters a 30-day grace period. Their system keeps running."
+            when="After the last day"
+            text="They can look, print and export for 30 days. Nothing new can be saved."
           />
           <Rule
-            when="30 days overdue"
-            text={
-              ruleOn(config, "pause_flag")
-                ? "Flagged for an admin to export the data, send it, and pause the system by hand."
-                : "Switched off: no pause flag is shown."
-            }
+            when="After those 30 days"
+            text="Closed. Nothing is deleted. A payment opens it again within minutes, and the year starts that day."
           />
         </ol>
         <h3 className="font-semibold text-ink">By the month</h3>
         <ol className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <Rule
-            when="7 days before"
+            when="Every receipt"
+            text="Says until which day they paid. That is their first notice."
+          />
+          <Rule
+            when="7 days before the last day"
             text={
               ruleOn(config, "renewal_invoice")
-                ? "The invoice for the next month is prepared. It is due on the first day of that month."
+                ? "The invoice for the next month is prepared, due on the last day already paid."
                 : "Switched off: create the invoices by hand."
             }
           />
           <Rule
-            when="3 days late"
+            when="1 day before"
             text={ruleOn(config, "reminders") ? "One reminder to the client." : "Switched off."}
           />
           <Rule
-            when="14 days late"
-            text={
-              ruleOn(config, "pause_flag")
-                ? "You are told that you may pause the system. Admin never pauses it by itself."
-                : "Switched off: no pause flag is shown."
-            }
-          />
-          <Rule
-            when="2 months unpaid"
-            text="No new invoices until they pay or you make one by hand."
+            when="After the last day"
+            text="The same as by the year. No new invoice is made while one is unpaid."
           />
         </ol>
+        <p className="text-sm text-ink-soft">
+          A system never closes for an invoice that was not sent, and always has at least 7 days
+          after it was. Maintenance never closes anything: only support and updates stop.
+        </p>
         <p className="text-sm text-ink-soft">
           {lastRun
             ? `The daily check last ran ${formatDateTime(lastRun.started_at)}.`
@@ -435,12 +422,6 @@ export default async function SubscriptionsPage() {
       </section>
     </div>
   );
-}
-
-function addDays(day: string, days: number): string {
-  const d = new Date(`${day}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
 }
 
 function Stat({ label, value }: { label: string; value: string }) {

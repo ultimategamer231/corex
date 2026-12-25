@@ -4,7 +4,7 @@ import type { BillingDocData } from "@corex/pdf";
 import type { BillingSettings } from "./billing-settings";
 import { percentText } from "./billing-settings";
 import { money } from "./clients";
-import { formatDateTime } from "./format";
+import { addDays, formatDateTime } from "./format";
 import type { InvoiceLineRow, InvoiceSummary } from "./invoices-data";
 import { methodLabel } from "./invoices";
 
@@ -29,7 +29,7 @@ function companyLines(b: BillingSettings): string[] {
   );
 }
 
-/** `termsDays` null: due on its own date (a monthly invoice), not days after sending. */
+/** `termsDays` null: due on its own date (a renewal), not days after sending. */
 function footer(b: BillingSettings, termsDays: number | null) {
   return {
     questions: [b.company.email, b.company.phone, b.company.website].filter((l): l is string =>
@@ -66,10 +66,10 @@ export function invoiceDocument(
   const c = invoice.currency;
   const draft = invoice.status === "draft";
   const terms = invoice.payment_terms_days ?? billing.termsDays;
-  // Sent today, a monthly invoice is due when its month starts, or today if that has passed.
-  const monthlyDue =
-    invoice.renewal_until && invoice.renewal_for
-      ? [invoice.renewal_for, now.toISOString().slice(0, 10)].sort().at(-1)
+  // Sent today, it is due on the last day already paid, and never sooner than in a week.
+  const renewalDue =
+    invoice.kind === "renewal" && invoice.renewal_for
+      ? [addDays(invoice.renewal_for, -1), addDays(now.toISOString().slice(0, 10), 7)].sort().at(-1)
       : null;
   const totals: BillingDocData["totals"] = [
     { label: "Subtotal", value: money(invoice.subtotal_minor, c) },
@@ -110,8 +110,8 @@ export function invoiceDocument(
       {
         label: "Due",
         value:
-          invoice.due_date || monthlyDue
-            ? fullDay(invoice.due_date ?? monthlyDue)
+          invoice.due_date || renewalDue
+            ? fullDay(invoice.due_date ?? renewalDue)
             : `${terms} days after sending`,
       },
     ],
@@ -142,7 +142,7 @@ export function invoiceDocument(
         .join(" · "),
       amount: money(p.amountMinor, c),
     })),
-    ...footer(billing, monthlyDue ? null : terms),
+    ...footer(billing, renewalDue ? null : terms),
     generatedAt: formatDateTime(now),
   };
 }
@@ -159,6 +159,8 @@ export type ReceiptInput = {
   invoiceNumber: string | null;
   invoiceTotalMinor: number;
   balanceAfterMinor: number;
+  /** A renewal that is paid in full: the last day it pays for (END-05). */
+  paidUntil?: string | null;
 };
 
 /** A receipt for one payment (PAY-03). */
@@ -187,6 +189,7 @@ export function receiptDocument(
       { label: "Invoice reference", value: r.invoiceNumber ?? "—" },
       { label: "Payment method", value: methodLabel(r.method) },
       { label: "Received on", value: fullDay(r.receivedAt) },
+      ...(r.paidUntil && !r.voided ? [{ label: "Paid until", value: fullDay(r.paidUntil) }] : []),
     ],
     highlight: {
       value: money(r.amountMinor, c),

@@ -1,6 +1,13 @@
 # When a subscription ends: the plan
 
-**Status:** waiting for your approval. Nothing is built yet. It replaces rule 3 and rule 4 of [monthly-billing-plan.md](monthly-billing-plan.md).
+**Status:** approved by you on 25 December 2026 with two changes, and built. The rules with their numbers: section 9.8 of [SPEC-ADMIN.md](SPEC-ADMIN.md). How to use it: section 7 of [admin-guide.md](admin-guide.md).
+
+**Your two changes:**
+
+- The notices are 30 days, 7 days and 1 day before.
+- Every system, not only hospitals, can be looked at and exported for 30 days after the last day. Nothing new can be added. Then it is closed.
+
+Below is the plan as you read it. Where it differs from your two changes, your changes count.
 
 ## Your rule
 

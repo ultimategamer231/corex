@@ -106,11 +106,14 @@ export function chartSummary(bars: MonthBar[], currency: string, year: number): 
 
 export const ATTENTION_KINDS = {
   overdue: { tag: "Overdue", variant: "danger" },
-  pause_flag: { tag: "Pause flag", variant: "danger" },
+  ending: { tag: "Closes soon", variant: "danger" },
+  view_only: { tag: "Viewing only", variant: "danger" },
+  closed: { tag: "Closed", variant: "danger" },
   follow_up: { tag: "Follow-up", variant: "warning" },
   new_leads: { tag: "New lead", variant: "info" },
   renewal: { tag: "Renewal", variant: "warning" },
   stopping: { tag: "Stopping", variant: "warning" },
+  not_connected: { tag: "Not connected", variant: "warning" },
   warranty: { tag: "Warranty", variant: "neutral" },
 } as const satisfies Record<
   string,
@@ -143,8 +146,9 @@ export function unreadCount(items: AttentionItem[], seenAt: string | null): numb
 export const SUBSCRIPTION_STATES = {
   active: { label: "Active", variant: "brand" },
   due_soon: { label: "Due soon", variant: "warning" },
-  grace: { label: "Grace period", variant: "danger" },
-  pause_flag: { label: "Pause flag", variant: "danger" },
+  view_only: { label: "Viewing only", variant: "danger" },
+  closed: { label: "Closed", variant: "danger" },
+  support_off: { label: "Support stopped", variant: "danger" },
   stopping: { label: "Stopping", variant: "warning" },
   stop_now: { label: "Has stopped", variant: "danger" },
   starts_at_go_live: { label: "Starts at go-live", variant: "info" },
@@ -163,28 +167,17 @@ export function subscriptionState(state: string) {
   );
 }
 
-/** "In 22 days", "Today", "12 days overdue · pause flag on 16 Nov". */
-export function renewalTiming(
-  days: number | null,
-  state: string,
-  pauseFlagOn: string | null,
-  formatDay: (d: string) => string,
-): string {
-  if (days === null) return state === "starts_at_go_live" ? "Starts at go-live" : "—";
-  if (state === "paused" || state === "ended") return "—";
-  if (days > 0) return `In ${plural(days, "day")}`;
-  if (days === 0) return "Due today";
-  const late = `${plural(-days, "day")} overdue`;
-  if (state === "pause_flag") return `${late} · pause flag`;
-  return pauseFlagOn ? `${late} · pause flag on ${formatDay(pauseFlagOn)}` : late;
+/** Clients who cannot work until they pay, and bought systems without support. */
+export function isShut(state: string): boolean {
+  return state === "view_only" || state === "closed" || state === "support_off";
 }
 
 type TimingRow = {
   period: string;
   state: string;
   days_to_renewal: number | null;
-  days_late: number;
-  pause_flag_on: string | null;
+  open_until: string | null;
+  view_until: string | null;
   invoice_status: string | null;
   invoice_due_on: string | null;
   paid_until: string | null;
@@ -207,24 +200,22 @@ export function paidPer(period: "year" | "month", rows: PaidRow[]): string {
 export function subscriptionTiming(row: TimingRow, formatDay: (d: string) => string): string {
   if (row.state === "stopping" && row.stops_on) return `Stops on ${formatDay(row.stops_on)}`;
   if (row.state === "stop_now" && row.stops_on) return `Stopped on ${formatDay(row.stops_on)}`;
-  if (row.period !== "month")
-    return renewalTiming(row.days_to_renewal, row.state, row.pause_flag_on, formatDay);
   switch (row.state) {
     case "starts_at_go_live":
       return "Starts at go-live";
-    case "grace":
-      return (
-        `${plural(row.days_late, "day")} late` +
-        (row.pause_flag_on ? ` · pause flag on ${formatDay(row.pause_flag_on)}` : "")
-      );
-    case "pause_flag":
-      return `${plural(row.days_late, "day")} late`;
+    case "view_only":
+      return row.view_until ? `Can look until ${formatDay(row.view_until)}` : "Can only look";
+    case "closed":
+      return row.open_until ? `Last day was ${formatDay(row.open_until)}` : "Closed";
+    case "support_off":
+      return row.open_until ? `Support ended ${formatDay(row.open_until)}` : "Support ended";
     case "due_soon":
-      return row.invoice_status === "draft" || !row.invoice_due_on
-        ? "Invoice ready to send"
-        : `Due ${formatDay(row.invoice_due_on)}`;
+      if (row.invoice_status === null) return "No invoice yet";
+      if (row.invoice_status === "draft") return "Invoice ready to send";
+      return row.open_until ? `Last day ${formatDay(row.open_until)}` : "Invoice sent";
     case "active":
-      return row.paid_until ? `Paid until ${formatDay(row.paid_until)}` : "—";
+      if (row.paid_until) return `Paid until ${formatDay(row.paid_until)}`;
+      return row.days_to_renewal === null ? "—" : `In ${plural(row.days_to_renewal, "day")}`;
     default:
       return "—";
   }
@@ -232,11 +223,15 @@ export function subscriptionTiming(row: TimingRow, formatDay: (d: string) => str
 
 export type ReminderChip = { label: string; state: "done" | "skipped" | "failed" | "todo" };
 
-/** 30, 14 and 3 days before: the invoice sent, then the two reminders. */
+/**
+ * By the year: the invoice 30 days before the last day, then reminders 7 days and 1 day
+ * before. By the month the invoice itself comes 7 days before.
+ */
 export function reminderChips(row: {
+  period: string;
   invoice_status: string | null;
-  reminder_14d: string | null;
-  reminder_3d: string | null;
+  reminder_7d: string | null;
+  reminder_1d: string | null;
 }): ReminderChip[] {
   const stage = (label: string, status: string | null): ReminderChip => {
     if (status === "sent") return { label: `${label} sent`, state: "done" };
@@ -246,10 +241,12 @@ export function reminderChips(row: {
     return { label, state: "todo" };
   };
   const sent = !!row.invoice_status && row.invoice_status !== "draft";
+  const monthly = row.period === "month";
+  const first = monthly ? "7d" : "30d";
   return [
-    { label: sent ? "30d invoice sent" : "30d", state: sent ? "done" : "todo" },
-    stage("14d", row.reminder_14d),
-    stage("3d", row.reminder_3d),
+    { label: sent ? `${first} invoice sent` : first, state: sent ? "done" : "todo" },
+    ...(monthly ? [] : [stage("7d", row.reminder_7d)]),
+    stage("1d", row.reminder_1d),
   ];
 }
 
@@ -259,17 +256,12 @@ export const JOB_RULES = [
   [
     "renewal_invoice",
     "Prepare the next invoice",
-    "By the year: 30 days before the renewal. By the month: 7 days before the month, due on its first day. Sent at once when client email is on; a draft for you to send while it is off.",
+    "30 days before the last day by the year, 7 days before by the month, due on that last day. Sent at once when client email is on; a draft for you to send while it is off. A system never closes for an invoice that was not sent.",
   ],
   [
     "reminders",
     "Reminders while an invoice is unpaid",
-    "By the year: 14 and 3 days before the due date. By the month: once, when it is 3 days late. Emailed when client email is on.",
-  ],
-  [
-    "pause_flag",
-    "Flag for pause when a client is late",
-    "After 30 days for a yearly client, 14 days for a monthly one. An admin exports the data, sends it and pauses the system. Nothing happens automatically.",
+    "By the year: 7 days and 1 day before the last day. By the month: 1 day before. Emailed when client email is on.",
   ],
   [
     "warranty_flag",

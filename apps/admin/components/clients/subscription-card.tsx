@@ -6,6 +6,7 @@ import { Pencil, Plus } from "lucide-react";
 import Link from "next/link";
 import {
   addMaintenance,
+  giveMoreDays,
   keepSubscription,
   saveSubscription,
   stopSubscription,
@@ -17,8 +18,8 @@ import { ConfirmAction } from "@/components/confirm-action";
 import { FormDialog } from "@/components/form-dialog";
 import { extrasOf, extrasTotal, type HostingCheck, money } from "@/lib/clients";
 import type { ClientSummary } from "@/lib/clients-data";
-import { subscriptionState, subscriptionTiming } from "@/lib/dashboard";
-import { formatDay, todayIso } from "@/lib/format";
+import { isShut, subscriptionState } from "@/lib/dashboard";
+import { addDays, formatDay, todayIso } from "@/lib/format";
 import { INVOICE_STATUS_TEXT } from "@/lib/invoices";
 
 function Row({ term, children }: { term: string; children: React.ReactNode }) {
@@ -30,12 +31,6 @@ function Row({ term, children }: { term: string; children: React.ReactNode }) {
   );
 }
 
-function dayBefore(day: string): string {
-  const d = new Date(`${day}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - 1);
-  return d.toISOString().slice(0, 10);
-}
-
 /**
  * How a client pays after going live: a Managed plan by the year or the month, or
  * maintenance for a client who bought the system (docs/monthly-billing-plan.md).
@@ -44,11 +39,14 @@ export function SubscriptionCard({
   summary,
   check,
   hosting,
+  owner,
 }: {
   summary: ClientSummary;
   check: HostingCheck;
   /** The hosting cost per month, or what to do when it is missing. */
   hosting: React.ReactNode;
+  /** The signed-in admin is the owner, who may give more days. */
+  owner: boolean;
 }) {
   const { contract, deployment, subscription, overview } = summary;
   const handover = contract?.plan === "handover";
@@ -60,6 +58,7 @@ export function SubscriptionCard({
   const state = overview ? subscriptionState(overview.state) : null;
   const running = shown && !shown.paused_at && !ended;
   const warrantyEnds = deployment?.warranty_ends_on;
+  const moreDays = !handover && (shown?.keep_open_until ?? "") >= todayIso();
   const each = monthly ? "a month" : "a year";
 
   return (
@@ -139,11 +138,14 @@ export function SubscriptionCard({
                 </ul>
               ) : null}
             </Row>
-            {monthly ? (
-              <Row term="Paid until">
-                {overview?.paid_until ? formatDay(overview.paid_until) : "—"}
-              </Row>
-            ) : null}
+            <Row term="Paid until">
+              {overview?.paid_until ? formatDay(overview.paid_until) : "—"}
+              {moreDays && shown.keep_open_until ? (
+                <span className="block text-sm font-normal text-ink-soft">
+                  Open until {formatDay(shown.keep_open_until)}: {shown.keep_open_reason}
+                </span>
+              ) : null}
+            </Row>
             <Row term={monthly ? "Next month to invoice" : "Next renewal"}>
               {shown.next_renewal_on
                 ? formatDay(shown.next_renewal_on)
@@ -183,15 +185,26 @@ export function SubscriptionCard({
         {overview && shown?.stops_on && !ended ? (
           <Alert tone="warning">
             {overview.state === "stop_now"
-              ? `This client stopped on ${formatDay(shown.stops_on)}. Send them their data, then set the system to Ended with Edit deployment.`
-              : `They told you on ${formatDay(shown.notice_on)} that they want to stop. The last day is ${formatDay(dayBefore(shown.stops_on))}; no invoice goes past it.`}
+              ? `This client stopped on ${formatDay(shown.stops_on)}. They can look and export for 30 days. Then set the system to Ended with Edit deployment.`
+              : `They told you on ${formatDay(shown.notice_on)} that they want to stop. The last day is ${formatDay(addDays(shown.stops_on, -1))}; no invoice goes past it.`}
           </Alert>
-        ) : overview && monthly && overview.days_late > 0 ? (
+        ) : overview && shown && isShut(overview.state) ? (
           <Alert tone="danger">
-            {subscriptionTiming(overview, formatDay)}
-            {overview.unpaid_months >= 2
-              ? ". No new invoices are made until they pay. You can still make one here."
-              : "."}
+            {overview.state === "view_only"
+              ? `Not paid. Since ${formatDay(addDays(overview.open_until ?? "", 1))} they can only look, print and export, until ${formatDay(overview.view_until)}. Then the system is closed.`
+              : overview.state === "closed"
+                ? `Not paid, and closed since ${formatDay(addDays(overview.view_until ?? "", 1))}. Their data is kept.`
+                : `Not paid. Support and updates stopped after ${formatDay(overview.open_until)}; their system keeps working.`}{" "}
+            Record the payment on the invoice, and {monthly ? "the month" : "the year"} starts that
+            day.
+          </Alert>
+        ) : overview?.state === "due_soon" &&
+          overview.open_until &&
+          overview.invoice_status !== "paid" ? (
+          <Alert tone="warning">
+            {handover
+              ? `Support and updates stop after ${formatDay(overview.open_until)} if the invoice is not paid.`
+              : `The last day is ${formatDay(overview.open_until)} if the invoice is not paid. After it they can only look and export.`}
           </Alert>
         ) : null}
 
@@ -206,6 +219,44 @@ export function SubscriptionCard({
                 months={shown.months_per_invoice}
                 from={formatDay(shown.next_renewal_on)}
               />
+            ) : null}
+            {owner && !handover && shown.next_renewal_on ? (
+              moreDays ? (
+                <ConfirmAction
+                  action={giveMoreDays}
+                  fields={{ subscriptionId: shown.id, until: "" }}
+                  triggerLabel="Take the extra days back"
+                  title="Take the extra days back?"
+                  description="The last day is again the one that is paid."
+                  confirmLabel="Take back"
+                />
+              ) : (
+                <FormDialog
+                  action={giveMoreDays}
+                  triggerLabel="Give more days"
+                  title="Give more days"
+                  description="For money that is on its way, for example a bank transfer. Their system stays open until this day. It is kept in the activity log with your reason."
+                  submitLabel="Give more days"
+                >
+                  <input type="hidden" name="subscriptionId" value={shown.id} />
+                  <FormField
+                    name="until"
+                    label="Open until"
+                    required
+                    hint="At most 30 days from today"
+                  >
+                    <Input
+                      type="date"
+                      min={todayIso()}
+                      max={addDays(todayIso(), 30)}
+                      defaultValue={addDays(todayIso(), 3)}
+                    />
+                  </FormField>
+                  <FormField name="reason" label="Why" required>
+                    <Input maxLength={200} placeholder="Bank transfer not confirmed yet" />
+                  </FormField>
+                </FormDialog>
+              )
             ) : null}
             {shown.stops_on ? (
               <ConfirmAction

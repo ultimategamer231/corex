@@ -4,6 +4,7 @@ import { type EmailStatus, sendEmail, simpleEmailHtml } from "./email";
 import { adminEnv } from "./env";
 import { loadInvoiceDocument } from "./invoice-document-data";
 import { invoiceEmailText, type ReminderStage } from "./invoice-email-text";
+import { renewsWhat } from "./invoices-data";
 import { logEvent } from "./log";
 import type { RequestContext } from "./request-context";
 import type { AdminDb } from "./supabase";
@@ -23,9 +24,8 @@ export async function billingEmail(db: AdminDb, clientId: string): Promise<strin
 }
 
 const REMINDER_WHEN: Record<ReminderStage, string> = {
-  "14d": "14 days before due",
-  "3d": "3 days before due",
-  late: "after the due date",
+  "7d": "7 days before due",
+  "1d": "1 day before due",
 };
 
 export type InvoiceEmailResult =
@@ -68,6 +68,7 @@ export async function emailInvoice(
     company,
     amount,
     due,
+    renews: await renewsWhat(service, invoice),
     reminder: options.reminder,
   });
   const pdf = await renderBillingPdf(doc);

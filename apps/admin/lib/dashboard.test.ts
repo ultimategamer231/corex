@@ -7,7 +7,7 @@ import {
   paidPer,
   perCurrency,
   reminderChips,
-  renewalTiming,
+  isShut,
   ruleOn,
   subscriptionTiming,
   unreadCount,
@@ -72,68 +72,69 @@ describe("notifications (SPEC-ADMIN.md 11)", () => {
 });
 
 describe("subscriptions (SPEC-ADMIN.md 10)", () => {
-  const day = (d: string) => d.slice(5);
+  const row = {
+    period: "year",
+    state: "active",
+    days_to_renewal: 200,
+    open_until: "2027-04-11",
+    view_until: "2027-05-11",
+    invoice_status: null,
+    invoice_due_on: null,
+    paid_until: "2027-04-11",
+    stops_on: null,
+  };
+  const say = (change: object) => subscriptionTiming({ ...row, ...change }, (d) => d);
 
-  it("describes the time to or past the renewal date", () => {
-    expect(renewalTiming(22, "due_soon", "2026-12-20", day)).toBe("In 22 days");
-    expect(renewalTiming(1, "due_soon", null, day)).toBe("In 1 day");
-    expect(renewalTiming(0, "due_soon", null, day)).toBe("Due today");
-    expect(renewalTiming(-12, "grace", "2026-11-16", day)).toBe(
-      "12 days overdue · pause flag on 11-16",
-    );
-    expect(renewalTiming(-31, "pause_flag", "2026-10-30", day)).toBe(
-      "31 days overdue · pause flag",
-    );
-    expect(renewalTiming(null, "starts_at_go_live", null, day)).toBe("Starts at go-live");
+  it("says where a client stands, by the year and by the month (END-01 to END-03)", () => {
+    for (const period of ["year", "month"]) {
+      expect(say({ period })).toBe("Paid until 2027-04-11");
+      expect(say({ period, state: "due_soon" })).toBe("No invoice yet");
+      expect(say({ period, state: "due_soon", invoice_status: "draft" })).toBe(
+        "Invoice ready to send",
+      );
+      expect(say({ period, state: "due_soon", invoice_status: "issued" })).toBe(
+        "Last day 2027-04-11",
+      );
+      expect(say({ period, state: "view_only" })).toBe("Can look until 2027-05-11");
+      expect(say({ period, state: "closed" })).toBe("Last day was 2027-04-11");
+      expect(say({ period, state: "support_off" })).toBe("Support ended 2027-04-11");
+    }
+    expect(say({ state: "stopping", stops_on: "2027-05-12" })).toBe("Stops on 2027-05-12");
+    expect(say({ state: "stop_now", stops_on: "2027-05-12" })).toBe("Stopped on 2027-05-12");
+    expect(say({ state: "starts_at_go_live" })).toBe("Starts at go-live");
+    // An older client whose last payment is not recorded here.
+    expect(say({ paid_until: null })).toBe("In 200 days");
   });
 
-  it("shows the invoice and both reminders, including those not emailed", () => {
+  it("marks who cannot work", () => {
+    expect(["view_only", "closed", "support_off"].every(isShut)).toBe(true);
+    expect(["active", "due_soon", "stopping", "paused"].some(isShut)).toBe(false);
+  });
+
+  it("shows the invoice and the reminders at 30, 7 and 1 day", () => {
     expect(
       reminderChips({
+        period: "year",
         invoice_status: "issued",
-        reminder_14d: "skipped_disabled",
-        reminder_3d: null,
+        reminder_7d: "skipped_disabled",
+        reminder_1d: null,
       }),
     ).toEqual([
       { label: "30d invoice sent", state: "done" },
-      { label: "14d not emailed", state: "skipped" },
-      { label: "3d", state: "todo" },
+      { label: "7d not emailed", state: "skipped" },
+      { label: "1d", state: "todo" },
     ]);
     expect(
-      reminderChips({ invoice_status: "draft", reminder_14d: null, reminder_3d: null })[0],
-    ).toEqual({ label: "30d", state: "todo" });
-  });
-
-  it("says where a monthly or stopping client stands", () => {
-    const row = {
-      period: "month",
-      state: "active",
-      days_to_renewal: 18,
-      days_late: 0,
-      pause_flag_on: null,
-      invoice_status: "paid",
-      invoice_due_on: null,
-      paid_until: "2027-04-11",
-      stops_on: null,
-    };
-    const day = (d: string) => d;
-    const say = (change: object) => subscriptionTiming({ ...row, ...change }, day);
-    expect(say({})).toBe("Paid until 2027-04-11");
-    expect(say({ state: "due_soon", invoice_status: "draft" })).toBe("Invoice ready to send");
-    expect(say({ state: "due_soon", invoice_status: "issued", invoice_due_on: "2027-04-12" })).toBe(
-      "Due 2027-04-12",
-    );
-    expect(say({ state: "grace", days_late: 1, pause_flag_on: "2027-04-26" })).toBe(
-      "1 day late · pause flag on 2027-04-26",
-    );
-    expect(say({ state: "pause_flag", days_late: 14 })).toBe("14 days late");
-    expect(say({ state: "stopping", stops_on: "2027-05-12" })).toBe("Stops on 2027-05-12");
-    expect(say({ period: "year", state: "stop_now", stops_on: "2027-05-12" })).toBe(
-      "Stopped on 2027-05-12",
-    );
-    expect(say({ state: "starts_at_go_live" })).toBe("Starts at go-live");
-    // Yearly clients read as before.
-    expect(say({ period: "year", state: "due_soon" })).toBe("In 18 days");
+      reminderChips({
+        period: "month",
+        invoice_status: "draft",
+        reminder_7d: null,
+        reminder_1d: "sent",
+      }),
+    ).toEqual([
+      { label: "7d", state: "todo" },
+      { label: "1d sent", state: "done" },
+    ]);
   });
 
   it("keeps what is paid by the year and by the month apart", () => {
@@ -236,7 +237,6 @@ describe("Settings → Price list and Renewals", () => {
     expect(renewalsConfig(parsed)).toEqual({
       job_renewal_invoice: "true",
       job_reminders: "true",
-      job_pause_flag: "false",
       job_warranty_flag: "false",
       renewal_min_hosting_multiple: 4,
     });

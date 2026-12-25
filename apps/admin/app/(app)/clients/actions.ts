@@ -295,6 +295,34 @@ export async function keepSubscription(
   );
 }
 
+const moreDaysSchema = subscriptionRef.extend({
+  until: z.iso
+    .date("Choose the last day")
+    .nullable()
+    .or(z.literal("").transform(() => null)),
+  reason: z.string().trim().max(200).default(""),
+});
+
+/** "Give more days", or taking them back: the owner only; the database checks (END-07). */
+export async function giveMoreDays(_previous: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    { schema: moreDaysSchema, revalidate: BILLING },
+    async (data, session) => {
+      const { error } = await session.supabase.rpc("give_more_days", {
+        p_subscription_id: data.subscriptionId,
+        // The database takes null for "take it back"; the generated types do not know that.
+        p_until: data.until as string,
+        p_reason: data.reason,
+      });
+      if (error) throw new ActionError(dbMessage(error));
+      return data.until
+        ? `Their system stays open until ${formatDay(data.until)}. It knows within minutes.`
+        : "The extra days are taken back.";
+    },
+  );
+}
+
 /** The draft for the coming year or months, made now instead of by the daily check. */
 export async function createNextInvoice(
   _previous: FormState,
@@ -315,7 +343,7 @@ export async function createNextInvoice(
 }
 
 /**
- * The first month is due on the day of going live, so its draft is made at once instead of
+ * The first month is due a week after going live, so its draft is made at once instead of
  * the next morning. With client email on, the daily check makes and sends it. Going live is
  * already saved here, so a problem with the invoice is told, not thrown.
  */

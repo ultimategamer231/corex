@@ -16,7 +16,7 @@ Only the things that need you. Claude updates this list after every block of wor
 | 6. Hospital & Clinic      | After part 1       | Ready for you |
 | 7. Business Hub           | When you have time | Ready for you |
 | 8. Hotel & Guesthouse     | Today              | Started       |
-| 9. Monthly billing        | After part 10      | Waiting       |
+| 9. Monthly billing        | After the release  | Waiting       |
 | 10. New designs and rules | Today              | Ready for you |
 
 All six demos are live since 24 December: College, School, Hospital & Clinic, Finance, Loyalty and Church.
@@ -261,7 +261,7 @@ A new product, built by a second Claude session on its own branch. It never merg
 
 ## 9. Monthly billing
 
-Built with the five rules you approved on 25 December. The same day you decided: no grace period. So it is **not merged yet**; it goes live together with the new rule in part 10. Corex Admin then makes monthly and maintenance invoices by itself. How it works: section 7 of [admin-guide.md](admin-guide.md).
+Built with the rules you approved on 25 December. It goes live together with the new rule in part 10. Corex Admin then makes monthly and maintenance invoices by itself. How it works: section 7 of [admin-guide.md](admin-guide.md).
 
 - [x] The plan and its five rules approved
 - [ ] **Add the monthly prices** in Admin, **Settings**, **Price list**: Loyalty $45 and setup $150, Church $70 and setup $200, extra branch $20
@@ -271,12 +271,26 @@ Built with the five rules you approved on 25 December. The same day you decided:
 
 ## 10. New designs and rules
 
-- [ ] **When a subscription ends:** read [no-grace-plan.md](no-grace-plan.md) and say yes, or what to change. The question that matters most: may hospitals still read old patient records when they have not paid?
-- [ ] **Tables:** choose A, B or C. Claude advises A.
-- [ ] **Openers:** say yes to the list, or change it
-- [ ] **Corex Tools:** open a new session, attach `corex-tools-v2.md` and paste the prompt
-- [ ] **Corex Tools:** approve its mock-up, then its plan
-- [ ] **Your contracts:** when the new rule is live, change the part about late payment, and ask a lawyer to read it once
+### Done by you
+
+- [x] **When a subscription ends:** notices at 30, 7 and 1 day, then 30 days to look and export, then closed
+- [x] **Tables:** C, the dark heading
+- [x] **Openers:** Letters rise, Straight to work and Circuit connects, on phones
+- [x] **Corex Tools:** with and without an account; without one there is a watermark
+
+### After the release
+
+- [ ] **For each client on the Managed plan:** copy the **System number** from their page in Admin and add it in Vercel as `COREX_SYSTEM_ID`, then redeploy. Without it their system cannot close by itself. Step by step: "Connect each client's system" in section 7 of [admin-guide.md](admin-guide.md)
+- [ ] **Tell your clients about the new rule** before their next renewal. Those who already signed keep their old 30 days until then.
+- [ ] **Your contracts:** change the part about late payment, and ask a lawyer to read it and the new Terms once
+- [ ] **Open an app on your phone** and look at its opener: School, Hospital & Clinic and Admin
+- [ ] Read [M-28 and M-29](decisions.md#the-end-of-a-subscription), two decisions about money and access
+
+### Corex Tools
+
+- [ ] **Open a new session,** attach `corex-tools-v3.md` and paste the prompt
+- [ ] **Approve its mock-up,** then its plan
+- [ ] **Choose the service for the newsletter** when it asks. Claude advises Resend, which you already use.
 
 ---
 
@@ -285,6 +299,7 @@ Built with the five rules you approved on 25 December. The same day you decided:
 **25 December 2026**
 
 - [x] Monthly billing: the plan and its five rules approved
+- [x] The end of a subscription, tables, openers and Corex Tools decided
 
 **24 December 2026**
 

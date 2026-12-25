@@ -20,18 +20,15 @@ The website also offers maintenance after a one-time purchase, by the year or by
 
 ### 1. When the invoice comes
 
-7 days before the month starts, and due on the first day of that month. The month starts on the day the client went live: live on 12 March means every 12th. A client who starts on the 31st pays on the last day of shorter months.
+7 days before the month starts, and due on the last day already paid. The month starts on the day the client went live: live on 12 March means every 12th. A client who starts on the 31st pays on the last day of shorter months.
 
 ### 2. The start
 
-The setup is paid before the work begins. The first month is due on the day the system goes live.
+The setup is paid before the work begins. The first month starts on the day the system goes live, and is due 7 days after the invoice is sent.
 
 ### 3. When a client is late
 
-- After 3 days: a reminder.
-- After 14 days: a warning on your dashboard that you may pause the client.
-- After two unpaid months: no new invoices until you decide.
-- Admin never pauses a client by itself. Only you do that.
+Replaced on 25 December 2026 by [no-grace-plan.md](no-grace-plan.md): after the last paid day a system can only be looked at and exported for 30 days, then it is closed.
 
 ### 4. When a client wants to stop
 

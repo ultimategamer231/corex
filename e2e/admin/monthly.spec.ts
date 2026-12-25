@@ -79,10 +79,10 @@ test("a monthly client: setup, going live, the first invoice, and paying it", as
   await expect(page.getByText("Monthly payment").first()).toBeVisible();
   await expect(page.getByText("US$85.00").first()).toBeVisible();
 
-  // It has no terms to choose; it is due on the day the month starts.
+  // It has no terms to choose; it is due by itself.
   await page.getByRole("link", { name: "Edit draft" }).click();
   const draft = page.getByRole("form", { name: "Invoice draft" });
-  await expect(draft.getByText(/the day the month starts/)).toBeVisible();
+  await expect(draft.getByText(/the last day already paid/)).toBeVisible();
   await expect(draft.getByLabel("Payment terms (days)")).toHaveCount(0);
   await page.waitForLoadState("networkidle");
   await draft.getByRole("button", { name: "Save draft" }).click();
@@ -160,6 +160,50 @@ test("three months on one invoice, a new price, then stopping and staying", asyn
 
   await open(page, `${clientPath}?tab=activity`);
   await expect(page.getByRole("main")).toContainText("Changed subscription");
+});
+
+test("the owner gives more days, and the client's system hears it (END-07, END-09)", async ({
+  page,
+  request,
+}) => {
+  await open(page, clientPath);
+  const number = await page.getByLabel("System number (COREX_SYSTEM_ID)").inputValue();
+  await expect(page.getByText(/this system cannot close by itself/)).toBeVisible();
+  const ask = async () => {
+    const answer = await request.get(`/api/system/${number}`);
+    expect(answer.status()).toBe(200);
+    expect(answer.headers()["cache-control"]).toBe("no-store");
+    return (await answer.json()) as Record<string, unknown>;
+  };
+  const before = await ask();
+  // Dates and yes-or-no facts only.
+  expect(Object.keys(before).sort()).toEqual([
+    "open_until",
+    "stopping",
+    "today",
+    "unpaid",
+    "view_until",
+  ]);
+
+  await page.getByRole("button", { name: "Give more days" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Give more days" }).click();
+  await expect(dialog.getByText(/Say why|required/i).first()).toBeVisible();
+  await dialog.getByLabel("Why").fill("Bank transfer on its way");
+  await dialog.getByRole("button", { name: "Give more days" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText(/Open until .*Bank transfer on its way/)).toBeVisible();
+  // It has asked by now.
+  await expect(page.getByText(/Connected, last asked/)).toBeVisible();
+  await page.getByRole("button", { name: "Take the extra days back" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Take back" }).click();
+  await expect(page.getByRole("button", { name: "Give more days" })).toBeVisible();
+  expect(await ask()).toEqual(before);
+
+  expect((await request.get("/api/system/not-a-number")).status()).toBe(404);
+  expect((await request.get("/api/system/00000000-0000-4000-8000-000000000000")).status()).toBe(
+    404,
+  );
 });
 
 test("maintenance for a client who bought the system", async ({ page }) => {

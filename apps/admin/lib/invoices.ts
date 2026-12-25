@@ -305,6 +305,8 @@ export function whatsappText(p: {
   link: string;
   paid?: boolean;
   late?: boolean;
+  /** It pays for the next period of a system Corex runs. */
+  renewsSystem?: boolean;
 }): string {
   const late = Boolean(p.late) && !p.paid;
   return [
@@ -315,6 +317,13 @@ export function whatsappText(p: {
         ? `A reminder from ${p.company}: invoice ${p.number} was due ${p.due}, and ${p.amount} is not paid yet.`
         : `Here is invoice ${p.number} from ${p.company} for ${p.amount}, due ${p.due}.`,
     `View it and download the PDF here (valid 30 days): ${p.link}`,
+    ...(p.renewsSystem && !p.paid
+      ? [
+          late
+            ? "Your records are safe. You can add new ones again within minutes after we record the payment."
+            : "This is the last day of your subscription. After it you can still look at your records and export them for 30 days, but nothing new can be saved until the invoice is paid.",
+        ]
+      : []),
     ...(late
       ? ["If you have already paid, please tell us. If you need more time, just reply."]
       : []),

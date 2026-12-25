@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**27 major** and **230 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church, the hospital and clinic upgrade, the new sidebar and monthly billing.
+**29 major** and **251 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church, the hospital and clinic upgrade, the new sidebar, monthly billing, and the end of a subscription.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -187,6 +187,20 @@
 - **Decision:** when you pause a monthly client, no invoices are made. When you set the system to live again, a new month starts that day, and the days in between are free. If the running month already has an invoice, the dates simply go on. An invoice that was already sent stays, and is still owed.
 - **Why:** a client who could not use the system would not pay for that time, and you would be voiding invoices by hand.
 - **To change it:** small. Say "bill the paused time too".
+
+### The end of a subscription
+
+#### M-28. If Corex Admin cannot be reached, a client's system stays open
+
+- **Decision:** each system asks Corex Admin until when it is paid, and remembers the answer. If Admin is down, or gives no answer, the last answer counts. A system that never got an answer stays open.
+- **Why:** a fault at Corex must never close a client who paid. The dashboard shows which systems are not connected.
+- **To change it:** not advised.
+
+#### M-29. The new year starts on the day a late client pays
+
+- **Decision:** if the system was already viewing only or closed, the new year or month starts on the day of payment, not on the old date. If they pay in time, the dates go on as before.
+- **Why:** they could not work in the days between, so they do not pay for them.
+- **To change it:** small. Say "count from the old date".
 
 ---
 
@@ -435,8 +449,8 @@ Read these only if something in the demo looks odd.
 
 214.  **A go-live day that you enter late starts with the month that is running.** Older months are never invoiced afterwards.
 215.  **The first invoice is ready the moment you mark a system live,** not the next morning. With client email on, it goes out by itself the next morning.
-216.  **An invoice that you send late is due on the day you send it.** The next months keep their dates.
-217.  **Two unpaid months are counted in months, and drafts count too.** One open invoice for three months is already more than two.
+216.  **An invoice that you send late is due 7 days after you send it** (changed by 236). The next months keep their dates.
+217.  **No longer used.** Now no new invoice is made while one is unpaid.
 218.  **The last day is the first new month at least 30 days after the notice,** and never before a day that is already invoiced. A yearly client keeps the year they paid for.
 219.  **A client who gave notice before going live simply ends,** with nothing to pay.
 220.  **A new price or extra counts from the next invoice.** Invoices already made keep their price.
@@ -450,6 +464,33 @@ Read these only if something in the demo looks odd.
 228.  **Yearly and monthly amounts are never added together.** The Clients and Subscriptions pages show two totals.
 229.  **The WhatsApp text for a late invoice is now a reminder,** also for yearly invoices and single payments: "was due ... and is not paid yet. If you have already paid, please tell us."
 230.  **A client who bought the system stays "Active" when their maintenance ends.** They still own it.
+
+### The end of a subscription
+
+231.  **The line at the top of a client's system** shows to their Admin from 30 days before the end, and to all staff in the last 3 days.
+232.  **It never names an amount.** Staff should not read what the system costs.
+233.  **While they can only look,** every button stays where it is. Whoever tries to save gets one sentence that says why, and what was typed is not lost.
+234.  **A patient can still cancel a booking** when a hospital can only look. Booking and moving are off, and the page says to call. People can always stop messages, and anyone can always check a church certificate.
+235.  **SMS messages stop too** when nothing new can be added.
+236.  **A client always has at least 7 days after you send an invoice,** also when you send it late.
+237.  **An invoice that was never sent closes nothing.** The mistake would be ours.
+238.  **"You" in Admin is the first admin account.** Only that account sees "Give more days".
+239.  **A system asks at most twice an hour while it is paid,** and once a minute when it is not, so it opens fast after a payment.
+240.  **It sends only a random number,** no name and no password. Whoever knows the number sees two dates.
+241.  **The rule is checked in the system itself, not in the database.** The database stays open for backups and for your export.
+242.  **Setting a client to Paused or Ended in Admin** closes their system at once, if it is connected.
+243.  **Website clients are not closed by themselves.** The dashboard says "close it by hand".
+244.  **Handover clients whose maintenance ends** show as "Support stopped". Their system goes on.
+245.  **WhatsApp and email texts say what happens after the last day,** so nobody can say they did not know.
+246.  **The phone message the day before** has no client name, like the others. It comes with the payment messages, which are on by default.
+
+### Tables and openers
+
+247.  **Openers:** Letters rise for School, College and Church. Straight to work for Hospital & Clinic, Finance and Loyalty. Circuit connects for Corex Admin. The website has none.
+248.  **Only on phones,** once each time the app is opened, about one second, and a tap skips it. Computers and tablets come later, as you said.
+249.  **People who switched off motion on their phone** see a still picture for a moment.
+250.  **The stripes in tables are lighter** than in the mock-up, so the dark heading stands out and red and green stay easy to read.
+251.  **Printed papers and PDFs stay as they were.** Dark blocks use a lot of ink.
 
 ---
 
@@ -539,5 +580,5 @@ These wait in [your to-do list](owner-todo.md) and do not stop other work.
 
 What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
 
-- **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124. M-16: D127. M-22 to M-26: D142. M-27: D160.
-- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144. 126 to 137: D145. 138 to 146: D146. 147 to 156: D147. 157 to 167: D148. 168 to 177: D149. 178 to 186: D150. 187 to 195: D151. 196 to 203: D152. 204 to 209: D153. 210 and 211: D154. 212 and 213: D155. 214 to 230: D160.
+- **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124. M-16: D127. M-22 to M-26: D142. M-27: D160. M-28 and M-29: D162.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144. 126 to 137: D145. 138 to 146: D146. 147 to 156: D147. 157 to 167: D148. 168 to 177: D149. 178 to 186: D150. 187 to 195: D151. 196 to 203: D152. 204 to 209: D153. 210 and 211: D154. 212 and 213: D155. 214 to 230: D160. 231 to 246: D162. 247 to 251: D161.
