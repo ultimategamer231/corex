@@ -11,7 +11,7 @@ import {
 import { type ItemHandler, receiveOutboxItem, SyncError } from "@corex/core/offline/server";
 import type { SyncResponse } from "@corex/core/offline/transport";
 import { loadSettings, type OrgSettings, type SettingsClient } from "@corex/core/settings";
-import { createServerSupabase } from "@corex/core/supabase/server";
+import { type CookieStore, createServerSupabase } from "@corex/core/supabase/server";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
@@ -60,7 +60,14 @@ const demoWriteAllowed = (db: SupabaseClient) => demoAllows(db, "demo_write_allo
  * types generated from its template schema apply whatever this instance's schema is
  * called; that is why the untyped clients below are read as `Db`.
  */
-export function createProduct<Db, Role extends string>({ app }: { app: ProductApp }) {
+export function createProduct<Db, Role extends string>({
+  app,
+  requestHeaders,
+}: {
+  app: ProductApp;
+  /** What else the database should know about this request, from its cookies. */
+  requestHeaders?: (cookies: CookieStore) => Record<string, string>;
+}) {
   const untyped = (db: Db) => db as unknown as SupabaseClient;
   const memberOf = (db: Db) =>
     requireMember(db as unknown as AuthClient, { sessionHours: SESSION_HOURS[app] });
@@ -70,7 +77,7 @@ export function createProduct<Db, Role extends string>({ app }: { app: ProductAp
     // Reading cookies first makes every page that uses this render per request,
     // so the instance's environment is read at request time, never at build time.
     const store = await cookies();
-    return createServerSupabase(productEnv(), store) as unknown as Db;
+    return createServerSupabase(productEnv(), store, requestHeaders?.(store)) as unknown as Db;
   }
 
   /**

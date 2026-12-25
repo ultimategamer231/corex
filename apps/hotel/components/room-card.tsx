@@ -70,7 +70,7 @@ export function RoomCard({
           </>
         ) : (
           <span className="mt-1 text-[14px] text-ink-soft">
-            {r.blocked_tonight ? "Blocked for tonight" : "Free tonight"}
+            {r.blocked_tonight ? "Blocked for tonight" : (r.kept_why ?? "Free tonight")}
           </span>
         )}
       </span>

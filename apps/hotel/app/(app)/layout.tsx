@@ -1,9 +1,9 @@
 import { DEMO_TOURS } from "@corex/core/demo-tours";
 import { DemoBar } from "@corex/product/components/demo-bar";
-import { OfflineShell } from "@corex/product/components/offline-shell";
 import { quoteUrl } from "@corex/product/demo";
 import { GlobalSearch } from "@corex/ui/shell";
 import type * as React from "react";
+import { HotelShell } from "@/components/hotel-shell";
 import { OfflineApp } from "@/components/offline-app";
 import { demoInstance } from "@/lib/demo";
 import { getFeatures } from "@/lib/feature-state";
@@ -14,7 +14,6 @@ import { navFor } from "@/lib/shell";
 import { menuWaiting } from "@/lib/waiting";
 import { enterDemo, signOut } from "../(auth)/actions";
 import { searchAll } from "./search-actions";
-import { syncOutbox } from "./sync-actions";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { member } = await getSession();
@@ -27,10 +26,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const account = demo?.accounts.find((a) => member.roles.includes(a.role));
   return (
     <OfflineApp>
-      <OfflineShell
-        app="hotel"
-        userId={member.userId}
-        sync={syncOutbox}
+      <HotelShell
+        me={{
+          id: member.userId,
+          name: member.displayName,
+          roles: member.roles,
+          org: settings.orgName,
+          features: [...features.on],
+        }}
         signOut={signOut}
         banner={
           demo && account ? (
@@ -65,7 +68,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         user={{ displayName: member.displayName, roleLabel: roleLabel(member.roles) }}
       >
         {children}
-      </OfflineShell>
+      </HotelShell>
     </OfflineApp>
   );
 }

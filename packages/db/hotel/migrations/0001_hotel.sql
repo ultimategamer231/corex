@@ -86,10 +86,12 @@ $$;
 
 -- Time -----------------------------------------------------------------------------------
 
--- Every rule about time asks this function, so the tests can move the clock.
+-- Every rule about time asks this function. Work that was done without internet is written
+-- down with the time it really happened: desk_apply() sets it for its own transaction. Nobody
+-- can set it from outside, because the API runs functions only.
 create function {{schema}}.clock()
 returns timestamptz language sql stable security definer set search_path = '' as $$
-  select now();
+  select coalesce(nullif(current_setting('corex.clock', true), '')::timestamptz, now());
 $$;
 
 create function {{schema}}.local_time(p_at timestamptz)

@@ -10,6 +10,7 @@ import {
   Banknote,
   BedDouble,
   ClipboardCheck,
+  CloudOff,
   Coins,
   DoorClosed,
   LogOut,
@@ -30,7 +31,8 @@ import { Facts } from "@/components/bits";
 import { Cell, Head, HotelTable, Total } from "@/components/table";
 import { must } from "@/lib/action";
 import { dueOf, getRate } from "@/lib/bill";
-import { arrivals, clockTime, getBoard, lateness, leaving, roomLook } from "@/lib/board";
+import { arrivals, clockTime, lateness, leaving, roomLook } from "@/lib/board";
+import { getBoard } from "@/lib/board-data";
 import { type Taking, takingOf } from "@/lib/cash";
 import { addDays, dayNumber, monthYear, shortDay } from "@/lib/days";
 import { homeFor } from "@/lib/home";
@@ -161,6 +163,17 @@ export default async function HomePage() {
             detail: "Look at the difference and close the day",
             href: "/close",
             action: "Close",
+          },
+        ]
+      : []),
+    ...(waiting.attention
+      ? [
+          {
+            icon: <CloudOff />,
+            title: many(waiting.attention, "record needs you", "records need you"),
+            detail: "Done without internet",
+            href: "/attention",
+            action: "Look",
           },
         ]
       : []),

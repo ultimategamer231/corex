@@ -228,7 +228,7 @@ Each block ends with tests, a check for faults and a push. The database rules co
 - [x] **H3. The house:** room board, check-in, day use, rooms under repair, the housekeeper's phone
 - [x] **H4. Bills and payments:** nights by themselves, extras, discounts, both currencies and the rate, receipts as PDF, mobile money to check, refunds, check-out
 - [x] **H5. The day and expenses:** counting the cash, closing the day, corrections, expenses with asking and approving, the Manager's and Owner's dashboards
-- [ ] **H6. Without internet:** front desk computers, kept rooms, everything in the list above, "Needs attention"
+- [x] **H6. Without internet:** front desk computers, kept rooms, everything in the list above, "Needs attention"
 - [ ] **H7. The booking page:** for guests on their phone, deposits, cancelling, protection against people who block rooms and never pay
 - [ ] **H8. Restaurant and house extras:** menu, tables, bills on a room, repairs with their cost, lost and found
 - [ ] **H9. Companies:** agreed prices, who may stay, what the company pays, one invoice for each month, statements

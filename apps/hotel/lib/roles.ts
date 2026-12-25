@@ -10,6 +10,8 @@ export const OFFICE: readonly Role[] = ["admin", "manager"];
 export const DESK: readonly Role[] = ["admin", "manager", "front_desk"];
 export const HOUSE: readonly Role[] = ["housekeeper"];
 export const BAR: readonly Role[] = ["restaurant"];
+/** Everybody who may say that a room is clean, or that something is broken. */
+export const CLEANERS: readonly Role[] = [...DESK, ...HOUSE];
 export const STAFF: readonly Role[] = ROLES;
 
 export const ROLE_LABEL: Record<Role, string> = {

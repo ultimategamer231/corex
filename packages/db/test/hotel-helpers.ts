@@ -60,7 +60,9 @@ export async function openHotel(prefix: string) {
      revoke all on ${s}.test_clock from authenticated, service_role;
      insert into ${s}.test_clock values ('${NOW}');
      create or replace function ${s}.clock() returns timestamptz
-       language sql stable security definer set search_path = '' as 'select at from ${s}.test_clock';`,
+       language sql stable security definer set search_path = '' as $$
+         select coalesce(nullif(current_setting('corex.clock', true), '')::timestamptz, at)
+         from ${s}.test_clock $$;`,
   );
   const users = {} as Record<Person, string>;
   await Promise.all(
@@ -91,6 +93,22 @@ export async function openHotel(prefix: string) {
     ]);
   const one = async <T = unknown>(who: Person | null, query: string, args: unknown[] = []) =>
     (await as<{ v: T }>(who, `select ${query} as v`, args))[0]?.v as T;
+  /** The same from a front desk computer, which shows its secret with every question. */
+  const from = async <T = unknown>(
+    secret: string,
+    who: Person,
+    query: string,
+    args: unknown[] = [],
+  ) =>
+    asUser(nextPerson(), users[who], async (tx) => {
+      const headers = JSON.stringify({ "x-corex-desk": secret });
+      await tx`select set_config('request.headers', ${headers}, true)`;
+      const [row] = await tx.unsafe<{ v: T }[]>(
+        `select ${query.replaceAll("$s", s)} as v`,
+        args as never[],
+      );
+      return row?.v as T;
+    });
   /** As the database itself, for looking behind the policies. */
   const raw = async <T extends Row = Row>(query: string, args: unknown[] = []) => [
     ...(await sql.unsafe<T[]>(query.replaceAll("$s", s), args as never[])),
@@ -112,7 +130,7 @@ export async function openHotel(prefix: string) {
     await deleteTestUsers(keys, ...Object.values(users));
     await sql.end();
   };
-  return { sql, s, users, as, one, raw, clock, typeId, roomId, close };
+  return { sql, s, users, as, one, from, raw, clock, typeId, roomId, close };
 }
 export type Hotel = Awaited<ReturnType<typeof openHotel>>;
 

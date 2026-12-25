@@ -15,7 +15,7 @@ export const getWaiting = cache(async () => {
   const head = { count: "exact", head: true } as const;
   const desk = memberHas(member, DESK);
   const office = memberHas(member, OFFICE);
-  const [toCheck, requests, expenses, repairs, counted] = await Promise.all([
+  const [toCheck, requests, expenses, repairs, counted, attention] = await Promise.all([
     desk ? count(supabase.from("bill_payments").select("id", head).eq("state", "to_check")) : 0,
     office
       ? count(
@@ -47,8 +47,17 @@ export const getWaiting = cache(async () => {
             .neq("counted_by", member.userId),
         )
       : 0,
+    // The front desk hears about its own work; the Manager does something about it.
+    desk
+      ? count(
+          (office
+            ? supabase.from("desk_entries").select("id", head)
+            : supabase.from("desk_entries").select("id", head).eq("user_id", member.userId)
+          ).eq("state", "attention"),
+        )
+      : 0,
   ]);
-  return { toCheck, requests, expenses, repairs, counted };
+  return { toCheck, requests, expenses, repairs, counted, attention };
 });
 
 /** The numbers beside the pages in the menu. */
@@ -60,6 +69,7 @@ export async function menuWaiting(): Promise<Waiting> {
     "/refunds": some(w.requests, "wait for you"),
     "/expenses": some(w.expenses, "wait for you"),
     "/repairs": some(w.repairs, "to repair"),
+    "/attention": some(w.attention, "need you"),
     "/close": some(w.counted, "to close"),
   };
 }

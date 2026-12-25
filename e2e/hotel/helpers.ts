@@ -22,8 +22,8 @@ export const ROLES: readonly Role[] = [
 ];
 
 /** Fixture sign-in for a role (packages/db/src/fixtures/hotel.ts). */
-export function emailFor(role: Role): string {
-  return `${role}@${SCHEMA.replace(/_/g, "-")}.corex.test`;
+export function emailFor(role: Role, schema = SCHEMA): string {
+  return `${role}@${schema.replace(/_/g, "-")}.corex.test`;
 }
 
 /** Navigates and waits until the page is interactive (forms are hydrated). */
@@ -32,9 +32,9 @@ export async function open(page: Page, path: string) {
   await page.waitForLoadState("networkidle");
 }
 
-export async function signInAs(page: Page, role: Role) {
+export async function signInAs(page: Page, role: Role, schema = SCHEMA) {
   await open(page, "/login");
-  await page.getByLabel("Email").fill(emailFor(role));
+  await page.getByLabel("Email").fill(emailFor(role, schema));
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   // Signing in can take a few seconds while other tests load the server.

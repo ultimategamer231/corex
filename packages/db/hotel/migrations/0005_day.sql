@@ -66,6 +66,8 @@ create table {{schema}}.closed_days (
   -- What was received and spent on those days, as it was at that moment.
   sheet jsonb not null,
   note text check (length(trim(note)) between 1 and 500),
+  -- Closed although a front desk computer may still have work to send, and why (HOT-22).
+  unsent_note text check (length(trim(unsent_note)) between 1 and 500),
   closed_at timestamptz not null,
   closed_by uuid not null,
   check (from_day <= day)
@@ -225,7 +227,8 @@ begin
     lrd_expected, counted_at, counted_by)
   values (v_id, p_day, p_notes, {{schema}}.notes_worth(p_notes, 'USD'),
     {{schema}}.notes_worth(p_notes, 'LRD'), v_start.usd, v_start.lrd, 0, 0, {{schema}}.clock(), (select auth.uid()));
-  update {{schema}}.box_moves set count_id = v_id where count_id is null or count_id = v_old;
+  update {{schema}}.box_moves set count_id = v_id 
+  where count_id is null and moved_at <= {{schema}}.clock() or count_id = v_old;
   select coalesce(sum(amount_minor) filter (where currency = 'USD'), 0) as usd,
     coalesce(sum(amount_minor) filter (where currency = 'LRD'), 0) as lrd into v_sum
   from {{schema}}.box_moves where count_id = v_id;
@@ -267,7 +270,8 @@ end;
 $$;
 
 -- Somebody else than the person who counted closes the day. From then on it never changes.
-create function {{schema}}.close_day(p_count uuid, p_usd_out bigint, p_lrd_out bigint, p_note text)
+create function {{schema}}.close_day(
+  p_count uuid, p_usd_out bigint, p_lrd_out bigint, p_note text, p_unsent text default null)
 returns void language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_count {{schema}}.cash_counts;
@@ -294,14 +298,15 @@ begin
   v_from := coalesce({{schema}}.last_closed() + 1, least(v_count.day,
     (select min(b.day) from {{schema}}.box_moves b), (select min(l.day) from {{schema}}.bill_lines l)));
   update {{schema}}.cash_counts set state = 'closed' where id = p_count;
-  insert into {{schema}}.closed_days (day, from_day, count_id, usd_left, lrd_left, sheet, note, closed_at, closed_by)
+  insert into {{schema}}.closed_days (day, from_day, count_id, usd_left, lrd_left, sheet, note, unsent_note,
+    closed_at, closed_by)
   values (v_count.day, v_from, p_count, v_count.usd_minor - coalesce(p_usd_out, 0),
     v_count.lrd_minor - coalesce(p_lrd_out, 0),
     (select coalesce(jsonb_agg(jsonb_build_object('part', t.part, 'method', t.method, 'currency', t.currency,
         'amount', t.amount)), '[]')
       from (select part, method, currency, sum(amount_minor)::bigint as amount
         from {{schema}}.takings(v_from, v_count.day) group by 1, 2, 3 order by 1, 2, 3) t),
-    nullif(trim(p_note), ''), {{schema}}.clock(), (select auth.uid()));
+    nullif(trim(p_note), ''), nullif(trim(p_unsent), ''), {{schema}}.clock(), (select auth.uid()));
 end;
 $$;
 

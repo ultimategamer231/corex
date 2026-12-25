@@ -6,12 +6,11 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ID_KINDS } from "@/lib/bookings";
 import { isoDate, must, orNull, requiredText, runAction } from "@/lib/action";
-import { DESK, HOUSE, OFFICE, OWNER, type Role } from "@/lib/roles";
+import { CLEANERS, DESK, OFFICE, OWNER } from "@/lib/roles";
 import { idNumber, keyOf } from "@/lib/schemas";
 import { requireRoles } from "@/lib/session";
 
 const ALL_PAGES = ["/"];
-const CLEANERS: readonly Role[] = [...DESK, ...HOUSE];
 
 const checkInSchema = z.object({
   booking: z.uuid(),

@@ -364,10 +364,11 @@ end;
 $$;
 
 -- What an amount in one currency counts for in the other, by the rate of now.
-create function {{schema}}.counts_for(p_amount bigint, p_from text, p_to text)
+create function {{schema}}.counts_for(
+  p_amount bigint, p_from text, p_to text, p_rate numeric default null)
 returns bigint language plpgsql stable security definer set search_path = '' as $$
 declare
-  v_rate numeric := {{schema}}.current_rate();
+  v_rate numeric := coalesce(p_rate, {{schema}}.current_rate());
 begin
   if p_from = p_to then
     return p_amount;
@@ -397,10 +398,11 @@ returns void language sql volatile security definer set search_path = '' as $$
 $$;
 
 -- Money from a guest. Cash counts at once. Mobile money and bank count when somebody has seen
--- it in the account (HOT-06). The caller checked who asks.
+-- it in the account (HOT-06). The caller checked who asks. A receipt that was written without
+-- internet brings its own number and the rate that is printed on it (HOT-21).
 create function {{schema}}.write_payment(
   p_id uuid, p_bill uuid, p_method text, p_currency text, p_amount bigint, p_reference text,
-  p_seen boolean)
+  p_seen boolean, p_receipt text default null, p_rate numeric default null)
 returns text language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_bill {{schema}}.bills;
@@ -426,13 +428,13 @@ begin
   if v_old is not null then
     raise exception 'This number was already used, for receipt %.', v_old using errcode = 'P0001';
   end if;
-  v_receipt := {{schema}}.next_receipt();
+  v_receipt := coalesce(p_receipt, {{schema}}.next_receipt());
   v_day := {{schema}}.book_day({{schema}}.today());
   insert into {{schema}}.bill_payments (id, bill_id, receipt, kind, method, currency, amount_minor, lrd_per_usd,
     counts_minor, reference, reference_key, state, checked_at, checked_by, day, counted_day, taken_at, taken_by)
   values (coalesce(p_id, gen_random_uuid()), p_bill, v_receipt, 'payment', p_method, p_currency, p_amount,
-    case when p_currency <> v_bill.currency then {{schema}}.current_rate() end,
-    {{schema}}.counts_for(p_amount, p_currency, v_bill.currency),
+    case when p_currency <> v_bill.currency then coalesce(p_rate, {{schema}}.current_rate()) end,
+    {{schema}}.counts_for(p_amount, p_currency, v_bill.currency, p_rate),
     case when p_method <> 'cash' then trim(p_reference) end,
     case when p_method <> 'cash' then v_key end,
     case when v_seen then 'counted' else 'to_check' end,

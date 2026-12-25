@@ -54,7 +54,13 @@ export async function closeDay(_previous: FormState, formData: FormData): Promis
     formData,
     {
       roles: OFFICE,
-      schema: z.object({ id: z.uuid(), usd: out, lrd: out, note: optionalText }),
+      schema: z.object({
+        id: z.uuid(),
+        usd: out,
+        lrd: out,
+        note: optionalText,
+        unsent: optionalText,
+      }),
       revalidate: ALL_PAGES,
     },
     async (d, { supabase }) => {
@@ -64,6 +70,7 @@ export async function closeDay(_previous: FormState, formData: FormData): Promis
           p_usd_out: d.usd,
           p_lrd_out: d.lrd,
           p_note: orNull(d.note),
+          p_unsent: orNull(d.unsent),
         }),
       );
       return "The day is closed.";

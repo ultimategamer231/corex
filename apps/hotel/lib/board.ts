@@ -1,12 +1,8 @@
 // The room board: what a room is right now, in one word.
-import { cache } from "react";
-import { rows } from "@corex/product/queries";
-import { getSession } from "./session";
-import type { HotelDb } from "./supabase";
+// Nothing here needs the server: the front desk without internet uses it too.
+import type { Database } from "@corex/db/types/hotel";
 
-type Functions = Awaited<ReturnType<typeof readBoard>>;
-const readBoard = async (supabase: HotelDb) => rows(await supabase.rpc("room_board"));
-type Row = Functions[number];
+type Row = Database["hotel"]["Functions"]["room_board"]["Returns"][number];
 /** The generated types do not know which columns can be empty. */
 export type BoardRoom = Pick<
   Row,
@@ -32,6 +28,9 @@ export type BoardRoom = Pick<
       | "open_problems"
     >
   ]: Row[K] | null;
+} & {
+  /** Nobody has it tonight, but this computer cannot give it out, and why. */
+  kept_why?: string | null;
 };
 
 export type RoomLook = "in" | "leave" | "ready" | "dirty" | "cleaning" | "repair";
@@ -55,6 +54,7 @@ export const freeTonight = (r: BoardRoom, today: string) =>
   !r.next_id &&
   !r.repair_id &&
   !r.blocked_tonight &&
+  !r.kept_why &&
   (!r.stay_id || (!r.stay_day_use && (r.stay_until ?? "") <= today));
 
 export type Arrival = {
@@ -105,11 +105,6 @@ export function notReady(r: BoardRoom): string | null {
   if (r.state === "cleaning") return "Being cleaned";
   return r.state === "clean" ? null : "To clean";
 }
-
-export const getBoard = cache(async (): Promise<BoardRoom[]> => {
-  const { supabase } = await getSession();
-  return readBoard(supabase);
-});
 
 /** "14:20" on the hotel's clock. */
 export function clockTime(at: string | Date | null, timezone: string): string {

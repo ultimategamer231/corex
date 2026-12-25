@@ -1,5 +1,5 @@
 // Sample stays need a past: guests who came yesterday, a week of closed days. Every time rule of
-// Corex Hotel asks the function clock(), so sample data is made by moving that clock and then
+// Corex Hotel asks the function clock(), so sample data is made by setting that clock and then
 // using the same functions as the pages. Never for a real hotel: only fixtures and demos call it.
 import type { Sql, TransactionSql } from "postgres";
 
@@ -21,19 +21,9 @@ export async function travel(
   run: (time: HotelTime) => Promise<void>,
 ): Promise<void> {
   await sql.begin(async (tx) => {
-    const [clock] = await tx.unsafe<{ source: string }[]>(
-      `select pg_get_functiondef('${schema}.clock()'::regprocedure) as source`,
-    );
-    if (!clock) throw new Error(`${schema} has no clock`);
-    await tx.unsafe(
-      `create or replace function ${schema}.clock()
-       returns timestamptz language sql stable security definer set search_path = '' as $$
-         select coalesce(nullif(current_setting('corex.clock', true), '')::timestamptz, now());
-       $$`,
-    );
     const [day] = await tx.unsafe<{ today: string }[]>(`select ${schema}.today()::text as today`);
     await run(steps(tx, schema, day?.today ?? ""));
-    await tx.unsafe(clock.source);
+    await tx.unsafe(`select set_config('corex.clock', '', true)`);
     // Rules that wait until the end of a transaction are checked here, not somewhere later.
     await tx.unsafe("set constraints all immediate");
   });

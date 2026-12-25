@@ -21,6 +21,7 @@ Sign in as `admin@dev-hotel.corex.test`, `manager@…`, `front-desk@…`, `house
 - `lib/features.ts` has the words of the optional parts, `lib/feature-state.ts` whether they are on. `requireFeature()` closes a page while its feature is off. Corex sells them with `pnpm hotel:features --schema <name> --add <list>|all`.
 - `components/table.tsx`: the one look of every table. `components/bits.tsx`: small parts used on many pages.
 - `lib/offline-pages.ts`: the only pages that may stay on a device.
+- `lib/offline`, `components/offline`: the front desk without internet (`docs/offline.md`, Hotel).
 
 ## Deploy (Vercel)
 

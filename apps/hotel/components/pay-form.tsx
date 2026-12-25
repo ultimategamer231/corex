@@ -9,6 +9,7 @@ import { useState } from "react";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { Facts, Note } from "@/components/bits";
 import { Choice } from "@/components/choice";
+import type { FormAction } from "@/components/state-button";
 import { Tick } from "@/components/tick";
 import {
   balanceWords,
@@ -19,11 +20,13 @@ import {
   rateWords,
   typedMinor,
 } from "@/lib/money";
-import { takePayment } from "../../actions";
 
 const ICONS = { cash: <Banknote />, mobile_money: <Smartphone />, bank: <Landmark /> };
 
+/** Used by the page of a bill, and by the front desk without internet. */
 export function PayForm({
+  action,
+  offline = false,
   bill,
   leaving,
   guest,
@@ -32,6 +35,9 @@ export function PayForm({
   coming,
   rate,
 }: {
+  action: FormAction;
+  /** Nobody can look into the account now. */
+  offline?: boolean;
   bill: string;
   leaving?: string;
   guest: string;
@@ -52,7 +58,7 @@ export function PayForm({
   const due = countsFor(Math.max(balance, 0), currency, paid, rate);
   return (
     <ActionForm
-      action={takePayment}
+      action={action}
       aria-label="Take a payment"
       resetOnSuccess={false}
       className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]"
@@ -111,7 +117,9 @@ export function PayForm({
             </div>
           ) : (
             <p className="text-[15px] font-semibold text-warning">
-              The Manager sets the rate of the day first, on the page Bills.
+              {offline
+                ? "There is no rate of the day on this computer, so take the currency of the bill."
+                : "The Manager sets the rate of the day first, on the page Bills."}
             </p>
           )}
           {method === "cash" ? null : (
@@ -124,7 +132,7 @@ export function PayForm({
               >
                 <Input autoComplete="off" autoCapitalize="characters" maxLength={60} />
               </FormField>
-              <Tick name="seen" label="I have seen the money in our account" />
+              {offline ? null : <Tick name="seen" label="I have seen the money in our account" />}
             </>
           )}
           <SubmitButton

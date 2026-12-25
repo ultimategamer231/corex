@@ -163,7 +163,7 @@ describe("every hotel function", () => {
     const tables = await h.raw<{ name: string }>(
       `select c.relname::text as name from pg_class c
        where c.relnamespace = '$s'::regnamespace and c.relkind = 'r'
-         and c.relname not in ('_migrations', 'audit_events', 'document_sequences', 'counters', 'test_clock')
+         and c.relname not in ('_migrations', 'audit_events', 'document_sequences', 'counters', 'desk_signals', 'test_clock')
          and (not c.relrowsecurity or not exists (
            select 1 from pg_trigger t where t.tgrelid = c.oid and t.tgname = 'audit_row'))`,
     );

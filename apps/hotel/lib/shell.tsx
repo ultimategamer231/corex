@@ -3,6 +3,7 @@ import {
   BedDouble,
   BookOpenCheck,
   CalendarDays,
+  CircleAlert,
   ClipboardCheck,
   ConciergeBell,
   LayoutDashboard,
@@ -118,6 +119,13 @@ const ITEMS: Item[] = [
     label: "Refunds",
     group: MONEY,
     icon: <Undo2 />,
+    roles: OFFICE,
+  },
+  {
+    href: "/attention",
+    label: "Needs attention",
+    group: OFFICE_WORK,
+    icon: <CircleAlert />,
     roles: OFFICE,
   },
   {

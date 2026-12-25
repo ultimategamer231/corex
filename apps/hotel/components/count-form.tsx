@@ -9,18 +9,24 @@ import { Lock } from "lucide-react";
 import { useState } from "react";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { Note } from "@/components/bits";
+import type { FormAction } from "@/components/state-button";
 import { Cell, Head, HotelTable, Total } from "@/components/table";
 import { NOTES, readNotes, worth } from "@/lib/cash";
 import { CURRENCY_NAMES } from "@/lib/money";
-import { countCash } from "./actions";
 
 /** The person at the box counts before the system says what it expects (HOT-09). */
-export function CountForm({ days }: { days: { day: string; label: string }[] }) {
+export function CountForm({
+  action,
+  days,
+}: {
+  action: FormAction;
+  days: { day: string; label: string }[];
+}) {
   const [id] = useState(() => crypto.randomUUID());
   const [typed, setTyped] = useState<Record<string, string>>({});
   const notes = readNotes(typed);
   return (
-    <ActionForm action={countCash} aria-label="Count the cash" resetOnSuccess={false}>
+    <ActionForm action={action} aria-label="Count the cash" resetOnSuccess={false}>
       <input type="hidden" name="id" value={id} />
       {days.length > 1 ? (
         <FormField name="day" label="Which day do you close?" className="max-w-sm">

@@ -547,6 +547,28 @@ The plan with the seven choices you approved on 25 December 2026 is in [hotel-pl
 
 **HOTEL-23. The Manager's limit for expenses counts everything the same person asked for on one day.** So a large expense cannot be cut into small ones. When the Owner asks for an expense, the Manager is only the second person and the limit does not count.
 
+**HOTEL-24. Only a computer that the Owner names works fully without internet.** The Owner does it on that computer, in Settings, Computers. Any other computer or phone says that it needs the internet, because a list of guests must not lie on every device. To change it: `add_computer` in `0006_offline.sql`.
+
+**HOTEL-25. Each front desk computer keeps a few free rooms for tonight, 1 for every 12 rooms.** Nobody else can sell them while it is kept, so a guest at the door gets a room without internet and it can never be given twice. The Owner can set another number, or 0.
+
+**HOTEL-26. Without internet a walk-in guest gets one night.** A longer stay is made when the internet is back, because only the system knows what is free tomorrow.
+
+**HOTEL-27. When a guest is moved, his old room stays kept until every front desk computer knows it.** Otherwise a computer without internet could check him in to a room that somebody else has now. The same counts for arrivals of tomorrow.
+
+**HOTEL-28. A guest whose booking was cancelled meanwhile, and who was checked in without internet, gets a new booking for one night.** The guest is in the room, so the system must know it. The Manager is told in "Needs attention".
+
+**HOTEL-29. When something was added to a bill meanwhile, the guest who left without internet stays checked out and the bill stays open for 7 days.** The Manager is told how much is missing.
+
+**HOTEL-30. Work from a computer is never thrown away.** What does not fit any more waits in "Needs attention" until a Manager uses it or writes down what was done instead. The person who did it stays the person on the receipt. Nobody can delete work on the computer.
+
+**HOTEL-31. The list on the computer can be used for 36 hours after it was last fresh.** After that it shows a hotel that no longer exists. It is removed when somebody signs out. Work that was not sent stays for the person who did it.
+
+**HOTEL-32. The day cannot be closed while a front desk computer was silent for 10 minutes or has work to send.** The Manager can write down why it is closed all the same, and then its work belongs to the next day.
+
+**HOTEL-33. A computer that is a front desk computer stays one when somebody signs out.** Its secret is in a cookie that pages cannot read. Remove a computer in Settings when it is sold or stolen: it gets no list any more.
+
+**HOTEL-34. The minute signal of the computers is not in the activity log.** It would fill the log with thousands of lines that say nothing. Everything that people do is in it.
+
 ---
 
 ## What Claude always leaves to you

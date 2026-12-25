@@ -13,6 +13,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { Facts, Note } from "@/components/bits";
+import { CountForm } from "@/components/count-form";
 import { FormDialog } from "@/components/form-dialog";
 import { Cell, Head, HotelTable, WIDE } from "@/components/table";
 import { must } from "@/lib/action";
@@ -25,8 +26,7 @@ import { DESK, OFFICE } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 import { staffNames } from "@/lib/staff";
 import { getToday } from "@/lib/today";
-import { closeDay, explainCount, moveCash } from "./actions";
-import { CountForm } from "./count-form";
+import { closeDay, countCash, explainCount, moveCash } from "./actions";
 
 export const metadata: Metadata = { title: "Closing the day" };
 
@@ -70,7 +70,7 @@ export default async function ClosePage({
   ];
   // In the morning the day that was forgotten comes first.
   if (days.length > 1 && Number(clockTime(new Date(), timezone).slice(0, 2)) < 15) days.reverse();
-  const [moves, others, tries] = count
+  const [moves, others, tries, silent] = count
     ? await Promise.all([
         supabase.rpc("count_sheet", { p_id: count.id }).then(rows),
         selectAll((from, to) =>
@@ -89,8 +89,9 @@ export default async function ClosePage({
           .eq("state", "again")
           .order("counted_at")
           .then(rows),
+        supabase.rpc("silent_computers").then(rows),
       ])
-    : [[], [], []];
+    : [[], [], [], []];
   const steps = ["Count the cash", "Look at the difference", "The Manager closes the day"];
   const differs =
     count !== null &&
@@ -273,6 +274,27 @@ export default async function ClosePage({
                       >
                         <Input maxLength={500} autoComplete="off" />
                       </FormField>
+                      {silent.length > 0 ? (
+                        <>
+                          <Alert tone="warning" className="w-full">
+                            {silent
+                              .map((c) =>
+                                c.waiting > 0
+                                  ? `${c.name} (D${c.number}) has ${c.waiting} ${c.waiting === 1 ? "record" : "records"} that did not arrive yet.`
+                                  : `${c.name} (D${c.number}) was last heard on ${shortDay(c.seen_at.slice(0, 10))} at ${clockTime(c.seen_at, timezone)}.`,
+                              )
+                              .join(" ")}{" "}
+                            Connect it first, so its work belongs to this day.
+                          </Alert>
+                          <FormField
+                            name="unsent"
+                            label="Or write why you close without it"
+                            hint="Its work then belongs to the next day"
+                          >
+                            <Input maxLength={300} autoComplete="off" />
+                          </FormField>
+                        </>
+                      ) : null}
                       <SubmitButton variant="accent" className="self-start">
                         <Lock aria-hidden="true" />
                         Close {shortDay(count.day)}
@@ -330,7 +352,7 @@ export default async function ClosePage({
             </div>
           </>
         ) : (
-          <CountForm days={days} />
+          <CountForm action={countCash} days={days} />
         )}
         {closed.length > 0 ? (
           <Panel id="closed" title="Closed days">

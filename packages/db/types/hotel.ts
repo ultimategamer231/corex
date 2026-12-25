@@ -665,6 +665,7 @@ export type Database = {
           lrd_left: number;
           note: string | null;
           sheet: NonNullable<Json>;
+          unsent_note: string | null;
           usd_left: number;
         };
         ComputedFields: never;
@@ -677,6 +678,7 @@ export type Database = {
           lrd_left: number;
           note?: string | null;
           sheet: NonNullable<Json>;
+          unsent_note?: string | null;
           usd_left: number;
         };
         Update: {
@@ -688,6 +690,7 @@ export type Database = {
           lrd_left?: number;
           note?: string | null;
           sheet?: NonNullable<Json>;
+          unsent_note?: string | null;
           usd_left?: number;
         };
         Relationships: [
@@ -715,6 +718,172 @@ export type Database = {
           last_number?: number;
         };
         Relationships: [];
+      };
+      desk_computers: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          name: string;
+          number: number;
+          removed_at: string | null;
+          removed_by: string | null;
+          secret_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at: string;
+          created_by?: string | null;
+          id?: string;
+          name: string;
+          number: number;
+          removed_at?: string | null;
+          removed_by?: string | null;
+          secret_hash: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          name?: string;
+          number?: number;
+          removed_at?: string | null;
+          removed_by?: string | null;
+          secret_hash?: string;
+        };
+        Relationships: [];
+      };
+      desk_entries: {
+        Row: {
+          applied: boolean;
+          computer_id: string | null;
+          happened_at: string;
+          id: string;
+          kind: string;
+          new_booking: string | null;
+          payload: NonNullable<Json>;
+          problem: string | null;
+          received_at: string;
+          settled_at: string | null;
+          settled_by: string | null;
+          settled_note: string | null;
+          state: string;
+          user_id: string;
+          do_entry: string | null;
+          entry_stay: {
+            arrived_at: string | null;
+            arrived_by: string | null;
+            booking_id: string;
+            day_use: boolean;
+            ended_at: string | null;
+            ended_by: string | null;
+            from_date: string;
+            guest_name: string | null;
+            id: string;
+            late_cancel: boolean;
+            late_free_reason: string | null;
+            leave_by: string | null;
+            left_at: string | null;
+            left_by: string | null;
+            reason: string | null;
+            room_id: string;
+            status: string;
+            type_id: string;
+            until_date: string;
+          } | null;
+        };
+        ComputedFields: "do_entry" | "entry_stay";
+        Insert: {
+          applied?: boolean;
+          computer_id?: string | null;
+          happened_at: string;
+          id: string;
+          kind: string;
+          new_booking?: string | null;
+          payload: NonNullable<Json>;
+          problem?: string | null;
+          received_at: string;
+          settled_at?: string | null;
+          settled_by?: string | null;
+          settled_note?: string | null;
+          state?: string;
+          user_id: string;
+        };
+        Update: {
+          applied?: boolean;
+          computer_id?: string | null;
+          happened_at?: string;
+          id?: string;
+          kind?: string;
+          new_booking?: string | null;
+          payload?: NonNullable<Json>;
+          problem?: string | null;
+          received_at?: string;
+          settled_at?: string | null;
+          settled_by?: string | null;
+          settled_note?: string | null;
+          state?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "desk_entries_computer_id_fkey";
+            columns: ["computer_id"];
+            isOneToOne: false;
+            referencedRelation: "desk_computers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "desk_entries_new_booking_fkey";
+            columns: ["new_booking"];
+            isOneToOne: false;
+            referencedRelation: "booking_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "desk_entries_new_booking_fkey";
+            columns: ["new_booking"];
+            isOneToOne: false;
+            referencedRelation: "bookings";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      desk_signals: {
+        Row: {
+          computer_id: string;
+          copy_day: string | null;
+          copy_version: number | null;
+          last_receipt: number;
+          seen_at: string;
+          waiting: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          computer_id: string;
+          copy_day?: string | null;
+          copy_version?: number | null;
+          last_receipt?: number;
+          seen_at: string;
+          waiting?: number;
+        };
+        Update: {
+          computer_id?: string;
+          copy_day?: string | null;
+          copy_version?: number | null;
+          last_receipt?: number;
+          seen_at?: string;
+          waiting?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "desk_signals_computer_id_fkey";
+            columns: ["computer_id"];
+            isOneToOne: true;
+            referencedRelation: "desk_computers";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       document_sequences: {
         Row: {
@@ -1313,25 +1482,34 @@ export type Database = {
       room_nights: {
         Row: {
           booking_room_id: string | null;
+          computer_id: string | null;
+          entry_id: string | null;
           kind: string;
           night: string;
           repair_id: string | null;
           room_id: string;
+          version: number | null;
         };
         ComputedFields: never;
         Insert: {
           booking_room_id?: string | null;
+          computer_id?: string | null;
+          entry_id?: string | null;
           kind: string;
           night: string;
           repair_id?: string | null;
           room_id: string;
+          version?: number | null;
         };
         Update: {
           booking_room_id?: string | null;
+          computer_id?: string | null;
+          entry_id?: string | null;
           kind?: string;
           night?: string;
           repair_id?: string | null;
           room_id?: string;
+          version?: number | null;
         };
         Relationships: [
           {
@@ -1339,6 +1517,20 @@ export type Database = {
             columns: ["booking_room_id"];
             isOneToOne: false;
             referencedRelation: "booking_rooms";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "room_nights_computer_id_fkey";
+            columns: ["computer_id"];
+            isOneToOne: false;
+            referencedRelation: "desk_computers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "room_nights_entry_id_fkey";
+            columns: ["entry_id"];
+            isOneToOne: false;
+            referencedRelation: "desk_entries";
             referencedColumns: ["id"];
           },
           {
@@ -1448,6 +1640,7 @@ export type Database = {
           free_cancel_days: number;
           front_discount_percent: number;
           id: boolean;
+          kept_rooms: number | null;
           late_percent: number;
           late_until: string;
           manager_discount_percent: number;
@@ -1466,6 +1659,7 @@ export type Database = {
           free_cancel_days?: number;
           front_discount_percent?: number;
           id?: boolean;
+          kept_rooms?: number | null;
           late_percent?: number;
           late_until?: string;
           manager_discount_percent?: number;
@@ -1483,6 +1677,7 @@ export type Database = {
           free_cancel_days?: number;
           front_discount_percent?: number;
           id?: boolean;
+          kept_rooms?: number | null;
           late_percent?: number;
           late_until?: string;
           manager_discount_percent?: number;
@@ -1677,6 +1872,7 @@ export type Database = {
         };
         Returns: string;
       };
+      add_computer: { Args: { p_name: string; p_secret: string }; Returns: number };
       add_extra: {
         Args: {
           p_amount: number;
@@ -1788,11 +1984,31 @@ export type Database = {
       };
       clock: { Args: Record<PropertyKey, never>; Returns: string };
       close_day: {
-        Args: { p_count: string; p_lrd_out: number; p_note: string; p_usd_out: number };
+        Args: {
+          p_count: string;
+          p_lrd_out: number;
+          p_note: string;
+          p_unsent?: string;
+          p_usd_out: number;
+        };
         Returns: undefined;
       };
       close_functions: { Args: { p_inner: string[]; p_staff: string[] }; Returns: undefined };
       close_room: { Args: { p_id: string; p_until: string }; Returns: undefined };
+      computers: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          kept: string[];
+          last_receipt: number;
+          mine: boolean;
+          missing: number[];
+          name: string;
+          number: number;
+          seen_at: string;
+          waiting: number;
+        }[];
+      };
       correct_expense: { Args: { p_id: string; p_reason: string }; Returns: undefined };
       correct_payment: { Args: { p_id: string; p_reason: string }; Returns: undefined };
       count_cash: { Args: { p_day: string; p_id: string; p_notes: Json }; Returns: string };
@@ -1806,7 +2022,10 @@ export type Database = {
           times: number;
         }[];
       };
-      counts_for: { Args: { p_amount: number; p_from: string; p_to: string }; Returns: number };
+      counts_for: {
+        Args: { p_amount: number; p_from: string; p_rate?: number; p_to: string };
+        Returns: number;
+      };
       current_rate: { Args: Record<PropertyKey, never>; Returns: number };
       current_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
       day_key: { Args: Record<PropertyKey, never>; Returns: number };
@@ -1820,10 +2039,65 @@ export type Database = {
         Returns: string;
       };
       deposit_came: { Args: { p_bill: string }; Returns: undefined };
+      desk_apply: {
+        Args: { p_at: string; p_id: string; p_kind: string; p_payload: Json };
+        Returns: string;
+      };
+      desk_copy: { Args: Record<PropertyKey, never>; Returns: Json };
+      desk_receipt: { Args: { p_computer: number; p_number: number }; Returns: string };
+      desk_signal: {
+        Args: { p_day: string; p_version: number; p_waiting: number };
+        Returns: string;
+      };
+      desk_stamp: { Args: Record<PropertyKey, never>; Returns: string };
+      do_entry: {
+        Args: {
+          e: Omit<
+            Database["hotel"]["Tables"]["desk_entries"]["Row"],
+            Database["hotel"]["Tables"]["desk_entries"]["ComputedFields"]
+          >;
+        };
+        Returns: string;
+      };
       enable_audit: { Args: { target: unknown }; Returns: undefined };
       end_rooms: {
         Args: { p_ids: string[]; p_reason: string; p_status: string };
         Returns: undefined;
+      };
+      entry_stay: {
+        Args: {
+          p_entry: Omit<
+            Database["hotel"]["Tables"]["desk_entries"]["Row"],
+            Database["hotel"]["Tables"]["desk_entries"]["ComputedFields"]
+          >;
+        };
+        Returns: {
+          arrived_at: string | null;
+          arrived_by: string | null;
+          booking_id: string;
+          day_use: boolean;
+          ended_at: string | null;
+          ended_by: string | null;
+          from_date: string;
+          guest_name: string | null;
+          id: string;
+          late_cancel: boolean;
+          late_free_reason: string | null;
+          leave_by: string | null;
+          left_at: string | null;
+          left_by: string | null;
+          reason: string | null;
+          room_id: string;
+          status: string;
+          type_id: string;
+          until_date: string;
+        };
+        SetofOptions: {
+          from: "hotel.desk_entries";
+          to: "booking_rooms";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       explain_count: { Args: { p_id: string; p_note: string }; Returns: undefined };
       feature_on: { Args: { p_id: string }; Returns: boolean };
@@ -1859,6 +2133,24 @@ export type Database = {
       is_member: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_office: { Args: Record<PropertyKey, never>; Returns: boolean };
       issue_invoice: { Args: { p_invoice_id: string }; Returns: number };
+      keep_rooms: { Args: { p_computer: string }; Returns: undefined };
+      kept_is_open: {
+        Args: {
+          p_me: string;
+          p_night: Omit<
+            Database["hotel"]["Tables"]["room_nights"]["Row"],
+            Database["hotel"]["Tables"]["room_nights"]["ComputedFields"]
+          >;
+        };
+        Returns: boolean;
+      };
+      kept_tonight: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          room_id: string;
+          why: string;
+        }[];
+      };
       last_closed: { Args: Record<PropertyKey, never>; Returns: string };
       late_fee: {
         Args: { p_id: string };
@@ -1909,6 +2201,7 @@ export type Database = {
         Args: { p_id: string; p_new_price: boolean; p_room: string };
         Returns: undefined;
       };
+      my_computer: { Args: Record<PropertyKey, never>; Returns: string };
       my_level: { Args: Record<PropertyKey, never>; Returns: number };
       new_prices: {
         Args: { p_id: string; p_nights: string[]; p_type: string };
@@ -1920,6 +2213,10 @@ export type Database = {
       nights_of: {
         Args: { p_day_use: boolean; p_from: string; p_until: string };
         Returns: string[];
+      };
+      not_seen_by_all: {
+        Args: { p_except: string; p_night: string; p_version: number };
+        Returns: boolean;
       };
       notes_worth: { Args: { p_currency: string; p_notes: Json }; Returns: number };
       occupancy: {
@@ -1999,6 +2296,7 @@ export type Database = {
       refresh_invoice_status: { Args: { p_invoice_id: string }; Returns: string };
       refundable: { Args: { p_bill: string }; Returns: number };
       release_holds: { Args: Record<PropertyKey, never>; Returns: undefined };
+      remove_computer: { Args: { p_id: string }; Returns: undefined };
       remove_extra: { Args: { p_id: string }; Returns: undefined };
       remove_room: { Args: { p_id: string }; Returns: undefined };
       remove_room_type: { Args: { p_id: string }; Returns: undefined };
@@ -2012,6 +2310,7 @@ export type Database = {
       require_feature: { Args: { p_id: string }; Returns: undefined };
       require_office: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_role: { Args: { p_roles: string[] }; Returns: undefined };
+      retry_entry: { Args: { p_id: string }; Returns: string };
       reverse_line: {
         Args: { p_line: string; p_reason: string; p_request: string };
         Returns: undefined;
@@ -2047,6 +2346,7 @@ export type Database = {
           type_name: string;
         }[];
       };
+      room_is_used: { Args: { p_room: string }; Returns: undefined };
       rooms_free: {
         Args: { p_day_use: boolean; p_except: string; p_from: string; p_until: string };
         Returns: {
@@ -2076,6 +2376,7 @@ export type Database = {
         Returns: string;
       };
       save_id: { Args: { p_guest: string; p_kind: string; p_number: string }; Returns: undefined };
+      save_kept_rooms: { Args: { p_count: number }; Returns: undefined };
       save_limits: {
         Args: {
           p_expense_lrd: number;
@@ -2124,11 +2425,21 @@ export type Database = {
       set_feature: { Args: { p_id: string; p_on: boolean }; Returns: undefined };
       set_rate: { Args: { p_rate: number }; Returns: undefined };
       set_room_state: { Args: { p_room: string; p_state: string }; Returns: undefined };
+      settle_entry: { Args: { p_id: string; p_note: string }; Returns: undefined };
       show_id: {
         Args: { p_guest: string };
         Returns: {
           kind: string;
           number: string;
+        }[];
+      };
+      silent_computers: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          name: string;
+          number: number;
+          seen_at: string;
+          waiting: number;
         }[];
       };
       take_nights: {
@@ -2158,8 +2469,34 @@ export type Database = {
         }[];
       };
       today: { Args: Record<PropertyKey, never>; Returns: string };
+      try_entry: { Args: { p_confirmed: boolean; p_id: string }; Returns: string };
       void_invoice: { Args: { p_invoice_id: string; p_reason: string }; Returns: undefined };
       void_payment: { Args: { p_payment_id: string; p_reason: string }; Returns: string };
+      waiting_entry: {
+        Args: { p_id: string };
+        Returns: {
+          applied: boolean;
+          computer_id: string | null;
+          happened_at: string;
+          id: string;
+          kind: string;
+          new_booking: string | null;
+          payload: NonNullable<Json>;
+          problem: string | null;
+          received_at: string;
+          settled_at: string | null;
+          settled_by: string | null;
+          settled_note: string | null;
+          state: string;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "desk_entries";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       walk_in: {
         Args: {
           p_adults: number;
@@ -2195,6 +2532,8 @@ export type Database = {
           p_currency: string;
           p_id: string;
           p_method: string;
+          p_rate?: number;
+          p_receipt?: string;
           p_reference: string;
           p_seen: boolean;
         };

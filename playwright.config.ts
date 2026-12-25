@@ -103,6 +103,15 @@ const apps: App[] = [
     env: { DEMO_MODE: "true", DB_SCHEMA: "demo_church", APP_URL: "http://localhost:3014" },
   },
   { name: "hotel", port: 3015, testDir: "e2e/hotel" },
+  // The same Hotel build for a front desk that loses the internet, in a hotel of its own: the
+  // rooms its computer keeps would be missing in the other tests.
+  {
+    name: "hotel-offline",
+    port: 3017,
+    testDir: "e2e/hotel-offline",
+    app: "hotel",
+    env: { DB_SCHEMA: "e2e_hotel_offline", APP_URL: "http://localhost:3017" },
+  },
   // Corex Admin (SPEC-ADMIN.md) on the e2e_admin fixture schema; the test-only cron
   // secret lets e2e/admin/operations.spec.ts call the daily check.
   {
@@ -250,6 +259,12 @@ export default defineConfig({
       testDir: "e2e/hotel",
       testMatch: /setup\.ts$/,
       dependencies: ["church-demo-setup"],
+    },
+    {
+      name: "hotel-offline-setup",
+      testDir: "e2e/hotel-offline",
+      testMatch: /setup\.ts$/,
+      dependencies: ["hotel-setup"],
     },
     ...apps.map((app) => ({
       name: app.name,

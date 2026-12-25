@@ -31,6 +31,8 @@ import { Lines, Note, Tile } from "@/components/bits";
 import { FeatureSwitch } from "@/components/feature-switch";
 import { Cell, Head, HotelTable } from "@/components/table";
 import { Tick } from "@/components/tick";
+import { clockTime } from "@/lib/board";
+import { shortDay } from "@/lib/days";
 import { demoInstance } from "@/lib/demo";
 import { getFeatures } from "@/lib/feature-state";
 import {
@@ -44,6 +46,7 @@ import { getSettings } from "@/lib/org";
 import { OWNER, ROLE_DETAIL, ROLE_LABEL, ROLES, roleLabel } from "@/lib/roles";
 import { getRules, hour, WEEKDAYS } from "@/lib/rules";
 import { requireRoles, type Session } from "@/lib/session";
+import { addComputer, removeComputer, saveKeptRooms } from "./computer-actions";
 import { addRole, addStaff, saveHotel, saveLimits, saveTimes, setStaffStatus } from "./actions";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -52,6 +55,7 @@ const TABS = {
   hotel: "Hotel",
   features: "Features",
   times: "Times and rules",
+  computers: "Computers",
   users: "Users",
 } as const;
 type Tab = keyof typeof TABS;
@@ -89,6 +93,8 @@ export default async function SettingsPage({
         <Features />
       ) : open === "times" ? (
         <Times />
+      ) : open === "computers" ? (
+        <Computers />
       ) : (
         <Users session={session} />
       )}
@@ -314,6 +320,126 @@ async function Times() {
           <SubmitButton className="self-start">Save the limits</SubmitButton>
         </ActionForm>
       </Panel>
+    </div>
+  );
+}
+
+/** The computers that go on working without internet (HOT-12). */
+async function Computers() {
+  const { supabase } = await requireRoles(OWNER);
+  const [list, rules, { timezone }, on] = await Promise.all([
+    supabase.rpc("computers").then(rows),
+    getRules(),
+    getSettings(),
+    getFeatures().then((f) => f.on.has("offline_walk_ins")),
+  ]);
+  const here = list.find((c) => c.mine);
+  return (
+    <div className="grid items-start gap-6 xl:grid-cols-2">
+      <Panel
+        id="computers"
+        title="Front desk computers"
+        caption="They keep the list of today and go on working without internet"
+      >
+        <div className="flex flex-col gap-5">
+          {list.length === 0 ? (
+            <p className="text-[15px] text-ink-soft">
+              There is none yet. Without one, the front desk stops when the internet stops.
+            </p>
+          ) : (
+            <Lines>
+              {list.map((c) => (
+                <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-center gap-2 font-semibold">
+                      {c.name}
+                      {c.mine ? <Badge variant="brand">This computer</Badge> : null}
+                    </p>
+                    <p className="text-sm text-ink-soft">
+                      Receipts D{c.number}, last heard on {shortDay(c.seen_at.slice(0, 10))} at{" "}
+                      {clockTime(c.seen_at, timezone)}
+                      {c.waiting > 0 ? `, ${c.waiting} not sent yet` : ""}
+                    </p>
+                    {c.kept.length > 0 ? (
+                      <p className="text-sm text-ink-soft">
+                        Keeps for tonight: {c.kept.join(", ")}
+                      </p>
+                    ) : null}
+                  </div>
+                  <ConfirmAction
+                    action={removeComputer}
+                    fields={{ id: c.id }}
+                    triggerLabel={
+                      <>
+                        Remove<span className="sr-only"> {c.name}</span>
+                      </>
+                    }
+                    title={`Remove ${c.name}?`}
+                    description={
+                      c.waiting > 0
+                        ? "Work on it is not sent yet. It will wait for the Manager when it arrives. The rooms it keeps are free again."
+                        : "Do this when it is sold, broken or stolen. It gets no list any more, and the rooms it keeps are free again."
+                    }
+                    confirmLabel="Remove"
+                  />
+                </li>
+              ))}
+            </Lines>
+          )}
+          {here ? null : (
+            <ActionForm action={addComputer} aria-label="Front desk computer">
+              <FormField
+                name="name"
+                label="Name of this computer"
+                hint="Only for a computer that stays at the front desk. Do this on that computer."
+                required
+              >
+                <Input maxLength={60} autoComplete="off" placeholder="Front desk" />
+              </FormField>
+              <SubmitButton className="self-start">Make this a front desk computer</SubmitButton>
+            </ActionForm>
+          )}
+        </div>
+      </Panel>
+      <div className="flex min-w-0 flex-col gap-6">
+        <Panel
+          id="kept"
+          title="Rooms for walk-in guests"
+          caption="Each front desk computer keeps a few free rooms for tonight"
+        >
+          {on ? (
+            <ActionForm
+              action={saveKeptRooms}
+              resetOnSuccess={false}
+              aria-label="Rooms for walk-in guests"
+            >
+              <FormField
+                name="count"
+                label="Rooms for each computer"
+                hint="Empty: 1 for every 12 rooms you have. 0: none."
+              >
+                <Input
+                  type="number"
+                  min={0}
+                  max={50}
+                  inputMode="numeric"
+                  defaultValue={rules.kept_rooms ?? ""}
+                />
+              </FormField>
+              <SubmitButton className="self-start">Save the rooms</SubmitButton>
+            </ActionForm>
+          ) : (
+            <p className="text-[15px] text-ink-soft">
+              This feature is switched off. Without internet the front desk can check in guests who
+              have a booking, and nobody else.
+            </p>
+          )}
+        </Panel>
+        <Note icon={<Lock />}>
+          The list has names, phone numbers, rooms and bills of guests who are here or come soon. It
+          never has ID numbers. It is removed when somebody signs out.
+        </Note>
+      </div>
     </div>
   );
 }

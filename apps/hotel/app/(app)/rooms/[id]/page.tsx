@@ -13,7 +13,8 @@ import { ProblemFields } from "@/components/problem-form";
 import { RoomMark } from "@/components/room-look";
 import { StateBadge } from "@/components/state-badge";
 import { StateButton } from "@/components/state-button";
-import { getBoard, LOOK_LABEL, roomLook } from "@/lib/board";
+import { LOOK_LABEL, roomLook } from "@/lib/board";
+import { getBoard } from "@/lib/board-data";
 import { shortDay, stayWords } from "@/lib/days";
 import { DESK } from "@/lib/roles";
 import { floorName } from "@/lib/rooms";
@@ -95,7 +96,7 @@ export default async function RoomPage({ params }: { params: Promise<{ id: strin
                           ? "Taken"
                           : room.repair_id
                             ? "Cannot be used"
-                            : "Free",
+                            : (room.kept_why ?? "Free"),
                   ],
                 ]}
               />
