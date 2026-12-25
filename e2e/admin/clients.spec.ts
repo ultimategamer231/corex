@@ -81,10 +81,10 @@ test("statuses are derived and grouped in the list's tabs", async ({ page }) => 
   const row = (name: string) => table.getByRole("row").filter({ hasText: name });
   await expect(row("Hope Medical Center")).toContainText("Setting up");
   await expect(row("Riverside Traders")).toContainText("Renewal due");
-  await expect(row("Bright Future NGO")).toContainText("Grace period");
+  await expect(row("Bright Future NGO")).toContainText("Viewing only");
   await expect(row("Lakeside Institute")).toContainText("In warranty");
 
-  await page.getByRole("link", { name: /Renewal due or overdue/ }).click();
+  await page.getByRole("link", { name: /Due or closed/ }).click();
   await expect(row("Riverside Traders")).toBeVisible();
   await expect(row("Bright Future NGO")).toBeVisible();
   await expect(row("Hope Medical Center")).toHaveCount(0);

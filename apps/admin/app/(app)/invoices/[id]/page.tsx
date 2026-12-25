@@ -22,7 +22,7 @@ import { InvoiceStatusBadge } from "@/components/invoices/status-badge";
 import { money } from "@/lib/clients";
 import { formatDateTime, formatDay, todayIso } from "@/lib/format";
 import { loadInvoiceDocument } from "@/lib/invoice-document-data";
-import { fetchReceipts, getInvoice } from "@/lib/invoices-data";
+import { fetchReceipts, getInvoice, renewsWhat } from "@/lib/invoices-data";
 import { majorText, methodLabel, PAYMENT_METHODS } from "@/lib/invoices";
 import { getAdminSession } from "@/lib/session";
 import { DownloadLink } from "@/components/download-link";
@@ -51,7 +51,7 @@ const KIND_LABEL: Record<string, string> = {
 export default async function InvoicePage({ params }: Props) {
   const { id } = await params;
   const { supabase, invoice } = await load(id);
-  const [docData, receipts, { data: link }] = await Promise.all([
+  const [docData, receipts, { data: link }, renews] = await Promise.all([
     loadInvoiceDocument(supabase, id),
     fetchReceipts(supabase, { offset: 0, limit: 100 }, id),
     supabase
@@ -60,6 +60,7 @@ export default async function InvoicePage({ params }: Props) {
       .eq("invoice_id", id)
       .gt("expires_at", new Date().toISOString())
       .maybeSingle(),
+    renewsWhat(supabase, invoice),
   ]);
   if (!docData) notFound();
   const { billing, doc } = docData;
@@ -91,7 +92,9 @@ export default async function InvoicePage({ params }: Props) {
               {invoice.display_number ?? "Draft invoice"}
             </h1>
             <InvoiceStatusBadge status={invoice.shownStatus} />
-            <Badge variant="neutral">{KIND_LABEL[invoice.kind] ?? invoice.kind}</Badge>
+            <Badge variant="neutral">
+              {invoice.renewal_until ? "Monthly" : (KIND_LABEL[invoice.kind] ?? invoice.kind)}
+            </Badge>
           </div>
           <p className="text-[15px] text-ink-soft">
             <Link
@@ -123,7 +126,11 @@ export default async function InvoicePage({ params }: Props) {
                 triggerVariant="accent"
                 variant="primary"
                 title="Send this invoice?"
-                description={`It gets its number and is due ${invoice.payment_terms_days ?? billing.termsDays} days from today. After this it cannot be edited, only voided.`}
+                description={`It gets its number and is due ${
+                  invoice.kind === "renewal" && invoice.renewal_for
+                    ? `on ${doc.meta[1]?.value ?? ""}`
+                    : `${invoice.payment_terms_days ?? billing.termsDays} days from today`
+                }. After this it cannot be edited, only voided.`}
                 confirmLabel="Send invoice"
               />
             </>
@@ -209,6 +216,8 @@ export default async function InvoicePage({ params }: Props) {
                 emailEnabled={process.env.CLIENT_EMAIL_ENABLED === "true"}
                 defaultEmail={doc.billTo.lines.find((l) => l.includes("@")) ?? ""}
                 paid={invoice.status === "paid"}
+                late={invoice.shownStatus === "overdue"}
+                renewsSystem={renews === "system"}
               />
             </CardContent>
           </Card>

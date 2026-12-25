@@ -2,20 +2,22 @@
 
 Only the things that need you. Claude updates this list after every block of work.
 
-**Last updated:** 24 December 2026
+**Last updated:** 25 December 2026
 
 ## At a glance
 
-| Part                     | When               | Status        |
-| ------------------------ | ------------------ | ------------- |
-| 1. Check the School demo | Now                | Ready for you |
-| 2. Android app           | When you have time | Ready for you |
-| 3. Small things          | No hurry           | Ready for you |
-| 4. Corex Loyalty         | After part 1       | Ready for you |
-| 5. Corex Church          | With part 4        | Ready for you |
-| 6. Hospital & Clinic     | After part 1       | Ready for you |
-| 7. Business Hub          | Today              | Ready for you |
-| 8. Hotel & Guesthouse    | Today              | Ready for you |
+| Part                      | When               | Status        |
+| ------------------------- | ------------------ | ------------- |
+| 1. Check the School demo  | Now                | Ready for you |
+| 2. Android app            | When you have time | Ready for you |
+| 3. Small things           | No hurry           | Ready for you |
+| 4. Corex Loyalty          | After part 1       | Ready for you |
+| 5. Corex Church           | With part 4        | Ready for you |
+| 6. Hospital & Clinic      | After part 1       | Ready for you |
+| 7. Business Hub           | When you have time | Ready for you |
+| 8. Hotel & Guesthouse     | Today              | Started       |
+| 9. Monthly billing        | After the release  | Waiting       |
+| 10. New designs and rules | Today              | Ready for you |
 
 All six demos are live since 24 December: College, School, Hospital & Clinic, Finance, Loyalty and Church.
 
@@ -223,17 +225,24 @@ The clinic demo grew into a hospital: lab, wards, pharmacy, online booking, trea
 
 Free tools and guides at corexlr.com/hub, and one paid file. Live since 24 December ([audit report](audits/business-hub.md)). The plan: [business-hub-plan.md](business-hub-plan.md).
 
-### To do now
+### When you have time
 
-- [ ] **Paste the short prompt from the chat** into the session that built the hub, and send the zip it gives you to Claude here. Claude checks the workbooks before they are uploaded
-- [ ] **Upload the three workbooks** in Admin, Business Hub. The texts and pictures are in the zip from the chat, file `what-to-type-in-admin.md`
+The website works without these. Until you do them, the guides are online but no Excel file is.
+
+Claude checked the three workbooks: every formula gives the right answer. The checked zip is in the chat.
+
+- [ ] **Open each workbook once in Microsoft Excel** before you publish it. Claude has no Excel, so these four things need you:
+  - It opens without a message about repairing the file.
+  - On **Start Here**, links 1 to 4 each select the example boxes.
+  - The lists in the cream boxes open.
+  - Print preview shows a few pages, not dozens. Look at Payments, Contributions and Cashbook.
+- [ ] **Add the three tools** in Admin, Business Hub. The texts are in the zip, file `what-to-type-in-admin.md`. The steps are in section 7b of [admin-guide.md](admin-guide.md)
+- [ ] **Order the cashbook once with your own number,** to see what a buyer sees
 
 ### Read and approve
 
-- [ ] **The three workbooks,** opened in Microsoft Excel on a computer. Claude checked them with another program
 - [ ] **The decisions HUB-1 to HUB-32** in [decisions.md](decisions.md)
 - [ ] **How to publish and sell a file,** in section 7b of [admin-guide.md](admin-guide.md)
-- [ ] **Open Business Hub in Admin once.** It needs your sign-in, so Claude could not look inside
 
 ---
 
@@ -241,8 +250,8 @@ Free tools and guides at corexlr.com/hub, and one paid file. Live since 24 Decem
 
 A new product, built by a second Claude session on its own branch. It never merges: the finished branch is checked and merged from here.
 
-- [ ] **Say if hotel first is right,** then the susu system, then the shop system
-- [ ] **Start a new session,** attach the products file and paste the prompt. Both are in the chat
+- [x] Hotel first, then the susu system, then the shop system
+- [x] The session is started and makes the mock-ups
 - [ ] **Show the mock-ups to two hotel or guesthouse owners** before you approve them
 - [ ] **Approve the mock-up,** then the plan
 - [ ] **Set the prices** before the website page is made
@@ -250,7 +259,47 @@ A new product, built by a second Claude session on its own branch. It never merg
 
 ---
 
+## 9. Monthly billing
+
+Built with the rules you approved on 25 December. It goes live together with the new rule in part 10. Corex Admin then makes monthly and maintenance invoices by itself. How it works: section 7 of [admin-guide.md](admin-guide.md).
+
+- [x] The plan and its five rules approved
+- [ ] **Add the monthly prices** in Admin, **Settings**, **Price list**: Loyalty $45 and setup $150, Church $70 and setup $200, extra branch $20
+- [ ] [M-27](decisions.md#m-27-time-a-system-is-paused-is-not-billed-by-the-month): a paused client does not pay for the paused time
+
+---
+
+## 10. New designs and rules
+
+### Done by you
+
+- [x] **When a subscription ends:** notices at 30, 7 and 1 day, then 30 days to look and export, then closed
+- [x] **Tables:** C, the dark heading
+- [x] **Openers:** Letters rise, Straight to work and Circuit connects, on phones
+- [x] **Corex Tools:** with and without an account; without one there is a watermark
+
+### After the release
+
+- [ ] **For each client on the Managed plan:** copy the **System number** from their page in Admin and add it in Vercel as `COREX_SYSTEM_ID`, then redeploy. Without it their system cannot close by itself. Step by step: "Connect each client's system" in section 7 of [admin-guide.md](admin-guide.md)
+- [ ] **Tell your clients about the new rule** before their next renewal. Those who already signed keep their old 30 days until then.
+- [ ] **Your contracts:** change the part about late payment, and ask a lawyer to read it and the new Terms once
+- [ ] **Open an app on your phone** and look at its opener: School, Hospital & Clinic and Admin
+- [ ] Read [M-28 and M-29](decisions.md#the-end-of-a-subscription), two decisions about money and access
+
+### Corex Tools
+
+- [ ] **Open a new session,** attach `corex-tools-v3.md` and paste the prompt
+- [ ] **Approve its mock-up,** then its plan
+- [ ] **Choose the service for the newsletter** when it asks. Claude advises Resend, which you already use.
+
+---
+
 ## Done
+
+**25 December 2026**
+
+- [x] Monthly billing: the plan and its five rules approved
+- [x] The end of a subscription, tables, openers and Corex Tools decided
 
 **24 December 2026**
 

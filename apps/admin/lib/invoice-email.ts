@@ -3,6 +3,8 @@ import { hashToken, randomToken } from "./auth/tokens";
 import { type EmailStatus, sendEmail, simpleEmailHtml } from "./email";
 import { adminEnv } from "./env";
 import { loadInvoiceDocument } from "./invoice-document-data";
+import { invoiceEmailText, type ReminderStage } from "./invoice-email-text";
+import { renewsWhat } from "./invoices-data";
 import { logEvent } from "./log";
 import type { RequestContext } from "./request-context";
 import type { AdminDb } from "./supabase";
@@ -21,6 +23,11 @@ export async function billingEmail(db: AdminDb, clientId: string): Promise<strin
   return data?.email ?? null;
 }
 
+const REMINDER_WHEN: Record<ReminderStage, string> = {
+  "7d": "7 days before due",
+  "1d": "1 day before due",
+};
+
 export type InvoiceEmailResult =
   { kind: "not_sendable" } | { kind: "done"; status: EmailStatus; number: string };
 
@@ -35,7 +42,7 @@ export async function emailInvoice(
   invoiceId: string,
   to: string,
   options: {
-    reminder?: "14d" | "3d";
+    reminder?: ReminderStage;
     actorId?: string | null;
     context?: RequestContext;
   } = {},
@@ -56,12 +63,14 @@ export async function emailInvoice(
   const amount = doc.grand.value;
   const due = doc.meta[1]?.value ?? "";
   const company = billing.company.name;
-  const subject = options.reminder
-    ? `Reminder: invoice ${number} from ${company} is due ${due}`
-    : `Invoice ${number} from ${company}`;
-  const opening = options.reminder
-    ? `A reminder that invoice ${number} for ${amount} is due ${due}. If you have already paid, thank you, and please ignore this message.`
-    : `Please find invoice ${number} for ${amount}, due ${due}. The PDF is attached.`;
+  const { subject, heading, opening } = invoiceEmailText({
+    number,
+    company,
+    amount,
+    due,
+    renews: await renewsWhat(service, invoice),
+    reminder: options.reminder,
+  });
   const pdf = await renderBillingPdf(doc);
   const status = await sendEmail(service, {
     to,
@@ -72,21 +81,17 @@ export async function emailInvoice(
     audience: "client",
     attachments: [{ filename: `${number}.pdf`, content: pdf }],
     text: `Hello,\n\n${opening}\nView it online and download the PDF here (valid 30 days):\n${link}\n\n${company}`,
-    html: simpleEmailHtml(
-      options.reminder ? `Reminder: invoice ${number}` : `Invoice ${number}`,
-      ["Hello,", opening],
-      {
-        label: "View the invoice",
-        url: link,
-      },
-    ),
+    html: simpleEmailHtml(heading, ["Hello,", opening], {
+      label: "View the invoice",
+      url: link,
+    }),
   });
   if (status === "sent") {
     await logEvent(service, {
       area: "invoices",
       action: options.reminder ? "renewal_reminder_emailed" : "invoice_emailed",
       summary: options.reminder
-        ? `Emailed a renewal reminder (${options.reminder === "14d" ? "14" : "3"} days before due) for invoice ${number} to ${to}`
+        ? `Emailed a reminder (${REMINDER_WHEN[options.reminder]}) for invoice ${number} to ${to}`
         : `Emailed invoice ${number} to ${to}`,
       actorId: options.actorId ?? null,
       actorType: options.actorId ? "admin" : "system",

@@ -28,7 +28,7 @@ export async function loadReceiptDocument(db: AdminDb, receiptId: string) {
   const [{ data: invoice }, { data: earlier }] = await Promise.all([
     db
       .from("invoices")
-      .select("id, display_number, total_minor, party_id")
+      .select("id, display_number, total_minor, party_id, paid_until")
       .eq("id", payment.invoice_id)
       .single(),
     db
@@ -62,6 +62,8 @@ export async function loadReceiptDocument(db: AdminDb, receiptId: string) {
         invoiceNumber: invoice.display_number,
         invoiceTotalMinor: invoice.total_minor,
         balanceAfterMinor: invoice.total_minor - paidSoFar,
+        // Only on the receipt that finished the invoice.
+        paidUntil: paidSoFar >= invoice.total_minor ? invoice.paid_until : null,
       },
       billing,
       billTo,

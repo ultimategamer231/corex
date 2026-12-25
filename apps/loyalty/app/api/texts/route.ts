@@ -3,6 +3,7 @@ import { todayIso } from "@corex/product/format";
 import { connection } from "next/server";
 import { getWelcome } from "@/lib/guest";
 import { smsSender } from "@corex/product/sms";
+import { getAccess } from "@corex/product/subscription";
 import { getAdminSupabase } from "@/lib/supabase";
 import { businessOf, sendAllTexts } from "@/lib/texts";
 
@@ -22,6 +23,7 @@ export async function GET(request: Request): Promise<Response> {
   if (secret.length < 16 || !timingSafeEqual(hash(given), hash(`Bearer ${secret}`))) {
     return Response.json({ ok: false }, { status: 401 });
   }
+  if ((await getAccess()).mode !== "open") return Response.json({ ok: true, off: true });
   const sender = smsSender();
   const { orgName, currency, timezone, options } = await getWelcome();
   if (!sender || !options.sms_auto) return Response.json({ ok: true, off: true });

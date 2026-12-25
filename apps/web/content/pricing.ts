@@ -242,7 +242,7 @@ export const compareCost = {
 export const pricingFaqs = [
   {
     q: "What happens if we do not renew the managed plan?",
-    a: "After 30 days without payment, we export all your data, send it to you, and pause your system. Nothing is deleted without warning.",
+    a: "We send the invoice 30 days before the end and remind you 7 days and 1 day before. If it is not paid by the last day, you can still open, print and export your records for 30 days, but nothing new can be added. After that the system is closed until payment. Nothing is deleted without warning.",
   },
   {
     q: "Can we switch from Managed to Handover later?",

@@ -118,9 +118,9 @@ afterAll(async () => {
 describe("daily job (SPEC-ADMIN.md 10)", () => {
   let due: { clientId: string; contractId: string };
 
-  it("drafts the renewal invoice 30 days before, due on the renewal date", async () => {
-    due = await managedClient("Riverside Traders", 30);
-    await managedClient("Kakata Community School", 31);
+  it("drafts the renewal invoice 30 days before the last paid day, due that day", async () => {
+    due = await managedClient("Riverside Traders", 31);
+    await managedClient("Kakata Community School", 32);
     await managedClient("Hope Medical Center", null);
     const result = await runJob();
     expect(result.renewals).toHaveLength(1);
@@ -136,7 +136,7 @@ describe("daily job (SPEC-ADMIN.md 10)", () => {
         details: string;
       }[]
     >(
-      `select i.status, i.kind, i.renewal_for::text, (current_date + 30)::text as expected,
+      `select i.status, i.kind, i.renewal_for::text, (current_date + 31)::text as expected,
               i.payment_terms_days, i.total_minor, l.details
        from ${schema}.invoices i join ${schema}.invoice_lines l on l.invoice_id = i.id
        where i.contract_id = $1`,
@@ -164,31 +164,32 @@ describe("daily job (SPEC-ADMIN.md 10)", () => {
     expect(logged[0]?.actor_type).toBe("system");
   });
 
-  it("sends reminders 14 and 3 days before the due date, once each, while unpaid", async () => {
+  it("sends reminders 7 days and 1 day before the due date, once each, while unpaid", async () => {
     const [inv] = await sql.unsafe<{ id: string }[]>(
       `select id from ${schema}.invoices where contract_id = $1`,
       [due.contractId],
     );
     const id = inv?.id ?? "";
     await asAdmin((tx) => tx.unsafe(`select ${schema}.issue_invoice($1)`, [id]));
-    await sql.unsafe(`update ${schema}.invoices set due_date = current_date + 12 where id = $1`, [
-      id,
-    ]);
+    await sql.unsafe(
+      `update ${schema}.invoices set due_date = current_date + 7, issue_date = current_date - 23 where id = $1`,
+      [id],
+    );
     const first = await runJob();
-    expect(first.reminders.map((r) => r.stage)).toEqual(["14d"]);
+    expect(first.reminders.map((r) => r.stage)).toEqual(["7d"]);
     expect((await runJob()).reminders).toHaveLength(0);
-    await sql.unsafe(`update ${schema}.invoices set due_date = current_date + 3 where id = $1`, [
+    await sql.unsafe(`update ${schema}.invoices set due_date = current_date + 1 where id = $1`, [
       id,
     ]);
-    expect((await runJob()).reminders.map((r) => r.stage)).toEqual(["3d"]);
+    expect((await runJob()).reminders.map((r) => r.stage)).toEqual(["1d"]);
     const rows = await sql.unsafe<{ stage: string; status: string }[]>(
       `select stage, status from ${schema}.renewal_reminders where invoice_id = $1 order by stage`,
       [id],
     );
     // Client email is off: recorded, not sent.
     expect(rows).toEqual([
-      { stage: "14d", status: "skipped_disabled" },
-      { stage: "3d", status: "skipped_disabled" },
+      { stage: "1d", status: "skipped_disabled" },
+      { stage: "7d", status: "skipped_disabled" },
     ]);
   });
 
@@ -202,13 +203,12 @@ describe("daily job (SPEC-ADMIN.md 10)", () => {
     );
     expect(inv?.status).toBe("issued");
     expect(inv?.display_number).toMatch(/^CX-\d{2}-\d{2}-\d{3}$/);
-    await sql.unsafe(`update ${schema}.invoices set due_date = current_date + 10 where id = $1`, [
-      inv?.id ?? "",
-    ]);
+    await sql.unsafe(
+      `update ${schema}.invoices set due_date = current_date + 6, issue_date = current_date - 5 where id = $1`,
+      [inv?.id ?? ""],
+    );
     const next = await runJob(true);
-    expect(next.reminders).toEqual([
-      expect.objectContaining({ invoice_id: inv?.id, stage: "14d" }),
-    ]);
+    expect(next.reminders).toEqual([expect.objectContaining({ invoice_id: inv?.id, stage: "7d" })]);
     const [rem] = await sql.unsafe<{ status: string }[]>(
       `select status from ${schema}.renewal_reminders where invoice_id = $1`,
       [inv?.id ?? ""],
@@ -234,15 +234,14 @@ describe("daily job (SPEC-ADMIN.md 10)", () => {
 });
 
 describe("subscription states and Needs attention (SPEC-ADMIN.md 7, 10)", () => {
-  let grace: { clientId: string; contractId: string };
-  let pause: { clientId: string; contractId: string };
+  let late: { clientId: string; contractId: string };
 
   beforeAll(async () => {
-    grace = await managedClient("Bright Future NGO", -12);
-    pause = await managedClient("Saint Luke's Clinic", -31);
+    late = await managedClient("Bright Future NGO", -12);
+    await managedClient("Saint Luke's Clinic", -31);
   });
 
-  it("works out due soon, grace and pause flag from the renewal date", async () => {
+  it("works out due soon, and never closes a client whose invoice was not sent", async () => {
     const rows = await asAdmin((tx) =>
       tx.unsafe<{ client_name: string; state: string; days_to_renewal: number }[]>(
         `select client_name, state, days_to_renewal from ${schema}.subscription_overview()`,
@@ -252,28 +251,19 @@ describe("subscription states and Needs attention (SPEC-ADMIN.md 7, 10)", () => 
     expect(state("Riverside Traders")).toBe("due_soon");
     expect(state("Kakata Community School")).toBe("active");
     expect(state("Hope Medical Center")).toBe("starts_at_go_live");
-    expect(state("Bright Future NGO")).toBe("grace");
-    expect(state("Saint Luke's Clinic")).toBe("pause_flag");
-    await setConfig({ job_pause_flag: "false" });
-    const off = await asAdmin((tx) =>
-      tx.unsafe<{ state: string }[]>(
-        `select state from ${schema}.subscription_overview() where client_id = $1`,
-        [pause.clientId],
-      ),
-    );
-    expect(off[0]?.state).toBe("grace");
-    await setConfig({ job_pause_flag: "true" });
+    expect(state("Bright Future NGO")).toBe("due_soon");
+    expect(state("Saint Luke's Clinic")).toBe("due_soon");
   });
 
-  it("lists overdue invoices, pause flags, follow-ups, new leads, renewals and warranties", async () => {
+  it("lists closed clients, invoices not sent, follow-ups, new leads, renewals and warranties", async () => {
     // Bright Future's renewal invoice, sent and 12 days overdue.
     const [past] = await sql.unsafe<{ d: string }[]>(`select (current_date - 12)::text as d`);
     const [inv] = await asAdmin((tx) =>
       tx.unsafe<{ id: string }[]>(`select ${schema}.save_invoice_draft(null, $1::jsonb) as id`, [
         {
-          client_id: grace.clientId,
+          client_id: late.clientId,
           kind: "renewal",
-          contract_id: grace.contractId,
+          contract_id: late.contractId,
           renewal_for: past?.d,
           currency: "USD",
           lines: [{ description: "Yearly renewal", quantity: 1, unit_amount_minor: 30000 }],
@@ -324,31 +314,35 @@ describe("subscription states and Needs attention (SPEC-ADMIN.md 7, 10)", () => 
       ),
     );
     const kinds = items.map((i) => i.kind);
-    expect(kinds.indexOf("overdue")).toBeLessThan(kinds.indexOf("warranty"));
+    expect(kinds.indexOf("view_only")).toBeLessThan(kinds.indexOf("warranty"));
     expect(items).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          kind: "overdue",
-          title: "Bright Future NGO: renewal 12 days overdue",
-          href: `/invoices/${inv?.id}`,
+          kind: "view_only",
+          title: expect.stringMatching(
+            /^Bright Future NGO can only look since \d+ \w{3}$/,
+          ) as string,
+          detail: "Their system is not connected: close it by hand · US$300.00",
+          href: `/clients/${late.clientId}`,
         }),
-        expect.objectContaining({ kind: "pause_flag", href: `/clients/${pause.clientId}` }),
+        expect.objectContaining({
+          kind: "renewal",
+          title: expect.stringMatching(/^Saint Luke's Clinic renewal was due/) as string,
+          detail: "No renewal invoice yet · US$300.00",
+        }),
         expect.objectContaining({
           kind: "follow_up",
           title: "Call: Comfort Pewee, Saint Luke's Clinic",
         }),
         expect.objectContaining({ kind: "new_leads", title: "1 new lead not contacted yet" }),
-        expect.objectContaining({ kind: "renewal", title: "Riverside Traders renews in 30 days" }),
+        expect.objectContaining({ kind: "renewal", title: "Riverside Traders renews in 31 days" }),
         expect.objectContaining({
           kind: "warranty",
-          detail: "Handover plan · offer a paid support plan",
+          detail: "Handover plan · offer maintenance before it ends",
         }),
       ]),
     );
-    expect(items.find((i) => i.kind === "overdue")?.detail).toMatch(
-      /US\$300\.00 · pause flag on \d+ \w{3}/,
-    );
-    // Bright Future is covered by its overdue invoice, not listed twice.
+    // Bright Future is covered by its closed system, not listed twice.
     expect(items.filter((i) => i.title.startsWith("Bright Future"))).toHaveLength(1);
   });
 

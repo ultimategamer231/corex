@@ -2,6 +2,7 @@
 
 import { Input } from "@corex/ui/components/input";
 import { Label } from "@corex/ui/components/label";
+import { TABLE_HEAD } from "@corex/ui/components/table";
 import { cn } from "@corex/ui/lib/utils";
 import { useId } from "react";
 
@@ -117,20 +118,16 @@ export function NumberTable({
       aria-labelledby={labelledBy}
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrollable region must be keyboard focusable
       tabIndex={0}
-      className="overflow-x-auto rounded-2xl border border-border print:overflow-visible"
+      className="overflow-x-auto rounded-2xl border border-primary-dark print:overflow-visible"
     >
-      <table className="w-full border-collapse text-[15px] tabular-nums">
+      <table className="striped-rows w-full border-collapse text-[15px] tabular-nums">
         <thead>
-          <tr className="bg-surface-muted text-ink-soft">
+          <tr className={TABLE_HEAD}>
             {columns.map((column, i) => (
               <th
                 key={column}
                 scope="col"
-                className={cn(
-                  cell,
-                  "text-sm font-semibold",
-                  i === 0 && "pl-4 text-left max-sm:pl-3",
-                )}
+                className={cn(cell, "text-sm font-bold", i === 0 && "pl-4 text-left max-sm:pl-3")}
               >
                 {column}
               </th>

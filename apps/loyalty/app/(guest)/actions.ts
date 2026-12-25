@@ -4,6 +4,7 @@ import { newSecret, secretHash } from "@corex/product/device-secret";
 import { fieldErrorsOf } from "@corex/product/errors";
 import { formObject } from "@corex/product/fields";
 import type { FormState } from "@corex/product/form-state";
+import { closedForGuests } from "@corex/product/subscription";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -29,6 +30,8 @@ const text = (value: FormDataEntryValue | null, max: number) =>
 
 /** A new guest. The card opens on this phone; a known number is never opened (LOY-08). */
 export async function join(_previous: FormState, formData: FormData): Promise<FormState> {
+  const stop = await closedForGuests();
+  if (stop) return stop;
   if (await getGuest()) redirect("/me");
   const parsed = personSchema.safeParse(formObject(formData));
   if (!parsed.success) {
@@ -67,6 +70,8 @@ export async function join(_previous: FormState, formData: FormData): Promise<Fo
 
 /** Opens a card on this phone with the code a staff member showed (ten minutes, once). */
 export async function openLink(_previous: FormState, formData: FormData): Promise<FormState> {
+  const stop = await closedForGuests();
+  if (stop) return stop;
   if (!(await withinLimit("link", 40))) return TOO_MANY;
   const secret = newSecret();
   const { data, error } = await guestDatabase().rpc("guest_open_link", {
@@ -122,6 +127,8 @@ const ratingSchema = z.object({
 
 /** One rating a day; the last one counts. */
 export async function rate(_previous: FormState, formData: FormData): Promise<FormState> {
+  const stop = await closedForGuests();
+  if (stop) return stop;
   const device = await deviceHash();
   if (!device) return FAILED;
   const parsed = ratingSchema.safeParse(formObject(formData));

@@ -3,8 +3,17 @@
 import { Button } from "@corex/ui/components/button";
 import { useState } from "react";
 
-/** A one-time link with a copy button, for passing on by WhatsApp or email. */
-export function CopyLink({ link, label = "Link" }: { link: string; label?: string }) {
+/** A one-time link (or another long text) with a copy button, for passing on. */
+export function CopyLink({
+  link,
+  label = "Link",
+  what = "link",
+}: {
+  link: string;
+  label?: string;
+  /** What the button copies, in one word. */
+  what?: string;
+}) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="flex flex-col gap-2">
@@ -27,7 +36,7 @@ export function CopyLink({ link, label = "Link" }: { link: string; label?: strin
             setCopied(true);
           }}
         >
-          Copy link
+          Copy {what}
         </Button>
         <span role="status" className="text-sm text-muted">
           {copied ? "Copied." : ""}

@@ -28,13 +28,15 @@ export function Notifications({ items, unread }: { items: AttentionItem[]; unrea
     }
   };
 
+  // The same text on the badge and in the label, for people who control the screen by voice.
+  const shown = count > 99 ? "99+" : String(count);
   return (
     <Sheet open={open} onOpenChange={(next) => (next ? show() : setOpen(false))}>
       <Button
         variant="ghost"
         size="icon"
         onClick={show}
-        aria-label={count > 0 ? `Notifications, ${count} unread` : "Notifications"}
+        aria-label={count > 0 ? `Notifications, ${shown} unread` : "Notifications"}
         className="relative"
       >
         <Bell aria-hidden="true" />
@@ -43,7 +45,7 @@ export function Notifications({ items, unread }: { items: AttentionItem[]; unrea
             aria-hidden="true"
             className="absolute top-1 right-1 inline-flex min-w-5 items-center justify-center rounded-full bg-danger px-1 text-xs font-bold text-danger-foreground"
           >
-            {count > 9 ? "9+" : count}
+            {shown}
           </span>
         ) : null}
       </Button>

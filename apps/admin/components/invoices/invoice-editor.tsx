@@ -12,6 +12,7 @@ import { useId, useMemo, useState } from "react";
 import { ActionForm, FormField, SubmitButton, useFormResult } from "@/components/action-form";
 import { saveDraft } from "@/app/(app)/invoices/actions";
 import { money } from "@/lib/clients";
+import { addDays, formatDay } from "@/lib/format";
 import { invoiceTotals, lineAmount, majorText } from "@/lib/invoices";
 import type { PriceOption } from "@/lib/price-list";
 
@@ -24,6 +25,8 @@ export type EditorValues = {
   contractId?: string | null;
   milestoneNo?: number | null;
   renewalFor?: string | null;
+  /** A renewal: due the day before renewalFor, so it has no payment terms to choose. */
+  dueByItself?: boolean;
   currency: string;
   termsDays: number;
   discountType: "none" | "percent" | "fixed";
@@ -176,14 +179,27 @@ export function InvoiceEditor({
             </Select>
           </FormField>
         )}
-        <FormField
-          name="termsDays"
-          label="Payment terms (days)"
-          required
-          hint="Due date = date sent + these days"
-        >
-          <Input inputMode="numeric" defaultValue={String(values.termsDays)} />
-        </FormField>
+        {values.dueByItself && values.renewalFor ? (
+          <>
+            <input type="hidden" name="termsDays" value={String(values.termsDays)} />
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold text-ink">Due</span>
+              <span className="flex min-h-11 items-center">
+                {formatDay(addDays(values.renewalFor, -1))}, the last day already paid, or 7 days
+                after you send it if that is later
+              </span>
+            </div>
+          </>
+        ) : (
+          <FormField
+            name="termsDays"
+            label="Payment terms (days)"
+            required
+            hint="Due date = date sent + these days"
+          >
+            <Input inputMode="numeric" defaultValue={String(values.termsDays)} />
+          </FormField>
+        )}
       </div>
 
       <fieldset className="flex flex-col gap-3">

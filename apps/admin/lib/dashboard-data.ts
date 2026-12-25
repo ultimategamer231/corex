@@ -37,13 +37,27 @@ export type SubscriptionRow = {
   next_renewal_on: string | null;
   days_to_renewal: number | null;
   state: string;
-  pause_flag_on: string | null;
+  /** The last day the system is open; null while no invoice was sent for the days after. */
+  open_until: string | null;
+  view_until: string | null;
   invoice_id: string | null;
   invoice_number: string | null;
   invoice_status: string | null;
   invoice_due_on: string | null;
-  reminder_14d: string | null;
-  reminder_3d: string | null;
+  reminder_7d: string | null;
+  reminder_1d: string | null;
+  purpose: string;
+  period: string;
+  months_per_invoice: number;
+  /** One period with the extras; renewal_amount_minor is without them. */
+  amount_minor: number;
+  paid_until: string | null;
+  days_late: number;
+  stops_on: string | null;
+  /** Monthly: the first day the shown invoice covers. */
+  invoice_for: string | null;
+  /** When the client's system last asked for its dates; null: it is not connected. */
+  connected_at: string | null;
 };
 
 export async function subscriptionRows(db: AdminDb): Promise<SubscriptionRow[]> {

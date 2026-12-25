@@ -1,0 +1,260 @@
+/*
+ * The opening screen on phones (components/opener.tsx). Three styles:
+ *   letters: the name arrives letter by letter
+ *   work:    the mark, then the outline of the page
+ *   circuit: the three lines of the mark join and light up
+ * Nothing shows without data-on, which the opener's own script sets.
+ */
+.opener {
+  --opener-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --opener-io: cubic-bezier(0.77, 0, 0.175, 1);
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  overflow: hidden;
+  background: var(--color-background);
+  text-align: center;
+}
+.opener[data-on] {
+  display: grid;
+  /* If the script ever stops halfway, the page still opens. */
+  animation: opener-gone 0.2s linear 4s forwards;
+}
+.opener[data-leave] {
+  pointer-events: none;
+}
+.opener[data-style="circuit"] {
+  background: var(--color-primary-darker);
+}
+.opener-mark {
+  width: 88px;
+  height: 88px;
+  overflow: visible;
+  animation: opener-pop 0.42s var(--opener-out) backwards;
+}
+.opener-word {
+  display: flex;
+  overflow: hidden;
+  padding: 3px 3px 6px;
+  font: 800 32px/1 var(--font-display);
+  letter-spacing: -0.03em;
+  color: var(--color-primary);
+}
+.opener-word span:last-child {
+  color: var(--color-accent);
+}
+.opener-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ink-soft);
+  animation: opener-up 0.45s var(--opener-out) 0.45s backwards;
+}
+
+.opener-name::before {
+  content: attr(data-name);
+}
+
+/* Letters */
+.opener[data-style="letters"] .opener-word span {
+  animation: opener-letter 0.5s var(--opener-out) calc(0.12s + var(--i) * 50ms) backwards;
+}
+.opener[data-style="letters"][data-leave] {
+  animation: opener-gone 0.24s linear 0.16s forwards;
+}
+.opener[data-style="letters"][data-leave] .opener-word span {
+  animation: opener-letter-out 0.26s var(--opener-io) calc(var(--i) * 24ms) forwards;
+}
+.opener[data-style="letters"][data-leave] :is(.opener-mark, .opener-name) {
+  animation: opener-lift 0.2s var(--opener-out) forwards;
+}
+
+/* Straight to work */
+.opener[data-style="work"] .opener-mark {
+  grid-area: 1 / 1;
+}
+.opener[data-style="work"]:not([data-plain]) .opener-mark {
+  animation:
+    opener-pop 0.36s var(--opener-out) backwards,
+    opener-fade 0.18s linear 0.42s forwards;
+}
+.opener-outline {
+  display: none;
+}
+.opener[data-style="work"]:not([data-plain]) .opener-outline {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  animation: opener-show 0.2s linear 0.4s backwards;
+}
+.opener-outline::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.75) 50%,
+    transparent 70%
+  );
+  transform: translateX(-100%);
+  animation: opener-shine 0.9s linear 0.5s infinite;
+}
+.opener-outline i {
+  display: block;
+  border-radius: 8px;
+  background: #dfe9e8;
+}
+.opener-outline-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 64px;
+  padding-inline: 16px;
+  background: var(--color-background);
+}
+.opener-outline-page {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: 24px 16px;
+}
+.opener-outline-foot {
+  display: flex;
+  justify-content: space-around;
+  padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+  background: var(--color-background);
+}
+.opener[data-style="work"][data-leave] {
+  animation: opener-gone 0.22s linear forwards;
+}
+
+/* Circuit */
+.opener[data-style="circuit"] :is(.opener-word, .opener-name) {
+  color: var(--color-white);
+  animation: opener-up 0.45s var(--opener-out) 0.72s backwards;
+}
+.opener[data-style="circuit"] .opener-word span:last-child {
+  color: var(--color-accent-on-dark);
+}
+.opener[data-style="circuit"] .opener-name {
+  color: var(--color-on-dark);
+  animation-delay: 0.8s;
+}
+.opener[data-style="circuit"] .opener-mark path {
+  stroke-dasharray: 1 1;
+  animation: opener-draw 0.42s var(--opener-io) calc(0.16s + var(--i) * 70ms) backwards;
+}
+.opener[data-style="circuit"] .opener-mark g circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: opener-node 0.32s var(--opener-out) calc(0.48s + var(--i) * 50ms) backwards;
+}
+.opener[data-style="circuit"][data-leave] {
+  animation: opener-sheet 0.45s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+@keyframes opener-gone {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes opener-show {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes opener-fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes opener-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+@keyframes opener-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes opener-lift {
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+@keyframes opener-letter {
+  from {
+    transform: translateY(130%) rotate(8deg);
+  }
+}
+@keyframes opener-letter-out {
+  to {
+    transform: translateY(-130%);
+  }
+}
+@keyframes opener-shine {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes opener-draw {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+  }
+}
+@keyframes opener-node {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.35);
+  }
+}
+@keyframes opener-sheet {
+  to {
+    transform: translateY(102%);
+    border-radius: 34px;
+    visibility: hidden;
+  }
+}
+
+/* Movement switched off on the phone: the finished picture, then a fade. */
+@media (prefers-reduced-motion: reduce) {
+  .opener :is(.opener-mark, .opener-mark *, .opener-word, .opener-word span, .opener-name),
+  .opener[data-leave] :is(.opener-mark, .opener-word span, .opener-name),
+  .opener-outline::after {
+    animation: none !important;
+  }
+  .opener-mark path {
+    stroke-dasharray: none !important;
+  }
+  .opener[data-style="work"] .opener-outline {
+    display: none !important;
+  }
+  .opener[data-leave][data-style] {
+    animation: opener-gone 0.2s linear forwards;
+  }
+}
+@media print {
+  .opener {
+    display: none !important;
+  }
+}

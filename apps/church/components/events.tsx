@@ -3,6 +3,7 @@ import { rows, selectAll } from "@corex/product/queries";
 import { buttonVariants } from "@corex/ui/components/button";
 import { EmptyState } from "@corex/ui/components/empty-state";
 import { PageHeader } from "@corex/ui/components/page-header";
+import { TABLE_HEAD } from "@corex/ui/components/table";
 import { TabLinks } from "@corex/ui/components/tab-links";
 import { cn } from "@corex/ui/lib/utils";
 import { CalendarDays, ChevronLeft, ChevronRight, List, Plus } from "lucide-react";
@@ -367,13 +368,13 @@ function Month({
           </ul>
         )}
       </div>
-      <div className="overflow-hidden rounded-xl border border-border bg-background max-md:hidden">
+      <div className="overflow-hidden rounded-xl border border-primary-dark bg-background max-md:hidden">
         <table className="w-full table-fixed">
           <caption className="sr-only">{monthTitle(month)}</caption>
           <thead>
-            <tr className="border-b border-border bg-surface-muted">
+            <tr className={TABLE_HEAD}>
               {weeks[0]?.map((day) => (
-                <th key={day} scope="col" className="p-2 text-left text-sm font-semibold">
+                <th key={day} scope="col" className="p-2 text-left text-sm font-bold">
                   {weekdayName(day).slice(0, 3)}
                 </th>
               ))}
