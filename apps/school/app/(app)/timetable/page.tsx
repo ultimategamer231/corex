@@ -299,7 +299,7 @@ async function Week({
             <tr>
               <Th>Time</Th>
               {days.map((d) => (
-                <Th key={d.day} className={cn(d.day === today && "text-primary")}>
+                <Th key={d.day} className={cn(d.day === today && "bg-primary")}>
                   {d.name}
                   {d.day === today ? <span className="print:hidden">, today</span> : null}
                 </Th>

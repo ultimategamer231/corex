@@ -1,3 +1,4 @@
+import { TABLE_HEAD } from "@corex/ui/components/table";
 import { cn } from "@corex/ui/lib/utils";
 import Link from "next/link";
 import { Children, isValidElement, type ReactNode } from "react";
@@ -39,7 +40,7 @@ function Table({
   const cell = "px-4 py-3 max-sm:px-2 max-sm:first:pl-3 max-sm:last:pr-3";
   const align = (c: number) => (c > 0 && amounts[c] ? "text-right" : "text-left");
   return (
-    <figure className="my-3 overflow-hidden rounded-2xl border border-border">
+    <figure className="my-3 overflow-hidden rounded-2xl border border-primary-dark">
       <div
         role="region"
         aria-label={title}
@@ -47,19 +48,19 @@ function Table({
         tabIndex={0}
         className="overflow-x-auto"
       >
-        <table className="w-full border-collapse text-base tabular-nums max-sm:text-[15px]">
+        <table className="striped-rows w-full border-collapse text-base tabular-nums max-sm:text-[15px]">
           <caption
             className={cn(cell, "text-left font-display text-lg font-bold tracking-[-0.02em]")}
           >
             {title}
           </caption>
           <thead>
-            <tr className="bg-primary text-white">
+            <tr className={TABLE_HEAD}>
               {head.map((text, c) => (
                 <th
                   key={c}
                   scope="col"
-                  className={cn(cell, "text-[15px] font-semibold max-sm:text-[13px]", align(c))}
+                  className={cn(cell, "text-[15px] font-bold max-sm:text-[13px]", align(c))}
                 >
                   {text}
                 </th>

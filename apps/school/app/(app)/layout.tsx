@@ -1,4 +1,5 @@
 import { DEMO_TOURS } from "@corex/core/demo-tours";
+import { Opener } from "@corex/ui/components/opener";
 import { GlobalSearch } from "@corex/ui/shell";
 import type * as React from "react";
 import { enterDemo, signOut } from "../(auth)/actions";
@@ -22,44 +23,47 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const nav = navFor(member.roles, schoolEnv().edition, waiting);
   const account = demo?.accounts.find((a) => member.roles.includes(a.role));
   return (
-    <OfflineShell
-      app="school"
-      userId={member.userId}
-      sync={syncOutbox}
-      signOut={signOut}
-      banner={
-        demo && account ? (
-          <DemoBar
-            demo={demo.name}
-            orgName={demo.orgName}
-            accounts={demo.accounts.map(({ slug, label, name }) => ({ slug, label, name }))}
-            current={account.slug}
-            stops={DEMO_TOURS[demo.name][account.slug] ?? []}
-            quoteUrl={quoteUrl(demo)}
-            enter={enterDemo}
+    <>
+      <Opener style="letters" name="School Management" />
+      <OfflineShell
+        app="school"
+        userId={member.userId}
+        sync={syncOutbox}
+        signOut={signOut}
+        banner={
+          demo && account ? (
+            <DemoBar
+              demo={demo.name}
+              orgName={demo.orgName}
+              accounts={demo.accounts.map(({ slug, label, name }) => ({ slug, label, name }))}
+              current={account.slug}
+              stops={DEMO_TOURS[demo.name][account.slug] ?? []}
+              quoteUrl={quoteUrl(demo)}
+              enter={enterDemo}
+            />
+          ) : undefined
+        }
+        org={{ name: settings.orgName, logoUrl: null, corexBrand: Boolean(demo) }}
+        nav={nav}
+        layout={familyLayout(member.roles, schoolEnv().edition) ? "tabs" : "sidebar"}
+        topBarActions={
+          <GlobalSearch
+            search={searchAll}
+            groups={[
+              ["student", "Students"],
+              ["page", "Pages"],
+            ]}
+            description="Students by name or number, and pages."
+            placeholder="Name, student number or page"
           />
-        ) : undefined
-      }
-      org={{ name: settings.orgName, logoUrl: null, corexBrand: Boolean(demo) }}
-      nav={nav}
-      layout={familyLayout(member.roles, schoolEnv().edition) ? "tabs" : "sidebar"}
-      topBarActions={
-        <GlobalSearch
-          search={searchAll}
-          groups={[
-            ["student", "Students"],
-            ["page", "Pages"],
-          ]}
-          description="Students by name or number, and pages."
-          placeholder="Name, student number or page"
-        />
-      }
-      user={{
-        displayName: member.displayName,
-        roleLabel: roleLabel(member.roles, schoolEnv().edition),
-      }}
-    >
-      {children}
-    </OfflineShell>
+        }
+        user={{
+          displayName: member.displayName,
+          roleLabel: roleLabel(member.roles, schoolEnv().edition),
+        }}
+      >
+        {children}
+      </OfflineShell>
+    </>
   );
 }
