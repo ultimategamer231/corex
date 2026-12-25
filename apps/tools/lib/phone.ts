@@ -46,11 +46,26 @@ export const countries: { code: string; name: string; digits?: number }[] = [
   { code: "1", name: "United States, Canada", digits: 10 },
 ];
 
-/** In these countries the first 0 belongs to the number, also from abroad. */
-const KEEPS_ZERO = new Set(["225", "39"]);
+/**
+ * Where the first 0 belongs to the number, also from abroad: Ivory Coast, Italy, Benin (01
+ * since the end of 2024) and Burkina Faso (mobile numbers such as 07).
+ */
+const KEEPS_ZERO = new Set(["225", "39", "229", "226"]);
+
+/** Countries whose numbers are checked closer: 7 to 9 digits in Liberia, 01 first in Benin. */
+const SHAPES = [
+  { code: "+231", shape: /^\+231\d{7,9}$/ },
+  { code: "+229", shape: /^\+22901\d{8}$/ },
+];
 
 /** "+231770000123" from what people type, or null when it cannot be a phone number. */
 export function readPhone(typed: string, country: string): string | null {
+  const number = fullNumber(typed, country);
+  const known = SHAPES.find(({ code }) => number?.startsWith(code));
+  return number && known && !known.shape.test(number) ? null : number;
+}
+
+function fullNumber(typed: string, country: string): string | null {
   if (/[^\d\s()+./-]/.test(typed)) return null;
   const local = !/^\s*(\+|00)/.test(typed);
   const digits = typed.replace(/\D/g, "");
@@ -62,11 +77,10 @@ export function readPhone(typed: string, country: string): string | null {
       `+${digits.startsWith(country) && digits.length > 10 ? "" : country}${digits}`,
     );
   // "+44 (0)7700 900123": from abroad this 0 is left out, except where it belongs to the number.
-  const abroad = /^\s*(?:\+|00)\s*(?:225|39)/.test(typed) ? typed : typed.replace(/\(0\)/, "");
-  const number = phoneE164(local ? typed : abroad, country);
-  // Numbers in Liberia have 7 to 9 digits after the country code.
-  if (number?.startsWith("+231") && !/^\+231\d{7,9}$/.test(number)) return null;
-  return number;
+  const abroad = /^\s*(?:\+|00)\s*(?:225|226|229|39)/.test(typed)
+    ? typed
+    : typed.replace(/\(0\)/, "");
+  return phoneE164(local ? typed : abroad, country);
 }
 
 export const showPhone = (number: string | null) => formatPhone(number);

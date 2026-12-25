@@ -53,6 +53,13 @@ describe("phone numbers", () => {
   it("keeps the first 0 where it belongs to the number", () => {
     expect(readPhone("07 01 02 03 04", "225")).toBe("+2250701020304");
     expect(readPhone("+225 07 01 02 03 04", "231")).toBe("+2250701020304");
+    expect(readPhone("01 97 12 34 56", "229")).toBe("+2290197123456");
+    expect(readPhone("+229 01 97 12 34 56", "231")).toBe("+2290197123456");
+    expect(readPhone("229 01 97 12 34 56", "229")).toBe("+2290197123456");
+    expect(readPhone("97 12 34 56", "229")).toBeNull();
+    expect(readPhone("07 12 34 56", "226")).toBe("+22607123456");
+    expect(readPhone("00226 07 12 34 56", "231")).toBe("+22607123456");
+    expect(readPhone("70 12 34 56", "226")).toBe("+22670123456");
   });
   it("knows a number that starts like the country's own code", () => {
     expect(readPhone("9123456789", "91")).toBe("+919123456789");

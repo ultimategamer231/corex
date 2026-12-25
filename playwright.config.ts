@@ -11,6 +11,7 @@ import { defineConfig, devices } from "@playwright/test";
  * `node scripts/school-env.mjs --app clinic --schema e2e_clinic` and
  * `node scripts/school-env.mjs --app loyalty --schema e2e_loyalty` and
  * `node scripts/school-env.mjs --app church --schema e2e_church` and
+ * `node scripts/school-env.mjs --app tools --schema e2e_tools` and
  * `node scripts/school-env.mjs --app admin --schema e2e_admin` before building.
  * Their setup projects rebuild those schemas with fixture data before the tests.
  */
@@ -101,8 +102,18 @@ const apps: App[] = [
     app: "church",
     env: { DEMO_MODE: "true", DB_SCHEMA: "demo_church", APP_URL: "http://localhost:3014" },
   },
-  // Corex Tools (docs/tools-plan.md): no database for the tools themselves.
-  { name: "tools", port: 3020, testDir: "e2e/tools" },
+  // Corex Tools (docs/tools-plan.md): no database for the tools themselves. The free
+  // accounts use the e2e_tools schema and a stand-in for the email service.
+  {
+    name: "tools",
+    port: 3020,
+    testDir: "e2e/tools",
+    env: {
+      RESEND_API_KEY: "e2e-only",
+      EMAIL_FROM: "Corex Tools <tools@example.com>",
+      EMAIL_TEST_SERVER: "http://127.0.0.1:4791",
+    },
+  },
   // Corex Admin (SPEC-ADMIN.md) on the e2e_admin fixture schema; the test-only cron
   // secret lets e2e/admin/operations.spec.ts call the daily check.
   {
@@ -245,11 +256,21 @@ export default defineConfig({
       testMatch: /setup\.ts$/,
       dependencies: ["church-branches-setup"],
     },
+    {
+      name: "tools-setup",
+      testDir: "e2e/tools",
+      testMatch: /setup\.ts$/,
+      use: { baseURL: "http://localhost:3020" },
+      // After the others when they run too: deleting their users looks into this schema.
+      dependencies: servedApps.some((app) => !["web", "tools"].includes(app.name))
+        ? ["church-demo-setup"]
+        : [],
+    },
     ...apps.map((app) => ({
       name: app.name,
       testDir: app.testDir,
       use: { baseURL: `http://localhost:${app.port}` },
-      ...(!["web", "tools"].includes(app.name)
+      ...(app.name !== "web"
         ? {
             dependencies: [app.name === "school-hs" ? "school-setup" : `${app.name}-setup`],
             testIgnore: /setup\.ts$/,
@@ -272,6 +293,15 @@ export default defineConfig({
             command: "node e2e/admin/fake-firebase.mjs",
             url: "http://127.0.0.1:4790/sent",
             reuseExistingServer: false,
+          },
+        ]
+      : []),
+    ...(servedApps.some((app) => app.name === "tools")
+      ? [
+          {
+            command: "node e2e/tools/fake-mail.mjs",
+            url: "http://127.0.0.1:4791/sent",
+            reuseExistingServer: !ci,
           },
         ]
       : []),

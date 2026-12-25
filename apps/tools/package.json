@@ -16,8 +16,10 @@
   },
   "dependencies": {
     "@corex/core": "workspace:*",
+    "@corex/product": "workspace:*",
     "@corex/ui": "workspace:*",
     "@serwist/turbopack": "9.5.13",
+    "@supabase/supabase-js": "2.118.0",
     "esbuild": "0.28.2",
     "jsqr": "1.4.0",
     "lucide-react": "catalog:",
@@ -30,6 +32,7 @@
   },
   "devDependencies": {
     "@corex/config": "workspace:*",
+    "@corex/db": "workspace:*",
     "@tailwindcss/postcss": "catalog:",
     "@testing-library/jest-dom": "catalog:",
     "@testing-library/react": "catalog:",

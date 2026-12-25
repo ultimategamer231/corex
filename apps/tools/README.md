@@ -17,13 +17,15 @@ pnpm --filter @corex/tools dev                           # http://localhost:3020
 - `lib/qr/posters.ts`: the 8 looks of the poster and the table card, one function each. `poster-words.ts` holds the first texts and which text belongs to which look.
 - `content/art`: pictures for the front page, made by the tools themselves. When a look changes, `lib/art.test.ts` fails; make them again with `UPDATE_ART=1 pnpm --filter @corex/tools exec vitest run lib/art.test.ts`.
 - `lib/errors.ts`: every problem a person can meet, with the next step.
+- **Accounts (ACC-xx).** The browser talks to one address, `app/api/account/[job]/route.ts`: POST, at most 4 KB, only from Corex Tools' own pages, and only the fields listed in `lib/server/requests.ts`. `lib/server/accounts.ts` is the only file that touches the database, through the `tools_*` functions of `packages/db/admin/migrations/0019_tools.sql`. `lib/server/mail.ts` sends the code. No page may import from `lib/server`; a test checks it.
 - `components/tool-link.tsx`: links without preloading. Use it in place of `next/link`.
 
 ## Test
 
 ```bash
 pnpm --filter @corex/tools test
+node scripts/school-env.mjs --app tools --schema e2e_tools   # once, needs `pnpm db:local:start`
 pnpm --filter @corex/tools build && pnpm test:e2e --project=tools
 ```
 
-`e2e/tools/network.ts` runs the browser through a counter outside of it, so requests of workers and beacons are seen too. `network.spec.ts` plants leaks to prove that the test finds them. `weight.spec.ts` holds the size limits.
+`e2e/tools/network.ts` runs the browser through a counter outside of it, so requests of workers and beacons are seen too. `network.spec.ts` plants leaks to prove that the test finds them. `weight.spec.ts` holds the size limits. The accounts are tested on the schema `e2e_tools`, with `e2e/tools/fake-mail.mjs` in place of the email service.

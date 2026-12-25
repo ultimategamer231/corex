@@ -2,9 +2,10 @@
 
 import { Button } from "@corex/ui/components/button";
 import { ImagePlus, X } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { openPicture, type SavedPicture } from "@/lib/draw/open-picture";
 import { problemText } from "@/lib/errors";
+import { clearCount } from "@/lib/store";
 
 /** A logo or a photo from the phone. It is opened here and sent nowhere. */
 export function PictureField({
@@ -29,19 +30,42 @@ export function PictureField({
 }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
+  /** Counts the choices: a large picture can be ready after the small one chosen later. */
+  const newest = useRef(0);
+  useEffect(
+    () => () => {
+      newest.current += 1;
+    },
+    [],
+  );
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
   async function open(file: File | undefined) {
     if (!file) return;
+    const turn = (newest.current += 1);
+    const clears = clearCount();
     setBusy(true);
     setProblem(null);
+    let picture: SavedPicture | null = null;
+    let wrong: string | null = null;
     try {
-      onChange(await openPicture(file, longest, { photo }));
+      picture = await openPicture(file, longest, { photo });
     } catch (error) {
-      setProblem(problemText(error));
+      wrong = problemText(error);
     }
+    // Meanwhile another picture was chosen, this one was removed, or the page is closed.
+    if (turn !== newest.current) return;
     setBusy(false);
+    if (clears !== clearCount()) return;
+    if (picture) onChange(picture);
+    else setProblem(wrong);
+  }
+
+  function remove() {
+    newest.current += 1;
+    setBusy(false);
+    onChange(null);
   }
 
   return (
@@ -73,7 +97,7 @@ export function PictureField({
             <span className="w-full truncate font-semibold">{value.name}</span>
             <span className="text-sm text-muted">{detail ?? "Tap to choose another one"}</span>
           </button>
-          <Button variant="ghost" size="icon" aria-label="Remove it" onClick={() => onChange(null)}>
+          <Button variant="ghost" size="icon" aria-label="Remove it" onClick={remove}>
             <X aria-hidden="true" />
           </Button>
         </div>

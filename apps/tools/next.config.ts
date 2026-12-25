@@ -5,7 +5,7 @@ import { withSerwist } from "@serwist/turbopack";
 // no address of a database here on purpose: only the server talks to it.
 export default withSerwist(
   withCorex(
-    { transpilePackages: ["@corex/core"] },
+    { transpilePackages: ["@corex/core", "@corex/product"] },
     {
       scriptSrc: ["https://static.cloudflareinsights.com"],
       connectSrc: ["https://cloudflareinsights.com"],

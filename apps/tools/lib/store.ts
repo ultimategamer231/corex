@@ -143,10 +143,17 @@ export async function answerOwn(own: boolean): Promise<void> {
   setKeeping("memory");
   const saved: Saved = { drafts: [], documents: [] };
   if (before === "keep")
-    for (const shelf of ["drafts", "documents"] as const) saved[shelf] = await deviceEntries(shelf);
+    for (const shelf of ["drafts", "documents"] as const)
+      // Work that cannot be read cannot be taken along. It must go from this computer all the same.
+      saved[shelf] = await deviceEntries(shelf).catch(() => []);
   remember(saved);
   channel?.postMessage({ shared: saved });
-  await wipeDevice();
+  await wipeDevice().catch(async () => {
+    forgetOwn();
+    await wipeWhole();
+    // It is gone now, so nothing is kept here and the bar may say so.
+    setKeeping("memory");
+  });
 }
 
 type Saved = Record<Shelf, [string, unknown][]>;
@@ -258,6 +265,16 @@ export async function readEverything(): Promise<{
   };
 }
 
+/** The next visitor is asked again whose computer this is. */
+function forgetOwn() {
+  try {
+    for (const key of Object.keys(localStorage))
+      if (key.startsWith("corex-tools")) localStorage.removeItem(key);
+  } catch {
+    // A browser without this place has nothing in it either.
+  }
+}
+
 async function wipeDevice() {
   try {
     // Emptied first: removing the database itself can wait for another open tab.
@@ -269,8 +286,7 @@ async function wipeDevice() {
     (await open()).close();
     database = null;
     indexedDB.deleteDatabase(DATABASE);
-    for (const key of Object.keys(localStorage))
-      if (key.startsWith("corex-tools")) localStorage.removeItem(key);
+    forgetOwn();
   } catch {
     setKeeping("failed");
     throw new Error("The browser refused to clear the saved work");
@@ -294,8 +310,9 @@ export async function clearEverything(): Promise<void> {
 /** The last way, for a database that does not open. Without one there is nothing to clear. */
 async function wipeWhole() {
   if (typeof indexedDB === "undefined") return;
-  const there = await indexedDB.databases?.().catch(() => []);
-  if (!there?.some(({ name }) => name === DATABASE)) return;
+  // A browser that cannot list them may have one, so it is removed without looking.
+  const there = await indexedDB.databases?.().catch(() => undefined);
+  if (there && !there.some(({ name }) => name === DATABASE)) return;
   await new Promise<void>((resolve, reject) => {
     const request = indexedDB.deleteDatabase(DATABASE);
     request.onsuccess = () => resolve();

@@ -2152,6 +2152,107 @@ export type Database = {
           },
         ];
       };
+      tools_codes: {
+        Row: {
+          address_hash: string;
+          code_hash: string;
+          expires_at: string;
+          sent_at: string;
+          tries: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          address_hash: string;
+          code_hash: string;
+          expires_at: string;
+          sent_at?: string;
+          tries?: number;
+        };
+        Update: {
+          address_hash?: string;
+          code_hash?: string;
+          expires_at?: string;
+          sent_at?: string;
+          tries?: number;
+        };
+        Relationships: [];
+      };
+      tools_people: {
+        Row: {
+          created_at: string;
+          email: string;
+          first_tool: string | null;
+          id: string;
+          last_seen_at: string;
+          name: string;
+          news: boolean;
+          news_at: string;
+          stop_code: string;
+          warned_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          email: string;
+          first_tool?: string | null;
+          id?: string;
+          last_seen_at?: string;
+          name: string;
+          news?: boolean;
+          news_at?: string;
+          stop_code?: string;
+          warned_at?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          email?: string;
+          first_tool?: string | null;
+          id?: string;
+          last_seen_at?: string;
+          name?: string;
+          news?: boolean;
+          news_at?: string;
+          stop_code?: string;
+          warned_at?: string | null;
+        };
+        Relationships: [];
+      };
+      tools_phones: {
+        Row: {
+          created_at: string;
+          expires_at: string;
+          last_seen_at: string;
+          person_id: string;
+          shared: boolean;
+          token_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          expires_at: string;
+          last_seen_at?: string;
+          person_id: string;
+          shared?: boolean;
+          token_hash: string;
+        };
+        Update: {
+          created_at?: string;
+          expires_at?: string;
+          last_seen_at?: string;
+          person_id?: string;
+          shared?: boolean;
+          token_hash?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tools_phones_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "tools_people";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       trusted_devices: {
         Row: {
           created_at: string;
@@ -2507,6 +2608,66 @@ export type Database = {
         }[];
       };
       today_monrovia: { Args: Record<PropertyKey, never>; Returns: string };
+      tools_change: {
+        Args: { p_name: string; p_news: boolean; p_phone_hash: string };
+        Returns: Json;
+      };
+      tools_change_email: {
+        Args: {
+          p_address_hash: string;
+          p_code_hash: string;
+          p_email: string;
+          p_phone_hash: string;
+        };
+        Returns: Json;
+      };
+      tools_clean_up: { Args: Record<PropertyKey, never>; Returns: number };
+      tools_delete: { Args: { p_phone_hash: string }; Returns: boolean };
+      tools_forget_code: {
+        Args: { p_address_hash: string; p_code_hash: string };
+        Returns: undefined;
+      };
+      tools_me: { Args: { p_phone_hash: string }; Returns: Json };
+      tools_person_json: {
+        Args: {
+          p: Omit<
+            Database["admin"]["Tables"]["tools_people"]["Row"],
+            Database["admin"]["Tables"]["tools_people"]["ComputedFields"]
+          >;
+          p_phone_hash: string;
+        };
+        Returns: Json;
+      };
+      tools_remove_person: { Args: { p_person: string }; Returns: undefined };
+      tools_sign_in: {
+        Args: {
+          p_address_hash: string;
+          p_code_hash: string;
+          p_email: string;
+          p_name?: string;
+          p_news?: boolean;
+          p_phone_hash: string;
+          p_shared?: boolean;
+          p_tool?: string;
+        };
+        Returns: Json;
+      };
+      tools_sign_out: { Args: { p_phone_hash: string }; Returns: undefined };
+      tools_start_code: {
+        Args: { p_address_hash: string; p_code_hash: string; p_visitor_hash: string };
+        Returns: string;
+      };
+      tools_stop_news: { Args: { p_stop_code: string }; Returns: boolean };
+      tools_try_code: { Args: { p_address_hash: string; p_code_hash: string }; Returns: string };
+      tools_unused: {
+        Args: { p_limit?: number };
+        Returns: {
+          email: string;
+          id: string;
+          name: string;
+        }[];
+      };
+      tools_warned: { Args: { p_person: string }; Returns: undefined };
       trusted_device_days: { Args: Record<PropertyKey, never>; Returns: number };
       unseeding: { Args: { p_is_sample: boolean }; Returns: boolean };
       valid_milestone_scheme: { Args: { p_scheme: number[] }; Returns: boolean };

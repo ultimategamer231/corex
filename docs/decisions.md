@@ -537,6 +537,20 @@ Free QR codes, invoices, CVs and PDF tools (December 2026). The plan: [tools-pla
 
 **TOOLS-18. The front page names only the tools that are finished.** The page title for search engines too. Both grow with each tool.
 
+**TOOLS-19. The codes and addresses are hashed with a key made from the database key that the server already has.** So there is no extra password for you to make and keep. If that key is ever changed, only the codes of the last 10 minutes stop working.
+
+**TOOLS-20. Changing the email address needs a code sent to the new address.** So nobody can take over an address that is not theirs. If the new address already has an account, only the person who can read its mail is told.
+
+**TOOLS-21. An empty news box never turns the news off for somebody who said yes before.** They end it on their account page or with the stop link in each email.
+
+**TOOLS-22. The 90 days start again each time the person uses the tools with internet.** On a shared computer the sign-in ends with the browser, and after 12 hours at the latest.
+
+**TOOLS-23. An account can be signed in on 20 phones or computers.** The oldest one is signed out when a new one comes.
+
+**TOOLS-24. The email with the code has no name, no link and no picture.** Anybody can type a stranger's address, so nothing they typed is passed on. It also looks less like a trick, and spam filters like it better.
+
+**TOOLS-25. The daily 60 codes are for everybody together, so one person with bad intentions could use them up in about 3 hours.** Then nobody can make a new account until the next day, but every tool and every download still works, and signed-in people notice nothing. A stricter limit for each visitor would block honest people, because many phones in Liberia share one internet address. To change it: tell Claude when you have a bigger email plan, and the 60 can go up.
+
 ---
 
 ## What Claude always leaves to you

@@ -112,6 +112,24 @@ describe("saved on the device (TOOL-04)", () => {
     expect(await page.readDocuments()).toEqual([{ id: "a" }]);
   });
 
+  it("removes it also when the browser cannot read or empty it any more", async () => {
+    phone.is = false;
+    const page = await openPage();
+    await page.answerOwn(true);
+    await page.writeDocument({ id: "a" });
+    vi.spyOn(IDBObjectStore.prototype, "getAll").mockImplementation(() => {
+      throw new DOMException("Broken", "UnknownError");
+    });
+    vi.spyOn(IDBObjectStore.prototype, "clear").mockImplementation(() => {
+      throw new DOMException("Broken", "UnknownError");
+    });
+    await page.answerOwn(false);
+    vi.restoreAllMocks();
+    expect(page.currentKeeping()).toBe("memory");
+    expect(localStorage).toHaveLength(0);
+    expect(await onDevice()).toEqual([]);
+  });
+
   it("clears everything, and the page starts empty", async () => {
     const page = await openPage();
     await page.writeDraft("qr", { text: "secret" });

@@ -2,7 +2,7 @@
 
 Only the things that need you. Claude updates this list after every block of work.
 
-**Last updated:** 24 December 2026
+**Last updated:** 25 December 2026
 
 ## At a glance
 
@@ -257,7 +257,8 @@ Free QR codes, invoices, CVs and PDF tools, built on the branch `claude/tools`. 
 
 - [x] Mock-up and the number of looks approved (25 December 2026)
 - [x] Plan approved (25 December 2026)
-- [ ] **Try the QR codes on your phone** when Claude sends the list, after block 4
+- [ ] **Scan the 8 posters and a table card** from the PDF Claude sent in the chat, with two phones, one of them cheap. Each must open corexlr.com
+- [ ] **Print one page of table cards** and cut one out. Then tell Claude which look you like least
 - [ ] **Set up the web address** tools.corexlr.com when Claude asks for it
 - [ ] **When it is finished,** paste its last message into the session that merges
 
