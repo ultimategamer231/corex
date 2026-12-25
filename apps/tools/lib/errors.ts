@@ -9,6 +9,12 @@ export const problems = {
   "no-letters":
     "The letters for your page could not be loaded. Check your internet and tap Try again.",
   "no-memory": "Your phone has too little free memory for this. Close other apps and try again.",
+  "not-a-backup":
+    "This file is not a Corex Tools backup. Choose the file with a name such as Corex-Tools-backup-2026-12-28.json.",
+  "backup-too-new":
+    "This backup was made by a newer version of Corex Tools. Connect to the internet, open this page again and try once more.",
+  "backup-no-room":
+    "Your browser does not let us save here now, often because the storage is full. Delete something large, open this page again and choose the same file once more. Nothing is doubled.",
   "not-saved-file":
     "The file could not be made. Try again. If it happens again, reload this page. Your work is kept.",
 } as const;

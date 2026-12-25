@@ -199,13 +199,14 @@ async function deviceEntries(shelf: Shelf): Promise<[string, unknown][]> {
   });
 }
 
-async function entries(shelf: Shelf): Promise<[string, unknown][]> {
+async function entries(shelf: Shelf, onUnread?: () => void): Promise<[string, unknown][]> {
   let saved: [string, unknown][] = [];
   if (keeping === "keep" || keeping === "failed")
     try {
       saved = await deviceEntries(shelf);
     } catch {
       setKeeping("failed");
+      onUnread?.();
     }
   return [...new Map([...saved, ...memory[shelf].entries()]).entries()];
 }
@@ -257,12 +258,17 @@ export async function removeDocument(id: string): Promise<void> {
 export async function readEverything(): Promise<{
   drafts: Record<string, unknown>;
   documents: unknown[];
+  /** False when the browser did not let us read what is saved: something may be missing. */
+  whole: boolean;
 }> {
   await startStore();
-  return {
-    drafts: Object.fromEntries(await entries("drafts")),
-    documents: (await entries("documents")).map(([, value]) => value),
+  let whole = true;
+  const unread = () => {
+    whole = false;
   };
+  const drafts = Object.fromEntries(await entries("drafts", unread));
+  const documents = (await entries("documents", unread)).map(([, value]) => value);
+  return { drafts, documents, whole };
 }
 
 /** The next visitor is asked again whose computer this is. */
@@ -334,12 +340,28 @@ function forgetMemory() {
 let clears = 0;
 export const clearCount = () => clears;
 
+let returns = 0;
+/** Goes up when a backup was put back: open forms look for their work again. */
+export const returnCount = () => returns;
+function workReturned() {
+  returns++;
+  changed();
+}
+export function tellWorkReturned() {
+  workReturned();
+  channel?.postMessage("returned");
+}
+
 function listen() {
   if (channel || typeof BroadcastChannel === "undefined") return;
   channel = new BroadcastChannel(CHANNEL);
-  channel.onmessage = (event: MessageEvent<"cleared" | { shared: Saved }>) => {
+  channel.onmessage = (event: MessageEvent<"cleared" | "returned" | { shared: Saved }>) => {
     if (event.data === "cleared") {
       forgetMemory();
+      return;
+    }
+    if (event.data === "returned") {
+      workReturned();
       return;
     }
     // Another tab said that this computer is shared: this one stops saving too.

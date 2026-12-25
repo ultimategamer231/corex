@@ -559,6 +559,16 @@ Free QR codes, invoices, CVs and PDF tools (December 2026). The plan: [tools-pla
 
 **TOOLS-29. The email to people who did not use their account for 2 years goes out with Corex Admin's daily check, 10 a day at most.** It goes out only when emails to clients are switched on in Corex Admin. Until then nothing is sent and nobody is deleted for that reason.
 
+**TOOLS-30. An amount that could mean two things is refused, never guessed.** “12,50” could be twelve and a half or one thousand two hundred fifty. “L$500” in an invoice in US dollars would be the wrong money. The box says so at once, and the invoice waits until it is clear. The largest amount is 999,999,999.99, with up to 100 items.
+
+**TOOLS-31. The exchange rate is always “Liberian dollars for one US dollar”, in both directions.** That is how people say it. An invoice in LRD is divided by the rate, one in USD is multiplied.
+
+**TOOLS-32. A second receipt for the same invoice asks only for what is still open.** Earlier receipts for that invoice are counted. A receipt in the other currency is not counted, because nobody wrote down the rate; the person types what is left.
+
+**TOOLS-33. A saved invoice keeps the business details and the look of its day.** If the shop moves, old invoices keep the old address. Only the logo is always the newest one, because a copy in every document would fill the phone.
+
+**TOOLS-34. Putting a backup back never deletes anything.** Missing documents come back. If the same document is in both places, the newer one stays. Business details and unfinished work that are here already stay as they are. The sign-in is not in the backup, so nobody can use the file to get into an account.
+
 ---
 
 ## What Claude always leaves to you

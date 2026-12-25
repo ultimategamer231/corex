@@ -6,6 +6,7 @@ import {
   currentKeeping,
   type Keeping,
   readDraft,
+  returnCount,
   startStore,
   subscribeStore,
   writeDraft,
@@ -73,6 +74,21 @@ export function useDraft<T>(
       gone = true;
     };
   }, [key, cleared]);
+
+  // A backup brings back only work that was missing here. What is typed right now is newer.
+  const returned = useSyncExternalStore(subscribeStore, returnCount, () => 0);
+  useEffect(() => {
+    if (returned === 0) return;
+    let gone = false;
+    void readDraft(key).then((saved) => {
+      if (gone || saved === undefined || writing.current) return;
+      latest.current = checkRef.current(saved);
+      setValue(latest.current);
+    });
+    return () => {
+      gone = true;
+    };
+  }, [key, returned]);
 
   const set = useCallback(
     (change: (before: T) => T) => {
