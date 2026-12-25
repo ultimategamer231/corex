@@ -9,6 +9,8 @@ import {
 } from "./subscription";
 
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
+const connection = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+vi.mock("next/server", () => ({ connection }));
 
 const answer = (over: Partial<SubscriptionAnswer> = {}): SubscriptionAnswer => ({
   today: "2027-03-20",
@@ -77,6 +79,13 @@ describe("asking Corex Admin", () => {
   const load = async () => (await import("./subscription")).getAccess;
   const reply = (body: unknown, status = 200) =>
     fetched.mockImplementation(() => Promise.resolve(Response.json(body, { status })));
+
+  it("is decided at the visit, never while the system is built", async () => {
+    connection.mockClear();
+    vi.stubEnv("COREX_SYSTEM_ID", "");
+    expect((await (await load())()).mode).toBe("open");
+    expect(connection).toHaveBeenCalledTimes(1);
+  });
 
   it("asks once for many pages, and opens within a minute after the payment", async () => {
     const getAccess = await load();

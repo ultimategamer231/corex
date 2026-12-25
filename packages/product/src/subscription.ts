@@ -6,6 +6,7 @@
 //     after the last open day does;
 //   * the answer holds dates and nothing else, so a remembered answer is right at midnight.
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { z } from "zod";
 import { productEnv } from "./env";
 import { type Say, writeToCorex } from "./corex";
@@ -85,6 +86,8 @@ let asking: Promise<void> | null = null;
 
 /** What this system may do today. */
 export async function getAccess(): Promise<Access> {
+  // Always at the visit: a page made during the build would keep that day's answer.
+  await connection();
   if (productEnv().demo) return OPEN;
   const url = systemUrl(process.env);
   if (!url) return OPEN;
