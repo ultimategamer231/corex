@@ -13,6 +13,7 @@ const pages = [
   { path: "/invoices", heading: "Make an invoice" },
   { path: "/invoices#receipt", heading: "Make a receipt" },
   { path: "/invoices#list", heading: "Your invoices and receipts" },
+  { path: "/cv", heading: "Write your CV" },
   { path: "/account", heading: "Sign in" },
   { path: "/account#join", heading: "Make a free account" },
   { path: "/privacy", heading: "Privacy at Corex Tools" },

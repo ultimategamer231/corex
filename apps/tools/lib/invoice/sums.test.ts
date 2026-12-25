@@ -92,14 +92,15 @@ describe("TOOL-12: sums and rounding", () => {
     expect(result.troubles).toEqual([]);
   });
 
-  it("agrees with a second way of counting on 20,000 random invoices", () => {
-    const next = random(20_261_225);
+  // 20,000 in eight parts, so that a slow machine finishes each of them in time.
+  it.each([0, 1, 2, 3, 4, 5, 6, 7])("agrees with a second way of counting, part %i", (part) => {
+    const next = random(20_261_225 + part);
     const typed = (whole: number, decimals: number) => {
       const places = next(decimals + 1);
       const part = places ? `.${String(next(10 ** places)).padStart(places, "0")}` : "";
       return `${next(whole)}${part}`;
     };
-    for (let round = 0; round < 20_000; round += 1) {
+    for (let round = 0; round < 2_500; round += 1) {
       const items = Array.from({ length: 1 + next(6) }, () =>
         item(`${1 + next(500)}${next(2) ? `.${1 + next(999)}` : ""}`, typed(9000, 2)),
       );

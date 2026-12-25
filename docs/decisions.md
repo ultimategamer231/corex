@@ -585,6 +585,14 @@ Free QR codes, invoices, CVs and PDF tools (December 2026). The plan: [tools-pla
 
 **TOOLS-42. A saved document keeps its look when the look for new documents changes.** Changed titles count for all new documents, also after opening an old one.
 
+**TOOLS-43. Only the name is a must on a CV.** Everything else is a tip ("Your phone number looks too short", "One line is long"), listed on the finished page with a tap to the right box. A year without work is mentioned kindly and only if two jobs show it.
+
+**TOOLS-44. A CV that is a few lines too long for its page gets slightly smaller letters (4 or 8 percent)** if that saves a page. Otherwise nothing gets smaller. Longer than two pages gives a tip.
+
+**TOOLS-45. The tenth part, "Your own section", is hidden at first.** At the last step a button offers it. All other parts can be hidden or moved too, and hidden parts keep their words.
+
+**TOOLS-46. Parts without words never show on the CV,** so nobody has to hide them.
+
 ---
 
 ## What Claude always leaves to you

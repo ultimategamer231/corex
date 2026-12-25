@@ -426,9 +426,12 @@ declare
 begin
   delete from {{schema}}.tools_codes where expires_at < now();
   delete from {{schema}}.tools_phones where expires_at < now();
-  -- The scrambled addresses behind the limits, whose longest window is one hour.
+  -- The scrambled addresses behind the limits, whose longest window is one hour. The count of
+  -- the day's emails holds no address and must live as long as its day.
   delete from {{schema}}.rate_limits
-  where key like 'tools:%' and window_start < now() - interval '2 hours';
+  where key like 'tools:%'
+    and window_start < now() - case when key = 'tools:codes' then interval '2 days'
+                                    else interval '2 hours' end;
   -- A visit after the email clears warned_at.
   delete from {{schema}}.tools_people where warned_at < now() - interval '30 days';
   get diagnostics v_count = row_count;

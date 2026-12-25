@@ -10,6 +10,7 @@ const limits: { path: string; first: number; later: number }[] = [
   { path: "/", first: 380, later: 0 },
   { path: "/qr", first: 420, later: 60 },
   { path: "/invoices", first: 440, later: 150 },
+  { path: "/cv", first: 440, later: 210 },
 ];
 
 const kilobytes = (sent: Sent[]) =>

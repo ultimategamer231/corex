@@ -59,3 +59,16 @@ it("offers an unfinished invoice and receipt, and the saved ones", () => {
   for (const nothing of [null, {}, { id: "", content: null }, { id: "", content: { items: 3 } }])
     expect(of({ invoice: nothing, receipt: nothing })).toEqual([]);
 });
+
+it("goes on with the CV at its step", () => {
+  const of = (cv: unknown) => openWork({ drafts: { cv }, documents: [] });
+  expect(of({ name: " Mary Doe ", at: "work" })).toEqual([
+    { tool: "cv", path: "/cv", title: "CV of Mary Doe", text: "Step 3 of 10: Work" },
+  ]);
+  expect(of({ name: "", role: "Driver", at: "ready" })).toEqual([
+    { tool: "cv", path: "/cv", title: "Your CV", text: "Ready to download" },
+  ]);
+  expect(of({ name: "", work: [{ job: "Cook" }], at: "work" })).toHaveLength(1);
+  const empty = { name: " ", at: "work", work: [{ job: "" }], hidden: ["own"], photo: null };
+  for (const nothing of [null, {}, empty, [], "x"]) expect(of(nothing)).toEqual([]);
+});

@@ -1,5 +1,6 @@
 // The list a person sees before "Clear everything": what is kept, in their own words.
 
+import { cvStepList, type CvStep, cvSteps } from "@/content/cv-steps";
 import { type QrKind, qrKinds } from "@/content/qr";
 import type { ToolId } from "@/content/tools";
 
@@ -82,6 +83,34 @@ function openPaper(kind: "invoice" | "receipt", draft: unknown): OpenWork[] {
   ];
 }
 
+/** Any words at all, however deep they lie. */
+const hasWords = (value: unknown): boolean =>
+  typeof value === "string"
+    ? value.trim() !== ""
+    : typeof value === "object" && value !== null && Object.values(value).some(hasWords);
+
+/** A CV belongs to the person; it stays in sight when it is finished too. */
+function openCv(cv: unknown): OpenWork[] {
+  if (typeof cv !== "object" || cv === null) return [];
+  // The step, the order and the colors alone are not a CV.
+  const words = Object.entries(cv).filter(
+    ([key]) => !["at", "order", "hidden", "style"].includes(key),
+  );
+  if (!words.some(([, value]) => hasWords(value))) return [];
+  const name = text(cv, "name");
+  const at = text(cv, "at") as CvStep;
+  const step = cvStepList.indexOf(at);
+  return [
+    {
+      tool: "cv",
+      path: "/cv",
+      title: name ? `CV of ${name}` : "Your CV",
+      text:
+        step < 0 ? "Ready to download" : `Step ${step + 1} of ${cvStepList.length}: ${cvSteps[at]}`,
+    },
+  ];
+}
+
 /** Work to go on with, for the front page. Empty forms are left out. */
 export function openWork({ drafts, documents }: Everything): OpenWork[] {
   const saved: OpenWork[] = documents.length
@@ -98,6 +127,7 @@ export function openWork({ drafts, documents }: Everything): OpenWork[] {
     ...openPaper("invoice", drafts.invoice),
     ...openPaper("receipt", drafts.receipt),
     ...saved,
+    ...openCv(drafts.cv),
     ...openQr(drafts.qr),
   ];
 }

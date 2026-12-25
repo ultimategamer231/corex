@@ -47,29 +47,28 @@ describe("the box behind every text (TOOL-18)", () => {
     }
   });
 
-  it("opens for every text of every look, and a new value stands on the paper", () => {
-    for (const look of invoiceLookList)
-      for (const two of [false, true])
-        for (const plain of [invoice, receipt]) {
-          const paper = { ...plain, style: { ...plain.style, look, two } } as Paper;
-          const names = new Set(drawn(paper).map((word) => word.from));
-          for (const name of names) {
-            if (name.startsWith("fixed:")) continue;
-            const box = boxOf(paper, name);
-            if (!box) throw new Error(`${look}: no box for ${name}`);
-            expect(box.value, name).not.toBe("");
-            const typed = box.type === "date" ? "2031-05-17" : box.type === "number" ? "77" : "Ze";
-            const changed = setBox(paper, name, typed);
-            expect(boxOf(changed, name)?.value, name).toBe(typed);
-            const shown = drawn(changed)
-              .filter((word) => word.from === name)
-              .map((word) => word.text)
-              .join(" ");
-            expect(shown, `${look} ${name}`).toContain(box.type === "date" ? "17 May 2031" : typed);
-            // What is changed there can also be saved.
-            expect(readPaper(changed)).toEqual(changed);
-          }
+  it.each(invoiceLookList)("opens for every text of %s, and a new value stands on it", (look) => {
+    for (const two of [false, true])
+      for (const plain of [invoice, receipt]) {
+        const paper = { ...plain, style: { ...plain.style, look, two } } as Paper;
+        const names = new Set(drawn(paper).map((word) => word.from));
+        for (const name of names) {
+          if (name.startsWith("fixed:")) continue;
+          const box = boxOf(paper, name);
+          if (!box) throw new Error(`${look}: no box for ${name}`);
+          expect(box.value, name).not.toBe("");
+          const typed = box.type === "date" ? "2031-05-17" : box.type === "number" ? "77" : "Ze";
+          const changed = setBox(paper, name, typed);
+          expect(boxOf(changed, name)?.value, name).toBe(typed);
+          const shown = drawn(changed)
+            .filter((word) => word.from === name)
+            .map((word) => word.text)
+            .join(" ");
+          expect(shown, `${look} ${name}`).toContain(box.type === "date" ? "17 May 2031" : typed);
+          // What is changed there can also be saved.
+          expect(readPaper(changed)).toEqual(changed);
         }
+      }
   });
 
   it("puts a title back, and lists the ones that were emptied", () => {

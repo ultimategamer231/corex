@@ -581,6 +581,10 @@ describe("accounts nobody uses", () => {
     await owner(
       "insert into $S.rate_limits (key, window_start, hits) values ('tools:visitor:old', now() - interval '3 hours', 1), ('other:old', now() - interval '3 hours', 1)",
     );
+    // The count of the day's emails is as old as the day, and the clean-up runs in its middle.
+    await owner(
+      "insert into $S.rate_limits (key, window_start, hits) values ('tools:codes', now() - interval '7 hours', 60)",
+    );
     await owner("update $S.tools_phones set last_seen_at = now() - interval '2 days'");
     await me(back.phone);
     await owner(
@@ -588,8 +592,10 @@ describe("accounts nobody uses", () => {
     );
     expect((await server("select $S.tools_clean_up() as n"))[0]?.n).toBe(1);
     expect(
-      await owner("select key from $S.rate_limits where key in ('tools:visitor:old', 'other:old')"),
-    ).toEqual([{ key: "other:old" }]);
+      await owner(
+        "select distinct key from $S.rate_limits where key in ('tools:visitor:old', 'other:old', 'tools:codes') order by key",
+      ),
+    ).toEqual([{ key: "other:old" }, { key: "tools:codes" }]);
     const left = await owner("select id from $S.tools_people where id = any($1)", [
       [idle.id, back.id, active.id],
     ]);

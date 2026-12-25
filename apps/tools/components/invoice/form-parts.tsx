@@ -1,9 +1,6 @@
 "use client";
 
 import { Button } from "@corex/ui/components/button";
-import { Field } from "@corex/ui/components/field";
-import { Input } from "@corex/ui/components/input";
-import { Textarea } from "@corex/ui/components/textarea";
 import { cn } from "@corex/ui/lib/utils";
 import { ChevronDown, Plus, Store, X } from "lucide-react";
 import {
@@ -16,6 +13,7 @@ import {
   useState,
 } from "react";
 import { PictureField } from "@/components/picture-field";
+import { TextBox } from "@/components/text-box";
 import type { SavedPicture } from "@/lib/draw/open-picture";
 import { boxOf, setBox } from "@/lib/invoice/boxes";
 import { limits, type Paper } from "@/lib/invoice/draft";
@@ -94,76 +92,25 @@ export function FormBoxes({ form, children }: { form: Form; children: ReactNode 
   return <FormContext value={form}>{children}</FormContext>;
 }
 
-const optionalWord = <span className="font-normal text-muted"> (optional)</span>;
-
-/** One box of the paper. Its value, its length and its keyboard come from the paper itself. */
+/** One box of the paper, with its fault when it is time to say it. */
 export function Box({
   name,
-  label,
-  optional,
-  hint,
-  className,
-  input,
-  bare,
-  placeholder,
-}: {
-  name: BoxName;
-  label?: ReactNode;
-  optional?: boolean;
-  hint?: ReactNode;
-  className?: string;
-  /** More for the input itself. */
-  input?: string;
-  /** Without a label in sight, in a table that has its own titles. */
-  bare?: string;
-  placeholder?: string;
-}) {
+  ...more
+}: { name: BoxName } & Omit<
+  React.ComponentProps<typeof TextBox>,
+  "box" | "error" | "onChange" | "onLeave"
+>) {
   const { paper, change, fault, leave } = useForm();
   const box = boxOf(paper, name);
-  if (!box) return null;
-  const common = {
-    "data-box": name,
-    maxLength: box.longest,
-    value: box.value,
-    placeholder,
-    autoComplete: "off",
-    onBlur: () => leave(name),
-  } as const;
-  const control = box.lines ? (
-    <Textarea
-      rows={2}
-      className={cn("min-h-12", input)}
-      onChange={(event) => change(setBox(paper, name, event.target.value))}
-      {...common}
-    />
-  ) : (
-    <Input
-      type={box.type === "date" ? "date" : "text"}
-      inputMode={box.type === "number" ? "decimal" : undefined}
-      className={cn("min-h-12", box.type === "number" && "tabular-nums", input)}
-      onChange={(event) => change(setBox(paper, name, event.target.value))}
-      aria-label={bare}
-      aria-invalid={bare && fault(name) ? true : undefined}
-      {...common}
-    />
-  );
-  if (bare) return control;
-  return (
-    <Field
-      name={name.replace(/\W/g, "-")}
-      label={
-        <>
-          {label ?? box.label}
-          {optional ? optionalWord : null}
-        </>
-      }
-      hint={hint}
+  return box ? (
+    <TextBox
+      box={box}
       error={fault(name)}
-      className={className}
-    >
-      {control}
-    </Field>
-  );
+      onLeave={() => leave(name)}
+      onChange={(value) => change(setBox(paper, name, value))}
+      {...more}
+    />
+  ) : null;
 }
 
 export function Section({
