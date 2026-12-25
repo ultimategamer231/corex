@@ -25,7 +25,8 @@ test("the 5th visit is half price, works once, and can be taken back (LOY-04, LO
   await expect(page.getByText("Mary already has today's stamp.")).toBeVisible();
 
   await open(page, "/today");
-  const row = page.getByRole("listitem").filter({ hasText: "Mary Kollie" });
+  // The newest one: a second try of this test finds the cancelled one below it.
+  const row = page.getByRole("listitem").filter({ hasText: "Mary Kollie" }).first();
   await expect(row).toContainText("5th stamp");
   await expect(row).toContainText("US$15.00 off");
   await row.getByRole("button", { name: "Cancel" }).click();

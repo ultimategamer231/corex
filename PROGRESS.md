@@ -218,6 +218,10 @@ Updated 25 December 2026. The release with the School demo upgrade, Corex Loyalt
   pages could check the subscription during the build: `getAccess()` now waits for the visit (`connection()`). The
   Bible search cleans each verse once. A brief for a review session (copy, SEO, speed, security; branch
   `claude/quality`, never merges) was given to the owner.
+- **Browser tests on GitHub** (2026-12-25) On `2dfb313` 826 passed and one Loyalty test failed: a page load in the test
+  browser never got its answer from the service worker. 660 tries of the same moment here: never again, so no fault of
+  the app was found. The test can now be tried a second time, another reads the link from the QR code, and the run
+  (50 of 60 minutes) is three parts side by side (`scripts/e2e-group.mjs`; a new app lands in "rest" by itself).
 
 ## Owner answers (2026-10-23, 2026-10-24)
 
