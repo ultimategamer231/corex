@@ -6,17 +6,18 @@ Only the things that need you. Claude updates this list after every block of wor
 
 ## At a glance
 
-| Part                     | When               | Status        |
-| ------------------------ | ------------------ | ------------- |
-| 1. Check the School demo | Now                | Ready for you |
-| 2. Android app           | When you have time | Ready for you |
-| 3. Small things          | No hurry           | Ready for you |
-| 4. Corex Loyalty         | After part 1       | Ready for you |
-| 5. Corex Church          | With part 4        | Ready for you |
-| 6. Hospital & Clinic     | After part 1       | Ready for you |
-| 7. Business Hub          | When you have time | Ready for you |
-| 8. Hotel & Guesthouse    | Today              | Started       |
-| 9. Monthly billing       | No hurry           | Ready for you |
+| Part                      | When               | Status        |
+| ------------------------- | ------------------ | ------------- |
+| 1. Check the School demo  | Now                | Ready for you |
+| 2. Android app            | When you have time | Ready for you |
+| 3. Small things           | No hurry           | Ready for you |
+| 4. Corex Loyalty          | After part 1       | Ready for you |
+| 5. Corex Church           | With part 4        | Ready for you |
+| 6. Hospital & Clinic      | After part 1       | Ready for you |
+| 7. Business Hub           | When you have time | Ready for you |
+| 8. Hotel & Guesthouse     | Today              | Started       |
+| 9. Monthly billing        | After part 10      | Waiting       |
+| 10. New designs and rules | Today              | Ready for you |
 
 All six demos are live since 24 December: College, School, Hospital & Clinic, Finance, Loyalty and Church.
 
@@ -260,13 +261,22 @@ A new product, built by a second Claude session on its own branch. It never merg
 
 ## 9. Monthly billing
 
-Built with the five rules you approved. Corex Admin now makes monthly and maintenance invoices by itself. How it works: section 7 of [admin-guide.md](admin-guide.md).
+Built with the five rules you approved on 25 December. The same day you decided: no grace period. So it is **not merged yet**; it goes live together with the new rule in part 10. Corex Admin then makes monthly and maintenance invoices by itself. How it works: section 7 of [admin-guide.md](admin-guide.md).
 
 - [x] The plan and its five rules approved
-- [ ] **Merge it into the live Admin:** tell Claude "merge". Until then the live Admin still works as before.
-- [ ] **Put rule 4 in your contracts:** 30 days' notice, and the month that has started is not paid back
 - [ ] **Add the monthly prices** in Admin, **Settings**, **Price list**: Loyalty $45 and setup $150, Church $70 and setup $200, extra branch $20
 - [ ] [M-27](decisions.md#m-27-time-a-system-is-paused-is-not-billed-by-the-month): a paused client does not pay for the paused time
+
+---
+
+## 10. New designs and rules
+
+- [ ] **When a subscription ends:** read [no-grace-plan.md](no-grace-plan.md) and say yes, or what to change. The question that matters most: may hospitals still read old patient records when they have not paid?
+- [ ] **Tables:** choose A, B or C. Claude advises A.
+- [ ] **Openers:** say yes to the list, or change it
+- [ ] **Corex Tools:** open a new session, attach `corex-tools-v2.md` and paste the prompt
+- [ ] **Corex Tools:** approve its mock-up, then its plan
+- [ ] **Your contracts:** when the new rule is live, change the part about late payment, and ask a lawyer to read it once
 
 ---
 

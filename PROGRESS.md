@@ -14,7 +14,7 @@ Updated 25 December 2026. The release with the School demo upgrade, Corex Loyalt
 | Corex Church (new product)                             | Built and audited (C1 to C12); demo live since 24 December                                                                                               | `docs/church-plan.md`, `apps/church/README.md`             |
 | Hospital & Clinic Management (upgrade of Clinic)       | Mock-ups approved, plan written; blocks H1 to H13 done and live since 24 December                                                                        | `docs/clinic-plan.md`, `docs/clinic-upgrade.md`            |
 | Business Hub (corexlr.com/hub)                         | Built, audited and verified (B1 to B8), released on 24 December 2026 with the owner's approval; the three workbooks are still to be checked and uploaded | `docs/business-hub-plan.md`, `docs/audits/business-hub.md` |
-| Monthly billing and maintenance (Corex Admin)          | Built and tested on 25 December 2026; not merged yet                                                                                                     | `docs/monthly-billing-plan.md`, `docs/SPEC-ADMIN.md` 9.7   |
+| Monthly billing and maintenance (Corex Admin)          | Built 25 December 2026; waits for the no-grace rule                                                                                                      | `docs/monthly-billing-plan.md`, `docs/SPEC-ADMIN.md` 9.7   |
 | Corex Admin for Android                                | Blocks M1 to M4 built and merged; **not yet run on a real phone**; M5 remains                                                                            | `docs/admin-android-plan.md` (status at the top)           |
 
 **What is next:** the owner tries the demos (owner-todo parts 1, 4, 5 and 6). Then the College upgrade, when the owner has chosen from the ideas.
@@ -202,6 +202,10 @@ Updated 25 December 2026. The release with the School demo upgrade, Corex Loyalt
   draft or a voided invoice opens its month again. Found and fixed on the way: an ended or paused system still got
   renewal invoices, and one client's error stopped the daily job for all (D160). Not merged yet; after the merge run
   `web-database.yml` for 0019.
+- **No grace period, tables, openers, Corex Tools** (2026-12-25) The owner dropped the grace period: notice 30 days before
+  the end, then the system goes down. Plan in `docs/no-grace-plan.md`, waiting for approval; monthly billing (0019) is not
+  merged until that is built in `admin/0020`. Mock-ups of three table borders and six openers sent; a brief and prompt for
+  a separate Corex Tools session (branch `claude/tools`, no database) sent. No product code changed.
 
 ## Owner answers (2026-10-23, 2026-10-24)
 
