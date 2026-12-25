@@ -15,9 +15,10 @@ Only the things that need you. Claude updates this list after every block of wor
 | 5. Corex Church           | With part 4        | Ready for you |
 | 6. Hospital & Clinic      | After part 1       | Ready for you |
 | 7. Business Hub           | When you have time | Ready for you |
-| 8. Hotel & Guesthouse     | Today              | Started       |
-| 9. Monthly billing        | After the release  | Waiting       |
+| 8. Hotel & Guesthouse     | After the merge    | Ready for you |
+| 9. Monthly billing        | Today              | Ready for you |
 | 10. New designs and rules | Today              | Ready for you |
+| 11. The review session    | After Hotel, Tools | Waiting       |
 
 All six demos are live since 24 December: College, School, Hospital & Clinic, Finance, Loyalty and Church.
 
@@ -252,19 +253,69 @@ A new product, built by a second Claude session on its own branch. It never merg
 
 - [x] Hotel first, then the susu system, then the shop system
 - [x] The session is started and makes the mock-ups
-- [ ] **Show the mock-ups to two hotel or guesthouse owners** before you approve them
-- [ ] **Approve the mock-up,** then the plan
-- [ ] **Set the prices** before the website page is made
-- [ ] **When it is finished,** paste its last message here
+- [x] You approved the mock-up and the plan
+- [x] The prices approved
+- [x] The session is finished and its work is checked
+
+Prices and smaller decisions are in [decisions.md](decisions.md#hotel). Read first: the money rules (HOTEL-11, 15 to 23) and what happens without internet (HOTEL-24 to 33).
+
+### Put the demo online
+
+The same work as for Loyalty and Church, about 20 minutes.
+
+**Wait until Claude says that the sample data is in place.** If you add `demo_hotel` in step 1 before that, all the demos stop working until you take it out again.
+
+- [ ] **Step 1. Let the app reach its data**
+  - In Supabase, the **demo** project: **Project Settings**, **Data API**, **Exposed schemas**.
+  - Add `demo_hotel` and save.
+- [ ] **Step 2. Create the project in Vercel**
+  - **Add New**, **Project**, and choose the `corex` repository.
+  - Name: `corex-demo-hotel`
+  - Root Directory: `apps/hotel`
+- [ ] **Step 3. Add its settings**
+  - In Vercel: the project, **Settings**, **Environment Variables**, **Add**. Tick **Production** and **Preview**.
+  - Copy and paste these five, exactly as they are:
+    - `DEMO_MODE` = `true`
+    - `NEXT_PUBLIC_DB_SCHEMA` = `demo_hotel`
+    - `NEXT_PUBLIC_STORAGE_BUCKET` = `demo_hotel`
+    - `NEXT_PUBLIC_ROOT_DOMAIN` = `corexlr.com`
+    - `APP_URL` = `https://demo-hotel.corexlr.com`
+  - Get these three from Supabase, the **demo** project, **Project Settings**:
+    - `NEXT_PUBLIC_SUPABASE_URL` = the **Project URL**, under **Data API**
+    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = the **publishable** key, under **API Keys**. Older name: **anon public**.
+    - `SUPABASE_SERVICE_ROLE_KEY` = the **secret** key, under **API Keys**. Older name: **service_role**. Turn on **Sensitive** for this one, and never send it to anyone.
+  - Then **Deployments**, the three dots next to the newest one, **Redeploy**. Settings work only after that.
+- [ ] **Step 4. Give it its address**
+  - In Vercel: the project, **Settings**, **Domains**, add `demo-hotel.corexlr.com`.
+  - In Cloudflare: add a **CNAME** named `demo-hotel` to the address Vercel shows, with a grey cloud.
+- [ ] **Step 5. Allow its address for sign-in**
+  - In Supabase, the demo project: **Authentication**, **URL Configuration**, **Redirect URLs**.
+  - Add `https://demo-hotel.corexlr.com/**`.
+- [ ] **Step 6. Tell Claude it is online**
+  - Claude checks it and changes the website's buttons to **Try the demo**.
+
+### Try it
+
+- [ ] Sign in to the demo as the front desk: check a guest in, take a payment, check the guest out
+- [ ] On your phone, open the booking page and book a room as a guest
+- [ ] **Show it to two hotel or guesthouse owners.** Ask what is missing on their busiest day
+- [ ] On a real computer: choose it as front desk computer, switch the internet off, and work for ten minutes
+- [ ] Print a bill and a receipt on paper
+- [ ] Ask an accountant about tax on food and halls
+
+### For the first real client
+
+- [ ] Decide with them: the features, the people, the rooms and prices, when the day closes
+- [ ] SMS only if they want it: an account with an SMS company, paid by the client
 
 ---
 
 ## 9. Monthly billing
 
-Built with the rules you approved on 25 December. It goes live together with the new rule in part 10. Corex Admin then makes monthly and maintenance invoices by itself. How it works: section 7 of [admin-guide.md](admin-guide.md).
+Built with the rules you approved on 25 December. It is live since 25 December, together with the new rule in part 10. Corex Admin now makes monthly and maintenance invoices by itself. How it works: section 7 of [admin-guide.md](admin-guide.md).
 
 - [x] The plan and its five rules approved
-- [ ] **Add the monthly prices** in Admin, **Settings**, **Price list**: Loyalty $45 and setup $150, Church $70 and setup $200, extra branch $20
+- [ ] **Add the monthly prices** in Admin, **Settings**, **Price list**: Loyalty $45 and setup $150, Church $70 and setup $200, extra branch $20. For the hotel also the others: first year $1,100, renewal $350, Handover $2,500, monthly $75 and setup $150
 - [ ] [M-27](decisions.md#m-27-time-a-system-is-paused-is-not-billed-by-the-month): a paused client does not pay for the paused time
 
 ---
@@ -278,7 +329,7 @@ Built with the rules you approved on 25 December. It goes live together with the
 - [x] **Openers:** Letters rise, Straight to work and Circuit connects, on phones
 - [x] **Corex Tools:** with and without an account; without one there is a watermark
 
-### After the release
+### Now that it is live
 
 - [ ] **For each client on the Managed plan:** copy the **System number** from their page in Admin and add it in Vercel as `COREX_SYSTEM_ID`, then redeploy. Without it their system cannot close by itself. Step by step: "Connect each client's system" in section 7 of [admin-guide.md](admin-guide.md)
 - [ ] **Tell your clients about the new rule** before their next renewal. Those who already signed keep their old 30 days until then.
@@ -294,12 +345,24 @@ Built with the rules you approved on 25 December. It goes live together with the
 
 ---
 
+## 11. The review session
+
+Another Claude Code session improves the website's words, SEO, speed and the security of all systems.
+
+- [ ] **Open a new session** on the Corex repository and paste the text of `prompt-for-the-review-session.md` from the chat
+- [ ] **Answer its questions,** then approve its four plans, all of it or single numbers
+- [ ] **Say yes or no before each push.** Paste its last message here, and Claude checks and merges
+- [ ] After big changes later, tell it: "Check the new changes"
+
+---
+
 ## Done
 
 **25 December 2026**
 
 - [x] Monthly billing: the plan and its five rules approved
 - [x] The end of a subscription, tables, openers and Corex Tools decided
+- [x] Release of monthly billing, the end of a subscription, the dark tables and the openers
 
 **24 December 2026**
 

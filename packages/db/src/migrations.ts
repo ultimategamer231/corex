@@ -54,6 +54,7 @@ const DEMO_EXTRA: Partial<Record<MigrationTarget, string[]>> = {
   loyalty: ["loyalty-demo"],
   church: ["church-demo"],
   clinic: ["clinic-demo"],
+  hotel: ["hotel-demo"],
 };
 
 /** Migration folders of a target, in the order they apply. */

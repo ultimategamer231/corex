@@ -33,6 +33,9 @@ overrides:
   "glob@13": 14.0.7
   "minimatch@10": 11.0.10
   "minimatch@11": 11.0.10
+  # One version, so that there is one copy of Serwist: with two, the offline page is not shown
+  # for pages that were never opened (packages/core/src/offline/worker.test.ts).
+  browserslist: 4.29.4
   "semver@6": 6.3.2
   "semver@7": 7.8.6
 

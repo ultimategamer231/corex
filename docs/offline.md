@@ -2,13 +2,14 @@
 
 The School, Clinic, Finance, Loyalty and Church apps keep working for a few tasks without a connection (SPEC.md 10). The rule: **offline, only new records are created.** Editing, deleting, approvals, billing and reports always need a connection, so records saved offline never conflict with anyone else's work.
 
-| App     | Works offline                                                                                          | Needs a connection                                                                           |
-| ------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| School  | Saving a class register; scores for students who have none yet                                         | Signing in, changing saved scores, approvals, locking, course planning, fees, PDFs, settings |
-| Clinic  | Registering a patient; recording vitals                                                                | Signing in, clinical notes (never kept on the device), appointments, billing, reports        |
-| Finance | New income and expenses, with a receipt photo of up to 2 MB                                            | Signing in, transfers, invoices, payroll, voids, reports, settings                           |
-| Loyalty | Stamps at the counter                                                                                  | Rewards, cancelling, guests, menu, reports, settings                                         |
-| Church  | Checking in at the door (scan or name), guests, undoing a check-in not sent yet; the Bible, once saved | Everything of the office, undoing a check-in that was sent                                   |
+| App     | Works offline                                                                                                                                                                                                                     | Needs a connection                                                                           |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| School  | Saving a class register; scores for students who have none yet                                                                                                                                                                    | Signing in, changing saved scores, approvals, locking, course planning, fees, PDFs, settings |
+| Clinic  | Registering a patient; recording vitals                                                                                                                                                                                           | Signing in, clinical notes (never kept on the device), appointments, billing, reports        |
+| Finance | New income and expenses, with a receipt photo of up to 2 MB                                                                                                                                                                       | Signing in, transfers, invoices, payroll, voids, reports, settings                           |
+| Loyalty | Stamps at the counter                                                                                                                                                                                                             | Rewards, cancelling, guests, menu, reports, settings                                         |
+| Church  | Checking in at the door (scan or name), guests, undoing a check-in not sent yet; the Bible, once saved                                                                                                                            | Everything of the office, undoing a check-in that was sent                                   |
+| Hotel   | At a front desk computer: rooms, calendar, bills, check-in, walk-in guests in kept rooms, payments with receipts, extras, check-out, cleaning, problems, counting the cash; on a housekeeper's phone: rooms to clean and problems | Any other room, longer stays, discounts, refunds, closing the day, reports, settings         |
 
 ## For staff
 
@@ -25,3 +26,14 @@ The School, Clinic, Finance, Loyalty and Church apps keep working for a few task
 - Each record is sent to the app's sync action, which checks the member's current access and role first (OFF-03), validates the record with the same rules as the online form, and inserts it without overwriting anything already stored. Sending the same record twice stores it once (OFF-02). A Finance receipt photo travels with its record.
 - A Church member's own page has a separate, small service worker (`apps/church/public/my-sw.js`). It keeps the card for the door and, once saved, the Bible; giving and events always need a connection. Test: `e2e/church/member.spec.ts`.
 - Tests: `e2e/clinic/offline.spec.ts` (patient and vitals; suspended member; sign-out), `e2e/finance/offline.spec.ts` (expense with photo), `e2e/school-hs/offline.spec.ts` (register), and the outbox unit tests in `packages/core`.
+
+## Hotel
+
+The front desk of a hotel cannot stop, so Hotel goes further than the other apps (`docs/hotel-plan.md`, HOT-12, HOT-21 and HOT-22).
+
+- **A front desk computer** is named by the Owner in Settings, Computers, on the computer itself. Its secret is in a cookie that pages cannot read (`corex-desk`), and the database keeps only the hash.
+- **The copy of today** (`desk_copy()`) is on the device in the cache `hotel-desk`: rooms, guests of today and tomorrow, their bills, and two weeks of the calendar. It never has ID numbers. It is asked for every minute and after every page, and removed when somebody signs out.
+- **Without internet** the service worker answers every page with `/~offline`, which shows the same pages from the copy and the work done since (`lib/offline/state.ts`, `components/offline`).
+- **The restaurant** (menu, open bills, room and last name of who may sign) and **the housekeeper** (rooms to clean) keep their own small copy on any phone or tablet.
+- **Work** goes to the outbox and later, in order, to `/api/desk/entries` and `desk_apply()`. That function stores it first and then uses it. What cannot be used waits in "Needs attention".
+- **Tests:** `packages/db/test/hotel-offline.db.test.ts`, `apps/hotel/lib/offline/state.test.ts` and the Playwright project `hotel-offline`, which cuts the internet.

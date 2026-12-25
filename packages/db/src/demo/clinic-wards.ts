@@ -140,6 +140,19 @@ const PAST: [Key, number, number, string][] = [
 
 type Who = { id: string; sex: string; child: boolean; young: boolean; allergies: string | null };
 
+const HOUR = 3_600_000;
+
+/**
+ * When the vital signs of a stay were taken: on arrival and every six hours. The last one is
+ * just now, so the next is not late when the demo opens, at whatever hour that is.
+ */
+export function checkTimes(opened: number, end: number): number[] {
+  const checks = Math.max(0, Math.floor((end - opened) / (6 * HOUR)));
+  const times = Array.from({ length: checks + 1 }, (_, n) => opened + n * 6 * HOUR);
+  if (end - opened > 2 * HOUR) times[checks] = end;
+  return times;
+}
+
 export async function seedWards(ctx: SeedContext): Promise<void> {
   const { tx, schema: s, random: r } = ctx;
   const today = day();
@@ -255,8 +268,9 @@ export async function seedWards(ctx: SeedContext): Promise<void> {
     });
     // Every six hours since the patient came: the fever goes down day by day.
     const end = closed ? Date.parse(closed) : now - 40 * 60_000;
-    const checks = Math.max(0, Math.floor((end - Date.parse(opened)) / 21_600_000));
-    for (let n = 0; n <= checks; n += 1) {
+    const checkedAt = checkTimes(Date.parse(opened), end);
+    const checks = checkedAt.length - 1;
+    checkedAt.forEach((time, n) => {
       const start = seed.temperature > 37.2 && checks > 1 ? 1.4 : 0;
       const wave = n > 0 && n < checks ? r.int(-2, 2) / 10 : 0;
       vitals.push({
@@ -272,13 +286,9 @@ export async function seedWards(ctx: SeedContext): Promise<void> {
         resp_rate: who.child ? r.int(24, 34) : r.int(15, 22),
         spo2: r.int(94, 99),
         recorded_by: nurse,
-        // The last one just now, so the next is not late when the demo opens.
-        recorded_at:
-          n === checks && n > 0
-            ? new Date(end).toISOString()
-            : new Date(Date.parse(opened) + n * 21_600_000).toISOString(),
+        recorded_at: new Date(time).toISOString(),
       });
-    }
+    });
     notes.push({
       id: randomUUID(),
       encounter_id: id,

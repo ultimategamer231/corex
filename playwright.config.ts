@@ -11,6 +11,7 @@ import { defineConfig, devices } from "@playwright/test";
  * `node scripts/school-env.mjs --app clinic --schema e2e_clinic` and
  * `node scripts/school-env.mjs --app loyalty --schema e2e_loyalty` and
  * `node scripts/school-env.mjs --app church --schema e2e_church` and
+ * `node scripts/school-env.mjs --app hotel --schema e2e_hotel` and
  * `node scripts/school-env.mjs --app admin --schema e2e_admin` before building.
  * Their setup projects rebuild those schemas with fixture data before the tests.
  */
@@ -72,11 +73,11 @@ const apps: App[] = [
     env: { DEMO_MODE: "true", DB_SCHEMA: "demo_clinic" },
   },
   // The Clinic build for a hospital whose subscription ended: first it can only be looked at
-  // (this server), then it is closed (port 3016, below). e2e/clinic-ended/fake-admin.mjs
+  // (this server), then it is closed (port 3021, below). e2e/clinic-ended/fake-admin.mjs
   // answers for Corex Admin.
   {
     name: "clinic-ended",
-    port: 3015,
+    port: 3020,
     testDir: "e2e/clinic-ended",
     app: "clinic",
     env: { ...FAKE_ADMIN, COREX_SYSTEM_ID: "00000000-0000-4000-8000-000000000001" },
@@ -113,6 +114,32 @@ const apps: App[] = [
     app: "church",
     env: { DEMO_MODE: "true", DB_SCHEMA: "demo_church", APP_URL: "http://localhost:3014" },
   },
+  { name: "hotel", port: 3015, testDir: "e2e/hotel" },
+  // The Hotel build as its public demo on the seeded demo_hotel schema.
+  {
+    name: "hotel-demo",
+    port: 3016,
+    testDir: "e2e/hotel-demo",
+    app: "hotel",
+    env: { DEMO_MODE: "true", DB_SCHEMA: "demo_hotel", APP_URL: "http://localhost:3016" },
+  },
+  // The same Hotel build for a front desk that loses the internet, in a hotel of its own: the
+  // rooms its computer keeps would be missing in the other tests.
+  {
+    name: "hotel-offline",
+    port: 3017,
+    testDir: "e2e/hotel-offline",
+    app: "hotel",
+    env: { DB_SCHEMA: "e2e_hotel_offline", APP_URL: "http://localhost:3017" },
+  },
+  // The Hotel build after its subscription ended, as clinic-ended above; closed on port 3019.
+  {
+    name: "hotel-ended",
+    port: 3018,
+    testDir: "e2e/hotel-ended",
+    app: "hotel",
+    env: { ...FAKE_ADMIN, COREX_SYSTEM_ID: "00000000-0000-4000-8000-000000000001" },
+  },
   // Corex Admin (SPEC-ADMIN.md) on the e2e_admin fixture schema; the test-only cron
   // secret lets e2e/admin/operations.spec.ts call the daily check.
   {
@@ -146,7 +173,14 @@ const apps: App[] = [
 ];
 
 /** Projects that use the fixture of another one. */
-const SHARED_SETUP: Record<string, string> = { "school-hs": "school", "clinic-ended": "clinic" };
+const SHARED_SETUP: Record<string, string> = {
+  "school-hs": "school",
+  "clinic-ended": "clinic",
+  "hotel-ended": "hotel",
+};
+
+const setupOf = (app: App) => `${SHARED_SETUP[app.name] ?? app.name}-setup`;
+const hasSetup = (app: App) => app.name !== "web";
 
 const ci = Boolean(process.env.CI);
 
@@ -258,13 +292,33 @@ export default defineConfig({
       testMatch: /setup\.ts$/,
       dependencies: ["church-branches-setup"],
     },
+    {
+      name: "hotel-setup",
+      testDir: "e2e/hotel",
+      testMatch: /setup\.ts$/,
+      dependencies: ["church-demo-setup"],
+    },
+    {
+      name: "hotel-offline-setup",
+      testDir: "e2e/hotel-offline",
+      testMatch: /setup\.ts$/,
+      dependencies: ["hotel-setup"],
+    },
+    {
+      name: "hotel-demo-setup",
+      testDir: "e2e/hotel-demo",
+      testMatch: /setup\.ts$/,
+      dependencies: ["hotel-offline-setup"],
+    },
     ...apps.map((app) => ({
       name: app.name,
       testDir: app.testDir,
       use: { baseURL: `http://localhost:${app.port}` },
-      ...(app.name !== "web"
+      ...(hasSetup(app)
         ? {
-            dependencies: [`${SHARED_SETUP[app.name] ?? app.name}-setup`],
+            // Every fixture of this run comes first: building one makes the local database
+            // reload, and a sign-in at that moment finds nobody there.
+            dependencies: [...new Set([app, ...servedApps].filter(hasSetup).map(setupOf))],
             testIgnore: /setup\.ts$/,
           }
         : {}),
@@ -288,16 +342,31 @@ export default defineConfig({
           },
         ]
       : []),
-    ...(servedApps.some((app) => app.name === "clinic-ended")
+    ...(servedApps.some((app) => app.name.endsWith("-ended"))
       ? [
           {
             command: "node e2e/clinic-ended/fake-admin.mjs",
             url: "http://127.0.0.1:4791/",
             reuseExistingServer: false,
           },
+        ]
+      : []),
+    ...(servedApps.some((app) => app.name === "hotel-ended")
+      ? [
           {
-            command: "pnpm --filter @corex/clinic exec next start --port 3016",
-            url: "http://localhost:3016",
+            command: "pnpm --filter @corex/hotel exec next start --port 3019",
+            url: "http://localhost:3019",
+            reuseExistingServer: !ci,
+            timeout: 120_000,
+            env: { ...FAKE_ADMIN, COREX_SYSTEM_ID: "00000000-0000-4000-8000-000000000002" },
+          },
+        ]
+      : []),
+    ...(servedApps.some((app) => app.name === "clinic-ended")
+      ? [
+          {
+            command: "pnpm --filter @corex/clinic exec next start --port 3021",
+            url: "http://localhost:3021",
             reuseExistingServer: !ci,
             timeout: 120_000,
             env: { ...FAKE_ADMIN, COREX_SYSTEM_ID: "00000000-0000-4000-8000-000000000002" },

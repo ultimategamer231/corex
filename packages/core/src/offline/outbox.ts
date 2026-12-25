@@ -165,3 +165,18 @@ export async function clearOutboxes(app: string, keepUnsent: boolean): Promise<n
   }
   return kept;
 }
+
+/**
+ * Everything on this device that has not reached the server, of every user of the app, the
+ * oldest first. For an app where a shared computer must know what is still to come.
+ */
+export async function waitingRecords(app: string): Promise<OutboxItem[]> {
+  const all: OutboxItem[] = [];
+  for (const name of await Dexie.getDatabaseNames()) {
+    if (!name.startsWith(outboxName(app, ""))) continue;
+    const db = new OutboxDatabase(name);
+    all.push(...(await db.outbox.toArray()));
+    db.close();
+  }
+  return all.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}

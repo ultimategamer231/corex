@@ -166,8 +166,9 @@ export function demoTests({ demo, home, quote }: Options) {
     return page;
   }
 
-  // The medical center's patients have a page and no menu; e2e/clinic-demo tries their tour.
-  const withMenu = accounts.filter((a) => demo !== "clinic" || !a.guest);
+  // The medical center's patients and the hotel's guests have a page and no menu; e2e/clinic-demo
+  // and e2e/hotel-demo try their tour.
+  const withMenu = accounts.filter((a) => (demo !== "clinic" && demo !== "hotel") || !a.guest);
 
   test("every role has a tour that points at its menu, on a computer and a phone", async ({
     page,

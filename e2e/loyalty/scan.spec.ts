@@ -3,7 +3,7 @@
 // by itself. The camera is a video of the guest's real screen, held slightly crooked.
 import { writeFileSync } from "node:fs";
 import { chromium, devices, expect, test } from "@playwright/test";
-import { find, joinAsGuest, newPhone, open, signInAs } from "./helpers";
+import { find, joinAsGuest, newPhone, open, readQr, signInAs } from "./helpers";
 
 const { defaultBrowserType: _, ...phone } = devices["Pixel 7"];
 
@@ -104,15 +104,11 @@ test("a known number never opens a card, and staff move it to another phone once
   await signInAs(page, "waiter");
   await open(page, "/stamp");
   await find(page, number);
-  const [answer] = await Promise.all([
-    // Read at once: the browser forgets an answer when the page moves on.
-    page
-      .waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/stamp"))
-      .then((r) => r.text()),
-    page.getByRole("button", { name: "Open the card on another phone" }).click(),
-  ]);
-  await expect(page.getByRole("img", { name: "Code that opens the card" })).toBeVisible();
-  const link = /\/link\/[\w-]+/.exec(answer)?.[0] ?? "";
+  await page.getByRole("button", { name: "Open the card on another phone" }).click();
+  const code = page.getByRole("img", { name: "Code that opens the card" });
+  await expect(code).toBeVisible();
+  const link = /\/link\/[\w-]+$/.exec(await readQr(code))?.[0] ?? "";
+  expect(link).not.toBe("");
   await open(second, link);
   await second.getByRole("button", { name: "Open my card on this phone" }).click();
   await expect(second).toHaveURL(/\/me/);

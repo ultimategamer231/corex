@@ -9,7 +9,7 @@ import {
 } from "../helpers";
 
 // What a hospital sees after its subscription ended (docs/no-grace-plan.md, END-01, END-02).
-const CLOSED = "http://localhost:3016";
+const CLOSED = "http://localhost:3021";
 
 async function checkPage(page: Page) {
   await expectNoSeriousA11yViolations(page);

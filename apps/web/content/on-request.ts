@@ -11,10 +11,6 @@ export const onRequestSystems: { name: string; description: string }[] = [
       "Stock, batch numbers, expiry alerts, supplier orders, sales and inventory reports.",
   },
   {
-    name: "Hotel & Guesthouse",
-    description: "Reservations, room availability, check-in and check-out, bills and housekeeping.",
-  },
-  {
     name: "Property & Rental",
     description: "Tenants, rent schedules, arrears, lease records, maintenance and receipts.",
   },

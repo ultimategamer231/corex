@@ -1,4 +1,5 @@
 import {
+  BedDouble,
   ChartColumn,
   Church,
   GraduationCap,
@@ -14,4 +15,5 @@ export const productIcons: Record<ProductSlug, LucideIcon> = {
   finance: ChartColumn,
   loyalty: Stamp,
   church: Church,
+  hotel: BedDouble,
 };
