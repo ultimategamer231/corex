@@ -221,7 +221,9 @@ Updated 25 December 2026. The release with the School demo upgrade, Corex Loyalt
 - **Browser tests on GitHub** (2026-12-25) On `2dfb313` 826 passed and one Loyalty test failed: a page load in the test
   browser never got its answer from the service worker. 660 tries of the same moment here: never again, so no fault of
   the app was found. The test can now be tried a second time, another reads the link from the QR code, and the run
-  (50 of 60 minutes) is three parts side by side (`scripts/e2e-group.mjs`; a new app lands in "rest" by itself).
+  (50 of 60 minutes) is three parts side by side (`scripts/e2e-group.mjs`; a new app lands in "rest" by itself). All 842 passed in 21 minutes.
+  The hospital demo showed overdue vital signs for a while around midday when it was rebuilt then; fixed in the sample data
+  (`checkTimes`), with a test for every minute of two days.
 
 ## Owner answers (2026-10-23, 2026-10-24)
 
