@@ -174,6 +174,7 @@ describe("what visitors can and cannot do", () => {
       join ${s}.booking_rooms r on r.booking_id = b.id where b.guest_id = x.id and r.status in ('booked', 'in'))
       and not exists (select 1 from ${s}.bookings b join ${s}.bill_list l on l.booking_id = b.id
         where b.guest_id = x.id and l.balance_minor > 0)
+      and not exists (select 1 from ${s}.events e where e.guest_id = x.id)
       and exists (select 1 from ${s}.messages m where m.guest_id = x.id)`);
     await expect(as("owner", `select ${s}.forget_guest($1)`, [left])).rejects.toThrow(SAMPLE);
   });
