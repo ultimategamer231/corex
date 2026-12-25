@@ -22,6 +22,7 @@ Sign in as `admin@dev-hotel.corex.test`, `manager@…`, `front-desk@…`, `house
 - `components/table.tsx`: the one look of every table. `components/bits.tsx`: small parts used on many pages.
 - `lib/offline-pages.ts`: the only pages that may stay on a device.
 - `lib/offline`, `components/offline`: the front desk without internet (`docs/offline.md`, Hotel).
+- `app/(book)`, `lib/online.ts`: the booking page for guests, without a sign-in. The server calls only the `online_*` functions with the service key; the phone keeps a secret in a cookie, the database its hash.
 
 ## Deploy (Vercel)
 

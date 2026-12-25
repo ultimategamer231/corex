@@ -1,8 +1,9 @@
 import { refreshSession } from "@corex/product/proxy";
 import type { NextRequest } from "next/server";
+import { BOOKING_PATHS } from "./lib/booking-paths";
 
 export async function proxy(request: NextRequest) {
-  return refreshSession(request);
+  return refreshSession(request, BOOKING_PATHS);
 }
 
 // Next.js reads this at build time, so it must be written out here.

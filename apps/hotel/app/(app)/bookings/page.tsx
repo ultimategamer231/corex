@@ -127,7 +127,10 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
                     >
                       {b.guest_name}
                     </Link>
-                    <p className="-mt-2 text-sm text-muted">{b.number}</p>
+                    <p className="-mt-2 text-sm text-muted">
+                      {b.number}
+                      {b.source === "online" ? ", booking page" : ""}
+                    </p>
                   </Cell>
                   <Cell className="whitespace-nowrap">
                     {stayWords(b.from_date ?? "", b.until_date ?? "", b.day_use ?? false)}

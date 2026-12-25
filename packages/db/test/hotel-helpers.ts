@@ -109,6 +109,12 @@ export async function openHotel(prefix: string) {
       );
       return row?.v as T;
     });
+  /** As the app's server, which has the service key. */
+  const server = <T extends Row = Row>(query: string, args: unknown[] = []) =>
+    nextPerson().begin(async (tx) => {
+      await tx`set local role service_role`;
+      return [...(await tx.unsafe<T[]>(query.replaceAll("$s", s), args as never[]))];
+    });
   /** As the database itself, for looking behind the policies. */
   const raw = async <T extends Row = Row>(query: string, args: unknown[] = []) => [
     ...(await sql.unsafe<T[]>(query.replaceAll("$s", s), args as never[])),
@@ -130,7 +136,7 @@ export async function openHotel(prefix: string) {
     await deleteTestUsers(keys, ...Object.values(users));
     await sql.end();
   };
-  return { sql, s, users, as, one, from, raw, clock, typeId, roomId, close };
+  return { sql, s, users, as, one, from, server, raw, clock, typeId, roomId, close };
 }
 export type Hotel = Awaited<ReturnType<typeof openHotel>>;
 

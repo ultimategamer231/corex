@@ -47,6 +47,7 @@ import { OWNER, ROLE_DETAIL, ROLE_LABEL, ROLES, roleLabel } from "@/lib/roles";
 import { getRules, hour, WEEKDAYS } from "@/lib/rules";
 import { requireRoles, type Session } from "@/lib/session";
 import { addComputer, removeComputer, saveKeptRooms } from "./computer-actions";
+import { BookingPageSettings } from "./online";
 import { addRole, addStaff, saveHotel, saveLimits, saveTimes, setStaffStatus } from "./actions";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -55,6 +56,7 @@ const TABS = {
   hotel: "Hotel",
   features: "Features",
   times: "Times and rules",
+  online: "Booking page",
   computers: "Computers",
   users: "Users",
 } as const;
@@ -93,6 +95,8 @@ export default async function SettingsPage({
         <Features />
       ) : open === "times" ? (
         <Times />
+      ) : open === "online" ? (
+        <BookingPageSettings />
       ) : open === "computers" ? (
         <Computers />
       ) : (

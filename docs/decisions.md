@@ -569,6 +569,20 @@ The plan with the seven choices you approved on 25 December 2026 is in [hotel-pl
 
 **HOTEL-34. The minute signal of the computers is not in the activity log.** It would fill the log with thousands of lines that say nothing. Everything that people do is in it.
 
+**HOTEL-35. The booking page asks for the deposit, but the guest can book first and pay within 12 hours.** The number in the money message can be typed later on the same phone. After three numbers that were not found, the guest has to call. If the hotel did not write down where the money goes, no deposit is asked for.
+
+**HOTEL-36. Protection against people who take rooms and never pay.** One phone, by its secret or its number, has two unpaid bookings at most. All unpaid bookings from the page of the last 24 hours together take a third of the rooms at most, and at least four. Then the page says to call.
+
+**HOTEL-37. Whoever books on the page is a new guest at first.** The page never tells whether somebody is known. The front desk sees "was here before with the same phone number" and puts the two together with one button.
+
+**HOTEL-38. The link for a guest works once and for seven days, and moves the booking to that phone.** The phone that had it before no longer opens it. Looking at the link does not use it up, because WhatsApp opens every link for its preview. The button on the page does.
+
+**HOTEL-39. A deposit that is found only after a late cancelling is kept as well.** Before, the bill would have shown it as money to give back. The rule is the same as in the plan: the first night is kept.
+
+**HOTEL-40. A booking on the page is for one room.** For more rooms the guest books again or calls. The Owner chooses which room types are on the page, how far ahead (first 365 days) and how long (first 30 nights) guests can book.
+
+**HOTEL-41. The unit tests on GitHub run four programs at a time, not ten.** With one more product the ten together made a small test of the shared guided tour run out of its five seconds on GitHub's slow computer. The test and its time limit stay as they are. To change it: `test` in `package.json`.
+
 ---
 
 ## What Claude always leaves to you

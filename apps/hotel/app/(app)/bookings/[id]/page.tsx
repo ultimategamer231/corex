@@ -24,12 +24,14 @@ import { FormField } from "@/components/action-form";
 import { BillFacts } from "@/components/bill-parts";
 import { Back, Facts, Lines } from "@/components/bits";
 import { FormDialog } from "@/components/form-dialog";
+import { GuestLink } from "@/components/guest-link";
 import { MoveDialog } from "@/components/move-dialog";
 import { StateBadge } from "@/components/state-badge";
 import { CheckOutLink } from "@/components/today-lists";
 import { must } from "@/lib/action";
 import { bookingState, type Offer, SOURCES, type Source } from "@/lib/bookings";
 import { addDays, fullDay, nightWords, shortDay, stayWords } from "@/lib/days";
+import { getFeatures } from "@/lib/feature-state";
 import { getSettings } from "@/lib/org";
 import { DESK } from "@/lib/roles";
 import { byNumber } from "@/lib/rooms";
@@ -44,6 +46,7 @@ import {
   saveDetails,
   saveRoomGuest,
 } from "../actions";
+import { sameGuest } from "../guest-actions";
 import { allowLate } from "../../bills/actions";
 import { getOffers } from "../offers";
 
@@ -84,12 +87,26 @@ export default async function BookingPage({ params, searchParams }: Props) {
     ]);
   if (!booking) notFound();
   bookingRooms.sort((a, b) => a.from_date.localeCompare(b.from_date) || byNumber(a.rooms, b.rooms));
-  const [rules, guest, bill] = await Promise.all([
+  const [{ on }, rules, guest, bill] = await Promise.all([
+    getFeatures(),
     getRules(),
     supabase.from("guests").select("*").eq("id", booking.guest_id).maybeSingle().then(rows),
     supabase.from("bill_list").select("*").eq("booking_id", id).maybeSingle().then(rows),
   ]);
   if (!guest) notFound();
+  // Somebody who booked on the page is a new guest until the front desk has looked.
+  const known =
+    booking.source === "online" && guest.phone
+      ? await supabase
+          .from("guests")
+          .select("id, name")
+          .eq("phone", guest.phone)
+          .neq("id", guest.id)
+          .order("created_at")
+          .order("id")
+          .limit(3)
+          .then(rows)
+      : [];
   const state = bookingState(booking.status, booking.hold_until);
   const open = state === "booked" || state === "waiting" || state === "in";
   // What each open room could move to, for the nights that are still to come.
@@ -392,7 +409,29 @@ export default async function BookingPage({ params, searchParams }: Props) {
                 <p className="text-[15px] text-ink-soft">No phone number</p>
               )}
               {guest.note ? <p className="text-[15px]">{guest.note}</p> : null}
-              {guest.phone ? (
+              {known.map((k) => (
+                <div key={k.id} className="flex flex-col items-start gap-2 rounded-lg bg-tint p-3">
+                  <p className="text-[15px]">
+                    <Link
+                      href={`/guests/${k.id}`}
+                      className="font-semibold text-primary underline underline-offset-4"
+                    >
+                      {k.name}
+                    </Link>{" "}
+                    was here before with the same phone number.
+                  </p>
+                  <ConfirmAction
+                    action={sameGuest}
+                    fields={{ booking: id, guest: k.id }}
+                    triggerLabel="It is the same guest"
+                    title={`Is ${guest.name} the same guest as ${k.name}?`}
+                    description={`The booking goes to ${k.name}, with the past stays. This cannot be undone.`}
+                    confirmLabel="The same guest"
+                    variant="primary"
+                  />
+                </div>
+              ))}
+              {guest.phone || (open && on.has("online_booking")) ? (
                 <div className="flex flex-wrap gap-2">
                   {whatsapp ? (
                     <a
@@ -408,13 +447,24 @@ export default async function BookingPage({ params, searchParams }: Props) {
                       WhatsApp
                     </a>
                   ) : null}
-                  <a
-                    href={`tel:${guest.phone}`}
-                    className={buttonVariants({ variant: "secondary", size: "sm" })}
-                  >
-                    <Phone aria-hidden="true" />
-                    Call
-                  </a>
+                  {guest.phone ? (
+                    <a
+                      href={`tel:${guest.phone}`}
+                      className={buttonVariants({ variant: "secondary", size: "sm" })}
+                    >
+                      <Phone aria-hidden="true" />
+                      Call
+                    </a>
+                  ) : null}
+                  {open && on.has("online_booking") ? (
+                    <GuestLink
+                      booking={id}
+                      number={booking.number}
+                      name={guest.name}
+                      hotel={orgName}
+                      whatsapp={whatsapp}
+                    />
+                  ) : null}
                 </div>
               ) : null}
             </div>

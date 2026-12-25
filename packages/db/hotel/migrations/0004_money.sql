@@ -313,33 +313,52 @@ $$;
 create trigger night_is_charged before delete on {{schema}}.booking_nights
   for each row execute function {{schema}}.night_is_charged();
 
+-- Cancelled late or never came: the deposit is kept, up to the first night. Without a deposit
+-- nothing is asked for. Also runs when the money is found only afterwards.
+create function {{schema}}.keep_deposit(p_room uuid)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_room {{schema}}.booking_rooms;
+  v_bill uuid;
+  v_price bigint;
+  v_state record;
+begin
+  select * into v_room from {{schema}}.booking_rooms where id = p_room;
+  if v_room.status not in ('cancelled', 'no_show') or not v_room.late_cancel
+    or exists (select 1 from {{schema}}.bill_lines where booking_room_id = p_room and kind = 'kept') then
+    return;
+  end if;
+  select id into v_bill from {{schema}}.bills where booking_id = v_room.booking_id for update;
+  select price_minor into v_price from {{schema}}.booking_nights
+  where booking_room_id = p_room order by night limit 1;
+  select * into v_state from {{schema}}.bill_state(v_bill);
+  if v_state.balance < 0 then
+    perform {{schema}}.write_line(null, v_bill, 'kept', case v_room.status
+      when 'no_show' then 'Deposit kept, the guest did not come'
+      else 'Deposit kept, cancelled late' end, least(-v_state.balance, v_price), p_room);
+  end if;
+end;
+$$;
+
 -- What checking in and cancelling mean for the bill, whichever function did it.
 create function {{schema}}.room_money()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare
   v_bill uuid;
-  v_price bigint;
-  v_state record;
 begin
   if new.status = old.status then
     return null;
   end if;
   select id into v_bill from {{schema}}.bills where booking_id = new.booking_id for update;
-  select price_minor into v_price from {{schema}}.booking_nights
-  where booking_room_id = new.id order by night limit 1;
   if new.status = 'in' and new.day_use then
     perform {{schema}}.write_line(null, v_bill, 'day_use', 'Day use of room '
-      || (select number from {{schema}}.rooms where id = new.room_id), v_price, new.id);
+      || (select number from {{schema}}.rooms where id = new.room_id),
+      (select price_minor from {{schema}}.booking_nights where booking_room_id = new.id order by night limit 1),
+      new.id);
   elsif new.status = 'in' then
     perform {{schema}}.count_nights();
-  elsif new.status in ('cancelled', 'no_show') and new.late_cancel then
-    -- The deposit is kept, up to the first night. Without a deposit nothing is asked for.
-    select * into v_state from {{schema}}.bill_state(v_bill);
-    if v_state.balance < 0 then
-      perform {{schema}}.write_line(null, v_bill, 'kept', case new.status
-        when 'no_show' then 'Deposit kept, the guest did not come'
-        else 'Deposit kept, cancelled late' end, least(-v_state.balance, v_price), new.id);
-    end if;
+  else
+    perform {{schema}}.keep_deposit(new.id);
   end if;
   return null;
 end;
@@ -479,6 +498,10 @@ begin
   end if;
   if p_found then
     perform {{schema}}.deposit_came(v_bill);
+    -- The guest had cancelled late before anybody looked.
+    perform {{schema}}.keep_deposit(r.id) from {{schema}}.booking_rooms r
+    where r.booking_id = (select booking_id from {{schema}}.bills where id = v_bill)
+      and r.status in ('cancelled', 'no_show');
   else
     -- The guest gets time to send it properly.
     update {{schema}}.bookings
@@ -1015,5 +1038,5 @@ select {{schema}}.close_functions(
   array['catch_up', 'set_rate', 'take_payment', 'check_payment', 'correct_payment', 'save_extra', 'remove_extra',
     'add_extra', 'give_discount', 'cancel_line', 'ask_refund', 'decide_request', 'late_fee', 'charge_late', 'allow_late', 'check_out'],
   array['never_deleted', 'payment_guard', 'book_day', 'open_bill', 'bill_state', 'lock_bill', 'money_text',
-    'write_line', 'count_nights', 'night_is_charged', 'room_money', 'current_rate', 'counts_for', 'reference_key',
+    'write_line', 'count_nights', 'night_is_charged', 'keep_deposit', 'room_money', 'current_rate', 'counts_for', 'reference_key',
     'next_receipt', 'deposit_came', 'write_payment', 'my_level', 'over_limit', 'reverse_line', 'refundable']);

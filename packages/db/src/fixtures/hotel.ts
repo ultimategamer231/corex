@@ -50,7 +50,9 @@ export async function seedHotelFixture(
   await sql.unsafe(
     `insert into ${s}.settings (org_name, address, phone, base_currency)
      values ('Sample Guesthouse', 'Congo Town, Monrovia', '+231 770 000 600', 'USD');
-     update ${s}.features set bought = true where id <> 'sms';`,
+     update ${s}.features set bought = true where id <> 'sms';
+     update ${s}.rules set online_pay_to = '+231 770 000 600 (mobile money)',
+       online_note = 'Breakfast from 07:00. We have parking.';`,
   );
   const users = {} as HotelFixture["users"];
   for (const role of HOTEL_ROLES) {
