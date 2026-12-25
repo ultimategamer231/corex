@@ -236,7 +236,7 @@ Each block ends with tests, a check for faults and a push. The database rules co
 - [x] **H11. Messages:** WhatsApp texts ready to send, texts the hotel can change, optional SMS, who agreed
 - [x] **H12. Reports:** rooms taken, average price, money per room, received, unpaid, expenses, cash differences, companies, as PDF and Excel. Then a check of all screens against the mock-up
 - [x] **H13. The demo:** Corex Guesthouse with 24 rooms, one floor under repair, a full weekend, a wedding, a company and an unpaid bill. One-click roles, a tour for each role, nightly reset. The newest main version is taken in first
-- [ ] **H14. Website and Corex Admin:** product page, quote form, client records, handbook. I stop here and ask for the prices if they are not approved
+- [ ] **H14. Website and Corex Admin:** product page, quote form, client records, handbook. I stop here and ask for the prices if they are not approved. All of it is built except the prices: the owner was asked on 25 December 2026
 - [ ] **H15. Security audit** of everything above, with fixes, in `docs/audits/hotel.md`. Then the message for the session that checks and merges
 - [ ] **Last. The owner's part:** the demo's address and settings, and a try on real phones and a real front desk computer
 

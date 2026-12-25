@@ -24,7 +24,7 @@ function Row({
   );
 }
 const LIST = "-my-3 flex flex-col divide-y divide-border-strong/40";
-const NAME = "inline-flex min-h-11 items-center font-semibold hover:underline";
+const NAME = "inline-flex min-h-11 items-center py-1 font-semibold hover:underline";
 
 export function CheckOutLink({ id, name }: { id: string; name: string }) {
   return (

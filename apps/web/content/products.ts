@@ -1,8 +1,9 @@
-// The ready-built systems (SPEC.md 6.1-6.3; Customer Loyalty: docs/loyalty.md; Church: docs/church.md).
+// The ready-built systems (SPEC.md 6.1-6.3; Customer Loyalty: docs/loyalty.md; Church: docs/church.md;
+// Hotel: docs/hotel-plan.md).
 import type { Shot } from "@/components/product-shot";
 import type { PriceRow } from "./pricing";
 
-export type ProductSlug = "school" | "clinic" | "finance" | "loyalty" | "church";
+export type ProductSlug = "school" | "clinic" | "finance" | "loyalty" | "church" | "hotel";
 export type PreviewKind = ProductSlug;
 
 export type Demo = {
@@ -902,6 +903,205 @@ export const products: Record<ProductSlug, Product> = {
       },
     ],
   },
+  hotel: {
+    slug: "hotel",
+    name: "Hotel & Guesthouse Management",
+    audience: "For hotels, guesthouses and lodges",
+    badges: ["Hotels", "Guesthouses and lodges"],
+    tagline:
+      "Rooms, bookings, bills and cash in one place, so you know who sleeps where and what was paid, also when you are away.",
+    cardFeatures: [
+      "A board and a calendar of every room",
+      "Bills in USD, paid in USD or LRD",
+      "Cash counted and compared every day",
+    ],
+    catalog: {
+      description:
+        "Take bookings, check guests in, keep one bill for the room, the restaurant and the hall, and close each day with the cash counted. The owner sees the same numbers from anywhere.",
+      highlights: [
+        "The same room is never booked twice",
+        "Guests book on their phone, without an account",
+        "The front desk goes on when the internet is off",
+      ],
+    },
+    problemTitle: "Know every room, every night and every dollar",
+    problemText:
+      "A booking sits in a notebook, another one on somebody's phone, and two guests arrive for the same room. In the evening the cash does not match, and nobody can say why. Here each night of each room is written down once, and every payment, discount and correction has a name beside it.",
+    modules: [
+      {
+        title: "Rooms and bookings",
+        items: [
+          "A room board and a calendar for two or four weeks",
+          "Bookings, groups and walk-in guests",
+          "Move a guest, or add and take off nights",
+        ],
+      },
+      {
+        title: "Bills and payments",
+        items: [
+          "Every night is put on the bill by itself",
+          "Cash, mobile money and bank, in USD and LRD",
+          "Receipts and bills as PDF",
+        ],
+      },
+      {
+        title: "Closing the day",
+        items: [
+          "Cash is counted before the system shows what it expects",
+          "A difference needs a reason, and a manager to accept it",
+          "Discounts and refunds that a second person allows",
+        ],
+      },
+      {
+        title: "Housekeeping",
+        items: [
+          "The rooms to clean on the housekeeper's phone",
+          "The front desk sees at once when a room is ready",
+          "Rooms under repair are never sold",
+        ],
+      },
+      {
+        title: "Guests",
+        items: [
+          "Past stays, wishes and what somebody still owes",
+          "A guest can ask you to forget their details",
+          "Search by name, phone or booking number",
+        ],
+      },
+      {
+        title: "Expenses and reports",
+        items: [
+          "Expenses approved before they are paid",
+          "Rooms taken, average price, money received and unpaid bills",
+          "Reports exported to Excel and PDF",
+        ],
+      },
+    ],
+    note: "It records the money your hotel receives. It does not take payments itself: guests pay by cash, mobile money or bank as they do today.",
+    choices: {
+      title: "Choose your features",
+      lead: "Everything above is always included. Add what your hotel needs now, and the rest later. The Owner can switch a feature you have off and on again.",
+      groups: [
+        {
+          title: "Guests",
+          items: [
+            { name: "Booking page", text: "Guests book from their phone, without an account" },
+            { name: "Booking deposit", text: "A mobile money payment keeps the room" },
+            { name: "WhatsApp messages", text: "The text is ready, you press send" },
+            { name: "SMS messages", text: "For phones without WhatsApp" },
+            {
+              name: "Walk-ins without internet",
+              text: "A few free rooms are kept for the front desk",
+            },
+            { name: "ID number at check-in", text: "Hidden, and every look at it is written down" },
+          ],
+        },
+        {
+          title: "House",
+          items: [
+            { name: "Restaurant and bar", text: "A menu and bills, paid now or put on the room" },
+            { name: "Repairs", text: "Who fixes a problem and what it cost" },
+            { name: "Lost and found", text: "What was left behind and who got it back" },
+          ],
+        },
+        {
+          title: "Money",
+          items: [
+            { name: "Company accounts", text: "Agreed prices and one invoice each month" },
+            {
+              name: "Halls and events",
+              text: "By the hour or the day, with packages and deposits",
+            },
+          ],
+        },
+      ],
+    },
+    roles: [
+      { role: "Owner", can: "Everything, with prices, staff, settings and who did what." },
+      { role: "Manager", can: "Runs the house: approvals, closing the day and reports." },
+      { role: "Front desk", can: "Bookings, check-in, check-out, bills and payments." },
+      { role: "Housekeeper", can: "Rooms to clean, repairs and lost items. No names, no money." },
+      { role: "Restaurant", can: "The menu and its orders. No room prices and no bills." },
+      { role: "Guest", can: "Books a room and sees their own booking, on their phone." },
+    ],
+    callout:
+      "A payment is never changed or deleted. A correction is added with a reason, and the Owner can always see who did it.",
+    shots: {
+      desktop: {
+        src: "/screens/hotel-rooms.webp",
+        alt: "The room board in the Hotel demo: every room by floor, with who is in it, who leaves today and which rooms are to clean.",
+      },
+      phone: {
+        src: "/screens/hotel-booking-phone.webp",
+        alt: "The booking page on a guest's phone, with free rooms and their prices.",
+      },
+    },
+    screens: [
+      {
+        title: "Calendar",
+        description: "Who sleeps in which room, for the next two or four weeks.",
+        image: {
+          src: "/screens/hotel-calendar.webp",
+          alt: "The calendar with rooms down the side, days along the top and a bar for each stay.",
+        },
+      },
+      {
+        title: "Closing the day",
+        description: "The cash is counted, compared and accepted by a manager.",
+        image: {
+          src: "/screens/hotel-close.webp",
+          alt: "The Close the day page with the cash counted, the cash expected and the difference.",
+        },
+      },
+      {
+        title: "Reports",
+        description: "Rooms taken, the average price and the money received.",
+        image: {
+          src: "/screens/hotel-reports.webp",
+          alt: "The Reports page with the rooms taken each night of the month.",
+        },
+      },
+    ],
+    demos: [
+      {
+        title: "Hotel demo",
+        subdomain: "demo-hotel",
+        button: "Try the Hotel demo",
+        roles: ["Owner", "Manager", "Front desk", "Housekeeper", "Restaurant", "Guest"],
+        soon: "We bring the demo to you. Book a room as a guest, then see it as the front desk, the housekeeper and the owner.",
+      },
+    ],
+    priceIds: [],
+    faqs: [
+      {
+        q: "Can the same room be booked twice?",
+        a: "No. Each night of each room can be taken once, also when the front desk and a guest on the booking page press at the same moment. The second one is told that the room is gone.",
+      },
+      {
+        q: "What happens when the internet is off?",
+        a: "A front desk computer that the Owner chose goes on. It shows the rooms and the guests, and takes check-ins, check-outs, payments and walk-in guests. All of it is sent when the connection is back.",
+      },
+      {
+        q: "Can guests pay in Liberian dollars?",
+        a: "Yes. Prices and bills are in US dollars, and a guest can pay in either currency at the rate of the day. The two are counted apart and never added together.",
+      },
+      {
+        q: "Does the housekeeper see our guests?",
+        a: "No. A housekeeper sees room numbers and what to do. Names, prices and bills are not on that phone.",
+      },
+      {
+        q: "Does it connect to Booking.com or Airbnb?",
+        a: "Not now. Bookings from other websites are written in by the front desk. Your own booking page works without such a website.",
+      },
+    ],
+  },
 };
 
-export const productOrder: ProductSlug[] = ["school", "clinic", "finance", "loyalty", "church"];
+export const productOrder: ProductSlug[] = [
+  "school",
+  "clinic",
+  "finance",
+  "loyalty",
+  "church",
+  "hotel",
+];

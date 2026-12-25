@@ -6,6 +6,7 @@ export const productOptions = [
   { value: "finance", label: "Financial Management" },
   { value: "loyalty", label: "Customer Loyalty" },
   { value: "church", label: "Church Management" },
+  { value: "hotel", label: "Hotel & Guesthouse Management" },
   { value: "on-request", label: "A system built on request" },
   { value: "website", label: "Website" },
   { value: "ai-automation", label: "AI Automation" },

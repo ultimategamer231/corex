@@ -11,7 +11,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata = pageMetadata({
   title: "Custom Software Development in Liberia",
   description:
-    "Point of sale, pharmacy, hotel, property, payroll, NGO and more, built on the same tested foundation as our ready-made systems.",
+    "Point of sale, pharmacy, property, payroll, NGO and more, built on the same tested foundation as our ready-made systems.",
   path: "/software/on-request",
 });
 

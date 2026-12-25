@@ -6,6 +6,9 @@ import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import { Reveal } from "./reveal";
 
+/** "A, B and C" */
+const listed = (names: string[]) => names.join(", ").replace(/, ([^,]*)$/, " and $1");
+
 /** How many systems the home page shows before the visitor asks for the rest. */
 const FIRST = 3;
 
@@ -33,7 +36,7 @@ export function SoftwareList({
       </ul>
       {more.length ? (
         <>
-          <ul id={id} hidden={!open} className={cn("-mt-2 gap-6 md:grid-cols-2", open && "grid")}>
+          <ul id={id} hidden={!open} className={cn("-mt-2 gap-6 md:grid-cols-2 lg:grid-cols-3", open && "grid")}>
             {more.map((item, i) => (
               <li
                 key={item.key}
@@ -56,7 +59,7 @@ export function SoftwareList({
             }}
           >
             <span>
-              {open ? "Show fewer systems" : `Show ${more.length} more: ${names.join(" and ")}`}
+              {open ? "Show fewer systems" : `Show ${more.length} more: ${listed(names)}`}
             </span>
             <ChevronDown
               aria-hidden="true"

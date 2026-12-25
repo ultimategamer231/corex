@@ -113,6 +113,26 @@ const data: Record<
       ["Richard Doe · 4 of 10", "50% off next", "teal"],
     ],
   },
+  hotel: {
+    org: "Sample Guesthouse",
+    page: "Dashboard",
+    period: "Today",
+    nav: ["Dashboard", "Room board", "Bookings", "Bills", "Restaurant", "Reports"],
+    kpis: [
+      ["Rooms tonight", "16 of 20"],
+      ["Arrivals", "6"],
+      ["To clean", "2"],
+    ],
+    chartTitle: "Rooms taken each night",
+    legend: ["Rooms"],
+    bars: [[62], [58], [70], [66], [84], [92], [80]],
+    rowsTitle: "Needs you",
+    rows: [
+      ["Refund for room 108", "To approve", "orange"],
+      ["Mobile money to check", "3 payments", "orange"],
+      ["Cash of yesterday", "Counted", "teal"],
+    ],
+  },
   church: {
     org: "Sample Church",
     page: "Dashboard",

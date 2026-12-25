@@ -673,6 +673,8 @@ The plan with the seven choices you approved on 25 December 2026 is in [hotel-pl
 
 **HOTEL-86. The calendar shows half a day more on both sides.** A guest who leaves on the first day, or comes on the last one, was a very small bar. Now it is large enough to press.
 
+**HOTEL-87. The hotel page is ready before the prices are.** Until you approve them it says "Your price", explains what the price depends on, and invites people to ask. The demo buttons say "Ask for a demonstration" until the demo has its own address. To change it: tell me the prices, and they go into the price list, the page and the calculator together.
+
 ---
 
 ## What Claude always leaves to you

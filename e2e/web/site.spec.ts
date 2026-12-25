@@ -17,6 +17,7 @@ const routes = [
   { path: "/software/finance", name: "finance" },
   { path: "/software/loyalty", name: "loyalty" },
   { path: "/software/church", name: "church" },
+  { path: "/software/hotel", name: "hotel" },
   { path: "/software/on-request", name: "on-request" },
   { path: "/services/ai-automation", name: "ai-automation" },
   { path: "/services/it-consultancy", name: "it-consultancy" },
@@ -174,6 +175,22 @@ test("Church Management is a system of its own, with its prices and its demo", a
   await expect(page.locator("#f-product")).toHaveValue("church");
 });
 
+test("Hotel & Guesthouse Management has its page, its features and a way to ask", async ({
+  page,
+}) => {
+  await page.goto("/software/hotel");
+  await expect(page.getByRole("heading", { name: "Choose your features" })).toBeVisible();
+  // Until the demo has its address, its buttons ask for a demonstration.
+  await expect(page.getByRole("link", { name: "Try the Hotel demo" })).toHaveCount(0);
+  await expect(
+    page.getByRole("main").getByRole("link", { name: "Ask for a demonstration" }).first(),
+  ).toHaveAttribute("href", /^https:\/\/wa\.me\//);
+  await page.goto("/software/on-request");
+  await expect(page.getByRole("heading", { name: "Hotel & Guesthouse" })).toHaveCount(0);
+  await page.goto("/contact?product=hotel");
+  await expect(page.locator("#f-product")).toHaveValue("hotel");
+});
+
 // One test for each width, so each starts with an empty browser cache: the home page is
 // refreshed in the background, and Chromium never reports that second request as finished.
 for (const width of [390, 768, 1440]) {
@@ -189,7 +206,7 @@ for (const width of [390, 768, 1440]) {
     ).toBeVisible();
     await expect(church).toBeHidden();
     const more = page.getByRole("button", {
-      name: "Show 2 more: Customer Loyalty and Church Management",
+      name: "Show 3 more: Customer Loyalty, Church Management and Hotel & Guesthouse Management",
     });
     await expect(more).toHaveAttribute("aria-expanded", "false");
     await more.click();

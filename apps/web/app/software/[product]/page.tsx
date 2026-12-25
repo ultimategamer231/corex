@@ -334,7 +334,7 @@ export default async function ProductPage({ params }: Props) {
             <SectionHeader
               titleId="price-title"
               eyebrow="Pricing"
-              title="Starting prices"
+              title={priceRows.length ? "Starting prices" : "Your price"}
               lead="In US dollars. Your quote depends on the changes and data migration you need."
             />
             <Link
@@ -345,45 +345,54 @@ export default async function ProductPage({ params }: Props) {
               <ArrowRight className="size-[18px]" aria-hidden="true" />
             </Link>
           </div>
-          <TableScroll labelledBy="price-title">
-            <table className="w-full min-w-[620px] border-collapse text-[15px]">
-              <thead>
-                <tr className="bg-surface text-[13px] tracking-[0.06em] text-ink-soft uppercase">
-                  <th scope="col" className="px-5 py-4 text-left">
-                    Edition
-                  </th>
-                  <th scope="col" className="px-5 py-4 text-right">
-                    Managed: first year (USD)
-                  </th>
-                  <th scope="col" className="px-5 py-4 text-right">
-                    Managed: yearly renewal (USD)
-                  </th>
-                  <th scope="col" className="px-5 py-4 text-right">
-                    Handover: one time (USD)
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {priceRows.map((row) => (
-                  <tr key={row.id} className="border-t border-border-subtle">
-                    <th scope="row" className="px-5 py-4 text-left font-bold">
-                      {row.productLabel}
-                    </th>
-                    <td className="px-5 py-4 text-right font-display text-lg font-bold">
-                      {formatUsd(row.managedFirstYear)}
-                    </td>
-                    <td className="px-5 py-4 text-right font-display text-lg font-bold">
-                      {formatUsd(row.managedRenewal)}
-                    </td>
-                    <td className="px-5 py-4 text-right font-display text-lg font-bold">
-                      {formatUsd(row.handover)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableScroll>
-          <PriceExtras rows={priceRows} />
+          {priceRows.length ? (
+            <>
+              <TableScroll labelledBy="price-title">
+                <table className="w-full min-w-[620px] border-collapse text-[15px]">
+                  <thead>
+                    <tr className="bg-surface text-[13px] tracking-[0.06em] text-ink-soft uppercase">
+                      <th scope="col" className="px-5 py-4 text-left">
+                        Edition
+                      </th>
+                      <th scope="col" className="px-5 py-4 text-right">
+                        Managed: first year (USD)
+                      </th>
+                      <th scope="col" className="px-5 py-4 text-right">
+                        Managed: yearly renewal (USD)
+                      </th>
+                      <th scope="col" className="px-5 py-4 text-right">
+                        Handover: one time (USD)
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {priceRows.map((row) => (
+                      <tr key={row.id} className="border-t border-border-subtle">
+                        <th scope="row" className="px-5 py-4 text-left font-bold">
+                          {row.productLabel}
+                        </th>
+                        <td className="px-5 py-4 text-right font-display text-lg font-bold">
+                          {formatUsd(row.managedFirstYear)}
+                        </td>
+                        <td className="px-5 py-4 text-right font-display text-lg font-bold">
+                          {formatUsd(row.managedRenewal)}
+                        </td>
+                        <td className="px-5 py-4 text-right font-display text-lg font-bold">
+                          {formatUsd(row.handover)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </TableScroll>
+              <PriceExtras rows={priceRows} />
+            </>
+          ) : (
+            <p className="max-w-[640px] rounded-2xl border border-border p-6 leading-relaxed text-ink-soft">
+              The price depends on how many rooms you have and the features you choose. Tell us
+              about your hotel and we send you a written quote.
+            </p>
+          )}
         </Container>
       </Section>
 
