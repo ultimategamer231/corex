@@ -511,6 +511,10 @@ Free QR codes, invoices, CVs and PDF tools (December 2026). The plan: [tools-pla
 
 **TOOLS-5. The browser is tested through a counter outside of it.** That way requests from hidden parts of a page are seen too.
 
+**TOOLS-6. Our own small PDF writer makes the QR, invoice and CV files.** Preview, picture and PDF come from one list of drawing steps, so they cannot differ, and no large package has to be loaded. The two approved PDF packages are used only for files that people open themselves, and in our tests to read our files back.
+
+**TOOLS-7. The letters in documents are cut-down copies of Inter, Plus Jakarta Sans and Source Serif.** Their free license asks for another name on a changed copy, so they are called Corex Sans, Display and Serif. They hold the letters of Kpelle, Bassa, Vai in Latin script and other African languages. Emoji and the Vai signs cannot be drawn; the page says which sign is left out.
+
 ---
 
 ## What Claude always leaves to you

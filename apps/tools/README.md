@@ -13,6 +13,8 @@ pnpm --filter @corex/tools dev                           # http://localhost:3020
 - **Nothing a person types or opens may leave the device (TOOL-01).** There is no server action or route that takes a document. Tools are client components; pages are static.
 - `lib/store.ts`: the only place that saves. IndexedDB `corex-tools`, shelves `drafts` and `documents`. A phone saves at once; a computer asks first (`components/own-computer.tsx`). `lib/use-draft.ts` is the hook for forms. A new draft gets a name in `lib/kept-items.ts`, for the list before clearing.
 - `app/sw.ts`, `lib/offline.ts`, `components/keep-offline.tsx`: a tool that was opened once works without internet. Nothing is loaded ahead. `lib/warm.ts` loads the parts a tool needs at the end once the person starts to work.
+- `lib/draw`: the drawing engine. A look is a function that puts blocks (`layout.ts`) on a `Sheet` and gives back pages; `canvas.ts`, `svg.ts` and `pdf.ts` draw the same pages. Every text says which box it comes from (`from`), or `fixed:` and why. The letters are in `public/fonts`, made by `scripts/make-fonts.py`; a change needs a new version number in that script and in `lib/draw/fonts.ts`, because browsers keep the files for good.
+- `lib/errors.ts`: every problem a person can meet, with the next step.
 - `components/tool-link.tsx`: links without preloading. Use it in place of `next/link`.
 
 ## Test

@@ -59,6 +59,7 @@ overrides:
   minimatch@11: 11.0.10
   semver@6: 6.3.2
   semver@7: 7.8.6
+  pdfjs-dist>@napi-rs/canvas: '-'
 
 importers:
 
@@ -214,7 +215,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       serwist:
         specifier: 9.5.13
-        version: 9.5.13(browserslist@4.29.4)(typescript@6.0.3)
+        version: 9.5.13(browserslist@4.29.3)(typescript@6.0.3)
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -636,7 +637,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       serwist:
         specifier: 9.5.13
-        version: 9.5.13(browserslist@4.29.3)(typescript@6.0.3)
+        version: 9.5.13(browserslist@4.29.4)(typescript@6.0.3)
       uqr:
         specifier: 0.1.3
         version: 0.1.3
@@ -677,6 +678,9 @@ importers:
       jsdom:
         specifier: 'catalog:'
         version: 29.1.1(@noble/hashes@1.8.0)
+      pdfjs-dist:
+        specifier: 6.5.438
+        version: 6.5.438
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.3
@@ -4953,6 +4957,10 @@ packages:
 
   pathe@2.0.3:
     resolution: {integrity: sha512-WUjGcAqP1gQacoQe+OBJsFA7Ld4DyXuUIjZ5cc75cLHvJ7dtNsTugphxIADwspS+AraAUePCKrSVtPLFj/F88w==}
+
+  pdfjs-dist@6.5.438:
+    resolution: {integrity: sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==}
+    engines: {node: '>=22.13.0 || >=24'}
 
   pdfkit@0.20.1:
     resolution: {integrity: sha512-1rRXK6x5o8I/3dBrBzXfxibpHpkfCnIA7EBAES7pEpGFc/65inMLlA8SalGWpJfal7BGekxeLf6A30IOpQpc5Q==}
@@ -10027,6 +10035,8 @@ snapshots:
       minipass: 7.1.3
 
   pathe@2.0.3: {}
+
+  pdfjs-dist@6.5.438: {}
 
   pdfkit@0.20.1:
     dependencies:

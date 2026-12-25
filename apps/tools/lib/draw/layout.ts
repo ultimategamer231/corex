@@ -1,0 +1,427 @@
+// A small set of blocks from which every look is built: text, stacks, rows, boxes. Widths
+// go down, heights come up, as on a web page.
+import type { Item, Page, Picture, Spot } from "./page";
+import { type Path, place, rect, roundRect } from "./path";
+import {
+  breakLines,
+  type LetterReport,
+  letterReport,
+  type Line,
+  type Span,
+  type TextStyle,
+} from "./text";
+import { fontOf } from "./fonts";
+
+export type Block = {
+  /** The width it takes when there is room for all of it. */
+  natural(report: LetterReport): number;
+  height(w: number, report: LetterReport): number;
+  draw(on: Sheet, x: number, y: number, w: number, h: number): void;
+  /** Distance from its top to the baseline of its first line, to line blocks up. */
+  base?(w: number, report: LetterReport): number;
+};
+
+export type Child = Block | null | undefined | false;
+const real = (children: Child[]) => children.filter((c): c is Block => Boolean(c));
+
+/** What is drawn so far on one page. */
+export class Sheet {
+  readonly items: Item[] = [];
+  readonly spots: Spot[] = [];
+  constructor(
+    readonly w: number,
+    readonly h: number,
+    readonly report: LetterReport,
+  ) {}
+  fill(path: Path, color: string) {
+    this.items.push({ kind: "fill", path, color });
+  }
+  stroke(
+    path: Path,
+    color: string,
+    width: number,
+    extra: { dash?: number[]; round?: boolean } = {},
+  ) {
+    this.items.push({ kind: "stroke", path, color, width, ...extra });
+  }
+  put(block: Child, x: number, y: number, w: number, h?: number): number {
+    if (!block) return 0;
+    const height = h ?? block.height(w, this.report);
+    block.draw(this, x, y, w, height);
+    return height;
+  }
+  page(): Page {
+    return { w: this.w, h: this.h, items: this.items, spots: this.spots };
+  }
+}
+
+export type TextOptions = TextStyle & {
+  /** Height of a line, as a share of the size. */
+  lead?: number;
+  align?: "left" | "center" | "right";
+  /** Where the words come from: see Item. */
+  from: string;
+};
+
+/** Text of one style. Empty text takes no room at all. */
+export function text(value: string, options: TextOptions): Block | null {
+  return value.trim() ? rich([{ text: value, from: options.from }], options) : null;
+}
+
+/** A sentence of several styles, such as a bold title followed by a school. */
+export function rich(
+  parts: ({ text: string; from: string } & Partial<TextStyle>)[],
+  options: Omit<TextOptions, "from">,
+): Block | null {
+  const spans: Span[] = parts
+    .filter((part) => part.text !== "")
+    .map(({ text: words, from, ...style }) => ({
+      text: words,
+      from,
+      style: {
+        face: options.face,
+        size: options.size,
+        color: options.color,
+        track: options.track,
+        tab: options.tab,
+        ...style,
+      },
+    }));
+  if (spans.length === 0) return null;
+  const { lead = 1.5, align = "left", size, face } = options;
+  const step = size * lead;
+  const cache = new Map<number, Line[]>();
+  const linesAt = (w: number, report: LetterReport) => {
+    const known = cache.get(w);
+    if (known) return known;
+    const trial = letterReport();
+    const lines = breakLines(spans, w, trial);
+    trial.wanted.forEach((file) => report.wanted.add(file));
+    trial.missing.forEach((sign) => report.missing.add(sign));
+    // Without its letters a text has no size yet, so the next drawing measures again.
+    if (trial.wanted.size === 0) cache.set(w, lines);
+    return lines;
+  };
+  const baseline = () => {
+    const font = fontOf(face);
+    if (!font) return step * 0.75;
+    const [up, down] = [(font.ascent / font.em) * size, (font.descent / font.em) * size];
+    return (step - up - down) / 2 + up;
+  };
+  return {
+    natural: (report) => Math.max(...linesAt(Infinity, report).map((line) => line.width)),
+    height: (w, report) => linesAt(w, report).length * step,
+    base: baseline,
+    draw(on, x, y, w) {
+      linesAt(w, on.report).forEach((line, i) => {
+        const left = align === "left" ? x : x + (w - line.width) / (align === "center" ? 2 : 1);
+        for (const part of line.parts) {
+          on.items.push({
+            kind: "text",
+            x: left + part.x,
+            y: y + i * step + baseline(),
+            text: part.text,
+            shaped: part.shaped,
+            style: part.style,
+            from: part.from,
+          });
+          on.spots.push({
+            from: part.from,
+            x: left + part.x,
+            y: y + i * step,
+            w: part.shaped.width,
+            h: step,
+          });
+        }
+      });
+    },
+  };
+}
+
+/** The same text as single lines, so that a long one can go on over the next page. */
+export function textLines(block: Block, w: number, report: LetterReport): Block[] {
+  const sheet = new Sheet(w, 0, report);
+  const height = block.height(w, report);
+  block.draw(sheet, 0, 0, w, height);
+  const rows = new Map<number, { items: Item[]; spots: Spot[] }>();
+  sheet.items.forEach((item, i) => {
+    const spot = sheet.spots[i];
+    if (item.kind !== "text" || !spot) return;
+    const row = rows.get(spot.y) ?? { items: [], spots: [] };
+    row.items.push(item);
+    row.spots.push(spot);
+    rows.set(spot.y, row);
+  });
+  const step = sheet.spots[0]?.h ?? 0;
+  const tops = Array.from({ length: Math.round(height / (step || 1)) }, (_, i) => i * step);
+  return tops.map((top) => {
+    const row = [...rows].find(([y]) => Math.abs(y - top) < 0.01)?.[1];
+    return {
+      natural: () => w,
+      height: () => step,
+      draw(on, x, y) {
+        for (const item of row?.items ?? [])
+          if (item.kind === "text") on.items.push({ ...item, x: item.x + x, y: item.y - top + y });
+        for (const spot of row?.spots ?? []) on.spots.push({ ...spot, x: spot.x + x, y });
+      },
+    };
+  });
+}
+
+/** Blocks under each other. */
+export function stack(gap: number, ...children: Child[]): Block | null {
+  const blocks = real(children);
+  if (blocks.length === 0) return null;
+  return {
+    natural: (report) => Math.max(...blocks.map((b) => b.natural(report))),
+    height: (w, report) =>
+      blocks.reduce((sum, b) => sum + b.height(w, report), gap * (blocks.length - 1)),
+    base: (w, report) => blocks[0]?.base?.(w, report) ?? 0,
+    draw(on, x, y, w) {
+      for (const block of blocks) y += on.put(block, x, y, w) + gap;
+    },
+  };
+}
+
+/** A fixed width, a share of what is left (`fr`), or what the block itself needs. */
+export type Width = number | { fr: number } | "auto";
+export type Cell = { block: Block | null; w: Width };
+
+/** Blocks side by side. */
+export function row(
+  cells: (Cell | null | false)[],
+  options: { gap?: number; align?: "top" | "middle" | "bottom" | "baseline" | "stretch" } = {},
+): Block | null {
+  const kept = cells.filter((c): c is Cell => Boolean(c));
+  if (kept.every((cell) => !cell.block)) return null;
+  const { gap = 0, align = "top" } = options;
+  const widths = (w: number, report: LetterReport): number[] => {
+    let left = w - gap * (kept.length - 1);
+    const sizes = kept.map(({ block, w: width }) => {
+      if (typeof width !== "number" && width !== "auto") return 0;
+      const size = width === "auto" ? (block ? block.natural(report) : 0) : width;
+      const got = Math.max(0, Math.min(size, left));
+      left -= got;
+      return got;
+    });
+    const shares = kept.reduce((sum, c) => sum + (typeof c.w === "object" ? c.w.fr : 0), 0);
+    return kept.map((cell, i) =>
+      typeof cell.w === "object" ? (Math.max(0, left) * cell.w.fr) / shares : (sizes[i] ?? 0),
+    );
+  };
+  const bases = (sizes: number[], report: LetterReport) =>
+    kept.map(({ block }, i) =>
+      align === "baseline" ? (block?.base?.(sizes[i] ?? 0, report) ?? 0) : 0,
+    );
+  const measure = (w: number, report: LetterReport) => {
+    const sizes = widths(w, report);
+    const first = bases(sizes, report);
+    const deepest = Math.max(...first);
+    const heights = kept.map(({ block }, i) => block?.height(sizes[i] ?? 0, report) ?? 0);
+    const height = Math.max(...heights.map((h, i) => h + deepest - (first[i] ?? 0)));
+    return { sizes, first, deepest, heights, height };
+  };
+  return {
+    natural: (report) =>
+      kept.reduce(
+        (sum, { block, w }) =>
+          sum + (typeof w === "number" ? w : block ? block.natural(report) : 0),
+        gap * (kept.length - 1),
+      ),
+    height: (w, report) => measure(w, report).height,
+    base: (w, report) => {
+      const { deepest, sizes } = measure(w, report);
+      return align === "baseline" ? deepest : (kept[0]?.block?.base?.(sizes[0] ?? 0, report) ?? 0);
+    },
+    draw(on, x, y, w, h) {
+      const { sizes, first, deepest, heights } = measure(w, on.report);
+      kept.forEach(({ block }, i) => {
+        const [size, height] = [sizes[i] ?? 0, heights[i] ?? 0];
+        const down = {
+          top: 0,
+          stretch: 0,
+          middle: (h - height) / 2,
+          bottom: h - height,
+          baseline: deepest - (first[i] ?? 0),
+        }[align];
+        on.put(block, x, y + down, size, align === "stretch" ? h : height);
+        x += size + gap;
+      });
+    },
+  };
+}
+
+type Edges = number | [number, number] | [number, number, number, number];
+const edges = (e: Edges = 0): [number, number, number, number] =>
+  typeof e === "number" ? [e, e, e, e] : e.length === 2 ? [e[0], e[1], e[0], e[1]] : e;
+
+export type BoxOptions = {
+  /** All sides; up and down, then sides; or top, right, bottom, left. */
+  pad?: Edges;
+  fill?: string;
+  border?: { color: string; width: number };
+  /** Lines on single sides. */
+  top?: { color: string; width: number };
+  bottom?: { color: string; width: number };
+  radius?: number | [number, number, number, number];
+};
+
+/** Room, a color and a line around a block. */
+export function box(child: Child, options: BoxOptions): Block | null {
+  if (!child) return null;
+  const [top, right, bottom, left] = edges(options.pad);
+  const [up, low] = [top + (options.top?.width ?? 0), bottom + (options.bottom?.width ?? 0)];
+  return {
+    natural: (report) => child.natural(report) + left + right,
+    height: (w, report) => child.height(Math.max(0, w - left - right), report) + up + low,
+    base: (w, report) => up + (child.base?.(w - left - right, report) ?? 0),
+    draw(on, x, y, w, h) {
+      const { fill, border, radius = 0 } = options;
+      if (fill) on.fill(roundRect(x, y, w, h, radius), fill);
+      if (border) {
+        const half = border.width / 2;
+        const inner = typeof radius === "number" ? Math.max(0, radius - half) : radius;
+        on.stroke(
+          roundRect(x + half, y + half, w - border.width, h - border.width, inner),
+          border.color,
+          border.width,
+        );
+      }
+      if (options.top) on.fill(rect(x, y, w, options.top.width), options.top.color);
+      if (options.bottom)
+        on.fill(
+          rect(x, y + h - options.bottom.width, w, options.bottom.width),
+          options.bottom.color,
+        );
+      on.put(child, x + left, y + up, Math.max(0, w - left - right), h - up - low);
+    },
+  };
+}
+
+export const space = (h: number, w = 0): Block => ({
+  natural: () => w,
+  height: () => h,
+  draw: () => undefined,
+});
+
+export const rule = (color: string, width = 1): Block => ({
+  natural: () => 0,
+  height: () => width,
+  draw: (on, x, y, w) => on.fill(rect(x, y, w, width), color),
+});
+
+/** A drawing of a fixed size, made for the unit square of `size`. */
+export function art(size: number, draw: (on: Sheet, x: number, y: number) => void): Block {
+  return { natural: () => size, height: () => size, draw: (on, x, y) => draw(on, x, y) };
+}
+
+/** A filled shape drawn in a square of `units`, shown at `size`. */
+export const glyph = (path: Path, units: number, size: number, color: string): Block =>
+  art(size, (on, x, y) => on.fill(place(path, x, y, size / units), color));
+
+/** A picture inside w by h, whole and never stretched. `cover` fills the place and cuts. */
+export function picture(
+  image: Picture | null | undefined,
+  w: number,
+  h: number,
+  options: { radius?: number; cover?: boolean; at?: "left" | "center" | "right" } = {},
+): Block | null {
+  if (!image) return null;
+  const { radius = 0, cover = false, at = "center" } = options;
+  const scale = (cover ? Math.max : Math.min)(w / image.width, h / image.height);
+  const [iw, ih] = [image.width * scale, image.height * scale];
+  // The block is as wide as the picture, so that text beside a slim logo stands close.
+  const width = cover ? w : iw;
+  return {
+    natural: () => width,
+    height: () => (cover ? h : ih),
+    draw(on, x, y, given) {
+      const room = given - width;
+      x += at === "center" ? room / 2 : at === "right" ? room : 0;
+      on.items.push({
+        kind: "image",
+        x: x - (iw - width) / 2,
+        y: y - (ih - (cover ? h : ih)) / 2,
+        w: iw,
+        h: ih,
+        picture: image,
+        ...(cover || radius ? { clip: roundRect(x, y, width, cover ? h : ih, radius) } : {}),
+      });
+    },
+  };
+}
+
+export const centered = (child: Child): Block | null =>
+  child
+    ? {
+        natural: (report) => child.natural(report),
+        height: (w, report) => child.height(Math.min(w, child.natural(report)), report),
+        draw(on, x, y, w, h) {
+          const own = Math.min(w, child.natural(on.report));
+          on.put(child, x + (w - own) / 2, y, own, h);
+        },
+      }
+    : null;
+
+/** A part of a document that may stand at the top of the next page. */
+export type Piece = {
+  block: Block | null;
+  /** Room above it, left out at the top of a page. */
+  gap?: number;
+  /** Stays on one page with the piece after it: a title, the end of a table. */
+  keep?: boolean;
+  /** Drawn again when this piece starts a page: the titles of a table. */
+  head?: Block | null;
+};
+
+export type Frame = { x: number; y: number; w: number; bottom: number };
+
+/** Puts pieces on as many pages as they need. `frame` says where a page has room. */
+export function flow(
+  pieces: Piece[],
+  frame: (page: number) => Frame,
+  sheet: (page: number) => Sheet,
+): { pages: number; end: number } {
+  const kept = pieces.filter((piece) => piece.block);
+  let page = 0;
+  let room = frame(page);
+  let y = room.y;
+  let fresh = true;
+  const heightOf = (piece: Piece, on: Sheet) => piece.block?.height(room.w, on.report) ?? 0;
+  const turn = () => {
+    page++;
+    room = frame(page);
+    y = room.y;
+    fresh = true;
+  };
+  for (let i = 0; i < kept.length;) {
+    // Everything that has to stay together, up to the first piece that may be the last.
+    let last = i;
+    while (kept[last]?.keep && last + 1 < kept.length) last++;
+    const group = kept.slice(i, last + 1);
+    const on = sheet(page);
+    const need = group.reduce(
+      (sum, piece, n) => sum + heightOf(piece, on) + (n === 0 && fresh ? 0 : (piece.gap ?? 0)),
+      0,
+    );
+    const whole = room.bottom - room.y;
+    if (!fresh && y + need > room.bottom + 0.01) {
+      // A group taller than a page cannot stay together anyway: fill this one first.
+      const first = group[0];
+      const small = first ? heightOf(first, on) + (first.gap ?? 0) : 0;
+      if (need <= whole || y + small > room.bottom + 0.01) turn();
+    }
+    // At least one piece moves on every round, so this always ends.
+    const now = need <= whole ? group : group.slice(0, 1);
+    for (const piece of now) {
+      const here = sheet(page);
+      if (fresh) {
+        if (page > 0 && piece.head) y += here.put(piece.head, room.x, y, room.w);
+      } else y += piece.gap ?? 0;
+      y += here.put(piece.block, room.x, y, room.w);
+      fresh = false;
+    }
+    i += now.length;
+  }
+  return { pages: page + 1, end: y };
+}

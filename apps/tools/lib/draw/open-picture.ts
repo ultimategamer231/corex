@@ -1,0 +1,127 @@
+// Pictures from the person's phone. They are untrusted (TOOL-09): the browser opens them as
+// pictures, where scripts never run, and Corex Tools keeps only what it drew again itself.
+// Drawing again also turns photos the right way up and drops their place and camera.
+import { z } from "zod";
+import { ToolError } from "../errors";
+import type { Picture } from "./page";
+
+/** A picture as it is saved with the work. */
+export const savedPicture = z.object({
+  name: z.string().max(200),
+  data: z
+    .string()
+    .max(6_000_000)
+    .regex(/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/),
+  width: z.number().int().min(1).max(4000),
+  height: z.number().int().min(1).max(4000),
+});
+export type SavedPicture = z.infer<typeof savedPicture>;
+
+const LARGEST_FILE = 25_000_000;
+const LARGEST_SVG = 1_000_000;
+/** More points than any phone camera takes; a small file can claim far more. */
+const MOST_POINTS = 120_000_000;
+
+/** What the file is by its first bytes; its name and its own claim do not count. */
+export function pictureType(head: Uint8Array): string | null {
+  const starts = (...bytes: number[]) => bytes.every((b, i) => head[i] === b);
+  const word = (from: number, to: number) => String.fromCharCode(...head.slice(from, to));
+  if (starts(0x89, 0x50, 0x4e, 0x47)) return "image/png";
+  if (starts(0xff, 0xd8, 0xff)) return "image/jpeg";
+  if (word(0, 4) === "GIF8") return "image/gif";
+  if (word(0, 4) === "RIFF" && word(8, 12) === "WEBP") return "image/webp";
+  const text = new TextDecoder()
+    .decode(head)
+    .replace(/^\ufeff/, "")
+    .trimStart();
+  return text.startsWith("<") && /<svg[\s>]/i.test(text) ? "image/svg+xml" : null;
+}
+
+/** Opens a file, makes it at most `longest` points long and draws it again. */
+export async function openPicture(
+  file: Blob & { name?: string },
+  longest: number,
+): Promise<SavedPicture> {
+  if (file.size > LARGEST_FILE) throw new ToolError("picture-too-big");
+  const type = pictureType(new Uint8Array(await file.slice(0, 4096).arrayBuffer()));
+  if (!type) throw new ToolError("not-a-picture");
+  if (type === "image/svg+xml" && file.size > LARGEST_SVG) throw new ToolError("picture-too-big");
+  const address = URL.createObjectURL(new Blob([file], { type }));
+  const image = new Image();
+  try {
+    image.src = address;
+    await image.decode().catch(() => {
+      throw new ToolError("picture-broken");
+    });
+    const [w, h] = [image.naturalWidth || 300, image.naturalHeight || 300];
+    if (w * h > MOST_POINTS) throw new ToolError("picture-too-big");
+    // A drawing (SVG) has no size of its own, so it is made as sharp as allowed.
+    const scale = Math.min(type === "image/svg+xml" ? Infinity : 1, longest / Math.max(w, h));
+    const [width, height] = [
+      Math.max(1, Math.round(w * scale)),
+      Math.max(1, Math.round(h * scale)),
+    ];
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const pen = canvas.getContext("2d");
+    if (!pen) throw new ToolError("no-memory");
+    pen.imageSmoothingQuality = "high";
+    pen.drawImage(image, 0, 0, width, height);
+    const photo = type === "image/jpeg";
+    const data = canvas.toDataURL(photo ? "image/jpeg" : "image/png", 0.88);
+    canvas.width = canvas.height = 0;
+    const saved = savedPicture.safeParse({
+      name: (file.name ?? "picture").slice(0, 200),
+      data,
+      width,
+      height,
+    });
+    if (!saved.success) throw new ToolError("no-memory");
+    return saved.data;
+  } finally {
+    URL.revokeObjectURL(address);
+  }
+}
+
+const ready = new Map<string, Promise<Picture>>();
+
+/** A saved picture, ready to be drawn. The last few are kept, so typing stays quick. */
+export function toPicture(saved: SavedPicture): Promise<Picture> {
+  const known = ready.get(saved.data);
+  if (known) return known;
+  const opening = decode(saved);
+  ready.set(saved.data, opening);
+  opening.catch(() => ready.delete(saved.data));
+  for (const old of ready.keys()) {
+    if (ready.size <= 4) break;
+    ready.delete(old);
+  }
+  return opening;
+}
+
+async function decode({ data, width, height }: SavedPicture): Promise<Picture> {
+  const image = new Image();
+  image.src = data;
+  await image.decode().catch(() => {
+    throw new ToolError("picture-broken");
+  });
+  if (data.startsWith("data:image/jpeg")) {
+    const jpeg = Uint8Array.from(atob(data.slice(data.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+    return { width, height, source: image, jpeg };
+  }
+  return {
+    width,
+    height,
+    source: image,
+    pixels() {
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const pen = canvas.getContext("2d", { willReadFrequently: true });
+      if (!pen) throw new ToolError("no-memory");
+      pen.drawImage(image, 0, 0, width, height);
+      return pen.getImageData(0, 0, width, height).data;
+    },
+  };
+}

@@ -35,6 +35,9 @@ overrides:
   "minimatch@11": 11.0.10
   "semver@6": 6.3.2
   "semver@7": 7.8.6
+  # A compiled program that pdfjs-dist needs only to draw in Node.js; Corex Tools draws in
+  # the browser and never installs it.
+  "pdfjs-dist>@napi-rs/canvas": "-"
 
 # Advisories with no fixed release yet, reached only by tooling that never runs in the
 # apps (accepted by the owner on 18 November 2026; docs/audits/security-scan-2026-11.md,
