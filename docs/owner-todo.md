@@ -16,6 +16,7 @@ Only the things that need you. Claude updates this list after every block of wor
 | 6. Hospital & Clinic     | After part 1       | Ready for you |
 | 7. Business Hub          | Today              | Ready for you |
 | 8. Hotel & Guesthouse    | Today              | Ready for you |
+| 9. Corex Tools           | Now                | Ready for you |
 
 All six demos are live since 24 December: College, School, Hospital & Clinic, Finance, Loyalty and Church.
 
@@ -247,6 +248,18 @@ A new product, built by a second Claude session on its own branch. It never merg
 - [ ] **Approve the mock-up,** then the plan
 - [ ] **Set the prices** before the website page is made
 - [ ] **When it is finished,** paste its last message here
+
+---
+
+## 9. Corex Tools
+
+Free QR codes, invoices, CVs and PDF tools, built on the branch `claude/tools`. It never merges: another session checks it. The plan: [tools-plan.md](tools-plan.md).
+
+- [x] Mock-up and the number of looks approved (25 December 2026)
+- [ ] **Approve the plan,** and say if you want something else in its section 10
+- [ ] **Try the QR codes on your phone** when Claude sends the list, after block 4
+- [ ] **Set up the web address** tools.corexlr.com when Claude asks for it
+- [ ] **When it is finished,** paste its last message into the session that merges
 
 ---
 
