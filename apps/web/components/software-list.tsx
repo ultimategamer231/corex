@@ -36,7 +36,11 @@ export function SoftwareList({
       </ul>
       {more.length ? (
         <>
-          <ul id={id} hidden={!open} className={cn("-mt-2 gap-6 md:grid-cols-2 lg:grid-cols-3", open && "grid")}>
+          <ul
+            id={id}
+            hidden={!open}
+            className={cn("-mt-2 gap-6 md:grid-cols-2 lg:grid-cols-3", open && "grid")}
+          >
             {more.map((item, i) => (
               <li
                 key={item.key}
