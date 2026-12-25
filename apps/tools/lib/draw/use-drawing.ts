@@ -9,11 +9,14 @@ import { type Draw, type Drawing, prepare } from "./drawing";
  * never blinks while somebody types. `draw` must stay the same while the data does.
  */
 export function useDrawing(draw: Draw | null): {
-  drawing: Drawing | null;
+  drawing: (Drawing & { of: Draw }) | null;
   problem: string | null;
   again: () => void;
 } {
-  const [state, setState] = useState<{ drawing: Drawing | null; problem: string | null }>({
+  const [state, setState] = useState<{
+    drawing: (Drawing & { of: Draw }) | null;
+    problem: string | null;
+  }>({
     drawing: null,
     problem: null,
   });
@@ -23,7 +26,7 @@ export function useDrawing(draw: Draw | null): {
     let old = false;
     prepare(draw).then(
       (drawing) => {
-        if (!old) setState({ drawing, problem: null });
+        if (!old) setState({ drawing: { ...drawing, of: draw }, problem: null });
       },
       (error: unknown) => {
         if (!old) setState((before) => ({ ...before, problem: problemText(error) }));

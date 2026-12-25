@@ -400,19 +400,24 @@ export function flow(
     while (kept[last]?.keep && last + 1 < kept.length) last++;
     const group = kept.slice(i, last + 1);
     const on = sheet(page);
+    const first = group[0];
+    const gap = first?.gap ?? 0;
     const need = group.reduce(
-      (sum, piece, n) => sum + heightOf(piece, on) + (n === 0 && fresh ? 0 : (piece.gap ?? 0)),
+      (sum, piece, n) => sum + heightOf(piece, on) + (n === 0 ? 0 : (piece.gap ?? 0)),
       0,
     );
-    const whole = room.bottom - room.y;
-    if (!fresh && y + need > room.bottom + 0.01) {
+    // On a later page the head of the table comes back above its first row.
+    const head = first?.head?.height(room.w, on.report) ?? 0;
+    const fits = (height: number) => y + height <= room.bottom + 0.01;
+    if (!fresh && !fits(gap + need)) {
+      const next = frame(page + 1);
       // A group taller than a page cannot stay together anyway: fill this one first.
-      const first = group[0];
-      const small = first ? heightOf(first, on) + (first.gap ?? 0) : 0;
-      if (need <= whole || y + small > room.bottom + 0.01) turn();
+      const alone = first ? gap + heightOf(first, on) : 0;
+      if (head + need <= next.bottom - next.y + 0.01 || !fits(alone)) turn();
     }
     // At least one piece moves on every round, so this always ends.
-    const now = need <= whole ? group : group.slice(0, 1);
+    const above = fresh ? (page > 0 ? head : 0) : gap;
+    const now = fits(above + need) ? group : group.slice(0, 1);
     for (const piece of now) {
       const here = sheet(page);
       if (fresh) {

@@ -19,8 +19,8 @@ export type SavedPicture = z.infer<typeof savedPicture>;
 
 const LARGEST_FILE = 25_000_000;
 const LARGEST_SVG = 1_000_000;
-/** More points than any phone camera takes; a small file can claim far more. */
-const MOST_POINTS = 120_000_000;
+/** Phones take photos of 12 to 50 million points. Each one needs 4 bytes while it is open. */
+const MOST_POINTS = 64_000_000;
 
 /** What the file is by its first bytes; its name and its own claim do not count. */
 export function pictureType(head: Uint8Array): string | null {
@@ -46,15 +46,26 @@ export async function openPicture(
   const type = pictureType(new Uint8Array(await file.slice(0, 4096).arrayBuffer()));
   if (!type) throw new ToolError("not-a-picture");
   if (type === "image/svg+xml" && file.size > LARGEST_SVG) throw new ToolError("picture-too-big");
-  const address = URL.createObjectURL(new Blob([file], { type }));
+  const address =
+    type === "image/svg+xml"
+      ? // Drawings from design programs often hold a part for other programs. From this kind
+        // of address the browser still draws them; scripts and outside files stay dead.
+        `data:${type},${encodeURIComponent(await file.text())}`
+      : URL.createObjectURL(new Blob([file], { type }));
   const image = new Image();
   try {
-    image.src = address;
-    await image.decode().catch(() => {
-      throw new ToolError("picture-broken");
+    // First only the size, which stands at the start of the file. A small file can claim to
+    // be a giant picture, and opening that would take all memory of the phone.
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new ToolError("picture-broken"));
+      image.src = address;
     });
     const [w, h] = [image.naturalWidth || 300, image.naturalHeight || 300];
     if (w * h > MOST_POINTS) throw new ToolError("picture-too-big");
+    await image.decode().catch(() => {
+      throw new ToolError("picture-broken");
+    });
     // A drawing (SVG) has no size of its own, so it is made as sharp as allowed.
     const scale = Math.min(type === "image/svg+xml" ? Infinity : 1, longest / Math.max(w, h));
     const [width, height] = [
@@ -69,7 +80,13 @@ export async function openPicture(
     pen.imageSmoothingQuality = "high";
     pen.drawImage(image, 0, 0, width, height);
     const photo = type === "image/jpeg";
-    const data = canvas.toDataURL(photo ? "image/jpeg" : "image/png", 0.88);
+    let data = "";
+    try {
+      data = canvas.toDataURL(photo ? "image/jpeg" : "image/png", 0.88);
+    } catch {
+      // The browser does not hand out drawings that hold parts of a web page.
+      throw new ToolError("picture-broken");
+    }
     canvas.width = canvas.height = 0;
     const saved = savedPicture.safeParse({
       name: (file.name ?? "picture").slice(0, 200),

@@ -19,6 +19,8 @@ export function useKeeping(): Keeping {
   return useSyncExternalStore(subscribeStore, currentKeeping, () => "starting");
 }
 
+const same = <T>(value: T) => value;
+
 /**
  * Unfinished work that is saved while the person types. `check` turns whatever was saved,
  * also by an older version, into something the form can use. Until `ready` the form waits,
@@ -27,18 +29,22 @@ export function useKeeping(): Keeping {
 export function useDraft<T>(
   key: string,
   check: (saved: unknown) => T,
+  /** What may be saved of it, when not all of it may. */
+  toSave: (value: T) => T = same,
 ): { value: T; set: (change: (before: T) => T) => void; ready: boolean } {
   const [value, setValue] = useState<T>(() => check(undefined));
   const [ready, setReady] = useState(false);
   const cleared = useSyncExternalStore(subscribeStore, clearCount, () => 0);
   const latest = useRef(value);
   const checkRef = useRef(check);
+  const toSaveRef = useRef(toSave);
   // Saved at once, one after the other: while one change is being written, only the
   // newest of the next ones waits. Closing the page right after typing loses nothing.
   const writing = useRef(false);
   const waiting = useRef(false);
   useEffect(() => {
     checkRef.current = check;
+    toSaveRef.current = toSave;
   });
 
   const save = useCallback(async () => {
@@ -48,7 +54,7 @@ export function useDraft<T>(
     while (waiting.current) {
       waiting.current = false;
       // A refusal changes the bar at the top; the work itself stays in the page.
-      await writeDraft(key, latest.current).catch(() => undefined);
+      await writeDraft(key, toSaveRef.current(latest.current)).catch(() => undefined);
     }
     writing.current = false;
   }, [key]);

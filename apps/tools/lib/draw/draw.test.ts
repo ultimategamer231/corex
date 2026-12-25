@@ -3,7 +3,19 @@ import { contrastRatio, darkEnough, inkOn, mix, readColor } from "./color";
 import { problems, ToolError } from "../errors";
 import { prepare } from "./drawing";
 import { fontOf } from "./fonts";
-import { box, flow, type Piece, picture, rich, row, rule, Sheet, stack, text } from "./layout";
+import {
+  type Block,
+  box,
+  flow,
+  type Piece,
+  picture,
+  rich,
+  row,
+  rule,
+  Sheet,
+  stack,
+  text,
+} from "./layout";
 import { drawMark, MARK_ROOM } from "./mark";
 import { pictureType, savedPicture } from "./open-picture";
 import { A4, type Page, type Picture } from "./page";
@@ -134,6 +146,30 @@ describe("blocks", () => {
     ]);
     expect(words.at(-1)).toContain("last");
     for (const s of sheets) expect(faults(s.page())).toEqual([]);
+  });
+
+  it("leaves room for the head of the table on a later page", () => {
+    const block = (height: number): Block => ({
+      natural: () => 9,
+      height: () => height,
+      draw: () => undefined,
+    });
+    const frame = () => ({ x: 0, y: 10, w: 100, bottom: 190 });
+    const sheet = () => new Sheet(100, 200, letterReport());
+    const row = { block: block(170), head: block(30) };
+    // 170 and the head do not fit on one page together: the row then stays below the first.
+    for (const height of [100, 120, 140]) {
+      const { end } = flow(
+        [{ block: block(60) }, { block: block(height), head: block(30) }],
+        frame,
+        sheet,
+      );
+      expect(end).toBeLessThanOrEqual(190);
+    }
+    expect(flow([{ block: block(100) }, { ...row, block: block(150) }], frame, sheet)).toEqual({
+      pages: 2,
+      end: 190,
+    });
   });
 });
 

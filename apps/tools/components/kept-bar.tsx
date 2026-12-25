@@ -8,10 +8,12 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useDeviceWord } from "@/lib/device";
 import { useKeeping } from "@/lib/use-draft";
+import { useWarm } from "@/lib/warm";
 
-const ClearSheet = dynamic(() => import("./clear-sheet"), { ssr: false });
-
-const OwnSheet = dynamic(() => import("./own-computer").then((m) => m.OwnSheet), { ssr: false });
+const clearSheet = () => import("./clear-sheet");
+const ownSheet = () => import("./own-computer").then((m) => m.OwnSheet);
+const ClearSheet = dynamic(clearSheet, { ssr: false });
+const OwnSheet = dynamic(ownSheet, { ssr: false });
 
 /** Always in sight on every tool: what is kept here, and the way to remove it (TOOL-04). */
 export function KeptBar() {
@@ -20,7 +22,8 @@ export function KeptBar() {
   const keeping = useKeeping();
   const online = useOnlineStatus();
   const device = useDeviceWord();
-  // Both windows load at the first press, and stay for their closing movement.
+  // Both windows load after the page, and stay for their closing movement.
+  useWarm(() => [clearSheet(), ownSheet()]);
   const [clearing, setClearing] = useState<boolean>();
   const [asking, setAsking] = useState<boolean>();
 

@@ -10,5 +10,6 @@ export const website = {
   home: `https://${root}`,
   hub: `https://${root}/hub`,
   contact: `https://${root}/contact`,
+  loyalty: `https://${root}/software/loyalty`,
   terms: `https://${root}/legal/terms`,
 } as const;

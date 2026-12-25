@@ -139,13 +139,23 @@ export async function answerOwn(own: boolean): Promise<void> {
     return;
   }
   const before = keeping;
-  // From here on nothing new is written; what was saved goes on in this open page only.
+  // From here on nothing new is written; what was saved goes on in the open pages only.
   setKeeping("memory");
+  const saved: Saved = { drafts: [], documents: [] };
   if (before === "keep")
-    for (const shelf of ["drafts", "documents"] as const)
-      for (const [key, value] of await deviceEntries(shelf))
-        if (!memory[shelf].has(key)) memory[shelf].set(key, value);
+    for (const shelf of ["drafts", "documents"] as const) saved[shelf] = await deviceEntries(shelf);
+  remember(saved);
+  channel?.postMessage({ shared: saved });
   await wipeDevice();
+}
+
+type Saved = Record<Shelf, [string, unknown][]>;
+
+/** Takes over what was on the device. What this page has itself is newer. */
+function remember(saved: Saved) {
+  for (const shelf of ["drafts", "documents"] as const)
+    for (const [key, value] of saved[shelf])
+      if (!memory[shelf].has(key)) memory[shelf].set(key, value);
 }
 
 async function put(shelf: Shelf, key: string, value: unknown): Promise<void> {
@@ -155,6 +165,12 @@ async function put(shelf: Shelf, key: string, value: unknown): Promise<void> {
   }
   memory[shelf].delete(key);
   try {
+    await open();
+    // Meanwhile somebody may have said, also in another tab, that this computer is shared.
+    if (currentKeeping() !== "keep") {
+      if (!memory[shelf].has(key)) memory[shelf].set(key, value);
+      return;
+    }
     await onDevice("readwrite", (s) => s(shelf).put(value, key));
   } catch (error) {
     // Full or refused: the work goes on in this page, and the bar at the top says so.
@@ -264,10 +280,27 @@ async function wipeDevice() {
 /** "Clear everything": removes all of it, here and in every other open tab. */
 export async function clearEverything(): Promise<void> {
   await startStore();
-  const before = keeping;
-  if (before === "keep" || before === "failed") await wipeDevice();
-  forgetMemory();
-  channel?.postMessage("cleared");
+  try {
+    if (keeping === "keep") await wipeDevice();
+    // Here the browser does not save, or no longer. Something older may still be there.
+    else if (keeping === "failed") await wipeDevice().catch(wipeWhole);
+  } finally {
+    // Whatever the browser says, this page and the other tabs forget it.
+    forgetMemory();
+    channel?.postMessage("cleared");
+  }
+}
+
+/** The last way, for a database that does not open. Without one there is nothing to clear. */
+async function wipeWhole() {
+  if (typeof indexedDB === "undefined") return;
+  const there = await indexedDB.databases?.().catch(() => []);
+  if (!there?.some(({ name }) => name === DATABASE)) return;
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(DATABASE);
+    request.onsuccess = () => resolve();
+    request.onerror = request.onblocked = () => reject(new Error("Not cleared"));
+  });
 }
 
 function forgetMemory() {
@@ -287,8 +320,16 @@ export const clearCount = () => clears;
 function listen() {
   if (channel || typeof BroadcastChannel === "undefined") return;
   channel = new BroadcastChannel(CHANNEL);
-  channel.onmessage = (event) => {
-    if (event.data !== "cleared") return;
-    forgetMemory();
+  channel.onmessage = (event: MessageEvent<"cleared" | { shared: Saved }>) => {
+    if (event.data === "cleared") {
+      forgetMemory();
+      return;
+    }
+    // Another tab said that this computer is shared: this one stops saving too.
+    const kept = keeping === "keep";
+    remember(event.data.shared);
+    setKeeping("memory");
+    // A change that was on its way when the message came is removed again.
+    if (kept) void wipeDevice().catch(() => undefined);
   };
 }

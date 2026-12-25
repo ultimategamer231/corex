@@ -138,6 +138,29 @@ describe("saved on the device (TOOL-04)", () => {
     expect((await page.readEverything()).drafts).toEqual({ cv: { name: "Mary Doe" } });
   });
 
+  it("stops saving in every open tab when one says the computer is shared", async () => {
+    phone.is = false;
+    const first = await openPage();
+    await first.answerOwn(true);
+    const second = await openPage();
+    await second.writeDraft("qr", "typed in the second tab");
+    await first.answerOwn(false);
+    await vi.waitFor(() => expect(second.currentKeeping()).toBe("memory"));
+    await second.writeDraft("qr", "typed later");
+    expect(await second.readDraft("qr")).toBe("typed later");
+    await vi.waitFor(async () => expect(await onDevice()).toEqual([]));
+  });
+
+  it("clears the open page also where the browser cannot save", async () => {
+    vi.spyOn(indexedDB, "open").mockImplementation(() => {
+      throw new DOMException("Denied", "SecurityError");
+    });
+    const page = await openPage();
+    await page.writeDraft("cv", "private");
+    await page.clearEverything();
+    expect(await page.readDraft("cv")).toBeUndefined();
+  });
+
   it("works without any storage, as in some private windows", async () => {
     vi.spyOn(indexedDB, "open").mockImplementation(() => {
       throw new DOMException("Denied", "SecurityError");

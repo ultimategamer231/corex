@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-const box = (page: Page) => page.getByLabel("Website or text");
+const box = (page: Page) => page.getByLabel("Website address");
 const secret = "https://example.com/my-secret-page";
 
 /** Everything the browser keeps for this website, as one text. */

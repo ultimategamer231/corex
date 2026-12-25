@@ -8,16 +8,34 @@ export const WARM_EVENT = "corex-tools-warm";
 export const WARM_MARK = "corex-tools-warm";
 
 /**
- * Loads the parts of a tool that are needed only at the end (letters, the code reader)
- * once the person starts to work, so that the whole job also ends without internet.
+ * Loads the parts of a page that are needed only later (letters, the code reader, small
+ * windows) once the page itself is ready, so that a tool opened once does its whole job
+ * without internet (TOOL-03). What fails is tried again when the internet is back.
  */
-export function useWarm(started: boolean, parts: () => Promise<unknown>[]) {
-  const done = useRef(false);
+export function useWarm(parts: () => Promise<unknown>[]) {
   const load = useRef(parts);
   useEffect(() => {
-    if (!started || done.current || !navigator.onLine) return;
-    done.current = true;
-    performance.mark(WARM_MARK);
-    void Promise.allSettled(load.current()).then(() => window.dispatchEvent(new Event(WARM_EVENT)));
-  }, [started]);
+    let done = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const start = async () => {
+      if (done || !navigator.onLine) return;
+      done = true;
+      performance.mark(WARM_MARK);
+      const results = await Promise.allSettled(load.current());
+      if (results.some(({ status }) => status === "rejected")) done = false;
+      window.dispatchEvent(new Event(WARM_EVENT));
+    };
+    const soon = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => void start(), 600);
+    };
+    if (document.readyState === "complete") soon();
+    else window.addEventListener("load", soon, { once: true });
+    window.addEventListener("online", soon);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("load", soon);
+      window.removeEventListener("online", soon);
+    };
+  }, []);
 }

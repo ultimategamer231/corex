@@ -58,7 +58,11 @@ export function ToolPage({
               ))}
             </ol>
           </nav>
-          <h1 className="max-w-[640px] text-[clamp(33px,4vw,48px)] leading-[1.05] font-extrabold tracking-[-0.035em] [word-spacing:0.06em] lg:mt-2">
+          <h1
+            id="title"
+            tabIndex={-1}
+            className="max-w-[640px] text-[clamp(33px,4vw,48px)] leading-[1.05] font-extrabold tracking-[-0.035em] outline-none [word-spacing:0.06em] lg:mt-2"
+          >
             {title}
           </h1>
         </div>

@@ -162,3 +162,26 @@ export async function keptForOffline(page: Page, path: string) {
     )
     .toBe(true);
 }
+
+/** Waits until the parts that a tool needs later are here and kept as well (TOOL-03). */
+export async function warmed(page: Page) {
+  await page.waitForFunction(
+    () =>
+      performance.getEntriesByName("corex-tools-warm").length > 0 &&
+      document.readyState === "complete",
+  );
+  await page.waitForLoadState("networkidle");
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const wanted = performance
+          .getEntriesByType("resource")
+          .map((entry) => entry.name)
+          .filter((name) => /\/(fonts|_next\/static)\/.*\.(js|css|ttf)/.test(name));
+        const kept = await caches.open("corex-tools-files");
+        const there = await Promise.all(wanted.map((name) => kept.match(name)));
+        return there.filter((answer) => !answer).length;
+      }),
+    )
+    .toBe(0);
+}

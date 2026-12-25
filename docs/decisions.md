@@ -515,6 +515,16 @@ Free QR codes, invoices, CVs and PDF tools (December 2026). The plan: [tools-pla
 
 **TOOLS-7. The letters in documents are cut-down copies of Inter, Plus Jakarta Sans and Source Serif.** Their free license asks for another name on a changed copy, so they are called Corex Sans, Display and Serif. They hold the letters of Kpelle, Bassa, Vai in Latin script and other African languages. Emoji and the Vai signs cannot be drawn; the page says which sign is left out.
 
+**TOOLS-8. The QR tool offers six dark colors; yellow is no longer one of them.** The approved picture showed yellow only to explain the warning. Any color can still be chosen with "Own color", and the tool then says when cameras cannot read it.
+
+**TOOLS-9. The finished code is scanned four times before "Next" works:** as it is, small and blurred, pale, and slightly turned. Colors also need a contrast of 4.5 to 1, because a program reads yellow on white better than a cheap phone does.
+
+**TOOLS-10. The QR tool is on its own page, and each step has its own place behind "#" in the address** (`/qr#ready`). So the phone's Back button goes one step back. Nothing a person typed ever stands in the address.
+
+**TOOLS-11. A tool loads its letters and the code reader right after the page is ready, not only after the first typing.** So a tool that was opened once really works without internet. It costs about 120 KB more on the first visit, within the agreed limit.
+
+**TOOLS-12. The Wi-Fi password is saved only with a tick at "Keep the password".** Everything else in the QR form is saved while typing, as in the other tools.
+
 ---
 
 ## What Claude always leaves to you

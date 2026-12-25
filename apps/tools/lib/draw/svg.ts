@@ -53,7 +53,9 @@ export function pageToSvg(page: Page, title: string, images: string[] = []): str
       const clip = item.clip ? ` clip-path="url(#c${clips})"` : "";
       if (item.clip)
         out.push(`<clipPath id="c${clips++}"><path d="${toSvgPath(item.clip)}"/></clipPath>`);
-      out.push(`<g${clip}><image ${place} preserveAspectRatio="none" href="${escape(href)}"/></g>`);
+      out.push(
+        `<g${clip}><image ${place} preserveAspectRatio="none" xlink:href="${escape(href)}"/></g>`,
+      );
     } else {
       let d = "";
       eachLetter(item, ({ x, scale, outline }) => {
@@ -67,5 +69,5 @@ export function pageToSvg(page: Page, title: string, images: string[] = []): str
     }
   }
   const size = `${short(page.w)} ${short(page.h)}`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size}" width="${short(page.w)}" height="${short(page.h)}" role="img"><title>${escape(title)}</title><rect width="100%" height="100%" fill="#ffffff"/>${out.join("")}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${size}" width="${short(page.w)}" height="${short(page.h)}" role="img"><title>${escape(title)}</title><rect width="100%" height="100%" fill="#ffffff"/>${out.join("")}</svg>`;
 }
