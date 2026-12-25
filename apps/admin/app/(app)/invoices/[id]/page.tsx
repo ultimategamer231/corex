@@ -91,7 +91,9 @@ export default async function InvoicePage({ params }: Props) {
               {invoice.display_number ?? "Draft invoice"}
             </h1>
             <InvoiceStatusBadge status={invoice.shownStatus} />
-            <Badge variant="neutral">{KIND_LABEL[invoice.kind] ?? invoice.kind}</Badge>
+            <Badge variant="neutral">
+              {invoice.renewal_until ? "Monthly" : (KIND_LABEL[invoice.kind] ?? invoice.kind)}
+            </Badge>
           </div>
           <p className="text-[15px] text-ink-soft">
             <Link
@@ -123,7 +125,11 @@ export default async function InvoicePage({ params }: Props) {
                 triggerVariant="accent"
                 variant="primary"
                 title="Send this invoice?"
-                description={`It gets its number and is due ${invoice.payment_terms_days ?? billing.termsDays} days from today. After this it cannot be edited, only voided.`}
+                description={`It gets its number and is due ${
+                  invoice.renewal_until
+                    ? `on ${doc.meta[1]?.value ?? ""}`
+                    : `${invoice.payment_terms_days ?? billing.termsDays} days from today`
+                }. After this it cannot be edited, only voided.`}
                 confirmLabel="Send invoice"
               />
             </>
@@ -209,6 +215,7 @@ export default async function InvoicePage({ params }: Props) {
                 emailEnabled={process.env.CLIENT_EMAIL_ENABLED === "true"}
                 defaultEmail={doc.billTo.lines.find((l) => l.includes("@")) ?? ""}
                 paid={invoice.status === "paid"}
+                late={invoice.shownStatus === "overdue"}
               />
             </CardContent>
           </Card>

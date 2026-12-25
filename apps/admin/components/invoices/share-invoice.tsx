@@ -47,6 +47,7 @@ export function ShareInvoice({
   emailEnabled,
   defaultEmail,
   paid = false,
+  late = false,
 }: {
   invoiceId: string;
   sent: boolean;
@@ -59,6 +60,8 @@ export function ShareInvoice({
   emailEnabled: boolean;
   defaultEmail: string;
   paid?: boolean;
+  /** Past its due date: the WhatsApp text is a reminder. */
+  late?: boolean;
 }) {
   const [link, setLink] = useState<string | null>(null);
   return (
@@ -136,7 +139,7 @@ export function ShareInvoice({
               <div className="flex flex-wrap gap-2">
                 <CopyButton text={link} label="Copy link" />
                 <CopyButton
-                  text={whatsappText({ contact, number, company, amount, due, link, paid })}
+                  text={whatsappText({ contact, number, company, amount, due, link, paid, late })}
                   label="Copy for WhatsApp"
                 />
               </div>

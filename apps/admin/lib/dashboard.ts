@@ -110,6 +110,7 @@ export const ATTENTION_KINDS = {
   follow_up: { tag: "Follow-up", variant: "warning" },
   new_leads: { tag: "New lead", variant: "info" },
   renewal: { tag: "Renewal", variant: "warning" },
+  stopping: { tag: "Stopping", variant: "warning" },
   warranty: { tag: "Warranty", variant: "neutral" },
 } as const satisfies Record<
   string,
@@ -144,6 +145,8 @@ export const SUBSCRIPTION_STATES = {
   due_soon: { label: "Due soon", variant: "warning" },
   grace: { label: "Grace period", variant: "danger" },
   pause_flag: { label: "Pause flag", variant: "danger" },
+  stopping: { label: "Stopping", variant: "warning" },
+  stop_now: { label: "Has stopped", variant: "danger" },
   starts_at_go_live: { label: "Starts at go-live", variant: "info" },
   paused: { label: "Paused", variant: "neutral" },
   ended: { label: "Ended", variant: "neutral" },
@@ -176,6 +179,57 @@ export function renewalTiming(
   return pauseFlagOn ? `${late} · pause flag on ${formatDay(pauseFlagOn)}` : late;
 }
 
+type TimingRow = {
+  period: string;
+  state: string;
+  days_to_renewal: number | null;
+  days_late: number;
+  pause_flag_on: string | null;
+  invoice_status: string | null;
+  invoice_due_on: string | null;
+  paid_until: string | null;
+  stops_on: string | null;
+};
+
+type PaidRow = { period: string; state: string; currency: string; amount_minor: number };
+
+/** What clients pay each year or each month, with extras; not paused, stopped or ended ones. */
+export function paidPer(period: "year" | "month", rows: PaidRow[]): string {
+  const totals = new Map<string, bigint>();
+  for (const row of rows) {
+    if (row.period !== period || ["paused", "stop_now", "ended"].includes(row.state)) continue;
+    totals.set(row.currency, (totals.get(row.currency) ?? 0n) + BigInt(row.amount_minor));
+  }
+  return perCurrency(Object.fromEntries([...totals].map(([c, sum]) => [c, String(sum)])));
+}
+
+/** Where a subscription stands, in a few words; monthly and stopping clients too. */
+export function subscriptionTiming(row: TimingRow, formatDay: (d: string) => string): string {
+  if (row.state === "stopping" && row.stops_on) return `Stops on ${formatDay(row.stops_on)}`;
+  if (row.state === "stop_now" && row.stops_on) return `Stopped on ${formatDay(row.stops_on)}`;
+  if (row.period !== "month")
+    return renewalTiming(row.days_to_renewal, row.state, row.pause_flag_on, formatDay);
+  switch (row.state) {
+    case "starts_at_go_live":
+      return "Starts at go-live";
+    case "grace":
+      return (
+        `${plural(row.days_late, "day")} late` +
+        (row.pause_flag_on ? ` · pause flag on ${formatDay(row.pause_flag_on)}` : "")
+      );
+    case "pause_flag":
+      return `${plural(row.days_late, "day")} late`;
+    case "due_soon":
+      return row.invoice_status === "draft" || !row.invoice_due_on
+        ? "Invoice ready to send"
+        : `Due ${formatDay(row.invoice_due_on)}`;
+    case "active":
+      return row.paid_until ? `Paid until ${formatDay(row.paid_until)}` : "—";
+    default:
+      return "—";
+  }
+}
+
 export type ReminderChip = { label: string; state: "done" | "skipped" | "failed" | "todo" };
 
 /** 30, 14 and 3 days before: the invoice sent, then the two reminders. */
@@ -204,23 +258,23 @@ export function reminderChips(row: {
 export const JOB_RULES = [
   [
     "renewal_invoice",
-    "Prepare the renewal invoice 30 days before",
-    "Uses the client's renewal amount. Sent at once when client email is on; a draft for you to send while it is off.",
+    "Prepare the next invoice",
+    "By the year: 30 days before the renewal. By the month: 7 days before the month, due on its first day. Sent at once when client email is on; a draft for you to send while it is off.",
   ],
   [
     "reminders",
-    "Reminders 14 and 3 days before the due date",
-    "Only while the invoice is unpaid. Emailed when client email is on.",
+    "Reminders while an invoice is unpaid",
+    "By the year: 14 and 3 days before the due date. By the month: once, when it is 3 days late. Emailed when client email is on.",
   ],
   [
     "pause_flag",
-    "Flag for pause after 30 days overdue",
-    "An admin exports the data, sends it and pauses the system. Nothing happens automatically.",
+    "Flag for pause when a client is late",
+    "After 30 days for a yearly client, 14 days for a monthly one. An admin exports the data, sends it and pauses the system. Nothing happens automatically.",
   ],
   [
     "warranty_flag",
     "Warn when a Handover warranty ends within 45 days",
-    "A reminder to offer a paid support plan.",
+    "A reminder to offer maintenance.",
   ],
 ] as const;
 

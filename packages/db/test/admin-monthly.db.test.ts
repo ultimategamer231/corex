@@ -511,6 +511,30 @@ describe("late, voided and deleted", () => {
     expect((await overview(c)).next).toBe("2027-03-12");
   });
 
+  it("a waiting invoice is news from the moment it was made, also when it is made ahead", async () => {
+    await setToday("2027-03-12");
+    const c = await newClient("Ahead Bar", {}, "2027-03-12");
+    const since = async () => {
+      const [row] = await asAdmin((tx) =>
+        tx.unsafe<{ same: boolean }[]>(
+          `select a.since = i.created_at as same from ${schema}.attention_items() a
+           join ${schema}.invoices i on a.href = '/invoices/' || i.id
+           where i.contract_id = $1 and i.status = 'draft'`,
+          [c.contractId],
+        ),
+      );
+      return row;
+    };
+    // The first one is due today: the bell must still count it as new.
+    const first = await create(c);
+    expect(await since()).toEqual({ same: true });
+    // For a month that is still far away: opening the bell must be able to clear it.
+    await call(`issue_invoice($1)`, [first]);
+    await pay(first, 4500);
+    await create(c, 3);
+    expect(await since()).toEqual({ same: true });
+  });
+
   it("editing a draft keeps its month", async () => {
     await setToday("2027-03-12");
     const c = await newClient("Edited Draft", {}, "2027-03-12");

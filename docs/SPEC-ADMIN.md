@@ -99,9 +99,9 @@ Money follows `SPEC.md` CORE-04/05: integer minor units plus currency; USD and L
 | `client_contacts` | `client_id`, `name`, `title`, `email`, `phone`, `is_primary`, `is_billing` |
 | `contracts` | `client_id`, `number` (`CT-YYYY-NNN`, sequential), `product` (`school_college`/`school_highschool`/`clinic`/`finance`/`loyalty`/`church`/`custom`), `plan` (`managed`/`handover`), `total_minor`, `currency`, `signed_on`, `milestone_scheme` (default `50/30/20`) |
 | `deployments` | `client_id`, `contract_id`, `product_version`, `environment` (`setup`/`staging`/`live`/`paused`/`ended`), `app_url`, `supabase_project_ref`, `schema_name`, `hosting`, `target_go_live`, `went_live_on`, `warranty_ends_on`, `hosting_cost_minor_per_month`, `hosting_cost_currency` |
-| `subscriptions` | `client_id`, `contract_id`, `renewal_amount_minor`, `currency`, `starts_on` (go-live), `next_renewal_on`, `paused_at`, `ended_at` |
+| `subscriptions` | `client_id`, `contract_id`, `purpose` (`managed`/`maintenance`), `period` (`year`/`month`), `renewal_amount_minor` (one period, without extras), `currency`, `months_per_invoice`, `extras`, `starts_on` (go-live), `next_renewal_on`, `billed_from` and `anchor_day` (monthly), `notice_on`, `stops_on`, `paused_at`, `ended_at` |
 | `client_documents` | `client_id`, `name`, `storage_path`, `size_bytes`, `mime_type`; private bucket, signed URLs (10 minutes) |
-| `price_list_items` | `name`, `kind` (`product`/`addon`), `managed_year1_minor`, `renewal_minor`, `handover_minor`, `unit_label`, `active` |
+| `price_list_items` | `name`, `kind` (`product`/`addon`), `managed_year1_minor`, `renewal_minor`, `handover_minor`, `monthly_minor`, `setup_minor`, `unit_label`, `active` |
 | `invoices`, `invoice_lines`, `payments`, `receipts` | **reuse the Version 1 core billing tables.** Add to `invoices`: `party_type = 'client'`, `contract_id`, `kind` (`milestone`/`renewal`/`custom`), `milestone_no`, `discount_type` (`percent`/`fixed`/null), `discount_value`, `discount_minor`, `discount_reason` (internal), `tax_rate_bp`, `tax_minor`, `note`, `sent_at`, `emailed_to`, `public_token_hash`, `public_expires_at` |
 | `email_log` | `to`, `cc`, `subject`, `template`, `entity_type`, `entity_id`, `resend_id`, `status` (`queued`/`sent`/`failed`/`skipped_disabled`), `error` |
 | `hub_tools`, `hub_files`, `hub_pictures`, `hub_orders`, `hub_links`, `hub_previews`, `hub_downloads`, `hub_retired_addresses` | Business Hub (Section 8.3); private bucket `{schema}_hub` |
@@ -171,7 +171,7 @@ Shared: `Sidebar.dc.html` and `Topbar.dc.html` (global search, notifications, Ne
 | Open pipeline | Leads in `new`, `contacted`, `demo_booked`, `quoted`; sub-line: count and sum of quotes sent (per currency) |
 | Outstanding | Sum of balances of `sent`, `partially_paid` and overdue invoices, **per currency**; sub-line: overdue count |
 | Collected this year | Sum of posted payments this calendar year, per currency |
-| Needs attention | Overdue invoices; follow-ups due today or tomorrow; uncontacted new leads; renewals due within 30 days; warranties ending within 45 days; clients past 30 days overdue (pause flag). Each links to its record |
+| Needs attention | Overdue invoices; follow-ups due today or tomorrow; uncontacted new leads; renewals due within 30 days; warranties ending within 45 days; clients past 30 days overdue, or 14 days for a monthly invoice (pause flag); clients who are stopping. Each links to its record |
 | Lead pipeline | Count per stage; win rate = won ÷ (won + lost) this year |
 | Collected by month | USD by month for the current year as a bar chart; LRD shown separately, never added |
 | Renewals | Next renewals and grace periods |
@@ -197,8 +197,8 @@ All figures come from the database through tested query functions, not computed 
 
 ### 8.2 Clients
 
-- Status shown in lists is derived, not stored: `setting up` (deployment not live), `active`, `renewal due` (within 30 days), `grace period` (renewal unpaid past due), `paused`, `ended`, `in warranty` (Handover, before `warranty_ends_on`).
-- Hosting-cost check: show a warning when the yearly renewal amount is below (monthly hosting cost × 12 × the multiplier from Settings). Compare only when both use the same currency; otherwise show "cannot compare".
+- Status shown in lists is derived, not stored: `setting up` (deployment not live), `active`, `renewal due` (within 30 days), `grace period` (renewal unpaid past due), `stopping` (notice given), `paused`, `ended`, `in warranty` (Handover, before `warranty_ends_on`). A monthly client follows its invoices: `renewal due` while one is waiting, `grace period` once one is late.
+- Hosting-cost check: show a warning when what the client pays in a year is below (monthly hosting cost × 12 × the multiplier from Settings). Compare only when both use the same currency; otherwise show "cannot compare".
 - Documents: PDF, JPG, PNG up to 10 MB in a private bucket; download through signed URLs.
 
 ### 8.3 Business Hub (owner's decision, 24 December 2026)
@@ -254,7 +254,7 @@ The owner publishes, edits and deletes the Business Hub's templates and handbook
 | PAY-03 | Each posted payment creates a receipt automatically, in the same transaction |
 | PAY-04 | Status updates automatically: `sent` → `partially_paid` → `paid`; overdue is derived from the due date |
 | PAY-05 | Payments are voided with a reason, never deleted; voiding recalculates the balance and status and voids its receipt |
-| PAY-06 | Paying a renewal invoice moves the subscription's `next_renewal_on` forward one year |
+| PAY-06 | Paying a yearly renewal invoice moves the subscription's `next_renewal_on` forward one year |
 
 ### 9.4 Documents (PDF)
 
@@ -277,7 +277,30 @@ The owner publishes, edits and deletes the Business Hub's templates and handbook
 - Templates (React Email or plain HTML through Resend): sign-in code, invite, invoice (PDF attached + client view link), receipt (PDF attached), renewal reminders.
 - **The sending domain is not verified in Resend yet.** While `CLIENT_EMAIL_ENABLED=false`, the Email buttons show as disabled with the hint "Verify the sending domain in Settings to email clients", and Download plus Copy for WhatsApp still work. Every attempt is recorded in `email_log`.
 - **Sign-in codes also need a verified domain to reach other admins.** Domain verification is a launch blocker for the admin in production.
-- WhatsApp: "Copy for WhatsApp" copies a prepared message with amount, due date and client view link. No WhatsApp API in this release.
+- WhatsApp: "Copy for WhatsApp" copies a prepared message with amount, due date and client view link; for a late invoice the message is a reminder. No WhatsApp API in this release.
+
+### 9.7 Monthly billing and maintenance [must] (owner's approval, 25 December 2026)
+
+Plan: `docs/monthly-billing-plan.md`. Migration `packages/db/admin/migrations/0019_monthly_billing.sql`. Tests: `packages/db/test/admin-monthly.db.test.ts` and `e2e/admin/monthly.spec.ts`.
+
+| ID | Rule |
+| --- | --- |
+| BIL-01 | A Managed client pays by the year or by the month. By the month, the contract is the setup: one payment, before the work begins |
+| BIL-02 | The first month starts, and is due, on the day of going live. A day entered long afterwards starts with the month that is running |
+| BIL-03 | The invoice for a month is made 7 days before it starts, once, and is due on its first day. Sent later than that, it is due on the day it is sent |
+| BIL-04 | Months are counted from the first day, never from the previous date. A client who starts on the 31st pays on the last day of shorter months |
+| BIL-05 | An unpaid month does not hold back the next one. After two unpaid months (drafts count, an invoice for three months counts as three) no more are made by themselves; an admin can still make one |
+| BIL-06 | One reminder, when a monthly invoice is 3 days late |
+| BIL-07 | 14 days after the due date the client is flagged; an admin may pause. The job never pauses anything |
+| BIL-08 | A voided payment reopens only its invoice. A voided invoice or a deleted draft opens its month again |
+| BIL-09 | Notice is 30 days. A monthly client then pays to the end of the month that has started, a yearly one keeps the year they paid for. No invoice goes past the last day |
+| BIL-10 | Maintenance is for Handover clients who ask for it, by the year or by the month, and starts the day after the free warranty |
+| BIL-11 | Yearly clients: dates, invoices and reminders as before (PAY-06) |
+| BIL-12 | Changing between yearly and monthly waits until no renewal invoice is open |
+
+- Extras (for example an extra branch) are lines on the same invoice. One invoice covers 1, 3, 6 or 12 months.
+- A paused system gets no invoices, and the time it was paused is not billed by the month.
+- New prices are used from the next invoice; invoices already made do not change.
 
 ---
 
@@ -287,14 +310,14 @@ Use the scheduler Version 1 already uses (GitHub Actions or Vercel Cron) to call
 
 | Step | Rule |
 | --- | --- |
-| Renewal invoice | 30 days before `next_renewal_on`, create the renewal invoice if none exists for that period, send it (email if enabled) |
-| Reminders | 14 and 3 days before due, if unpaid |
-| Grace | After the due date, the subscription is in grace for 30 days; nothing is switched off |
-| Pause flag | At 30 days overdue, show "Pause flag" on dashboard and subscription. An admin exports the client's data, sends it and pauses by hand; the job never pauses anything |
+| Renewal invoice | 30 days before `next_renewal_on` (7 days for a monthly client, 9.7), create the renewal invoice if none exists for that period, send it (email if enabled) |
+| Reminders | 14 and 3 days before due, if unpaid; for a monthly invoice once, 3 days after |
+| Grace | After the due date, the subscription is in grace for 30 days (monthly: 14); nothing is switched off |
+| Pause flag | At 30 days overdue (monthly: 14), show "Pause flag" on dashboard and subscription. An admin exports the client's data, sends it and pauses by hand; the job never pauses anything |
 | Warranties | Flag Handover warranties ending within 45 days |
 | Business Hub | Remove the name and number of buyers 2 years after their order (HUBA-14) |
 
-**[must]** The job is idempotent (running it twice in a day changes nothing the second time), each rule can be switched off in Settings, and every run is logged.
+**[must]** The job is idempotent (running it twice in a day changes nothing the second time), each rule can be switched off in Settings, and every run is logged. A client whose invoice cannot be made is named in the log and does not stop the others.
 
 ---
 

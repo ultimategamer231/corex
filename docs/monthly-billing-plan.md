@@ -1,6 +1,6 @@
 # Monthly billing: the plan
 
-**Status:** waiting for your approval. Nothing is built yet.
+**Status:** approved by you on 25 December 2026, and built. How to use it: section 7 of [admin-guide.md](admin-guide.md). The rules with their numbers: section 9.7 of [SPEC-ADMIN.md](SPEC-ADMIN.md).
 
 ## Why
 
@@ -16,7 +16,7 @@ The website also offers maintenance after a one-time purchase, by the year or by
 - **Subscriptions page:** who pays by the month, what is paid until when, and who is late.
 - **Paying ahead:** one invoice can cover 1, 3, 6 or 12 months.
 
-## Five rules to approve
+## The five rules
 
 ### 1. When the invoice comes
 
@@ -63,7 +63,3 @@ Each part is tested before the next one. You approve once, here.
 - The unique index on contract and `renewal_for` already prevents two invoices for one period.
 - A voided invoice opens its period again; a voided payment only reopens the invoice.
 - The two-unpaid-months stop counts sent, unpaid invoices of that contract.
-
-## To start
-
-Say "approved", or tell Claude which rule to change.

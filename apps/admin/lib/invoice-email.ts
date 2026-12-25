@@ -21,6 +21,45 @@ export async function billingEmail(db: AdminDb, clientId: string): Promise<strin
   return data?.email ?? null;
 }
 
+/** Yearly: 14 and 3 days before the due date. Monthly: once, when it is late. */
+export type ReminderStage = "14d" | "3d" | "late";
+
+/** The subject and first lines of an invoice email or a reminder. */
+export function invoiceEmailText(p: {
+  number: string;
+  company: string;
+  amount: string;
+  due: string;
+  reminder?: ReminderStage;
+}): { subject: string; heading: string; opening: string } {
+  const { number, company, amount, due } = p;
+  if (!p.reminder) {
+    return {
+      subject: `Invoice ${number} from ${company}`,
+      heading: `Invoice ${number}`,
+      opening: `Please find invoice ${number} for ${amount}, due ${due}. The PDF is attached.`,
+    };
+  }
+  const paid = "If you have already paid, thank you, and please ignore this message.";
+  return p.reminder === "late"
+    ? {
+        subject: `Reminder: invoice ${number} from ${company} was due ${due}`,
+        heading: `Reminder: invoice ${number}`,
+        opening: `Invoice ${number} was due ${due}, and ${amount} is not paid yet. ${paid} If you need more time, please reply and tell us.`,
+      }
+    : {
+        subject: `Reminder: invoice ${number} from ${company} is due ${due}`,
+        heading: `Reminder: invoice ${number}`,
+        opening: `A reminder that invoice ${number} for ${amount} is due ${due}. ${paid}`,
+      };
+}
+
+const REMINDER_WHEN: Record<ReminderStage, string> = {
+  "14d": "14 days before due",
+  "3d": "3 days before due",
+  late: "after the due date",
+};
+
 export type InvoiceEmailResult =
   { kind: "not_sendable" } | { kind: "done"; status: EmailStatus; number: string };
 
@@ -35,7 +74,7 @@ export async function emailInvoice(
   invoiceId: string,
   to: string,
   options: {
-    reminder?: "14d" | "3d";
+    reminder?: ReminderStage;
     actorId?: string | null;
     context?: RequestContext;
   } = {},
@@ -56,12 +95,13 @@ export async function emailInvoice(
   const amount = doc.grand.value;
   const due = doc.meta[1]?.value ?? "";
   const company = billing.company.name;
-  const subject = options.reminder
-    ? `Reminder: invoice ${number} from ${company} is due ${due}`
-    : `Invoice ${number} from ${company}`;
-  const opening = options.reminder
-    ? `A reminder that invoice ${number} for ${amount} is due ${due}. If you have already paid, thank you, and please ignore this message.`
-    : `Please find invoice ${number} for ${amount}, due ${due}. The PDF is attached.`;
+  const { subject, heading, opening } = invoiceEmailText({
+    number,
+    company,
+    amount,
+    due,
+    reminder: options.reminder,
+  });
   const pdf = await renderBillingPdf(doc);
   const status = await sendEmail(service, {
     to,
@@ -72,21 +112,17 @@ export async function emailInvoice(
     audience: "client",
     attachments: [{ filename: `${number}.pdf`, content: pdf }],
     text: `Hello,\n\n${opening}\nView it online and download the PDF here (valid 30 days):\n${link}\n\n${company}`,
-    html: simpleEmailHtml(
-      options.reminder ? `Reminder: invoice ${number}` : `Invoice ${number}`,
-      ["Hello,", opening],
-      {
-        label: "View the invoice",
-        url: link,
-      },
-    ),
+    html: simpleEmailHtml(heading, ["Hello,", opening], {
+      label: "View the invoice",
+      url: link,
+    }),
   });
   if (status === "sent") {
     await logEvent(service, {
       area: "invoices",
       action: options.reminder ? "renewal_reminder_emailed" : "invoice_emailed",
       summary: options.reminder
-        ? `Emailed a renewal reminder (${options.reminder === "14d" ? "14" : "3"} days before due) for invoice ${number} to ${to}`
+        ? `Emailed a reminder (${REMINDER_WHEN[options.reminder]}) for invoice ${number} to ${to}`
         : `Emailed invoice ${number} to ${to}`,
       actorId: options.actorId ?? null,
       actorType: options.actorId ? "admin" : "system",

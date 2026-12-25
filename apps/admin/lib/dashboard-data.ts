@@ -44,6 +44,18 @@ export type SubscriptionRow = {
   invoice_due_on: string | null;
   reminder_14d: string | null;
   reminder_3d: string | null;
+  reminder_late: string | null;
+  purpose: string;
+  period: string;
+  months_per_invoice: number;
+  /** One period with the extras; renewal_amount_minor is without them. */
+  amount_minor: number;
+  paid_until: string | null;
+  days_late: number;
+  unpaid_months: number;
+  stops_on: string | null;
+  /** Monthly: the first day the shown invoice covers. */
+  invoice_for: string | null;
 };
 
 export async function subscriptionRows(db: AdminDb): Promise<SubscriptionRow[]> {

@@ -11,6 +11,7 @@ import Link from "next/link";
 import { ClientStatusBadge } from "@/components/clients/status-badge";
 import { inGroup, money, STATUS_GROUPS, type StatusGroup } from "@/lib/clients";
 import { clientSummaries } from "@/lib/clients-data";
+import { paidPer } from "@/lib/dashboard";
 import { clientBalances } from "@/lib/invoices-data";
 import { getAdminSession } from "@/lib/session";
 
@@ -43,12 +44,7 @@ export default async function ClientsPage({ searchParams }: Props) {
   };
   const rows = all.filter((c) => inGroup(c.status, group));
   const managed = all.filter((c) => c.plan === "Managed").length;
-  const renewals = new Map<string, bigint>();
-  for (const c of all) {
-    const s = c.subscription;
-    if (!s || s.ended_at || c.status === "ended") continue;
-    renewals.set(s.currency, (renewals.get(s.currency) ?? 0n) + BigInt(s.renewal_amount_minor));
-  }
+  const subscriptions = all.flatMap((c) => c.overview ?? []);
   const href = (status: StatusGroup) => {
     const p = new URLSearchParams();
     if (status !== "all") p.set("status", status);
@@ -70,17 +66,11 @@ export default async function ClientsPage({ searchParams }: Props) {
         }
       />
 
-      <dl className="grid gap-4 sm:grid-cols-3">
+      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Clients" value={String(all.length)} />
         <Stat label="Managed plan" value={String(managed)} />
-        <Stat
-          label="Yearly renewals"
-          value={
-            renewals.size === 0
-              ? "—"
-              : [...renewals].map(([currency, total]) => money(total, currency)).join(" · ")
-          }
-        />
+        <Stat label="Renewals per year" value={paidPer("year", subscriptions)} />
+        <Stat label="Payments per month" value={paidPer("month", subscriptions)} />
       </dl>
 
       <nav aria-label="Client status" className="overflow-x-auto">

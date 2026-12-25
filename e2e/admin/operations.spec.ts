@@ -69,7 +69,7 @@ test("subscriptions list renewals with their status, reminders and warranties (S
   await expect(
     page.getByRole("heading", { level: 1, name: "Subscriptions and renewals" }),
   ).toBeVisible();
-  const table = page.getByRole("region", { name: "Managed plan renewals" });
+  const table = page.getByRole("region", { name: "Paid by the year" });
   const riverside = table.getByRole("row", { name: /Riverside Traders/ });
   await expect(riverside).toContainText("Due soon");
   await expect(riverside).toContainText(/In \d+ days/);

@@ -975,8 +975,10 @@ as $$
     case s.purpose when 'maintenance' then 'Monthly maintenance · ' else 'Monthly payment · ' end
       || {{schema}}.money_text(s.amount_minor, s.currency) || ' a month',
     case when s.invoice_status = 'draft' then '/invoices/' || s.invoice_id else '/clients/' || s.client_id end,
-    ((case when s.invoice_status = 'draft' then s.invoice_for else s.next_renewal_on end - 7)::timestamp
-      at time zone 'Africa/Monrovia'),
+    -- A draft is news from the moment it was made, whatever month it is for.
+    case when s.invoice_status = 'draft'
+      then (select i.created_at from {{schema}}.invoices i where i.id = s.invoice_id)
+      else (s.next_renewal_on - 7)::timestamp at time zone 'Africa/Monrovia' end,
     5
   from subs s cross join today t
   where s.period = 'month' and s.state in ('active', 'due_soon', 'grace', 'pause_flag', 'stopping', 'stop_now')
@@ -999,7 +1001,7 @@ as $$
   -- Handover warranties ending within 45 days.
   select 'warranty', d.client_id,
     c.name || ' warranty ends ' || to_char(d.warranty_ends_on, 'FMDD Mon'),
-    case when m.id is null then 'Handover plan · offer a paid support plan'
+    case when m.id is null then 'Handover plan · offer maintenance before it ends'
       else 'Handover plan · maintenance is arranged' end,
     '/clients/' || d.client_id,
     ((d.warranty_ends_on - 45)::timestamp at time zone 'Africa/Monrovia'),

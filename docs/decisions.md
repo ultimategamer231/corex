@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**26 major** and **213 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church, the hospital and clinic upgrade and the new sidebar.
+**27 major** and **230 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church, the hospital and clinic upgrade, the new sidebar and monthly billing.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -114,9 +114,7 @@
 
 #### M-16. Loyalty clients who pay by the month are invoiced by hand for now
 
-- **Decision:** Corex Admin keeps its yearly renewals. For a Loyalty client on $45 a month, you make each invoice yourself in Corex Admin.
-- **Why:** automatic monthly invoices change how Corex bills every client. That deserves its own careful piece of work, and there is no monthly client yet.
-- **To change it:** tell Claude when the first monthly client is close, and it will add monthly renewals.
+- **No longer needed.** Since 25 December Corex Admin makes monthly invoices by itself, with the five rules you approved. See [M-27](#m-27-time-a-system-is-paused-is-not-billed-by-the-month).
 
 ### Corex Church
 
@@ -181,6 +179,14 @@
 - **Decision:** it shows allergies in red and out-of-range values, but does not check doses or whether two medicines fit together.
 - **Why:** a wrong "this is safe" is worse than none. Such checks need a licensed medicine database and medical review.
 - **To change it:** large, and it costs money each year.
+
+### Monthly billing
+
+#### M-27. Time a system is paused is not billed by the month
+
+- **Decision:** when you pause a monthly client, no invoices are made. When you set the system to live again, a new month starts that day, and the days in between are free. If the running month already has an invoice, the dates simply go on. An invoice that was already sent stays, and is still owed.
+- **Why:** a client who could not use the system would not pay for that time, and you would be voiding invoices by hand.
+- **To change it:** small. Say "bill the paused time too".
 
 ---
 
@@ -425,6 +431,26 @@ Read these only if something in the demo looks odd.
 212.  **A long name at the foot of the sidebar stays on one line.** The full name shows when it fits, otherwise the first name and an initial ("Emmanuel S."), or the title and last name ("Dr. Kpan"). Pointing at it, or opening the account menu, shows the whole name.
 213.  **When the sign-in service does not answer, the page says so.** It used to say the email or password was not correct, also when both were right. In Corex Admin such a try also no longer counts towards the 15-minute pause (you approved this on 24 December); wrong passwords and codes count as before, and the activity log shows both.
 
+### Monthly billing
+
+214.  **A go-live day that you enter late starts with the month that is running.** Older months are never invoiced afterwards.
+215.  **The first invoice is ready the moment you mark a system live,** not the next morning. With client email on, it goes out by itself the next morning.
+216.  **An invoice that you send late is due on the day you send it.** The next months keep their dates.
+217.  **Two unpaid months are counted in months, and drafts count too.** One open invoice for three months is already more than two.
+218.  **The last day is the first new month at least 30 days after the notice,** and never before a day that is already invoiced. A yearly client keeps the year they paid for.
+219.  **A client who gave notice before going live simply ends,** with nothing to pay.
+220.  **A new price or extra counts from the next invoice.** Invoices already made keep their price.
+221.  **Changing between yearly and monthly waits until the open invoice is paid, voided or deleted,** so no client gets two invoices for the same time.
+222.  **To skip a month, change the date of the next month.** Admin refuses days that are already on an invoice.
+223.  **A draft that you delete is made again the next morning,** as long as that month is still open.
+224.  **A setup of zero is not possible.** Every contract in Admin needs an amount above zero. To give the setup away, type a small amount and do not invoice it.
+225.  **"Create next invoice" makes the same invoice as the daily check.** Before, a renewal made by hand opened an empty form with the numbers filled in, and could differ.
+226.  **If one client's invoice cannot be made, the others still get theirs,** and the log names that client. Before, one problem stopped the whole morning.
+227.  **Setting a system to Paused or Ended now also stops its invoices.** Before, a yearly client whose system was ended still got a renewal invoice. This fault was already there.
+228.  **Yearly and monthly amounts are never added together.** The Clients and Subscriptions pages show two totals.
+229.  **The WhatsApp text for a late invoice is now a reminder,** also for yearly invoices and single payments: "was due ... and is not paid yet. If you have already paid, please tell us."
+230.  **A client who bought the system stays "Active" when their maintenance ends.** They still own it.
+
 ---
 
 ## Business Hub
@@ -513,5 +539,5 @@ These wait in [your to-do list](owner-todo.md) and do not stop other work.
 
 What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
 
-- **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124. M-16: D127. M-22 to M-26: D142.
-- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144. 126 to 137: D145. 138 to 146: D146. 147 to 156: D147. 157 to 167: D148. 168 to 177: D149. 178 to 186: D150. 187 to 195: D151. 196 to 203: D152. 204 to 209: D153. 210 and 211: D154. 212 and 213: D155.
+- **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124. M-16: D127. M-22 to M-26: D142. M-27: D160.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144. 126 to 137: D145. 138 to 146: D146. 147 to 156: D147. 157 to 167: D148. 168 to 177: D149. 178 to 186: D150. 187 to 195: D151. 196 to 203: D152. 204 to 209: D153. 210 and 211: D154. 212 and 213: D155. 214 to 230: D160.

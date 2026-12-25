@@ -1,4 +1,4 @@
-import { billingEmail, emailInvoice } from "./invoice-email";
+import { billingEmail, emailInvoice, type ReminderStage } from "./invoice-email";
 import { sendPush } from "./push";
 import { dailyMessage } from "./push-messages";
 import type { RequestContext } from "./request-context";
@@ -7,7 +7,7 @@ import type { AdminDb } from "./supabase";
 type JobResult = {
   run_id: string;
   renewals: { invoice_id: string; sent: boolean }[];
-  reminders: { reminder_id: string; invoice_id: string; stage: "14d" | "3d"; queued: boolean }[];
+  reminders: { reminder_id: string; invoice_id: string; stage: ReminderStage; queued: boolean }[];
   summary: Record<string, unknown>;
 };
 

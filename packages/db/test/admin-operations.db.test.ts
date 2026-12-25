@@ -341,7 +341,7 @@ describe("subscription states and Needs attention (SPEC-ADMIN.md 7, 10)", () => 
         expect.objectContaining({ kind: "renewal", title: "Riverside Traders renews in 30 days" }),
         expect.objectContaining({
           kind: "warranty",
-          detail: "Handover plan · offer a paid support plan",
+          detail: "Handover plan · offer maintenance before it ends",
         }),
       ]),
     );

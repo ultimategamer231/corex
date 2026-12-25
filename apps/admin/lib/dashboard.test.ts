@@ -4,14 +4,22 @@ import {
   chartSummary,
   mainAndRest,
   monthBars,
+  paidPer,
   perCurrency,
   reminderChips,
   renewalTiming,
   ruleOn,
+  subscriptionTiming,
   unreadCount,
   winRate,
 } from "./dashboard";
-import { priceItemSchema, priceOptions, renewalsConfig, renewalsSchema } from "./price-list";
+import {
+  priceItemRow,
+  priceItemSchema,
+  priceOptions,
+  renewalsConfig,
+  renewalsSchema,
+} from "./price-list";
 
 describe("dashboard figures on screen (SPEC-ADMIN.md 7)", () => {
   it("never adds USD and LRD; USD first", () => {
@@ -96,6 +104,53 @@ describe("subscriptions (SPEC-ADMIN.md 10)", () => {
     ).toEqual({ label: "30d", state: "todo" });
   });
 
+  it("says where a monthly or stopping client stands", () => {
+    const row = {
+      period: "month",
+      state: "active",
+      days_to_renewal: 18,
+      days_late: 0,
+      pause_flag_on: null,
+      invoice_status: "paid",
+      invoice_due_on: null,
+      paid_until: "2027-04-11",
+      stops_on: null,
+    };
+    const day = (d: string) => d;
+    const say = (change: object) => subscriptionTiming({ ...row, ...change }, day);
+    expect(say({})).toBe("Paid until 2027-04-11");
+    expect(say({ state: "due_soon", invoice_status: "draft" })).toBe("Invoice ready to send");
+    expect(say({ state: "due_soon", invoice_status: "issued", invoice_due_on: "2027-04-12" })).toBe(
+      "Due 2027-04-12",
+    );
+    expect(say({ state: "grace", days_late: 1, pause_flag_on: "2027-04-26" })).toBe(
+      "1 day late · pause flag on 2027-04-26",
+    );
+    expect(say({ state: "pause_flag", days_late: 14 })).toBe("14 days late");
+    expect(say({ state: "stopping", stops_on: "2027-05-12" })).toBe("Stops on 2027-05-12");
+    expect(say({ period: "year", state: "stop_now", stops_on: "2027-05-12" })).toBe(
+      "Stopped on 2027-05-12",
+    );
+    expect(say({ state: "starts_at_go_live" })).toBe("Starts at go-live");
+    // Yearly clients read as before.
+    expect(say({ period: "year", state: "due_soon" })).toBe("In 18 days");
+  });
+
+  it("keeps what is paid by the year and by the month apart", () => {
+    const row = { period: "year", state: "active", currency: "USD", amount_minor: 60000 };
+    const rows = [
+      row,
+      { ...row, period: "month", amount_minor: 8500 },
+      { ...row, period: "month", amount_minor: 4500, state: "grace" },
+      { ...row, period: "month", amount_minor: 4500, state: "paused" },
+      { ...row, period: "month", amount_minor: 4500, state: "stop_now" },
+      { ...row, amount_minor: 900000, currency: "LRD" },
+    ];
+    expect(paidPer("year", rows)).toBe("US$600.00 · L$9,000.00");
+    expect(paidPer("month", rows)).toBe("US$130.00");
+    expect(paidPer("month", [])).toBe("—");
+  });
+
   it("treats every job rule as on unless switched off", () => {
     expect(ruleOn({}, "reminders")).toBe(true);
     expect(ruleOn({ job_reminders: "false" }, "reminders")).toBe(false);
@@ -126,6 +181,12 @@ describe("Settings → Price list and Renewals", () => {
       handover: null,
       active: true,
     });
+    const monthly = priceItemSchema.safeParse(form({ monthly: "45", setup: "150" }));
+    expect(monthly.success && priceItemRow(monthly.data)).toMatchObject({
+      monthly_minor: 4500,
+      setup_minor: 15000,
+      renewal_minor: null,
+    });
     const none = priceItemSchema.safeParse(form({}));
     expect(none.success).toBe(false);
     const bad = priceItemSchema.safeParse(form({ managed: "-5" }));
@@ -142,6 +203,8 @@ describe("Settings → Price list and Renewals", () => {
         managed_year1_minor: 10000,
         renewal_minor: null,
         handover_minor: 10000,
+        monthly_minor: 4500,
+        setup_minor: 15000,
         unit_label: "per day",
         active: true,
       },
@@ -153,6 +216,8 @@ describe("Settings → Price list and Renewals", () => {
         managed_year1_minor: 1,
         renewal_minor: null,
         handover_minor: null,
+        monthly_minor: null,
+        setup_minor: null,
         unit_label: null,
         active: false,
       },
@@ -160,6 +225,8 @@ describe("Settings → Price list and Renewals", () => {
     expect(options.map((o) => o.label)).toEqual([
       "On-site training, Managed: year 1 · US$100.00 per day",
       "On-site training, Handover · US$100.00 per day",
+      "On-site training, Per month · US$45.00 per day",
+      "On-site training, Setup · US$150.00 per day",
     ]);
     expect(options[0]).toMatchObject({ description: "On-site training", unitMinor: 10000 });
   });

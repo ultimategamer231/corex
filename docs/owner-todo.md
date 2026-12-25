@@ -2,7 +2,7 @@
 
 Only the things that need you. Claude updates this list after every block of work.
 
-**Last updated:** 24 December 2026
+**Last updated:** 25 December 2026
 
 ## At a glance
 
@@ -14,9 +14,9 @@ Only the things that need you. Claude updates this list after every block of wor
 | 4. Corex Loyalty         | After part 1       | Ready for you |
 | 5. Corex Church          | With part 4        | Ready for you |
 | 6. Hospital & Clinic     | After part 1       | Ready for you |
-| 7. Business Hub          | Today              | Ready for you |
+| 7. Business Hub          | When you have time | Ready for you |
 | 8. Hotel & Guesthouse    | Today              | Started       |
-| 9. Monthly billing       | Today              | Ready for you |
+| 9. Monthly billing       | No hurry           | Ready for you |
 
 All six demos are live since 24 December: College, School, Hospital & Clinic, Finance, Loyalty and Church.
 
@@ -224,7 +224,9 @@ The clinic demo grew into a hospital: lab, wards, pharmacy, online booking, trea
 
 Free tools and guides at corexlr.com/hub, and one paid file. Live since 24 December ([audit report](audits/business-hub.md)). The plan: [business-hub-plan.md](business-hub-plan.md).
 
-### To do now
+### When you have time
+
+The website works without these. Until you do them, the guides are online but no Excel file is.
 
 Claude checked the three workbooks: every formula gives the right answer. The checked zip is in the chat.
 
@@ -233,7 +235,7 @@ Claude checked the three workbooks: every formula gives the right answer. The ch
   - On **Start Here**, links 1 to 4 each select the example boxes.
   - The lists in the cream boxes open.
   - Print preview shows a few pages, not dozens. Look at Payments, Contributions and Cashbook.
-- [ ] **Add the three tools** in Admin, Business Hub. The texts are in the zip, file `what-to-type-in-admin.md`
+- [ ] **Add the three tools** in Admin, Business Hub. The texts are in the zip, file `what-to-type-in-admin.md`. The steps are in section 7b of [admin-guide.md](admin-guide.md)
 - [ ] **Order the cashbook once with your own number,** to see what a buyer sees
 
 ### Read and approve
@@ -258,13 +260,21 @@ A new product, built by a second Claude session on its own branch. It never merg
 
 ## 9. Monthly billing
 
-Loyalty and Church clients can pay by the month, but Corex Admin only makes yearly invoices by itself.
+Built with the five rules you approved. Corex Admin now makes monthly and maintenance invoices by itself. How it works: section 7 of [admin-guide.md](admin-guide.md).
 
-- [ ] **Read the plan** in [monthly-billing-plan.md](monthly-billing-plan.md) and say "approved", or which of the five rules to change
+- [x] The plan and its five rules approved
+- [ ] **Merge it into the live Admin:** tell Claude "merge". Until then the live Admin still works as before.
+- [ ] **Put rule 4 in your contracts:** 30 days' notice, and the month that has started is not paid back
+- [ ] **Add the monthly prices** in Admin, **Settings**, **Price list**: Loyalty $45 and setup $150, Church $70 and setup $200, extra branch $20
+- [ ] [M-27](decisions.md#m-27-time-a-system-is-paused-is-not-billed-by-the-month): a paused client does not pay for the paused time
 
 ---
 
 ## Done
+
+**25 December 2026**
+
+- [x] Monthly billing: the plan and its five rules approved
 
 **24 December 2026**
 

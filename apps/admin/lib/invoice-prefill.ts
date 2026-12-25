@@ -1,12 +1,12 @@
 import { contractProductLabel, milestoneAmounts } from "./clients";
-import { formatDay } from "./format";
 import { type EditorLine, type EditorValues } from "@/components/invoices/invoice-editor";
 import { majorText } from "./invoices";
 import type { AdminDb } from "./supabase";
 
 /**
- * A new draft's values: a payment milestone or the yearly renewal from the client's
- * contract (SPEC-ADMIN.md 9.1), or an empty custom invoice.
+ * A new draft's values: a payment milestone from the client's contract (SPEC-ADMIN.md 9.1),
+ * or an empty custom invoice. Renewals and months are made by the database
+ * (create_renewal_draft), so they are the same by hand and from the daily job.
  */
 export async function prefill(
   db: AdminDb,
@@ -24,7 +24,7 @@ export async function prefill(
     notes: "",
     lines: [],
   };
-  if (!params.clientId || (params.kind !== "milestone" && params.kind !== "renewal")) {
+  if (!params.clientId || params.kind !== "milestone") {
     return { values: base };
   }
   const { data: contract } = await db
@@ -37,56 +37,33 @@ export async function prefill(
   if (!contract) return { values: base, error: "This client has no contract." };
   const product = contractProductLabel(contract.product);
 
-  if (params.kind === "milestone") {
-    const n = params.milestone ?? 1;
-    const scheme = contract.milestone_scheme;
-    const amounts = milestoneAmounts(BigInt(contract.total_minor), scheme);
-    const amount = amounts[n - 1];
-    if (amount === undefined) return { values: base, error: "This milestone does not exist." };
-    const line: EditorLine = {
-      description: `Milestone ${n} of ${scheme.length} (${scheme[n - 1]}%)`,
-      details: `${product}, contract ${contract.number}`,
-      quantity: "1",
-      price: majorText(amount),
-    };
-    return {
-      values: {
-        ...base,
-        kind: "milestone",
-        contractId: contract.id,
-        milestoneNo: n,
-        currency: contract.currency,
-        lines: [line],
-      },
-    };
-  }
-
+  const n = params.milestone ?? 1;
+  const scheme = contract.milestone_scheme;
+  const amounts = milestoneAmounts(BigInt(contract.total_minor), scheme);
+  const amount = amounts[n - 1];
+  if (amount === undefined) return { values: base, error: "This milestone does not exist." };
   const { data: sub } = await db
     .from("subscriptions")
-    .select("renewal_amount_minor, currency, next_renewal_on")
+    .select("period, purpose")
     .eq("contract_id", contract.id)
     .maybeSingle();
-  if (!sub?.next_renewal_on) {
-    return { values: base, error: "The subscription starts when the client goes live." };
-  }
-  const end = new Date(`${sub.next_renewal_on}T00:00:00Z`);
-  end.setUTCFullYear(end.getUTCFullYear() + 1);
-  end.setUTCDate(end.getUTCDate() - 1);
+  const line: EditorLine = {
+    description:
+      sub?.period === "month" && sub.purpose === "managed"
+        ? "Setup"
+        : `Milestone ${n} of ${scheme.length} (${scheme[n - 1]}%)`,
+    details: `${product}, contract ${contract.number}`,
+    quantity: "1",
+    price: majorText(amount),
+  };
   return {
     values: {
       ...base,
-      kind: "renewal",
+      kind: "milestone",
       contractId: contract.id,
-      renewalFor: sub.next_renewal_on,
+      milestoneNo: n,
       currency: contract.currency,
-      lines: [
-        {
-          description: "Yearly renewal",
-          details: `${product}, ${formatDay(sub.next_renewal_on)} to ${formatDay(end.toISOString().slice(0, 10))}`,
-          quantity: "1",
-          price: majorText(sub.renewal_amount_minor),
-        },
-      ],
+      lines: [line],
     },
   };
 }

@@ -4,7 +4,7 @@ Running log for the Corex MVP build. Read this first at the start of every sessi
 
 ## Current status
 
-Updated 24 December 2026. The release with the School demo upgrade, Corex Loyalty and Corex Church is merged (#62) and live: all six Vercel projects deployed, the six demo databases rebuilt, admin migrations 0015 and 0016 applied. The hospital (H1 to H13) followed the same day (#63) and is live too, with admin migration 0017. Autopilot is on (`CLAUDE.md`, `docs/decisions.md`).
+Updated 25 December 2026. The release with the School demo upgrade, Corex Loyalty and Corex Church is merged (#62) and live: all six Vercel projects deployed, the six demo databases rebuilt, admin migrations 0015 and 0016 applied. The hospital (H1 to H13) followed the same day (#63) and is live too, with admin migration 0017. Autopilot is on (`CLAUDE.md`, `docs/decisions.md`).
 
 | Part                                                   | State                                                                                                                                                    | Where to read more                                         |
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -14,6 +14,7 @@ Updated 24 December 2026. The release with the School demo upgrade, Corex Loyalt
 | Corex Church (new product)                             | Built and audited (C1 to C12); demo live since 24 December                                                                                               | `docs/church-plan.md`, `apps/church/README.md`             |
 | Hospital & Clinic Management (upgrade of Clinic)       | Mock-ups approved, plan written; blocks H1 to H13 done and live since 24 December                                                                        | `docs/clinic-plan.md`, `docs/clinic-upgrade.md`            |
 | Business Hub (corexlr.com/hub)                         | Built, audited and verified (B1 to B8), released on 24 December 2026 with the owner's approval; the three workbooks are still to be checked and uploaded | `docs/business-hub-plan.md`, `docs/audits/business-hub.md` |
+| Monthly billing and maintenance (Corex Admin)          | Built and tested on 25 December 2026; not merged yet                                                                                                     | `docs/monthly-billing-plan.md`, `docs/SPEC-ADMIN.md` 9.7   |
 | Corex Admin for Android                                | Blocks M1 to M4 built and merged; **not yet run on a real phone**; M5 remains                                                                            | `docs/admin-android-plan.md` (status at the top)           |
 
 **What is next:** the owner tries the demos (owner-todo parts 1, 4, 5 and 6). Then the College upgrade, when the owner has chosen from the ideas.
@@ -195,6 +196,12 @@ Updated 24 December 2026. The release with the School demo upgrade, Corex Loyalt
   its own letter spacing on top. `e2e/web/menu-width.spec.ts` now switches that rounding on everywhere
   (`--font-render-hinting=full`, the same positions as in GitHub's picture) and asks for 8px to spare; the menu has at
   least 13px, and the header from before PR #68 fails it. In `main` with the next merge.
+- **Monthly billing** (2026-12-25) The owner approved `docs/monthly-billing-plan.md` as written. Migration `admin/0019`
+  (rules BIL-01 to BIL-12, SPEC-ADMIN.md 9.7), the screens (new client, client's page, Subscriptions, Dashboard, Price
+  list), invoice, reminder and WhatsApp texts, guide. The next month is worked out from the live invoices, so a deleted
+  draft or a voided invoice opens its month again. Found and fixed on the way: an ended or paused system still got
+  renewal invoices, and one client's error stopped the daily job for all (D160). Not merged yet; after the merge run
+  `web-database.yml` for 0019.
 
 ## Owner answers (2026-10-23, 2026-10-24)
 

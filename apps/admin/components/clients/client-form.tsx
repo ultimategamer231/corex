@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { createClient } from "@/app/(app)/clients/actions";
-import { CLIENT_PLANS, CONTRACT_PRODUCTS, SCHEME_CHOICES } from "@/lib/clients";
+import { ExtrasEditor } from "@/components/clients/billing-fields";
+import { BILLING_PERIODS, CLIENT_PLANS, CONTRACT_PRODUCTS, SCHEME_CHOICES } from "@/lib/clients";
 
 export type ClientFormValues = {
   leadId?: string;
@@ -36,6 +37,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export function ClientForm({ values }: { values: ClientFormValues }) {
   const router = useRouter();
   const [plan, setPlan] = useState(values.plan ?? "managed");
+  const [billing, setBilling] = useState("year");
+  const monthly = plan === "managed" && billing === "month";
   const [currency, setCurrency] = useState(values.currency ?? "USD");
   return (
     <ActionForm
@@ -110,32 +113,61 @@ export function ClientForm({ values }: { values: ClientFormValues }) {
                 <option value="LRD">LRD</option>
               </Select>
             </FormField>
-            <FormField name="total" label="Contract amount" required>
-              <Input inputMode="decimal" defaultValue={values.total ?? ""} placeholder="2,500.00" />
+            <FormField name="total" label={monthly ? "Setup, once" : "Contract amount"} required>
+              <Input
+                inputMode="decimal"
+                defaultValue={values.total ?? ""}
+                placeholder={monthly ? "150.00" : "2,500.00"}
+              />
             </FormField>
           </div>
           <FormField name="signedOn" label="Signing date" required>
             <Input type="date" defaultValue={values.signedOn} />
           </FormField>
-          <FormField
-            name="scheme"
-            label="Payment split (%)"
-            required
-            hint="Percentages that add up to 100, for example 70/30"
-          >
-            <Input defaultValue="70/30" list="scheme-choices" autoComplete="off" />
-          </FormField>
+          {plan === "managed" ? (
+            <FormField name="billing" label="They pay" required>
+              <Select value={billing} onChange={(e) => setBilling(e.target.value)}>
+                {BILLING_PERIODS.map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+          ) : null}
+          {monthly ? null : (
+            <FormField
+              name="scheme"
+              label="Payment split (%)"
+              required
+              hint="Percentages that add up to 100, for example 70/30"
+            >
+              <Input defaultValue="70/30" list="scheme-choices" autoComplete="off" />
+            </FormField>
+          )}
           {plan === "managed" ? (
             <FormField
+              key={billing}
               name="renewal"
-              label={`Yearly renewal (${currency})`}
+              label={monthly ? `Price per month (${currency})` : `Yearly renewal (${currency})`}
               required
-              hint="Charged each year from one year after go-live"
+              hint={
+                monthly
+                  ? "The first month is due on the day the system goes live"
+                  : "Charged each year from one year after go-live"
+              }
             >
-              <Input inputMode="decimal" placeholder="600.00" />
+              <Input inputMode="decimal" placeholder={monthly ? "45.00" : "600.00"} />
             </FormField>
           ) : null}
         </div>
+        {monthly ? (
+          <p className="text-sm text-ink-soft">
+            The setup is paid before the work begins. After that an invoice is made 7 days before
+            each month, due on its first day.
+          </p>
+        ) : null}
+        {plan === "managed" ? <ExtrasEditor currency={currency} monthly={monthly} /> : null}
         <datalist id="scheme-choices">
           {SCHEME_CHOICES.map((choice) => (
             <option key={choice} value={choice} />
@@ -161,8 +193,8 @@ export function ClientForm({ values }: { values: ClientFormValues }) {
           </div>
         </div>
         <p className="text-sm text-muted">
-          The client starts in &quot;Setting up&quot;. Payment invoices for the milestones are
-          created from the client&apos;s page once invoicing is available.
+          The client starts in &quot;Setting up&quot;. The invoices for the
+          {monthly ? " setup" : " milestones"} are created from the client&apos;s page.
         </p>
       </Section>
 

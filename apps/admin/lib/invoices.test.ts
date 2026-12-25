@@ -167,6 +167,7 @@ describe("SPEC-ADMIN.md 9.4 and 9.6: documents and WhatsApp text", () => {
       contract_id: null,
       milestone_no: null,
       renewal_for: null,
+      renewal_until: null,
       issue_date: "2026-10-31",
       due_date: "2026-11-07",
       payment_terms_days: 7,
@@ -226,6 +227,69 @@ describe("SPEC-ADMIN.md 9.4 and 9.6: documents and WhatsApp text", () => {
     ]);
     expect(paid.grand).toEqual({ label: "BALANCE DUE", value: "US$0.00", tone: "primary" });
     expect(draft.meta[1]?.value).toBe("7 days after sending");
+  });
+
+  it("a monthly draft shows the day its month starts as the due date, or today when that has passed", async () => {
+    const { invoiceDocument } = await import("./billing-document");
+    const billing = billingFrom("Corex Digital Solutions", {});
+    const month = {
+      id: "i2",
+      display_number: null,
+      kind: "renewal",
+      status: "draft",
+      currency: "USD",
+      party_id: "c1",
+      contract_id: "k1",
+      milestone_no: null,
+      renewal_for: "2027-04-12",
+      renewal_until: "2027-05-11",
+      issue_date: null,
+      due_date: null,
+      payment_terms_days: 7,
+      subtotal_minor: 4500,
+      discount_type: null,
+      discount_value: null,
+      discount_minor: 0,
+      discount_reason: null,
+      tax_rate_bp: 0,
+      tax_minor: 0,
+      total_minor: 4500,
+      notes: null,
+      sent_at: null,
+      void_reason: null,
+      voided_at: null,
+      created_at: "2027-04-05T07:00:00Z",
+      clientName: "Seaview Lounge",
+      paidMinor: 0,
+      balanceMinor: 0,
+      shownStatus: "draft" as const,
+    };
+    const billTo = { name: "Seaview Lounge", lines: [] };
+    const on = (day: string) =>
+      invoiceDocument(month, [], billing, billTo, new Date(`${day}T09:00:00Z`));
+    expect(on("2027-04-05").meta[1]?.value).toBe("12 Apr 2027");
+    expect(on("2027-04-15").meta[1]?.value).toBe("15 Apr 2027");
+    expect(on("2027-04-05").terms).toBe("Payment is due on the due date shown above.");
+  });
+
+  it("the emails say when the invoice is due, and a late one that it was due", async () => {
+    const { invoiceEmailText } = await import("./invoice-email");
+    const p = {
+      number: "CX-27-04-003",
+      company: "Corex Digital Solutions",
+      amount: "US$45.00",
+      due: "12 Apr 2027",
+    };
+    expect(invoiceEmailText(p).subject).toBe("Invoice CX-27-04-003 from Corex Digital Solutions");
+    expect(invoiceEmailText({ ...p, reminder: "14d" })).toEqual(
+      invoiceEmailText({ ...p, reminder: "3d" }),
+    );
+    expect(invoiceEmailText({ ...p, reminder: "3d" }).subject).toContain("is due 12 Apr 2027");
+    const late = invoiceEmailText({ ...p, reminder: "late" });
+    expect(late.subject).toBe(
+      "Reminder: invoice CX-27-04-003 from Corex Digital Solutions was due 12 Apr 2027",
+    );
+    expect(late.opening).toContain("US$45.00 is not paid yet");
   });
 
   it("builds a receipt with the full payment date, the status and what was paid before", async () => {
@@ -303,5 +367,19 @@ describe("SPEC-ADMIN.md 9.4 and 9.6: documents and WhatsApp text", () => {
       "Hello,",
       "Here is invoice CX-26-10-001 from Corex Digital Solutions for US$1,250.00. It is paid in full.",
     ]);
+    // Past its due date it is a reminder, also when the client has paid a part.
+    expect(
+      whatsappText({
+        contact: "Esther Dolo",
+        number: "CX-27-04-003",
+        company: "Corex Digital Solutions",
+        amount: "US$45.00",
+        due: "12 Apr 2027",
+        link: "https://admin.example/i/abc",
+        late: true,
+      }),
+    ).toBe(
+      "Hello Esther Dolo,\nA reminder from Corex Digital Solutions: invoice CX-27-04-003 was due 12 Apr 2027, and US$45.00 is not paid yet.\nView it and download the PDF here (valid 30 days): https://admin.example/i/abc\nIf you have already paid, please tell us. If you need more time, just reply.\nThank you.",
+    );
   });
 });

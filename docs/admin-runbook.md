@@ -7,9 +7,9 @@ Setting it up (the domain, email, Vercel, Supabase, GitHub, your first admin acc
 ## Day to day
 
 - **Every morning**: the dashboard's **Needs attention** list and the bell show overdue invoices, follow-ups, new leads, renewals and ending warranties.
-- **Renewals**: 30 days before a renewal, the daily check sends the renewal invoice by email from `billing@corexlr.com` (with `CLIENT_EMAIL_ENABLED=true`). You can also share it with **Copy for WhatsApp**.
+- **Renewals**: 30 days before a renewal, the daily check sends the renewal invoice by email from `billing@corexlr.com` (with `CLIENT_EMAIL_ENABLED=true`). You can also share it with **Copy for WhatsApp**. For a client who pays by the month it is 7 days before each month.
 - **Invoices**: after **Send invoice**, use **Email** (PDF attached, with a client view link) or **Copy for WhatsApp**.
-- **Pause flag**: a client 30 days past renewal is flagged. Export their data, send it to them, and pause their system yourself. Nothing is paused automatically.
+- **Pause flag**: a client 30 days past renewal is flagged; by the month, 14 days. Export their data, send it to them, and pause their system yourself. Nothing is paused automatically.
 - **Lost phone**: another admin resets your authenticator in **Settings** → **Team**. If you are the only admin: `pnpm admin:reset-authenticator` (`apps/admin/README.md`).
 - **Checking the activity log**: `pnpm admin:verify-log --project web` reports whether any entry was changed.
 

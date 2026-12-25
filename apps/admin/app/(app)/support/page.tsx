@@ -39,7 +39,7 @@ export default async function SupportPage({ searchParams }: Props) {
     <>
       <PageHeader
         title="Support"
-        description="Issues, requests and questions from clients. Useful proof when you offer a paid support plan."
+        description="Issues, requests and questions from clients. Useful proof when you offer maintenance."
         actions={<AddSupportDialog clients={clients.data ?? []} />}
       />
       <nav aria-label="Show" className="mb-6 flex gap-2">

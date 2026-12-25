@@ -44,6 +44,36 @@ describe("derived client status (SPEC-ADMIN.md 8.2)", () => {
     expect(clientStatus({ ...handover, warrantyEndsOn: "2026-10-28" }, today)).toBe("active");
   });
 
+  it("follows the invoices of a monthly client, not the 30 days of a yearly one", () => {
+    const monthly = { ...live, period: "month", nextRenewalOn: "2026-11-05" };
+    const as = (subscriptionState: string) =>
+      clientStatus({ ...monthly, subscriptionState }, today);
+    expect(as("active")).toBe("active");
+    expect(as("due_soon")).toBe("renewal_due");
+    expect(as("grace")).toBe("grace_period");
+    expect(as("pause_flag")).toBe("grace_period");
+    expect(as("stopping")).toBe("stopping");
+    expect(as("stop_now")).toBe("stopping");
+    expect(clientStatus({ ...live, subscriptionState: "stopping" }, today)).toBe("stopping");
+    expect(inGroup("stopping", "active")).toBe(true);
+  });
+
+  it("a client who bought the system stays active when maintenance ends", () => {
+    const bought = { ...live, plan: "handover", warrantyEndsOn: "2026-10-01" };
+    expect(clientStatus({ ...bought, nextRenewalOn: "2026-10-17" }, today)).toBe("grace_period");
+    expect(
+      clientStatus(
+        {
+          ...bought,
+          nextRenewalOn: "2026-10-17",
+          subscriptionEnded: true,
+          subscriptionState: "ended",
+        },
+        today,
+      ),
+    ).toBe("active");
+  });
+
   it("groups statuses into the list's tabs", () => {
     expect(inGroup("in_warranty", "active")).toBe(true);
     expect(inGroup("grace_period", "due")).toBe(true);
@@ -131,6 +161,45 @@ describe("new client form (LEAD-06)", () => {
     expect(paths).toEqual(expect.arrayContaining(["renewal", "contactPhone", "scheme"]));
     const handover = newClientSchema.parse({ ...form, plan: "handover", renewal: "" });
     expect(createClientPayload(handover).renewal_minor).toBeNull();
+  });
+
+  it("takes a setup and a price per month, with extras and no payment split", () => {
+    const monthly = {
+      ...form,
+      billing: "month",
+      total: "150",
+      renewal: "45",
+      scheme: undefined,
+      extraName: ["Extra branch", ""],
+      extraQuantity: ["2", "1"],
+      extraPrice: ["20", ""],
+    };
+    expect(createClientPayload(newClientSchema.parse(monthly))).toMatchObject({
+      billing_period: "month",
+      total_minor: 15000,
+      renewal_minor: 4500,
+      milestone_scheme: [100],
+      extras: [{ name: "Extra branch", quantity: 2, unit_amount_minor: 2000 }],
+    });
+    // A Handover client never pays by the month here, whatever the form still holds.
+    const handover = newClientSchema.parse({ ...monthly, plan: "handover", scheme: "70/30" });
+    expect(createClientPayload(handover)).toMatchObject({
+      billing_period: "year",
+      milestone_scheme: [70, 30],
+      extras: [],
+    });
+    for (const bad of [
+      { extraPrice: ["0", ""] },
+      { extraPrice: ["", ""] },
+      { extraQuantity: ["1.5", "1"] },
+      { extraQuantity: ["0", "1"] },
+      { extraName: ["", ""] },
+      { renewal: "" },
+    ]) {
+      expect(newClientSchema.safeParse({ ...monthly, ...bad }).success, JSON.stringify(bad)).toBe(
+        false,
+      );
+    }
   });
 
   it("maps a lead's interest to a contract product", () => {

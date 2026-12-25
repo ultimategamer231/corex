@@ -487,7 +487,7 @@ async function PricesSection() {
   const { data } = await supabase
     .from("price_list_items")
     .select(
-      "id, name, kind, currency, managed_year1_minor, renewal_minor, handover_minor, unit_label, active",
+      "id, name, kind, currency, managed_year1_minor, renewal_minor, handover_minor, monthly_minor, setup_minor, unit_label, active",
     )
     .order("kind")
     .order("position")
@@ -509,7 +509,7 @@ async function PricesSection() {
           <EmptyState
             icon={<Tags aria-hidden="true" />}
             title="No prices yet"
-            description="Add your products and add-ons with their Managed, renewal and Handover prices."
+            description="Add your products and add-ons with their yearly, monthly and Handover prices."
           />
         ) : (
           <TableScroll label="Price list">
@@ -525,6 +525,12 @@ async function PricesSection() {
                   </Th>
                   <Th scope="col" className="text-right">
                     Handover
+                  </Th>
+                  <Th scope="col" className="text-right">
+                    Per month
+                  </Th>
+                  <Th scope="col" className="text-right">
+                    Setup
                   </Th>
                   <Th scope="col">
                     <span className="sr-only">Actions</span>
@@ -550,6 +556,12 @@ async function PricesSection() {
                     </Td>
                     <Td className="text-right whitespace-nowrap">
                       {priceText(item.handover_minor, item.currency)}
+                    </Td>
+                    <Td className="text-right whitespace-nowrap">
+                      {priceText(item.monthly_minor, item.currency)}
+                    </Td>
+                    <Td className="text-right whitespace-nowrap">
+                      {priceText(item.setup_minor, item.currency)}
                     </Td>
                     <Td>
                       <div className="flex flex-wrap justify-end gap-2">
@@ -624,6 +636,12 @@ function PriceDialog({ item }: { item?: PriceItem }) {
         </FormField>
         <FormField name="handover" label="Handover">
           <Input inputMode="decimal" defaultValue={amount(item?.handover_minor)} />
+        </FormField>
+        <FormField name="monthly" label="Per month">
+          <Input inputMode="decimal" defaultValue={amount(item?.monthly_minor)} />
+        </FormField>
+        <FormField name="setup" label="Setup (monthly)">
+          <Input inputMode="decimal" defaultValue={amount(item?.setup_minor)} />
         </FormField>
       </div>
       <FormField name="unitLabel" label="Unit" hint="For example per day or per hour">

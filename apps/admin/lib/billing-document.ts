@@ -29,7 +29,8 @@ function companyLines(b: BillingSettings): string[] {
   );
 }
 
-function footer(b: BillingSettings, termsDays: number) {
+/** `termsDays` null: due on its own date (a monthly invoice), not days after sending. */
+function footer(b: BillingSettings, termsDays: number | null) {
   return {
     questions: [b.company.email, b.company.phone, b.company.website].filter((l): l is string =>
       Boolean(l),
@@ -37,9 +38,11 @@ function footer(b: BillingSettings, termsDays: number) {
     paymentInfo: b.paymentInstructions ?? "Add payment instructions in Settings.",
     terms:
       b.invoiceTerms ??
-      (termsDays === 0
-        ? "Payment is due on the invoice date."
-        : `Payment is due within ${termsDays} days.`),
+      (termsDays === null
+        ? "Payment is due on the due date shown above."
+        : termsDays === 0
+          ? "Payment is due on the invoice date."
+          : `Payment is due within ${termsDays} days.`),
   };
 }
 
@@ -63,6 +66,11 @@ export function invoiceDocument(
   const c = invoice.currency;
   const draft = invoice.status === "draft";
   const terms = invoice.payment_terms_days ?? billing.termsDays;
+  // Sent today, a monthly invoice is due when its month starts, or today if that has passed.
+  const monthlyDue =
+    invoice.renewal_until && invoice.renewal_for
+      ? [invoice.renewal_for, now.toISOString().slice(0, 10)].sort().at(-1)
+      : null;
   const totals: BillingDocData["totals"] = [
     { label: "Subtotal", value: money(invoice.subtotal_minor, c) },
   ];
@@ -101,7 +109,10 @@ export function invoiceDocument(
       { label: "Issued", value: invoice.issue_date ? fullDay(invoice.issue_date) : "on sending" },
       {
         label: "Due",
-        value: invoice.due_date ? fullDay(invoice.due_date) : `${terms} days after sending`,
+        value:
+          invoice.due_date || monthlyDue
+            ? fullDay(invoice.due_date ?? monthlyDue)
+            : `${terms} days after sending`,
       },
     ],
     status,
@@ -131,7 +142,7 @@ export function invoiceDocument(
         .join(" · "),
       amount: money(p.amountMinor, c),
     })),
-    ...footer(billing, terms),
+    ...footer(billing, monthlyDue ? null : terms),
     generatedAt: formatDateTime(now),
   };
 }

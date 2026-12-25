@@ -67,6 +67,15 @@ export const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {
   void: "Void",
 };
 
+/** The invoice status subscription_overview() returns, in words. */
+export const INVOICE_STATUS_TEXT: Record<string, string> = {
+  draft: "Draft, ready to send",
+  issued: "Sent",
+  partially_paid: "Partly paid",
+  paid: "Paid",
+  overdue: "Overdue",
+};
+
 /** PAY-04: the stored status, with overdue derived from the due date. */
 export function invoiceStatus(
   stored: string,
@@ -285,7 +294,7 @@ export function majorText(minorUnits: bigint | number): string {
 
 /**
  * The WhatsApp text with amount, due date and the client view link (SPEC-ADMIN.md 9.6).
- * A paid invoice says so instead of naming a due date.
+ * A paid invoice says so instead of naming a due date; a late one is a reminder.
  */
 export function whatsappText(p: {
   contact: string | null;
@@ -295,13 +304,20 @@ export function whatsappText(p: {
   due: string;
   link: string;
   paid?: boolean;
+  late?: boolean;
 }): string {
+  const late = Boolean(p.late) && !p.paid;
   return [
     `Hello${p.contact ? ` ${p.contact}` : ""},`,
     p.paid
       ? `Here is invoice ${p.number} from ${p.company} for ${p.amount}. It is paid in full.`
-      : `Here is invoice ${p.number} from ${p.company} for ${p.amount}, due ${p.due}.`,
+      : late
+        ? `A reminder from ${p.company}: invoice ${p.number} was due ${p.due}, and ${p.amount} is not paid yet.`
+        : `Here is invoice ${p.number} from ${p.company} for ${p.amount}, due ${p.due}.`,
     `View it and download the PDF here (valid 30 days): ${p.link}`,
+    ...(late
+      ? ["If you have already paid, please tell us. If you need more time, just reply."]
+      : []),
     "Thank you.",
   ].join("\n");
 }

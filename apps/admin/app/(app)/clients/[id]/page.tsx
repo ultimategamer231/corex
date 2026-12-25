@@ -1,4 +1,3 @@
-import { Alert } from "@corex/ui/components/alert";
 import { Badge } from "@corex/ui/components/badge";
 import { buttonVariants } from "@corex/ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@corex/ui/components/card";
@@ -20,11 +19,11 @@ import {
   saveContact,
   saveContract,
   saveDeployment,
-  saveSubscription,
 } from "../actions";
 import { FormField } from "@/components/action-form";
 import { DocumentUpload } from "@/components/clients/document-upload";
 import { ClientStatusBadge } from "@/components/clients/status-badge";
+import { SubscriptionCard } from "@/components/clients/subscription-card";
 import { InvoiceStatusBadge } from "@/components/invoices/status-badge";
 import { ConfirmAction } from "@/components/confirm-action";
 import { FormDialog } from "@/components/form-dialog";
@@ -37,11 +36,13 @@ import {
   clientPlanLabel,
   ENVIRONMENTS,
   environmentLabel,
+  extrasOf,
+  extrasTotal,
   hostingCheck,
   milestoneAmounts,
   money,
 } from "@/lib/clients";
-import { clientSummary, hostingMultiple } from "@/lib/clients-data";
+import { type ClientSummary, clientSummary, hostingMultiple } from "@/lib/clients-data";
 import { formatDateTime, formatDay, todayIso } from "@/lib/format";
 import { fetchInvoices, outstandingTotals } from "@/lib/invoices-data";
 import { invoiceStatus } from "@/lib/invoices";
@@ -208,7 +209,7 @@ export default async function ClientPage({ params, searchParams }: Props) {
         </ul>
       </nav>
 
-      {tab === "overview" ? <Overview id={id} /> : null}
+      {tab === "overview" ? <Overview id={id} summary={summary} /> : null}
       {tab === "invoices" ? <ClientInvoices id={id} /> : null}
       {tab === "contacts" ? <Contacts id={id} /> : null}
       {tab === "documents" ? <Documents id={id} /> : null}
@@ -218,56 +219,48 @@ export default async function ClientPage({ params, searchParams }: Props) {
   );
 }
 
-async function Overview({ id }: { id: string }) {
+async function Overview({ id, summary }: { id: string; summary: ClientSummary }) {
   const { supabase } = await getAdminSession();
-  const [{ data: contract }, { data: deployment }, { data: subscription }, minimum] =
-    await Promise.all([
-      supabase
-        .from("contracts")
-        .select(
-          "id, number, product, plan, total_minor, currency, signed_on, milestone_scheme, notes",
-        )
-        .eq("client_id", id)
-        .order("signed_on", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-      supabase
-        .from("deployments")
-        .select(
-          "id, product_version, environment, app_url, supabase_project_ref, schema_name, hosting, target_go_live, went_live_on, warranty_ends_on, hosting_cost_minor_per_month, hosting_cost_currency",
-        )
-        .eq("client_id", id)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-      supabase
-        .from("subscriptions")
-        .select("id, renewal_amount_minor, currency, starts_on, next_renewal_on")
-        .eq("client_id", id)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-      hostingMultiple(supabase),
-    ]);
+  const { subscription } = summary;
+  const monthly = subscription?.period === "month" && subscription.purpose === "managed";
+  const [{ data: contract }, { data: deployment }, minimum] = await Promise.all([
+    supabase
+      .from("contracts")
+      .select(
+        "id, number, product, plan, total_minor, currency, signed_on, milestone_scheme, notes",
+      )
+      .eq("client_id", id)
+      .order("signed_on", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from("deployments")
+      .select(
+        "id, product_version, environment, app_url, supabase_project_ref, schema_name, hosting, target_go_live, went_live_on, warranty_ends_on, hosting_cost_minor_per_month, hosting_cost_currency",
+      )
+      .eq("client_id", id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    hostingMultiple(supabase),
+  ]);
   const { data: contractInvoices } = contract
     ? await supabase
         .from("invoices")
-        .select("id, kind, milestone_no, renewal_for, status, display_number, due_date")
+        .select("id, kind, milestone_no, status, display_number, due_date")
         .eq("contract_id", contract.id)
+        .eq("kind", "milestone")
         .neq("status", "void")
     : { data: [] };
-  const milestoneInvoice = new Map(
-    (contractInvoices ?? []).filter((i) => i.kind === "milestone").map((i) => [i.milestone_no, i]),
-  );
-  const renewalInvoice = (contractInvoices ?? []).find(
-    (i) => i.kind === "renewal" && i.renewal_for === subscription?.next_renewal_on,
-  );
+  const milestoneInvoice = new Map((contractInvoices ?? []).map((i) => [i.milestone_no, i]));
   const today = todayIso();
 
   const check = hostingCheck(
     subscription
       ? {
-          amountMinor: BigInt(subscription.renewal_amount_minor),
+          amountMinor:
+            BigInt(subscription.renewal_amount_minor + extrasTotal(extrasOf(subscription.extras))) *
+            (subscription.period === "month" ? 12n : 1n),
           currency: subscription.currency,
         }
       : null,
@@ -285,11 +278,11 @@ async function Overview({ id }: { id: string }) {
       <Card className="lg:col-span-2">
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
           <div className="flex flex-col gap-1">
-            <CardTitle>Payment milestones</CardTitle>
+            <CardTitle>{monthly ? "Setup" : "Payment milestones"}</CardTitle>
             {contract ? (
               <p className="text-sm text-muted">
                 Contract {contract.number} · signed {formatDay(contract.signed_on)} ·{" "}
-                {contract.milestone_scheme.join(" / ")}
+                {monthly ? "paid before the work begins" : contract.milestone_scheme.join(" / ")}
               </p>
             ) : null}
           </div>
@@ -361,8 +354,9 @@ async function Overview({ id }: { id: string }) {
                           {i + 1}
                         </span>
                         <span>
-                          Milestone {i + 1} of {contract.milestone_scheme.length} (
-                          {contract.milestone_scheme[i]}%)
+                          {monthly
+                            ? "Setup"
+                            : `Milestone ${i + 1} of ${contract.milestone_scheme.length} (${contract.milestone_scheme[i]}%)`}
                         </span>
                       </span>
                       <span className="flex items-center gap-3">
@@ -385,7 +379,9 @@ async function Overview({ id }: { id: string }) {
                               className={buttonVariants({ variant: "secondary", size: "sm" })}
                             >
                               Create invoice
-                              <span className="sr-only"> for milestone {i + 1}</span>
+                              <span className="sr-only">
+                                {monthly ? " for the setup" : ` for milestone ${i + 1}`}
+                              </span>
                             </Link>
                           );
                         })()}
@@ -417,7 +413,7 @@ async function Overview({ id }: { id: string }) {
               triggerLabel="Edit deployment"
               triggerIcon={<Pencil aria-hidden="true" />}
               title="Edit deployment"
-              description="Setting it to Live records today as the go-live date if none is given, and starts the subscription or warranty."
+              description="Setting it to Live records today as the go-live date if none is given, and starts the subscription or warranty. Paused and Ended also stop the invoices."
             >
               <input type="hidden" name="deploymentId" value={deployment.id} />
               <div className="grid gap-4 sm:grid-cols-2">
@@ -523,106 +519,17 @@ async function Overview({ id }: { id: string }) {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-          <CardTitle>{contract?.plan === "handover" ? "Handover" : "Subscription"}</CardTitle>
-          {subscription ? (
-            <FormDialog
-              action={saveSubscription}
-              triggerLabel="Edit subscription"
-              triggerIcon={<Pencil aria-hidden="true" />}
-              title="Edit subscription"
-              description="The renewal date moves forward a year when a renewal invoice is paid (from Block A4)."
-            >
-              <input type="hidden" name="subscriptionId" value={subscription.id} />
-              <FormField
-                name="renewal"
-                label={`Yearly renewal (${subscription.currency})`}
-                required
-              >
-                <Input
-                  inputMode="decimal"
-                  defaultValue={major(subscription.renewal_amount_minor)}
-                />
-              </FormField>
-              <FormField
-                name="nextRenewalOn"
-                label="Next renewal"
-                hint="Set when the client goes live; change it only to correct it"
-              >
-                <Input type="date" defaultValue={subscription.next_renewal_on ?? ""} />
-              </FormField>
-            </FormDialog>
-          ) : null}
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {contract?.plan === "handover" ? (
-            <p className="text-[15px] text-ink-soft">
-              Handover plan: the client hosts the system. No yearly subscription; a 60-day warranty
-              starts at go-live
-              {deployment?.warranty_ends_on
-                ? ` and ends ${formatDay(deployment.warranty_ends_on)}`
-                : ""}
-              .
-            </p>
-          ) : subscription ? (
-            <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-              <Detail term="First-year fee">
-                {contract ? money(contract.total_minor, contract.currency) : "—"}
-              </Detail>
-              <Detail term="Yearly renewal">
-                {money(subscription.renewal_amount_minor, subscription.currency)}
-              </Detail>
-              <Detail term="Next renewal">
-                {subscription.next_renewal_on
-                  ? formatDay(subscription.next_renewal_on)
-                  : "One year after go-live"}
-                {renewalInvoice ? (
-                  <Link
-                    href={`/invoices/${renewalInvoice.id}`}
-                    className="ml-2 font-semibold text-primary underline"
-                  >
-                    {renewalInvoice.display_number ?? "Draft invoice"}
-                  </Link>
-                ) : subscription.next_renewal_on ? (
-                  <Link
-                    href={`/invoices/new?client=${id}&kind=renewal`}
-                    className="ml-2 font-semibold text-primary underline"
-                  >
-                    Create renewal invoice
-                  </Link>
-                ) : null}
-              </Detail>
-              <Detail term="Hosting cost">
-                {deployment?.hosting_cost_minor_per_month != null &&
-                deployment.hosting_cost_currency ? (
-                  `${money(deployment.hosting_cost_minor_per_month, deployment.hosting_cost_currency)} / month`
-                ) : (
-                  <Missing hint="Add it with Edit deployment, so you know what this client costs to run." />
-                )}
-              </Detail>
-            </dl>
+      <SubscriptionCard
+        summary={summary}
+        check={check}
+        hosting={
+          deployment?.hosting_cost_minor_per_month != null && deployment.hosting_cost_currency ? (
+            `${money(deployment.hosting_cost_minor_per_month, deployment.hosting_cost_currency)} / month`
           ) : (
-            <p className="text-muted">No subscription.</p>
-          )}
-          {check.kind === "low" ? (
-            <Alert tone="warning">
-              The yearly renewal is {check.multiple}× the hosting cost, below your {check.minimum}×
-              minimum.
-            </Alert>
-          ) : check.kind === "ok" ? (
-            <Alert tone="success">
-              The yearly renewal is {check.multiple}× the hosting cost, above your {check.minimum}×
-              minimum.
-            </Alert>
-          ) : check.kind === "cannot_compare" ? (
-            <Alert tone="info">
-              The renewal and the hosting cost are in different currencies, so they cannot be
-              compared.
-            </Alert>
-          ) : null}
-        </CardContent>
-      </Card>
+            <Missing hint="Add it with Edit deployment, so you know what this client costs to run." />
+          )
+        }
+      />
     </div>
   );
 }
