@@ -134,7 +134,7 @@
 
   /* Every second row of a table. In the base layer, so a row's own bg-* class wins. */
   .striped-rows tbody tr:nth-child(even) {
-    background-color: var(--color-surface-muted);
+    background-color: var(--color-surface);
   }
 
   ::selection {
