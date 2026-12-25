@@ -2,6 +2,7 @@ import { DEMO_TOURS } from "@corex/core/demo-tours";
 import { Opener } from "@corex/ui/components/opener";
 import { DemoBar } from "@corex/product/components/demo-bar";
 import { OfflineShell } from "@corex/product/components/offline-shell";
+import { SubscriptionNotice } from "@corex/product/components/subscription-notice";
 import { quoteUrl } from "@corex/product/demo";
 import { GlobalSearch } from "@corex/ui/shell";
 import type * as React from "react";
@@ -44,7 +45,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 quoteUrl={quoteUrl(demo)}
                 enter={enterDemo}
               />
-            ) : undefined
+            ) : (
+              <SubscriptionNotice
+                isAdmin={member.roles.includes("owner")}
+                orgName={settings.orgName}
+              />
+            )
           }
           org={{ name: settings.orgName, logoUrl: null, corexBrand: Boolean(demo) }}
           topBarActions={

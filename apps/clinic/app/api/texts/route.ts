@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { smsSender } from "@corex/product/sms";
+import { getAccess } from "@corex/product/subscription";
 import { connection } from "next/server";
 import { getAdminSupabase } from "@/lib/supabase";
 import { sendAllReminders } from "@/lib/texts";
@@ -19,6 +20,7 @@ export async function GET(request: Request): Promise<Response> {
   const given = request.headers.get("authorization") ?? "";
   if (secret.length < 16 || !timingSafeEqual(hash(given), hash(`Bearer ${secret}`)))
     return Response.json({ ok: false }, { status: 401 });
+  if ((await getAccess()).mode !== "open") return Response.json({ ok: true, off: true });
   const sender = smsSender();
   const admin = getAdminSupabase();
   const [settings, feature] = await Promise.all([

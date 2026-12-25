@@ -7,6 +7,7 @@ import { searchAll } from "./search-actions";
 import { syncOutbox } from "./sync-actions";
 import { DemoBar } from "@corex/product/components/demo-bar";
 import { OfflineShell } from "@corex/product/components/offline-shell";
+import { SubscriptionNotice } from "@corex/product/components/subscription-notice";
 import { quoteUrl } from "@corex/product/demo";
 import { demoInstance } from "@/lib/demo";
 import { getSettings } from "@/lib/org";
@@ -39,7 +40,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               quoteUrl={quoteUrl(demo)}
               enter={enterDemo}
             />
-          ) : undefined
+          ) : (
+            <SubscriptionNotice
+              isAdmin={member.roles.some((r) => r === "owner" || r === "admin")}
+              orgName={settings.orgName}
+            />
+          )
         }
         org={{ name: settings.orgName, logoUrl: null, corexBrand: Boolean(demo) }}
         nav={nav}

@@ -2,6 +2,7 @@ import { DEMO_TOURS } from "@corex/core/demo-tours";
 import { GuestDemoBar } from "@corex/product/components/demo-bar";
 import { type PhonePlace, PhoneShell } from "@corex/product/components/phone-shell";
 import { quoteUrl } from "@corex/product/demo";
+import { requireNotClosed } from "@corex/product/subscription";
 import { ScrollText, Stamp, Star, UserPlus, Utensils } from "lucide-react";
 import type { Metadata } from "next";
 import type * as React from "react";
@@ -21,6 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function GuestLayout({ children }: { children: React.ReactNode }) {
+  await requireNotClosed();
   const [{ orgName, options }, guest, menu] = await Promise.all([
     getWelcome(),
     getGuest(),
