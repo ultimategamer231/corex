@@ -57,3 +57,12 @@ export type Offer = {
   total_minor: number | null;
   rooms: { id: string; number: string; state: string }[];
 };
+
+/** What an ID number belongs to (HOT-13). */
+export const ID_KINDS = {
+  national_id: "National ID",
+  passport: "Passport",
+  driving_licence: "Driving licence",
+  voter_card: "Voter card",
+  other: "Other",
+} as const;

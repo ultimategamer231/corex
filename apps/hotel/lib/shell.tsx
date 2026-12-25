@@ -1,7 +1,18 @@
 import type { ShellNavItem } from "@corex/ui/shell";
-import { BookOpenCheck, CalendarDays, LayoutDashboard, Settings, Tags, Users } from "lucide-react";
+import {
+  BedDouble,
+  BookOpenCheck,
+  CalendarDays,
+  ConciergeBell,
+  LayoutDashboard,
+  Settings,
+  SprayCan,
+  Tags,
+  Users,
+  Wrench,
+} from "lucide-react";
 import type { FeatureId } from "./features";
-import { DESK, hasAnyRole, OFFICE, OWNER, type Role } from "./roles";
+import { DESK, hasAnyRole, HOUSE, OFFICE, OWNER, type Role } from "./roles";
 
 type Item = Omit<ShellNavItem, "primary"> & {
   roles: readonly Role[];
@@ -12,6 +23,7 @@ type Item = Omit<ShellNavItem, "primary"> & {
 };
 
 const ROOMS = "Rooms";
+const HOUSE_WORK = "House";
 const OFFICE_WORK = "Office";
 
 const ITEMS: Item[] = [
@@ -21,6 +33,22 @@ const ITEMS: Item[] = [
     shortLabel: "Home",
     icon: <LayoutDashboard />,
     exact: true,
+    roles: OFFICE,
+    bottom: OFFICE,
+  },
+  {
+    href: "/today",
+    label: "Front desk",
+    icon: <ConciergeBell />,
+    roles: DESK,
+    bottom: ["front_desk"],
+  },
+  {
+    href: "/rooms",
+    label: "Room board",
+    shortLabel: "Rooms",
+    group: ROOMS,
+    icon: <BedDouble />,
     roles: DESK,
     bottom: DESK,
   },
@@ -41,6 +69,23 @@ const ITEMS: Item[] = [
     bottom: DESK,
   },
   { href: "/guests", label: "Guests", group: ROOMS, icon: <Users />, roles: DESK },
+  {
+    href: "/clean",
+    label: "Rooms to clean",
+    shortLabel: "Clean",
+    group: HOUSE_WORK,
+    icon: <SprayCan />,
+    roles: [...DESK, ...HOUSE],
+    bottom: HOUSE,
+  },
+  {
+    href: "/repairs",
+    label: "Repairs",
+    group: HOUSE_WORK,
+    icon: <Wrench />,
+    roles: [...DESK, ...HOUSE],
+    bottom: HOUSE,
+  },
   {
     href: "/prices",
     label: "Rooms and prices",

@@ -1,7 +1,14 @@
 import { cn } from "@corex/ui/lib/utils";
 import Link from "next/link";
+import type * as React from "react";
 
-export type Pill = { href: string; label: string; count?: number; active: boolean };
+export type Pill = {
+  href: string;
+  label: string;
+  icon?: React.ReactNode;
+  count?: number;
+  active: boolean;
+};
 
 /** Which part of a list is shown, as links; they scroll sideways on a phone. */
 export function Pills({ label, items }: { label: string; items: Pill[] }) {
@@ -21,6 +28,7 @@ export function Pills({ label, items }: { label: string; items: Pill[] }) {
                   : "border-border-strong/40 bg-background text-ink-soft hover:border-border-strong",
               )}
             >
+              {i.icon}
               {i.label}
               {i.count === undefined ? null : (
                 <span className="font-bold tabular-nums">{i.count.toLocaleString("en-US")}</span>

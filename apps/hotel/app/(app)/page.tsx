@@ -6,12 +6,15 @@ import { PageHeader } from "@corex/ui/components/page-header";
 import { Stat } from "@corex/ui/components/stat";
 import { BedDouble, Tags } from "lucide-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { homeFor } from "@/lib/home";
 import { getSettings } from "@/lib/org";
-import { DESK, OWNER } from "@/lib/roles";
-import { requireRoles } from "@/lib/session";
+import { OFFICE, OWNER } from "@/lib/roles";
+import { getSession, memberHas } from "@/lib/session";
 
 export default async function HomePage() {
-  const { supabase, member } = await requireRoles(DESK);
+  const { supabase, member } = await getSession();
+  if (!memberHas(member, OFFICE)) redirect(homeFor(member.roles));
   const [{ timezone }, { count }, today] = await Promise.all([
     getSettings(),
     supabase.from("rooms").select("id", { count: "exact", head: true }).eq("active", true),

@@ -8,13 +8,16 @@ import { Panel } from "@corex/ui/components/dashboard";
 import { Input } from "@corex/ui/components/input";
 import { PageHeader } from "@corex/ui/components/page-header";
 import { Select } from "@corex/ui/components/select";
-import { ArrowRightLeft, CalendarRange, MessageCircle, Pencil, Phone, Plus } from "lucide-react";
+import { CalendarRange, KeyRound, MessageCircle, Pencil, Phone, Plus } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FormField } from "@/components/action-form";
 import { Back, Facts, Lines } from "@/components/bits";
 import { FormDialog } from "@/components/form-dialog";
+import { MoveDialog } from "@/components/move-dialog";
 import { StateBadge } from "@/components/state-badge";
+import { CheckOutButton } from "@/components/today-lists";
 import { must } from "@/lib/action";
 import { bookingState, type Offer, SOURCES, type Source } from "@/lib/bookings";
 import { addDays, fullDay, nightWords, shortDay, stayWords } from "@/lib/days";
@@ -28,7 +31,6 @@ import {
   cancelBooking,
   changeDates,
   markNoShow,
-  moveRoom,
   saveDetails,
   saveRoomGuest,
 } from "../actions";
@@ -103,6 +105,10 @@ export default async function BookingPage({ params, searchParams }: Props) {
       }).format(new Date(booking.hold_until))
     : null;
   const bookedRooms = bookingRooms.filter((r) => r.status === "booked");
+  const arriving = bookedRooms.some(
+    (r) => r.from_date <= today && (r.day_use ? r.from_date === today : r.until_date > today),
+  );
+  const news = (await searchParams).new;
   return (
     <>
       <Back href="/bookings">Bookings</Back>
@@ -113,12 +119,31 @@ export default async function BookingPage({ params, searchParams }: Props) {
           booking.until_date ?? "",
           booking.day_use ?? false,
         )}`}
-        actions={<StateBadge status={booking.status} holdUntil={booking.hold_until} />}
+        actions={
+          <>
+            <StateBadge status={booking.status} holdUntil={booking.hold_until} />
+            {arriving ? (
+              <Link href={`/check-in/${id}`} className={buttonVariants({ variant: "accent" })}>
+                <KeyRound aria-hidden="true" />
+                Check in
+              </Link>
+            ) : null}
+          </>
+        }
       />
-      {(await searchParams).new ? (
+      {news ? (
         <Alert tone="success" className="mb-6 w-full">
-          Saved. {booking.rooms === 1 ? "Room" : "Rooms"} {booking.room_numbers}{" "}
-          {booking.rooms === 1 ? "is" : "are"} taken for {booking.guest_name}.
+          {news === "in" ? (
+            <>
+              {booking.guest_name} is checked in. {booking.rooms === 1 ? "Room" : "Rooms"}{" "}
+              {booking.room_numbers}.
+            </>
+          ) : (
+            <>
+              Saved. {booking.rooms === 1 ? "Room" : "Rooms"} {booking.room_numbers}{" "}
+              {booking.rooms === 1 ? "is" : "are"} taken for {booking.guest_name}.
+            </>
+          )}
         </Alert>
       ) : null}
       {state === "waiting" && waitUntil ? (
@@ -163,6 +188,9 @@ export default async function BookingPage({ params, searchParams }: Props) {
                     </div>
                     {live ? (
                       <div className="flex flex-wrap gap-2">
+                        {r.status === "in" ? (
+                          <CheckOutButton id={r.id} name={r.guest_name ?? booking.guest_name} />
+                        ) : null}
                         {r.day_use ? null : (
                           <FormDialog
                             size="sm"
@@ -202,49 +230,13 @@ export default async function BookingPage({ params, searchParams }: Props) {
                             </div>
                           </FormDialog>
                         )}
-                        <FormDialog
-                          size="sm"
-                          trigger={
-                            <>
-                              <ArrowRightLeft aria-hidden="true" />
-                              Move
-                              <span className="sr-only">room {number}</span>
-                            </>
-                          }
-                          title={`Another room for ${r.guest_name ?? booking.guest_name}`}
-                          description="Only rooms that are free on all the coming nights."
-                          action={moveRoom}
-                          submit="Move"
-                        >
-                          <input type="hidden" name="id" value={r.id} />
-                          <FormField name="room" label="New room" required>
-                            <Select defaultValue="">
-                              <option value="">Choose a room</option>
-                              {offers
-                                .filter((o) => o.rooms.length > 0)
-                                .map((o) => (
-                                  <optgroup key={o.type_id} label={o.name}>
-                                    {o.rooms.map((x) => (
-                                      <option key={x.id} value={x.id}>
-                                        Room {x.number}
-                                        {x.state === "clean" ? "" : ", not clean yet"}
-                                      </option>
-                                    ))}
-                                  </optgroup>
-                                ))}
-                            </Select>
-                          </FormField>
-                          <FormField
-                            name="price"
-                            label="Price"
-                            hint="A guest who asks for a better room pays its price. A guest you have to move does not."
-                          >
-                            <Select defaultValue="agreed">
-                              <option value="agreed">Keep the agreed price</option>
-                              <option value="new">Price of the new room</option>
-                            </Select>
-                          </FormField>
-                        </FormDialog>
+                        <MoveDialog
+                          id={r.id}
+                          number={number}
+                          guest={r.guest_name ?? booking.guest_name}
+                          offers={offers}
+                          here={r.status === "in"}
+                        />
                         <FormDialog
                           size="sm"
                           trigger={

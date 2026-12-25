@@ -1,8 +1,10 @@
 // A small, fully fictional hotel for local development and end-to-end tests: three room
 // types, nine rooms and one sign-in per role. Local stack only; never run against a real
 // project.
+import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Sql } from "postgres";
+import { travel } from "../hotel-time.ts";
 import { migrateSchema } from "../migrations.ts";
 import { exposeSchemaLocally } from "../provision.ts";
 import { assertSchemaName } from "../schema-name.ts";
@@ -88,19 +90,30 @@ export async function seedHotelFixture(
 
 /** Guests and bookings around today, made with the same functions the pages use. */
 async function seedStays(sql: Sql, s: string, desk: string) {
-  await sql.begin(async (tx) => {
-    await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: desk, role: "authenticated" })}, true)`;
-    const run = async (query: string, values: (string | number | boolean | null)[] = []) =>
-      String((await tx.unsafe(query.replaceAll("$s", s), values))[0]?.v);
+  await travel(sql, s, async ({ today, at, as }) => {
     const guest = (name: string, phone: string | null, note: string | null = null) =>
-      run(`select $s.save_guest(null, $1, $2, null, $3, true) as v`, [name, phone, note]);
-    const book = (name: string, from: number, nights: number, rooms: string[], hold = 0) =>
-      run(
-        `select $s.add_booking(gen_random_uuid(), $1, $s.today() + $2::int, $s.today() + $3::int, false,
+      as(desk, `select $s.save_guest(null, $1, $2, null, $3, true)`, [name, phone, note]);
+    /** `from` and `nights` count from the real today, whatever the clock says. */
+    const book = async (who: string, from: number, nights: number, rooms: string[], hold = 0) => {
+      const id = randomUUID();
+      await as(
+        desk,
+        `select $s.add_booking($1, $2, $7::date + $3::int, $7::date + $4::int, false,
            (select jsonb_agg(jsonb_build_object('type', type_id, 'room', id)) from $s.rooms
-            where number = any (string_to_array($4, ','))), 2, 0, 'phone', '15:00', null, $5) as v`,
-        [name, from, from + nights, rooms.join(","), hold],
+            where number = any (string_to_array($5, ','))), 2, 0, 'phone', '15:00', null, $6)`,
+        [id, who, from, from + nights, rooms.join(","), hold, today],
       );
+      return id;
+    };
+    const checkIn = (id: string) => as(desk, `select $s.check_in($1, null)`, [id]);
+
+    await at(-2, "15:00");
+    const daniel = await guest("Daniel Weah", "+231770000304", "Likes a quiet room");
+    await checkIn(await book(daniel, -2, 2, ["101"]));
+    const samuel = await guest("Samuel Toe", "+231770000305");
+    await checkIn(await book(samuel, -2, 5, ["201"]));
+
+    await at(0, "10:00");
     const patience = await guest("Patience Nimely", "+231770000301");
     const kebbeh = await guest("Kebbeh Varnie", "+231770000302", "Likes the ground floor");
     const emmanuel = await guest("Emmanuel Brown", "+231880000303");
@@ -110,5 +123,13 @@ async function seedStays(sql: Sql, s: string, desk: string) {
     await book(emmanuel, 0, 1, ["202"]);
     await book(linda, 3, 4, ["203"], 48);
     await book(patience, 20, 5, ["301"]);
+    await as(
+      desk,
+      `select $s.set_room_state(id, 'dirty') from $s.rooms where number in ('103', '202')`,
+    );
+    await as(
+      desk,
+      `select $s.report_problem(null, id, null, 'The tap drips') from $s.rooms where number = '104'`,
+    );
   });
 }

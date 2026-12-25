@@ -519,6 +519,14 @@ The plan with the seven choices you approved on 25 December 2026 is in [hotel-pl
 
 **HOTEL-9. The activity log says that a guest's details changed, never which name or phone number.** The log cannot be changed, so it must not hold what a guest may ask you to remove.
 
+**HOTEL-10. Only the Manager and the Owner close a room for repair.** A closed room earns nothing, so the front desk cannot hide one and sell it for cash. Everybody in the house can report a problem and say that it is repaired.
+
+**HOTEL-11. A guest who leaves early does not pay for the nights that are left,** and those nights are free for others at once. One night is always paid. If the hotel wants to charge more, the front desk adds a line to the bill.
+
+**HOTEL-12. A guest who arrives a day late still pays from the first night booked,** because the room was kept. The front desk can change the days before check-in.
+
+**HOTEL-13. The Owner can remove a guest's details for good.** Name, phone number, notes and ID number go. The stays and the bills stay, without the name.
+
 ---
 
 ## What Claude always leaves to you

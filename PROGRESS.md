@@ -186,6 +186,7 @@ Updated 24 December 2026. The release with the School demo upgrade, Corex Loyalt
 - **Hotel, mock-up and plan** (2026-12-25, branch `claude/hotel`) The mock-up was approved with changes (tables, calendar, room board) and additions (halls and events, Manager, WhatsApp, a front desk that works without internet). The plan with rules HOT-01 to HOT-22 and 15 blocks is in `docs/hotel-plan.md` and waits for the owner's approval. No product code yet.
 - **Hotel H1, foundation** (2026-12-25) The owner approved the plan with its seven suggestions. New app `apps/hotel` (port 3015), product `hotel`, migration `0001_hotel`: five roles, features, the rules of the house, room types, rooms, prices, seasons and users.
 - **Hotel H2, bookings** (2026-12-25) Migration `0002_bookings`: guests, bookings, agreed prices for each night and `room_nights` (one room, one night, one guest). HOT-01 and HOT-02 tested in the database, also with twenty people at once. Pages Calendar, Bookings, New booking and Guests; search for guests, bookings and rooms. HOTEL-6 to HOTEL-9.
+- **Hotel H3, the house** (2026-12-25) Migration `0003_house`: check-in, walk-in, check-out (the money follows in H4), day use, moving a guest who is here, cleaning, problems and rooms under repair, ID numbers that write down who opens them. HOT-10, HOT-13 and HOT-15 tested. Pages Front desk, Room board, Room, Check in, Walk-in guest, Rooms to clean (the housekeeper's phone) and Repairs. HOTEL-10 to HOTEL-13.
 
 ## Owner answers (2026-10-23, 2026-10-24)
 

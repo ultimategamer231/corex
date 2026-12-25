@@ -67,3 +67,10 @@ export const whole = (label: string, min: number, max: number) =>
     .int(`Enter ${label}`)
     .min(min, `Enter ${label}, at least ${min}`)
     .max(max, `Enter ${label}, at most ${max}`);
+
+export const idNumber = z
+  .string()
+  .trim()
+  .max(40, "Use at most 40 characters")
+  .refine((v) => v === "" || v.length >= 3, "Enter the whole number, or leave it empty")
+  .optional();

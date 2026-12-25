@@ -6,6 +6,13 @@ import { check, look, lookAtForms, open, type Role, signInAs } from "./helpers";
 const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "admin", path: "/", heading: /^Good (morning|afternoon|evening),/ },
   { role: "admin", path: "/prices", heading: "Rooms and prices" },
+  { role: "front-desk", path: "/today", heading: "Front desk" },
+  { role: "front-desk", path: "/rooms", heading: "Room board" },
+  { role: "front-desk", path: "/rooms?look=list", heading: "Room board" },
+  { role: "front-desk", path: "/walk-in", heading: "Walk-in guest" },
+  { role: "manager", path: "/repairs", heading: "Repairs" },
+  { role: "housekeeper", path: "/clean", heading: "Rooms to clean" },
+  { role: "housekeeper", path: "/repairs", heading: "Repairs" },
   { role: "front-desk", path: "/calendar", heading: "Calendar" },
   { role: "front-desk", path: "/calendar?days=28", heading: "Calendar" },
   { role: "front-desk", path: "/bookings", heading: "Bookings" },
@@ -78,4 +85,23 @@ test("a stay in the calendar opens beside it", async ({ page }, testInfo) => {
   await saveScreenshot(page, testInfo, "hotel-calendar-open-1440");
   await page.getByRole("link", { name: /Open booking/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Kebbeh Varnie" })).toBeVisible();
+});
+
+test("a room, checking in and the forms of the house are accessible and fit", async ({
+  page,
+}, testInfo) => {
+  await signInAs(page, "manager");
+  await open(page, "/rooms");
+  await page.getByRole("main").getByRole("link", { name: /103/ }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Room 103" })).toBeVisible();
+  await look(page, testInfo, "room");
+  await lookAtForms(page, testInfo, ["Report a problem"]);
+  await open(page, "/today");
+  await page.getByRole("link", { name: "Check in Patience Nimely" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Check in Patience Nimely" }),
+  ).toBeVisible();
+  await look(page, testInfo, "check-in");
+  await open(page, "/repairs");
+  await lookAtForms(page, testInfo, [/^Close the room/, /^Repaired/]);
 });

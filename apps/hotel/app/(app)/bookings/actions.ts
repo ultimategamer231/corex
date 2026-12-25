@@ -7,10 +7,10 @@ import { cleanSearch, phonePart } from "@corex/product/search";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { must, optionalText, orNull, requiredText, runAction, uuid } from "@/lib/action";
-import { DESK_SOURCES } from "@/lib/bookings";
+import { DESK_SOURCES, ID_KINDS } from "@/lib/bookings";
 import { tidyName } from "@/lib/names";
 import { DESK } from "@/lib/roles";
-import { checkbox, optionalPhone, optionalTime, whole } from "@/lib/schemas";
+import { checkbox, idNumber, keyOf, optionalPhone, optionalTime, whole } from "@/lib/schemas";
 import { requireRoles } from "@/lib/session";
 import type { HotelDb } from "@/lib/supabase";
 
@@ -144,6 +144,53 @@ export async function saveBooking(_previous: FormState, formData: FormData): Pro
     );
     redirect(`/bookings/${d.id}?new=1`);
   });
+}
+
+const walkInSchema = z
+  .object({
+    id: z.uuid(),
+    ...guestFields,
+    until: isoDate("the day of leaving"),
+    day_use: checkbox,
+    rooms: roomsField,
+    adults: whole("how many adults", 1, 200),
+    children: whole("how many children", 0, 200),
+    note: optionalText,
+    id_kind: z.enum(keyOf(ID_KINDS)).optional(),
+    id_number: idNumber,
+  })
+  .refine(needsName, NAME_NEEDED);
+
+/** Books and checks in at once, or saves nothing. */
+export async function walkIn(_previous: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    { roles: DESK, schema: walkInSchema, revalidate: ["/"] },
+    async (d, { supabase }) => {
+      const guest = await guestOf(supabase, d);
+      must(
+        await supabase.rpc("walk_in", {
+          p_id: d.id,
+          p_guest: guest,
+          p_until: d.until,
+          p_day_use: d.day_use,
+          p_rooms: d.rooms,
+          p_adults: d.adults,
+          p_children: d.children,
+          p_note: orNull(d.note),
+        }),
+      );
+      if (d.id_number && d.id_kind)
+        must(
+          await supabase.rpc("save_id", {
+            p_guest: guest,
+            p_kind: d.id_kind,
+            p_number: d.id_number,
+          }),
+        );
+      redirect(`/bookings/${d.id}?new=in`);
+    },
+  );
 }
 
 const id = z.uuid();

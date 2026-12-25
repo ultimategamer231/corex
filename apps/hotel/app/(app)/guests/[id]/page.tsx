@@ -11,20 +11,25 @@ import { notFound } from "next/navigation";
 import { Back, Facts, Lines } from "@/components/bits";
 import { FormDialog } from "@/components/form-dialog";
 import { StateBadge } from "@/components/state-badge";
+import { IdFields } from "@/components/id-fields";
+import { getFeatures } from "@/lib/feature-state";
 import { stayWords } from "@/lib/days";
 import { getSettings } from "@/lib/org";
-import { DESK } from "@/lib/roles";
-import { requireRoles } from "@/lib/session";
+import { DESK, OWNER } from "@/lib/roles";
+import { memberHas, requireRoles } from "@/lib/session";
+import { ConfirmAction } from "@corex/product/components/confirm-action";
+import { forgetGuest, saveId } from "../../house-actions";
+import { IdNumber } from "../id-number";
 import { saveGuest } from "../actions";
 import { GuestFields } from "../guest-fields";
 
 export const metadata: Metadata = { title: "Guest" };
 
 export default async function GuestPage({ params }: { params: Promise<{ id: string }> }) {
-  const { supabase } = await requireRoles(DESK);
+  const { supabase, member } = await requireRoles(DESK);
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const [guest, bookings, { baseCurrency }] = await Promise.all([
+  const [guest, bookings, { baseCurrency }, { on }, hasId] = await Promise.all([
     supabase.from("guests").select("*").eq("id", id).maybeSingle().then(rows),
     selectAll((from, to) =>
       supabase
@@ -36,8 +41,11 @@ export default async function GuestPage({ params }: { params: Promise<{ id: stri
         .range(from, to),
     ),
     getSettings(),
+    getFeatures(),
+    supabase.rpc("has_id", { p_guest: id }).then(rows),
   ]);
   if (!guest) notFound();
+  const open = bookings.some((b) => b.status === "booked" || b.status === "in");
   const stays = bookings.filter((b) => b.status === "in" || b.status === "out");
   return (
     <>
@@ -108,16 +116,50 @@ export default async function GuestPage({ params }: { params: Promise<{ id: stri
             </Lines>
           )}
         </Panel>
-        <Panel id="contact" title="Contact">
-          <Facts
-            rows={[
-              ["Phone", guest.phone ? formatPhone(guest.phone) : "None"],
-              ["Email", guest.email ?? "None"],
-              ["Messages", guest.messages_ok ? "Agreed" : "Not agreed"],
-              ...(guest.note ? ([["To know", guest.note]] as [string, string][]) : []),
-            ]}
-          />
-        </Panel>
+        <div className="flex min-w-0 flex-col gap-6">
+          <Panel id="contact" title="Contact">
+            <Facts
+              rows={[
+                ["Phone", guest.phone ? formatPhone(guest.phone) : "None"],
+                ["Email", guest.email ?? "None"],
+                ["Messages", guest.messages_ok ? "Agreed" : "Not agreed"],
+                ...(guest.note ? ([["To know", guest.note]] as [string, string][]) : []),
+              ]}
+            />
+          </Panel>
+          {on.has("id_numbers") || hasId ? (
+            <Panel id="id" title="ID number" caption="Every time somebody opens it is written down">
+              <div className="flex flex-col gap-3">
+                {hasId ? (
+                  <IdNumber guest={id} />
+                ) : (
+                  <p className="text-[15px] text-ink-soft">None saved.</p>
+                )}
+                <FormDialog
+                  size="sm"
+                  className="self-start"
+                  trigger={hasId ? "Change or remove it" : "Save an ID number"}
+                  title="ID number"
+                  description="An empty number removes the old one."
+                  action={saveId}
+                >
+                  <input type="hidden" name="id" value={id} />
+                  <IdFields />
+                </FormDialog>
+              </div>
+            </Panel>
+          ) : null}
+          {memberHas(member, OWNER) && !open ? (
+            <ConfirmAction
+              action={forgetGuest}
+              fields={{ id }}
+              triggerLabel="Remove this person's details"
+              title={`Remove ${guest.name}?`}
+              description="Name, phone number, email, notes and ID number are gone for good. Stays and bills stay, without the name."
+              confirmLabel="Remove the details"
+            />
+          ) : null}
+        </div>
       </div>
     </>
   );
