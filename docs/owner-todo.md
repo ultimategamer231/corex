@@ -261,7 +261,9 @@ Prices and smaller decisions are in [decisions.md](decisions.md#hotel). Read fir
 
 ### Put the demo online
 
-The same work as for Loyalty and Church, about 20 minutes. Wait until Claude says that the sample data is in place.
+The same work as for Loyalty and Church, about 20 minutes.
+
+**Wait until Claude says that the sample data is in place.** If you add `demo_hotel` in step 1 before that, all the demos stop working until you take it out again.
 
 - [ ] **Step 1. Let the app reach its data**
   - In Supabase, the **demo** project: **Project Settings**, **Data API**, **Exposed schemas**.
