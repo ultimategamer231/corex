@@ -552,6 +552,7 @@ begin
   from {{schema}}.events e where e.id = b.event_id and e.guest_id = p_guest;
   update {{schema}}.events set name = 'Removed guest', note = null where guest_id = p_guest;
   delete from {{schema}}.guest_ids where guest_id = p_guest;
+  delete from {{schema}}.messages where guest_id = p_guest;
   delete from {{schema}}.company_guests where guest_id = p_guest;
   update {{schema}}.booking_rooms br set guest_name = null
   from {{schema}}.bookings b where b.id = br.booking_id and b.guest_id = p_guest;

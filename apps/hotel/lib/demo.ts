@@ -1,4 +1,4 @@
-import type { DemoInstance } from "@corex/core/demo";
+import { demoNamed } from "@corex/product/demo";
 
-/** The Hotel demo, or null outside DEMO_MODE. It comes with the demo block. */
-export const demoInstance = (): DemoInstance | null => null;
+/** The Hotel demo, or null outside DEMO_MODE. */
+export const demoInstance = () => demoNamed("hotel");

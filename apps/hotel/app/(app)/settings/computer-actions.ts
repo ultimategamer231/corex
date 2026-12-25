@@ -16,6 +16,7 @@ export async function addComputer(_previous: FormState, formData: FormData): Pro
       roles: OWNER,
       schema: z.object({ name: requiredText("a name for this computer", 60) }),
       revalidate: ["/"],
+      demoBlocked: true,
     },
     async ({ name }, { supabase }) => {
       const secret = randomBytes(32).toString("hex");
@@ -35,7 +36,7 @@ export async function addComputer(_previous: FormState, formData: FormData): Pro
 export async function removeComputer(_previous: FormState, formData: FormData): Promise<FormState> {
   return runAction(
     formData,
-    { roles: OWNER, schema: z.object({ id: z.uuid() }), revalidate: ["/"] },
+    { roles: OWNER, schema: z.object({ id: z.uuid() }), revalidate: ["/"], demoBlocked: true },
     async ({ id }, { supabase }) => {
       must(await supabase.rpc("remove_computer", { p_id: id }));
       return "Removed.";
@@ -55,6 +56,7 @@ export async function saveKeptRooms(_previous: FormState, formData: FormData): P
           .or(z.coerce.number({ error: "Enter a whole number" }).int().min(0).max(50)),
       }),
       revalidate: ["/"],
+      demoBlocked: true,
     },
     async ({ count }, { supabase }) => {
       must(await supabase.rpc("save_kept_rooms", { p_count: orNull(count) }));

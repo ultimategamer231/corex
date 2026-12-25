@@ -68,6 +68,7 @@ export async function reconnect(page: Page, context: BrowserContext) {
     .toHaveLength(0);
   // Everything is sent before the page of the server has replaced the one of the device.
   await expect(page.getByText(/^No internet since/)).toHaveCount(0);
+  await expect(page).not.toHaveTitle(/without internet$/);
   await page.waitForLoadState("networkidle");
 }
 

@@ -50,12 +50,21 @@ export async function switchTo(page: Page, role: Role) {
 
 export async function check(page: Page) {
   // A message that is just appearing or fading is half see-through; measure before or after.
+  const toasts = page.locator("[data-sonner-toast]");
   await page.waitForFunction(() =>
     [...document.querySelectorAll("[data-sonner-toast]")].every(
       (t) => getComputedStyle(t).opacity === "1",
     ),
   );
-  await expectNoSeriousA11yViolations(page);
+  const shown = await toasts.count();
+  try {
+    await expectNoSeriousA11yViolations(page);
+  } catch (error) {
+    // It began to fade while the page was measured: measure once more without it.
+    if (shown === 0) throw error;
+    await expect(toasts).toHaveCount(0, { timeout: 10_000 });
+    await expectNoSeriousA11yViolations(page);
+  }
   await expectNoHorizontalOverflow(page);
   await expectTouchTargets(page);
 }
@@ -88,4 +97,29 @@ let numbers = 0;
 export function unique(): string {
   numbers += 1;
   return `${Date.now()}${process.pid}${numbers}`.slice(-7);
+}
+
+/** A day as the calendar of the booking page says it. */
+const spoken = (day: string) =>
+  new Intl.DateTimeFormat("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  })
+    .format(new Date(`${day}T00:00:00Z`))
+    .replace(",", "");
+
+/** Chooses days in the calendar, as a guest does. */
+export async function chooseDays(page: Page, from: string, until: string) {
+  await open(page, "/book");
+  for (const day of [from, until]) {
+    const button = page.getByRole("button", { name: spoken(day) });
+    for (let i = 0; i < 6 && !(await button.isVisible()); i += 1)
+      await page.getByRole("button", { name: "The next month" }).click();
+    await button.click();
+  }
+  await page.getByRole("button", { name: /^See rooms for/ }).click();
+  await expect(page.getByRole("heading", { name: "Choose a room" })).toBeVisible();
 }

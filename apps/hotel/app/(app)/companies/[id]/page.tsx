@@ -35,6 +35,7 @@ import { FormDialog } from "@/components/form-dialog";
 import { GuestPicker } from "@/components/guest-picker";
 import { StateBadge } from "@/components/state-badge";
 import { Cell, Head, HotelTable, WIDE } from "@/components/table";
+import { demoInstance } from "@/lib/demo";
 import { must } from "@/lib/action";
 import { type Invoice, invoiceLooks } from "@/lib/companies";
 import { monthYear, shortDay } from "@/lib/days";
@@ -148,7 +149,9 @@ export default async function CompanyPage({
   const list = people
     .map((p) => ({ id: p.guest_id, name: p.guests.name, phone: p.guests.phone }))
     .sort((a, b) => a.name.localeCompare(b.name));
-  const whatsapp = whatsappNumber(company.phone);
+  // The demo opens no phone and no WhatsApp: a made-up number can be somebody's real one.
+  const demo = demoInstance() !== null;
+  const whatsapp = on.has("whatsapp") && !demo ? whatsappNumber(company.phone) : null;
   const pays = {
     pays_room: company.pays_room ?? false,
     pays_food: company.pays_food ?? false,
@@ -565,7 +568,7 @@ export default async function CompanyPage({
                     WhatsApp
                   </a>
                 ) : null}
-                {company.phone ? (
+                {company.phone && !demo ? (
                   <a
                     href={`tel:${company.phone}`}
                     className={buttonVariants({ variant: "secondary", size: "sm" })}

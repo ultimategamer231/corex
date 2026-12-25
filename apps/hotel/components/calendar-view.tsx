@@ -129,13 +129,14 @@ function Grid({
   const taken = takenSet(nights);
   const bars = new Map<string, Bar[]>();
   for (const bar of barsOf(nights)) bars.set(bar.roomId, [...(bars.get(bar.roomId) ?? []), bar]);
-  const columns = { gridTemplateColumns: `repeat(${length}, minmax(0, 1fr))` };
+  // Half a day more on both sides: whoever leaves on the first day or comes on the last one has a
+  // whole bar to press.
+  const columns = {
+    gridTemplateColumns: `minmax(0, 0.5fr) repeat(${length}, minmax(0, 1fr)) minmax(0, 0.5fr)`,
+  };
+  const half = <div aria-hidden="true" className={cn("border-r", LINE)} />;
   const edge = (d: string) =>
-    cn(
-      "border-r",
-      d === days.at(-1) ? "border-r-transparent" : LINE,
-      d === today ? "bg-tint/60" : weekday(d) >= 5 && "bg-surface",
-    );
+    cn("border-r", LINE, d === today ? "bg-tint/60" : weekday(d) >= 5 && "bg-surface");
   const step = (n: number) => link({ from: addDays(start, n) });
   const icon = buttonVariants({ variant: "secondary", size: "icon" });
   return (
@@ -194,13 +195,14 @@ function Grid({
               Room
             </div>
             <div className="grid" style={columns}>
+              {half}
               {days.map((d) => (
                 <div
                   key={d}
                   aria-current={d === today ? "date" : undefined}
                   className={cn(
                     "flex h-14 flex-col items-center justify-center border-r leading-tight",
-                    d === days.at(-1) ? "border-r-transparent" : LINE,
+                    LINE,
                     d === today
                       ? "bg-primary text-white"
                       : weekday(d) >= 5
@@ -223,6 +225,7 @@ function Grid({
                   <span className="truncate">{type.name}</span>
                 </h3>
                 <div className="grid" style={columns}>
+                  {half}
                   {days.map((d) => {
                     const free = rooms.filter((r) => !taken.has(`${r.id} ${d}`)).length;
                     return (
@@ -230,7 +233,7 @@ function Grid({
                         key={d}
                         className={cn(
                           "flex items-center justify-center border-r text-[13px] font-semibold whitespace-nowrap",
-                          d === days.at(-1) ? "border-r-transparent" : LINE,
+                          LINE,
                           free === 0 ? "text-danger" : "text-ink-soft",
                         )}
                       >
@@ -271,6 +274,7 @@ function Grid({
                     )}
                     <div className="relative">
                       <div className="absolute inset-0 grid" style={columns}>
+                        {half}
                         {days.map((d) =>
                           offline || d < today || taken.has(`${room.id} ${d}`) ? (
                             <div key={d} className={edge(d)} />
@@ -347,18 +351,18 @@ function Placed({
 }) {
   const from = nightsBetween(start, bar.from) + 0.5;
   const until = nightsBetween(start, bar.until) + 0.5;
-  const left = Math.max(from, 0);
-  const right = Math.min(until, length);
+  const left = Math.max(from, -0.5);
+  const right = Math.min(until, length + 0.5);
   if (right <= left) return null;
   return (
     <BarButton
       bar={bar}
       room={room}
-      left={(left / length) * 100}
-      width={((right - left) / length) * 100}
+      left={((left + 0.5) / (length + 1)) * 100}
+      width={((right - left) / (length + 1)) * 100}
       cells={right - left}
-      cutLeft={from < 0}
-      cutRight={until > length}
+      cutLeft={from < -0.5}
+      cutRight={until > length + 0.5}
     />
   );
 }

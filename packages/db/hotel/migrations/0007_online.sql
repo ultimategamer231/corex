@@ -108,6 +108,8 @@ begin
   update {{schema}}.bookings set guest_id = p_guest where id = p_booking;
   update {{schema}}.events set guest_id = p_guest where guest_id = v_old
     and not exists (select 1 from {{schema}}.bookings b where b.guest_id = v_old);
+  update {{schema}}.messages m set guest_id = p_guest where guest_id = v_old
+    and (ref_id = p_booking or not exists (select 1 from {{schema}}.bookings b where b.guest_id = v_old));
   insert into {{schema}}.company_guests (company_id, guest_id)
   select company_id, p_guest from {{schema}}.company_guests where guest_id = v_old
   on conflict do nothing;

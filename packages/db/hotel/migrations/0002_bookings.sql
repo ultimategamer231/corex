@@ -76,7 +76,7 @@ create table {{schema}}.bookings (
   note text check (length(trim(note)) between 1 and 500),
   -- Without the deposit by then, the rooms are free again. Null: nothing to wait for.
   hold_until timestamptz,
-  created_at timestamptz not null default now(),
+  created_at timestamptz not null default {{schema}}.clock(),
   created_by uuid
 );
 create index bookings_guest_idx on {{schema}}.bookings (guest_id);
@@ -769,7 +769,7 @@ create function {{schema}}.audit_private_row()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare
   v_private constant text[] := array['name', 'phone', 'email', 'note', 'guest_name', 'payload',
-    'contact', 'address', 'title'];
+    'contact', 'address', 'title', 'body', 'given_to'];
   v_before jsonb := case when tg_op <> 'INSERT' then to_jsonb(old) - v_private end;
   v_after jsonb := case when tg_op <> 'DELETE' then to_jsonb(new) - v_private end;
 begin

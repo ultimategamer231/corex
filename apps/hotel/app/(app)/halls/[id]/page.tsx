@@ -17,6 +17,7 @@ import { Back, Facts, Lines, Note } from "@/components/bits";
 import { EventBadge } from "@/components/event-look";
 import { FormDialog } from "@/components/form-dialog";
 import { Cell, Head, HotelTable, Total } from "@/components/table";
+import { MessageButton } from "@/components/message-button";
 import { must } from "@/lib/action";
 import { shortDay, stayWords } from "@/lib/days";
 import { type EventState, inBillOrder, localTime, momentWords, whenWords } from "@/lib/events";
@@ -218,6 +219,11 @@ export default async function EventPage({
                   <Printer aria-hidden="true" />
                   Print the offer
                 </a>
+              ) : null}
+              {open ? (
+                <MessageButton kind="offer" about={id}>
+                  Send the offer
+                </MessageButton>
               ) : null}
             </div>
           </Panel>

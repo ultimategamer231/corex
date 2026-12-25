@@ -1,6 +1,6 @@
 // The booking page: a guest books on a phone, without an account (HOT-11, HOT-18).
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { check, look, open, signInAs, unique } from "./helpers";
+import { check, chooseDays, look, open, signInAs, unique } from "./helpers";
 
 /** A phone of somebody else: nothing on it yet. */
 async function phone(browser: Browser) {
@@ -9,29 +9,6 @@ async function phone(browser: Browser) {
 }
 
 const iso = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
-const spoken = (day: string) =>
-  new Intl.DateTimeFormat("en-GB", {
-    weekday: "short",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  })
-    .format(new Date(`${day}T00:00:00Z`))
-    .replace(",", "");
-
-/** Chooses days in the calendar, as a guest does. */
-async function chooseDays(page: Page, from: string, until: string) {
-  await open(page, "/book");
-  for (const day of [from, until]) {
-    const button = page.getByRole("button", { name: spoken(day) });
-    for (let i = 0; i < 6 && !(await button.isVisible()); i += 1)
-      await page.getByRole("button", { name: "The next month" }).click();
-    await button.click();
-  }
-  await page.getByRole("button", { name: /^See rooms for/ }).click();
-  await expect(page.getByRole("heading", { name: "Choose a room" })).toBeVisible();
-}
 
 async function bookAs(
   page: Page,

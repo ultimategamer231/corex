@@ -253,7 +253,7 @@ create table {{schema}}.rooms (
   state_at timestamptz not null default now(),
   state_by uuid,
   active boolean not null default true,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default {{schema}}.clock()
 );
 create unique index rooms_number_idx on {{schema}}.rooms (lower(number)) where active;
 create index rooms_type_idx on {{schema}}.rooms (type_id);

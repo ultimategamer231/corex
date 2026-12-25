@@ -30,9 +30,10 @@ describe("WhatsApp templates", () => {
     expect(demoUrl("training")).toBeNull();
   });
 
-  it("links the Loyalty and Church demos", () => {
+  it("links the Loyalty, Church and Hotel demos", () => {
     expect(demoUrl("loyalty")).toBe("https://demo-loyalty.corexlr.com");
     expect(demoUrl("church")).toBe("https://demo-church.corexlr.com");
+    expect(demoUrl("hotel")).toBe("https://demo-hotel.corexlr.com");
   });
 
   it("puts the message in the link", () => {

@@ -2102,6 +2102,104 @@ export type Database = {
         };
         Relationships: [];
       };
+      message_texts: {
+        Row: {
+          active: boolean;
+          body: string | null;
+          kind: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          body?: string | null;
+          kind: string;
+        };
+        Update: {
+          active?: boolean;
+          body?: string | null;
+          kind?: string;
+        };
+        Relationships: [];
+      };
+      messages: {
+        Row: {
+          body: string;
+          by_hand: boolean;
+          channel: string;
+          company_id: string | null;
+          guest_id: string | null;
+          id: string;
+          kind: string;
+          ref_id: string;
+          sent_at: string;
+          sent_by: string | null;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          by_hand?: boolean;
+          channel: string;
+          company_id?: string | null;
+          guest_id?: string | null;
+          id?: string;
+          kind: string;
+          ref_id: string;
+          sent_at?: string;
+          sent_by?: string | null;
+          status: string;
+        };
+        Update: {
+          body?: string;
+          by_hand?: boolean;
+          channel?: string;
+          company_id?: string | null;
+          guest_id?: string | null;
+          id?: string;
+          kind?: string;
+          ref_id?: string;
+          sent_at?: string;
+          sent_by?: string | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "messages_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "booking_list";
+            referencedColumns: ["company_id"];
+          },
+          {
+            foreignKeyName: "messages_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "messages_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "company_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "messages_guest_id_fkey";
+            columns: ["guest_id"];
+            isOneToOne: false;
+            referencedRelation: "booking_list";
+            referencedColumns: ["guest_id"];
+          },
+          {
+            foreignKeyName: "messages_guest_id_fkey";
+            columns: ["guest_id"];
+            isOneToOne: false;
+            referencedRelation: "guests";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       online_tries: {
         Row: {
           hits: number;
@@ -3103,6 +3201,22 @@ export type Database = {
       };
     };
     Functions: {
+      activity_log: {
+        Args: {
+          p_actor?: string;
+          p_before?: string;
+          p_from?: string;
+          p_limit?: number;
+          p_list?: string;
+          p_tables?: string[];
+        };
+        Returns: {
+          actor_id: string;
+          actor_name: string;
+          at: string;
+          changes: Json;
+        }[];
+      };
       add_booking: {
         Args: {
           p_adults: number;
@@ -3223,6 +3337,7 @@ export type Database = {
         Returns: undefined;
       };
       check_in: { Args: { p_booking: string; p_room: string }; Returns: number };
+      check_message: { Args: { p_body: string; p_guest: string }; Returns: undefined };
       check_online_dates: {
         Args: { p_adults: number; p_children: number; p_from: string; p_until: string };
         Returns: undefined;
@@ -3263,6 +3378,18 @@ export type Database = {
       close_room: { Args: { p_id: string; p_until: string }; Returns: undefined };
       company_bill: { Args: { p_company: string; p_day: string }; Returns: string };
       company_open: { Args: { p_company: string }; Returns: string };
+      company_report: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          bought_minor: number;
+          company_id: string;
+          currency: string;
+          name: string;
+          nights: number;
+          open_minor: number;
+          paid_minor: number;
+        }[];
+      };
       company_stays: {
         Args: { p_company: string };
         Returns: {
@@ -3424,6 +3551,15 @@ export type Database = {
       feature_open_work: { Args: { p_id: string }; Returns: string };
       finish_repair: { Args: { p_id: string; p_note: string }; Returns: undefined };
       first_nights: { Args: { p_booking: string }; Returns: number };
+      food_report: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          amount_minor: number;
+          count: number;
+          name: string;
+          part: string;
+        }[];
+      };
       food_today: { Args: { p_stay: string }; Returns: number };
       forget_guest: { Args: { p_guest: string }; Returns: undefined };
       found_thing: {
@@ -3564,9 +3700,45 @@ export type Database = {
         };
       };
       log_login: { Args: Record<PropertyKey, never>; Returns: undefined };
+      log_message: {
+        Args: {
+          p_body: string;
+          p_by_hand: boolean;
+          p_channel: string;
+          p_kind: string;
+          p_ref: string;
+          p_status: string;
+        };
+        Returns: string;
+      };
+      log_noise: { Args: { p_row: Json; p_table: string }; Returns: boolean };
       log_view: { Args: { p_record_id: string; p_table_name: string }; Returns: undefined };
       make_guest_link: { Args: { p_booking: string; p_hash: string }; Returns: undefined };
       mark_no_show: { Args: { p_booking: string }; Returns: undefined };
+      message_failed: { Args: { p_id: string }; Returns: undefined };
+      message_list: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          at: string;
+          guest_id: string;
+          kind: string;
+          name: string;
+          phone: string;
+          ref_id: string;
+        }[];
+      };
+      message_rows: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          at: string;
+          guest_id: string;
+          kind: string;
+          name: string;
+          phone: string;
+          ref_id: string;
+        }[];
+      };
+      messages_on: { Args: Record<PropertyKey, never>; Returns: boolean };
       money_text: { Args: { p_currency: string; p_minor: number }; Returns: string };
       move_cash: {
         Args: {
@@ -3591,6 +3763,17 @@ export type Database = {
       next_document_number: { Args: { p_kind: string }; Returns: number };
       next_number: { Args: { p_kind: string }; Returns: number };
       next_receipt: { Args: Record<PropertyKey, never>; Returns: string };
+      night_report: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          amount_minor: number;
+          could: number;
+          night: string;
+          repair: number;
+          sold: number;
+          type_id: string;
+        }[];
+      };
       nights_of: {
         Args: { p_day_use: boolean; p_from: string; p_until: string };
         Returns: string[];
@@ -3727,6 +3910,7 @@ export type Database = {
       price_for: { Args: { p_company: string; p_night: string; p_type: string }; Returns: number };
       price_of: { Args: { p_night: string; p_type: string }; Returns: number };
       private_read_only: { Args: { p_tables: string[] }; Returns: undefined };
+      put_message_back: { Args: { p_id: string }; Returns: undefined };
       read_only: { Args: { p_tables: string[] }; Returns: undefined };
       record_payment: {
         Args: {
@@ -3934,6 +4118,10 @@ export type Database = {
         Args: { p_id: string; p_name: string; p_part: string; p_price: number };
         Returns: undefined;
       };
+      save_message_text: {
+        Args: { p_active: boolean; p_body: string; p_kind: string };
+        Returns: undefined;
+      };
       save_online: {
         Args: {
           p_days: number;
@@ -4043,11 +4231,22 @@ export type Database = {
           waiting: number;
         }[];
       };
+      sold_report: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          amount_minor: number;
+          count: number;
+          currency: string;
+          kind: string;
+          tax_minor: number;
+        }[];
+      };
       stay_bill: {
         Args: { p_booking: string; p_day: string; p_extra?: string; p_kind: string };
         Returns: string;
       };
       still_open: { Args: { p_bill: string }; Returns: number };
+      stop_messages: { Args: { p_guest: string }; Returns: undefined };
       take_hall: {
         Args: {
           p_event: Omit<
@@ -4073,6 +4272,23 @@ export type Database = {
           p_seen: boolean;
         };
         Returns: string;
+      };
+      taken_off_report: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          about: string;
+          amount_minor: number;
+          asked_by: string;
+          bill_id: string;
+          currency: string;
+          day: string;
+          decided_by: string;
+          id: string;
+          kind: string;
+          number: string;
+          reason: string;
+          what: string;
+        }[];
       };
       takings: {
         Args: { p_from: string; p_to: string };

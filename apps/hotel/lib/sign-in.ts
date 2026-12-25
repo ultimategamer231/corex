@@ -6,6 +6,8 @@ export const auth = createSignIn({
   getSupabase,
   getAdminSupabase,
   demoInstance,
+  // The demo's guest has no account: the booking page is theirs.
+  openGuest: () => Promise.resolve("/book"),
   place: "hotel",
   devPort: 3015,
 });

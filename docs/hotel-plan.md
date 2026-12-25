@@ -233,9 +233,9 @@ Each block ends with tests, a check for faults and a push. The database rules co
 - [x] **H8. Restaurant and house extras:** menu, tables, bills on a room, repairs with their cost, lost and found
 - [x] **H9. Companies:** agreed prices, who may stay, what the company pays, one invoice for each month, statements
 - [x] **H10. Halls and events:** hall calendar, by the hour or day, packages, setting up, deposits and parts, rooms for the event
-- [ ] **H11. Messages:** WhatsApp texts ready to send, texts the hotel can change, optional SMS, who agreed
-- [ ] **H12. Reports:** rooms taken, average price, money per room, received, unpaid, expenses, cash differences, companies, as PDF and Excel. Then a check of all screens against the mock-up
-- [ ] **H13. The demo:** Corex Guesthouse with 24 rooms, one floor under repair, a full weekend, a wedding, a company and an unpaid bill. One-click roles, a tour for each role, nightly reset. The newest main version is taken in first
+- [x] **H11. Messages:** WhatsApp texts ready to send, texts the hotel can change, optional SMS, who agreed
+- [x] **H12. Reports:** rooms taken, average price, money per room, received, unpaid, expenses, cash differences, companies, as PDF and Excel. Then a check of all screens against the mock-up
+- [x] **H13. The demo:** Corex Guesthouse with 24 rooms, one floor under repair, a full weekend, a wedding, a company and an unpaid bill. One-click roles, a tour for each role, nightly reset. The newest main version is taken in first
 - [ ] **H14. Website and Corex Admin:** product page, quote form, client records, handbook. I stop here and ask for the prices if they are not approved
 - [ ] **H15. Security audit** of everything above, with fixes, in `docs/audits/hotel.md`. Then the message for the session that checks and merges
 - [ ] **Last. The owner's part:** the demo's address and settings, and a try on real phones and a real front desk computer

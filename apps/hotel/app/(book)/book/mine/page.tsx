@@ -12,6 +12,7 @@ import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { BookPage } from "@/components/book-page";
 import { SentIn } from "@/components/sent-in";
+import { demoInstance } from "@/lib/demo";
 import { fullDay, shortDay } from "@/lib/days";
 import { getMine, getWelcome, type MyBooking, type Welcome } from "@/lib/online";
 import { cancelMine, forgetPhone, sendDeposit } from "../actions";
@@ -76,7 +77,8 @@ export default async function MyBookings({
         </section>
       ) : null}
       <div className="flex flex-col gap-3">
-        {hotel.phone ? (
+        {/* The demo opens no phone: a made-up number can be somebody's real one. */}
+        {hotel.phone && !demoInstance() ? (
           <a
             href={`tel:${hotel.phone.replace(/[^\d+]/g, "")}`}
             className={buttonVariants({ variant: "secondary", size: "lg" })}

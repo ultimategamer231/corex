@@ -4,11 +4,14 @@ import {
   BookOpenCheck,
   Building2,
   CalendarDays,
+  ChartColumn,
   CircleAlert,
   ClipboardCheck,
   ConciergeBell,
+  History,
   LayoutDashboard,
   ListChecks,
+  MessageCircle,
   PackageSearch,
   PartyPopper,
   ReceiptText,
@@ -28,8 +31,8 @@ type Item = Omit<ShellNavItem, "primary"> & {
   roles: readonly Role[];
   /** Who gets it at the bottom of a phone. */
   bottom?: readonly Role[];
-  /** Only while this feature is on. */
-  feature?: FeatureId;
+  /** Only while this feature is on, or one of them. */
+  feature?: FeatureId | readonly FeatureId[];
 };
 
 const ROOMS = "Rooms";
@@ -89,6 +92,14 @@ const ITEMS: Item[] = [
     icon: <PartyPopper />,
     roles: DESK,
     feature: "halls",
+  },
+  {
+    href: "/messages",
+    label: "Messages",
+    group: ROOMS,
+    icon: <MessageCircle />,
+    roles: DESK,
+    feature: ["whatsapp", "sms"],
   },
   {
     href: "/clean",
@@ -191,11 +202,25 @@ const ITEMS: Item[] = [
     roles: OFFICE,
   },
   {
+    href: "/reports",
+    label: "Reports",
+    group: OFFICE_WORK,
+    icon: <ChartColumn />,
+    roles: OFFICE,
+  },
+  {
     href: "/prices",
     label: "Rooms and prices",
     group: OFFICE_WORK,
     icon: <Tags />,
     roles: OFFICE,
+  },
+  {
+    href: "/activity",
+    label: "Staff activity",
+    group: OFFICE_WORK,
+    icon: <History />,
+    roles: OWNER,
   },
   { href: "/settings", label: "Settings", group: OFFICE_WORK, icon: <Settings />, roles: OWNER },
 ];
@@ -203,13 +228,16 @@ const ITEMS: Item[] = [
 /** What waits for this person, by the page where it does. */
 export type Waiting = Record<string, ShellNavItem["waiting"]>;
 
+const isOn = (feature: Item["feature"], on: ReadonlySet<FeatureId>) =>
+  feature === undefined || [feature].flat().some((id) => on.has(id));
+
 /** The navigation for the member's roles and the features that are on. */
 export function navFor(
   roles: readonly string[],
   on: ReadonlySet<FeatureId>,
   waiting: Waiting = {},
 ): ShellNavItem[] {
-  return ITEMS.filter((i) => hasAnyRole(roles, i.roles) && (!i.feature || on.has(i.feature))).map(
+  return ITEMS.filter((i) => hasAnyRole(roles, i.roles) && isOn(i.feature, on)).map(
     ({ roles: _roles, bottom, feature: _feature, ...item }) => ({
       ...item,
       waiting: waiting[item.href],

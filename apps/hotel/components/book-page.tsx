@@ -1,8 +1,10 @@
+import { CorexMark } from "@corex/ui/brand";
 import { cn } from "@corex/ui/lib/utils";
 import { SkipLink } from "@corex/ui/shell";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import type * as React from "react";
+import { demoInstance } from "@/lib/demo";
 
 const STEPS = 3;
 
@@ -37,6 +39,8 @@ export function BookPage({
               >
                 <ArrowLeft aria-hidden="true" className="size-[22px]" />
               </Link>
+            ) : demoInstance() ? (
+              <CorexMark className="size-10" />
             ) : null}
             <p className="min-w-0 font-display text-[19px] leading-tight font-bold">{hotel}</p>
           </div>
@@ -88,7 +92,9 @@ export function BookFooter({ children }: { children: React.ReactNode }) {
 
 const telephone = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 
+/** A number to call. Plain text in the demo: a made-up number can be somebody's real one. */
 export function PhoneLink({ phone, className }: { phone: string; className?: string }) {
+  if (demoInstance()) return <span className={cn("font-bold", className)}>{phone}</span>;
   return (
     <a
       href={telephone(phone)}

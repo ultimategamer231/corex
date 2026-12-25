@@ -41,6 +41,7 @@ export const HUB_DEMO_LABELS: Record<(typeof HUB_DEMOS)[number], string> = {
   "demo-finance": "Financial Management",
   "demo-loyalty": "Customer Loyalty",
   "demo-church": "Church Management",
+  "demo-hotel": "Hotel & Guesthouse Management",
 };
 
 export const PAID_WITH = {

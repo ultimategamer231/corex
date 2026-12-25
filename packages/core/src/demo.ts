@@ -5,7 +5,8 @@
 /** Published password of every demo account. */
 export const DEMO_PASSWORD = "Demo@2026";
 
-export type DemoName = "college" | "highschool" | "clinic" | "finance" | "loyalty" | "church";
+export type DemoName =
+  "college" | "highschool" | "clinic" | "finance" | "loyalty" | "church" | "hotel";
 
 export type DemoAccount = {
   /** Names the account when signing in or switching, and is the email's local part. */
@@ -28,7 +29,7 @@ export type DemoInstance = {
   schema: string;
   /** The fictional organization, on every page, PDF and the demo sign-in page. */
   orgName: string;
-  product: "school" | "clinic" | "finance" | "loyalty" | "church";
+  product: "school" | "clinic" | "finance" | "loyalty" | "church" | "hotel";
   /** Quote form product on the website (`/contact?product=`). */
   quoteProduct: string;
   /** Sign-ins published on the login page and the website. */
@@ -73,6 +74,12 @@ const SUMMARIES: Record<string, string> = {
   "church:usher": "Checks people in at the door, even without internet.",
   "church:head": "Leads the choir: its members, its attendance, its visits.",
   "church:member": "Their own card, giving, events and Bible, on their phone.",
+  "hotel:owner": "Sees every room, every dollar and who did what. Decides the prices.",
+  "hotel:manager": "Runs the day: approves, checks money and closes the cash box.",
+  "hotel:desk": "Books, checks guests in and out, and takes the money.",
+  "hotel:housekeeper": "Sees which rooms to clean first, and nothing about money.",
+  "hotel:restaurant": "Writes bills for tables, or puts them on a guest's room.",
+  "hotel:guest": "Books a room on their own phone, without an account.",
 };
 
 const account = (
@@ -284,9 +291,41 @@ export const DEMOS: Record<DemoName, DemoInstance> = {
       lead: "486 sample members with attendance, giving, visits and events. Change anything you like. You can switch roles at any time.",
     },
   },
+  hotel: {
+    name: "hotel",
+    schema: "demo_hotel",
+    orgName: "Corex Guesthouse",
+    product: "hotel",
+    quoteProduct: "hotel",
+    accounts: [
+      account("hotel.demo.corex.test", "owner", "Owner", "admin", "Hawa Dukuly"),
+      account("hotel.demo.corex.test", "manager", "Manager", "manager", "James Kollie"),
+      account("hotel.demo.corex.test", "desk", "Front desk", "front_desk", "Miatta Johnson"),
+      account("hotel.demo.corex.test", "housekeeper", "Housekeeper", "housekeeper", "Martha Zeah"),
+      account("hotel.demo.corex.test", "restaurant", "Restaurant", "restaurant", "Alex Tokpah"),
+      {
+        ...account("hotel.demo.corex.test", "guest", "Guest", "guest", "On their own phone"),
+        guest: true,
+      },
+    ],
+    staff: [
+      account("hotel.demo.corex.test", "desk2", "Front desk", "front_desk", "Boakai Fallah"),
+      account(
+        "hotel.demo.corex.test",
+        "housekeeper2",
+        "Housekeeper",
+        "housekeeper",
+        "Saah Tengbeh",
+      ),
+    ],
+    pitch: {
+      headline: "See every room at a glance.",
+      lead: "24 sample rooms with guests, bills, a wedding and a restaurant. Change anything you like. You can switch roles at any time.",
+    },
+  },
 };
 
-/** Accounts with a sign-in: not Loyalty's guests, Church's members or the medical center's patients. */
+/** Accounts with a sign-in: not Loyalty's or Hotel's guests, Church's members or the medical center's patients. */
 export function signInAccounts(demo: DemoInstance): DemoAccount[] {
   return [...demo.accounts, ...demo.staff].filter((a) => !a.guest);
 }

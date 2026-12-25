@@ -49,6 +49,8 @@ test("a feature is switched off and on again; one that is not bought asks Corex"
   await expect(ids).toHaveAttribute("aria-checked", "false");
   await ids.click();
   await expect(ids).toHaveAttribute("aria-checked", "true");
+  // The switch moves at once and is busy until it is saved.
+  await expect(ids).toHaveAttribute("aria-busy", "false");
   await page.reload();
   await expect(ids).toHaveAttribute("aria-checked", "true");
   await ids.click();

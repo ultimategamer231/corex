@@ -740,7 +740,8 @@ $$;
 
 -- Who reads what ---------------------------------------------------------------------------------------------------
 
-select {{schema}}.read_only(array['menu_items', 'orders', 'order_items', 'found_things']);
+select {{schema}}.read_only(array['menu_items', 'orders', 'order_items']);
+select {{schema}}.private_read_only(array['found_things']);
 create policy menu_items_read on {{schema}}.menu_items for select to authenticated using ((select {{schema}}.is_bar()));
 -- The front desk looks into the account for money that came in the restaurant.
 create policy orders_read on {{schema}}.orders for select to authenticated

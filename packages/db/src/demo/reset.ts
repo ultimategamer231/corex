@@ -21,6 +21,7 @@ import { seedClinicActivity } from "./clinic-activity.ts";
 import { seedClinic } from "./clinic.ts";
 import { seedFinance } from "./finance.ts";
 import { seedHighSchool, seedHighSchoolActivity } from "./highschool.ts";
+import { seedHotel, seedHotelActivity } from "./hotel.ts";
 import { seedLoyalty } from "./loyalty.ts";
 import { seedCollege } from "./school.ts";
 import type { SeedContext } from "./seed.ts";
@@ -43,12 +44,14 @@ const SEEDERS: Record<DemoName, (ctx: SeedContext) => Promise<void>> = {
   finance: seedFinance,
   loyalty: seedLoyalty,
   church: seedChurch,
+  hotel: seedHotel,
 };
 
 /** What the staff did in the last days, for demos that show the activity log. */
 const ACTIVITY: Partial<Record<DemoName, (ctx: SeedContext) => Promise<void>>> = {
   highschool: seedHighSchoolActivity,
   clinic: seedClinicActivity,
+  hotel: seedHotelActivity,
 };
 
 /** The main record each demo is counted by in the reset summary. */
@@ -59,6 +62,7 @@ const MAIN_TABLE: Record<DemoName, string> = {
   finance: "transactions",
   loyalty: "guests",
   church: "members",
+  hotel: "bookings",
 };
 
 export type ResetResult = {

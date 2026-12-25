@@ -75,8 +75,8 @@ export async function seedHotelFixture(
      values ('Standard', 'Double bed, fan, bathroom', 2, 4500, 5000, 2000),
             ('Deluxe', 'Double bed, air conditioner, television', 2, 6500, 7200, 3000),
             ('Family', 'Two rooms, air conditioner, kitchen', 5, 8500, 9500, null);
-     insert into ${s}.rooms (number, type_id, floor)
-     select r.number, t.id, r.floor
+     insert into ${s}.rooms (number, type_id, floor, created_at)
+     select r.number, t.id, r.floor, now() - interval '60 days'
      from (values ('101', 'Standard', 0), ('102', 'Standard', 0), ('103', 'Standard', 0),
        ('104', 'Standard', 0), ('201', 'Deluxe', 1), ('202', 'Deluxe', 1), ('203', 'Deluxe', 1), ('204', 'Deluxe', 1),
        ('301', 'Family', 2), ('302', 'Family', 2)) r (number, type, floor)

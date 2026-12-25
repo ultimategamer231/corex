@@ -641,6 +641,38 @@ The plan with the seven choices you approved on 25 December 2026 is in [hotel-pl
 
 **HOTEL-70. The front desk books halls; only the Owner changes halls, packages and prices.** Halls need the internet.
 
+**HOTEL-71. The system writes messages, a person sends them.** The list holds bookings that are certain, guests who arrive tomorrow, missing deposits, events in the next three days, and a thank you after leaving. Each one goes out once: when two people press, the second is told.
+
+**HOTEL-72. "Open in WhatsApp" and "I sent it" are two buttons.** WhatsApp does not tell the system whether something was sent. For one day a message can be put back on the list.
+
+**HOTEL-73. Only guests who agreed get messages.** "No more messages" counts for everybody with the same phone number. A company gets its invoices and receipts without that tick, because it is the one who asked for them.
+
+**HOTEL-74. No message names a room or an ID number.** The database refuses it, also when somebody types it. Names of other guests cannot be checked by a computer: the page says so in one line.
+
+**HOTEL-75. The Manager and the Owner change the texts.** Words in [brackets] are filled in. Messages use the full name, because the system does not know which part is the first name.
+
+**HOTEL-76. SMS works when the hotel has its own SMS account and Corex connects it.** Text messages go one at a time, never to a whole list, so nobody empties the account by mistake.
+
+**HOTEL-77. A night is sold when it is on a bill.** The reports count from the bills, not from the calendar. Tonight counts already for guests who are in the house and stay. Rooms under repair are not rooms that could be sold.
+
+**HOTEL-78. The average price is before discounts and without late fees or money kept.** This is how hotels compare the figure they call ADR. "What was sold" shows discounts and fees on their own lines.
+
+**HOTEL-79. Reports look at one year at most.** Every list downloads as PDF or Excel from the same table as on the screen, so the numbers always agree.
+
+**HOTEL-80. "Taken off" is a report of its own.** It lists every discount and everything that was taken off a bill or a restaurant order, with who, why and who allowed it. This is where money disappears in most hotels.
+
+**HOTEL-81. The Manager sees all reports, only the Owner sees Staff activity.** The log says in sentences who did what. ID numbers are never in it. A guest who asked to be forgotten has no name in it any more.
+
+**HOTEL-82. The demo is one guesthouse with a real story.** Corex Guesthouse has 24 rooms, a top floor under repair, eleven weeks of guests, a full weekend with a wedding, a company that pays late and a bill nobody paid. The sample staff "lived" these weeks with the same buttons as a real hotel, so every number on every page adds up. All names are invented.
+
+**HOTEL-83. In the Hotel demo people work on sample bookings but cannot cancel them.** They check guests in and out, move them, take money, approve and close the day. Names, notes and prices of the samples stay, and rooms, prices and settings are only shown. Their own bookings they can cancel.
+
+**HOTEL-84. Nothing private stays in the Hotel demo.** A typed phone number becomes a made-up one, an e-mail is dropped, an ID number becomes the word SAMPLE and some letters. No page of the demo opens the phone or WhatsApp.
+
+**HOTEL-85. The front desk of the demo cannot try the work without internet.** That needs a computer the Owner chose, and in the demo all visitors would share it. Show it in a real installation.
+
+**HOTEL-86. The calendar shows half a day more on both sides.** A guest who leaves on the first day, or comes on the last one, was a very small bar. Now it is large enough to press.
+
 ---
 
 ## What Claude always leaves to you

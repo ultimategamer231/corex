@@ -8,6 +8,7 @@ import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { BookFooter, BookPage } from "@/components/book-page";
 import { SentIn } from "@/components/sent-in";
 import { Tick } from "@/components/tick";
+import { demoInstance } from "@/lib/demo";
 import { addDays, fullDay, stayWords } from "@/lib/days";
 import { getRooms, getWelcome } from "@/lib/online";
 import { stayFrom, type StayParams, stayQuery } from "@/lib/stay";
@@ -33,6 +34,7 @@ export default async function BookDetails({ searchParams }: { searchParams: Prom
     );
   const free = addDays(stay.from, -hotel.free_cancel_days);
   const paying = hotel.pay_to !== null;
+  const demo = demoInstance() !== null;
   return (
     <BookPage
       hotel={hotel.org_name}
@@ -57,7 +59,16 @@ export default async function BookDetails({ searchParams }: { searchParams: Prom
         <FormField name="name" label="Your name" required>
           <Input autoComplete="name" className="min-h-13" maxLength={120} />
         </FormField>
-        <FormField name="phone" label="Phone or WhatsApp" required>
+        <FormField
+          name="phone"
+          label="Phone or WhatsApp"
+          required
+          hint={
+            demo
+              ? "This is a demo: other visitors can see the name you type. Your number is not kept."
+              : undefined
+          }
+        >
           <Input type="tel" autoComplete="tel" className="min-h-13" maxLength={30} />
         </FormField>
         {paying ? (
@@ -82,6 +93,9 @@ export default async function BookDetails({ searchParams }: { searchParams: Prom
               To <strong className="text-ink">{hotel.pay_to}</strong>. This is the first night. You
               pay the rest at the hotel.
             </p>
+            {demo ? (
+              <Alert tone="warning">In this demo, send nothing: type any number.</Alert>
+            ) : null}
             <FormField
               name="reference"
               label="Number in the money message"

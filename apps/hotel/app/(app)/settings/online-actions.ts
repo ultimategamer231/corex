@@ -28,6 +28,7 @@ export async function saveOnline(_previous: FormState, formData: FormData): Prom
         note: optionalText,
       }),
       revalidate: ["/"],
+      demoBlocked: true,
     },
     async (d, { supabase }) => {
       const { data: now } = await supabase.from("rules").select("online_pay_to").maybeSingle();

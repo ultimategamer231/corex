@@ -12,6 +12,7 @@ export const CONTRACT_PRODUCTS = [
   ["finance", "Financial Management"],
   ["loyalty", "Customer Loyalty"],
   ["church", "Church Management"],
+  ["hotel", "Hotel & Guesthouse Management"],
   ["custom", "Built on request"],
 ] as const;
 export type ContractProduct = (typeof CONTRACT_PRODUCTS)[number][0];
@@ -39,6 +40,8 @@ export function productFromLead(product: string | null): ContractProduct {
       return "loyalty";
     case "church":
       return "church";
+    case "hotel":
+      return "hotel";
     default:
       return "custom";
   }

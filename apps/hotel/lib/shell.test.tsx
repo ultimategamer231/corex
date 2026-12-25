@@ -1,3 +1,5 @@
+import { DEMOS } from "@corex/core/demo";
+import { DEMO_TOURS } from "@corex/core/demo-tours";
 import { describe, expect, it } from "vitest";
 import { FEATURE_IDS, featureStates } from "./features";
 import { ROLES } from "./roles";
@@ -54,4 +56,17 @@ describe("features", () => {
       repairs: "ask",
     });
   });
+});
+
+describe("the demo's tour", () => {
+  it.each(DEMOS.hotel.accounts.filter((a) => !a.guest))(
+    "shows the $label only pages in their menu",
+    (account) => {
+      const stops = DEMO_TOURS.hotel[account.slug] ?? [];
+      const menu = navFor([account.role], new Set(FEATURE_IDS)).map((i) => i.href);
+      expect(stops.length).toBeGreaterThanOrEqual(3);
+      expect(stops.length).toBeLessThanOrEqual(6);
+      for (const stop of stops) expect(menu).toContain(stop.href);
+    },
+  );
 });

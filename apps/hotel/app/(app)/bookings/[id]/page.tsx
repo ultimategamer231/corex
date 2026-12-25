@@ -1,4 +1,4 @@
-import { formatPhone, whatsappLink, whatsappNumber } from "@corex/core/phone";
+import { formatPhone, whatsappNumber } from "@corex/core/phone";
 import { ConfirmAction } from "@corex/product/components/confirm-action";
 import { money } from "@corex/product/format";
 import { rows, selectAll } from "@corex/product/queries";
@@ -8,15 +8,7 @@ import { Panel } from "@corex/ui/components/dashboard";
 import { Input } from "@corex/ui/components/input";
 import { PageHeader } from "@corex/ui/components/page-header";
 import { Select } from "@corex/ui/components/select";
-import {
-  Banknote,
-  CalendarRange,
-  KeyRound,
-  MessageCircle,
-  Pencil,
-  Phone,
-  Plus,
-} from "lucide-react";
+import { Banknote, CalendarRange, KeyRound, Pencil, Phone, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -26,10 +18,12 @@ import { Back, Facts, Lines } from "@/components/bits";
 import { FormDialog } from "@/components/form-dialog";
 import { GuestLink } from "@/components/guest-link";
 import { InvoiceLines, Payer } from "@/components/payer";
+import { MessageButton } from "@/components/message-button";
 import { MaySign } from "@/components/may-sign";
 import { MoveDialog } from "@/components/move-dialog";
 import { StateBadge } from "@/components/state-badge";
 import { CheckOutLink } from "@/components/today-lists";
+import { demoInstance } from "@/lib/demo";
 import { must } from "@/lib/action";
 import { bookingState, type Offer, SOURCES, type Source } from "@/lib/bookings";
 import { getPayers } from "@/lib/company-data";
@@ -146,7 +140,9 @@ export default async function BookingPage({ params, searchParams }: Props) {
       }),
   );
   const typeName = (t: string) => types.find((x) => x.id === t)?.name ?? "";
-  const whatsapp = whatsappNumber(guest.phone);
+  // The demo opens no phone and no WhatsApp: a made-up number can be somebody's real one.
+  const demo = demoInstance() !== null;
+  const whatsapp = demo ? null : whatsappNumber(guest.phone);
   const waitUntil = booking.hold_until
     ? new Intl.DateTimeFormat("en-GB", {
         weekday: "long",
@@ -162,6 +158,14 @@ export default async function BookingPage({ params, searchParams }: Props) {
     (r) => r.from_date <= today && (r.day_use ? r.from_date === today : r.until_date > today),
   );
   const news = (await searchParams).new;
+  const message =
+    bookedRooms.length > 0
+      ? booking.hold_until
+        ? "deposit"
+        : "confirmed"
+      : booking.status === "out"
+        ? "thanks"
+        : null;
   return (
     <>
       <Back href="/bookings">Bookings</Back>
@@ -460,23 +464,15 @@ export default async function BookingPage({ params, searchParams }: Props) {
                   />
                 </div>
               ))}
+              {guest.phone && !guest.messages_ok && (on.has("whatsapp") || on.has("sms")) ? (
+                <p className="text-sm text-ink-soft">
+                  Did not agree to messages. You can change that on the guest.
+                </p>
+              ) : null}
               {guest.phone || (open && on.has("online_booking")) ? (
                 <div className="flex flex-wrap gap-2">
-                  {whatsapp ? (
-                    <a
-                      href={whatsappLink(
-                        whatsapp,
-                        `Hello ${guest.name}, this is ${orgName} about your booking ${booking.number}.`,
-                      )}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={buttonVariants({ variant: "secondary", size: "sm" })}
-                    >
-                      <MessageCircle aria-hidden="true" />
-                      WhatsApp
-                    </a>
-                  ) : null}
-                  {guest.phone ? (
+                  {message ? <MessageButton kind={message} about={id} /> : null}
+                  {guest.phone && !demo ? (
                     <a
                       href={`tel:${guest.phone}`}
                       className={buttonVariants({ variant: "secondary", size: "sm" })}
@@ -491,7 +487,7 @@ export default async function BookingPage({ params, searchParams }: Props) {
                       number={booking.number}
                       name={guest.name}
                       hotel={orgName}
-                      whatsapp={whatsapp}
+                      whatsapp={on.has("whatsapp") && guest.messages_ok ? whatsapp : null}
                     />
                   ) : null}
                 </div>

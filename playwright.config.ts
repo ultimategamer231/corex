@@ -103,6 +103,14 @@ const apps: App[] = [
     env: { DEMO_MODE: "true", DB_SCHEMA: "demo_church", APP_URL: "http://localhost:3014" },
   },
   { name: "hotel", port: 3015, testDir: "e2e/hotel" },
+  // The Hotel build as its public demo on the seeded demo_hotel schema.
+  {
+    name: "hotel-demo",
+    port: 3016,
+    testDir: "e2e/hotel-demo",
+    app: "hotel",
+    env: { DEMO_MODE: "true", DB_SCHEMA: "demo_hotel", APP_URL: "http://localhost:3016" },
+  },
   // The same Hotel build for a front desk that loses the internet, in a hotel of its own: the
   // rooms its computer keeps would be missing in the other tests.
   {
@@ -265,6 +273,12 @@ export default defineConfig({
       testDir: "e2e/hotel-offline",
       testMatch: /setup\.ts$/,
       dependencies: ["hotel-setup"],
+    },
+    {
+      name: "hotel-demo-setup",
+      testDir: "e2e/hotel-demo",
+      testMatch: /setup\.ts$/,
+      dependencies: ["hotel-offline-setup"],
     },
     ...apps.map((app) => ({
       name: app.name,

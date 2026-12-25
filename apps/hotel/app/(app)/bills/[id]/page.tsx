@@ -18,6 +18,7 @@ import { BillFacts, MoneyToCheck, RequestBadge } from "@/components/bill-parts";
 import { Back, Lines, Note } from "@/components/bits";
 import { FormDialog } from "@/components/form-dialog";
 import { Cell, Head, HotelTable, WIDE } from "@/components/table";
+import { MessageButton } from "@/components/message-button";
 import { must } from "@/lib/action";
 import { billWords, getBill } from "@/lib/bill";
 import { monthEnd } from "@/lib/companies";
@@ -121,6 +122,9 @@ export default async function BillPage({
               <FileText aria-hidden="true" />
               {firm ? "Print the invoice" : "Print the bill"}
             </a>
+            {firm && (bill.sent_at || monthEnd(bill.month ?? today) < today) ? (
+              <MessageButton kind="invoice" about={id} size="md" />
+            ) : null}
             <Link
               href={firm ? `/companies/${bill.company_id}/pay` : `/bills/${id}/pay`}
               className={buttonVariants({ variant: "accent" })}
@@ -142,7 +146,12 @@ export default async function BillPage({
             className="inline-flex min-h-11 items-center font-semibold underline"
           >
             Print receipt {paid.receipt}
-          </a>
+          </a>{" "}
+          {paid.state === "counted" ? (
+            <MessageButton kind="receipt" about={paid.id}>
+              Send it
+            </MessageButton>
+          ) : null}
         </Alert>
       ) : null}
       {bill.left_open_reason && (bill.balance_minor ?? 0) > 0 ? (
