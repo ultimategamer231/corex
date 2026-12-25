@@ -539,6 +539,14 @@ The plan with the seven choices you approved on 25 December 2026 is in [hotel-pl
 
 **HOTEL-19. A late cancellation keeps the deposit, up to the price of the first night.** The rest goes back. If no deposit was paid, the system asks for nothing.
 
+**HOTEL-20. The cash box is counted, not the day.** A count takes every payment that was not counted before, so no money can fall between two days. Every count is kept, also when somebody counts again, and the Manager sees all of them.
+
+**HOTEL-21. In the morning the day before can still be closed.** Money of the new day that is already in the box is expected in the count, but stays money of the new day.
+
+**HOTEL-22. Mobile money belongs to the day on which somebody found it in the account.** So a closed day never changes when an old payment is found later.
+
+**HOTEL-23. The Manager's limit for expenses counts everything the same person asked for on one day.** So a large expense cannot be cut into small ones. When the Owner asks for an expense, the Manager is only the second person and the limit does not count.
+
 ---
 
 ## What Claude always leaves to you

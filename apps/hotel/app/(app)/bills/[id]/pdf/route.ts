@@ -9,7 +9,7 @@ import { shortDay, stayWords } from "@/lib/days";
 import { methodName } from "@/lib/money";
 import { getSettings, letterhead } from "@/lib/org";
 import { DESK } from "@/lib/roles";
-import { getRules } from "@/lib/rules-row";
+import { getRules } from "@/lib/rules";
 import { requireRoles } from "@/lib/session";
 
 /** The bill as it is now, to print or send. Lines that were taken back stay out of it. */

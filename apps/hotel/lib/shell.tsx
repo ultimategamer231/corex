@@ -3,6 +3,7 @@ import {
   BedDouble,
   BookOpenCheck,
   CalendarDays,
+  ClipboardCheck,
   ConciergeBell,
   LayoutDashboard,
   ReceiptText,
@@ -11,6 +12,7 @@ import {
   Tags,
   Undo2,
   Users,
+  Wallet,
   Wrench,
 } from "lucide-react";
 import type { FeatureId } from "./features";
@@ -94,6 +96,21 @@ const ITEMS: Item[] = [
     label: "Bills",
     group: MONEY,
     icon: <ReceiptText />,
+    roles: DESK,
+  },
+  {
+    href: "/close",
+    label: "Closing the day",
+    shortLabel: "Close",
+    group: MONEY,
+    icon: <ClipboardCheck />,
+    roles: DESK,
+  },
+  {
+    href: "/expenses",
+    label: "Expenses",
+    group: MONEY,
+    icon: <Wallet />,
     roles: DESK,
   },
   {

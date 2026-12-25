@@ -26,7 +26,7 @@ import { dueOf } from "@/lib/bill";
 import { getSettings } from "@/lib/org";
 import { DESK } from "@/lib/roles";
 import { floorName } from "@/lib/rooms";
-import { getRules } from "@/lib/rules-row";
+import { getRules } from "@/lib/rules";
 import { requireRoles } from "@/lib/session";
 import { getToday } from "@/lib/today";
 

@@ -23,7 +23,7 @@ import { getBill } from "@/lib/bill";
 import { shortDay, stayWords } from "@/lib/days";
 import { CURRENCY_NAMES, methodName, METHODS, rateWords, requestKind } from "@/lib/money";
 import { DESK, OFFICE, OWNER } from "@/lib/roles";
-import { getRules } from "@/lib/rules-row";
+import { getRules } from "@/lib/rules";
 import { memberHas, requireRoles } from "@/lib/session";
 import { staffNames } from "@/lib/staff";
 import { addExtra, askRefund, cancelLine, correctPayment, giveDiscount } from "../actions";

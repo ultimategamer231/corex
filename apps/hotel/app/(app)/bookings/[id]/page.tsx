@@ -33,7 +33,7 @@ import { addDays, fullDay, nightWords, shortDay, stayWords } from "@/lib/days";
 import { getSettings } from "@/lib/org";
 import { DESK } from "@/lib/roles";
 import { byNumber } from "@/lib/rooms";
-import { getRules } from "@/lib/rules-row";
+import { getRules } from "@/lib/rules";
 import { requireRoles } from "@/lib/session";
 import { getToday } from "@/lib/today";
 import {

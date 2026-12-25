@@ -6,7 +6,7 @@ import { addDays } from "@/lib/days";
 import { getFeatures } from "@/lib/feature-state";
 import { getSettings } from "@/lib/org";
 import { DESK } from "@/lib/roles";
-import { getRules } from "@/lib/rules-row";
+import { getRules } from "@/lib/rules";
 import { requireRoles } from "@/lib/session";
 import { getToday } from "@/lib/today";
 import { getOffers } from "../bookings/offers";

@@ -120,6 +120,8 @@ create table {{schema}}.bill_payments (
   checked_at timestamptz,
   checked_by uuid,
   day date not null,
+  -- The day whose takings it belongs to: for mobile money, the day somebody found it.
+  counted_day date,
   request_id uuid references {{schema}}.requests (id),
   reverses_id uuid unique references {{schema}}.bill_payments (id),
   reason text check (length(trim(reason)) between 1 and 300),
@@ -127,10 +129,11 @@ create table {{schema}}.bill_payments (
   taken_by uuid,
   check (method = 'cash' or reference is not null or kind <> 'payment'),
   check (state = 'counted' or method <> 'cash'),
+  check ((state = 'counted') = (counted_day is not null)),
   check ((kind = 'payment') = (amount_minor > 0))
 );
 create index bill_payments_bill_idx on {{schema}}.bill_payments (bill_id);
-create index bill_payments_day_idx on {{schema}}.bill_payments (day);
+create index bill_payments_day_idx on {{schema}}.bill_payments (counted_day);
 create unique index bill_payments_reference on {{schema}}.bill_payments (reference_key)
   where reference_key is not null and state <> 'not_found';
 
@@ -162,10 +165,11 @@ create trigger never_deleted before delete on {{schema}}.rates
 create function {{schema}}.payment_guard()
 returns trigger language plpgsql set search_path = '' as $$
 declare
-  v_same jsonb := to_jsonb(new) - array['state', 'checked_at', 'checked_by', 'reference_key'];
+  v_same jsonb := to_jsonb(new) - array['state', 'counted_day', 'checked_at', 'checked_by', 'reference_key'];
 begin
-  if v_same is distinct from to_jsonb(old) - array['state', 'checked_at', 'checked_by', 'reference_key']
+  if v_same is distinct from to_jsonb(old) - array['state', 'counted_day', 'checked_at', 'checked_by', 'reference_key']
     or new.state <> old.state and old.state <> 'to_check'
+    or new.state = old.state and new.counted_day is distinct from old.counted_day
     or new.reference_key is distinct from old.reference_key and (new.reference_key is not null
       or not exists (select 1 from {{schema}}.bill_payments where reverses_id = old.id)) then
     raise exception 'A payment never changes. Take it back instead, and both lines stay.'
@@ -179,7 +183,7 @@ create trigger payment_guard before update on {{schema}}.bill_payments
 
 -- The day money belongs to. The next migration moves it on when that day is closed.
 create function {{schema}}.book_day(p_day date)
-returns date language sql stable security definer set search_path = '' as $$
+returns date language sql volatile security definer set search_path = '' as $$
   select p_day;
 $$;
 
@@ -404,6 +408,7 @@ declare
   v_seen boolean := p_method = 'cash' or coalesce(p_seen, false);
   v_receipt text;
   v_old text;
+  v_day date;
 begin
   v_bill := {{schema}}.lock_bill(p_bill);
   select receipt into v_receipt from {{schema}}.bill_payments where id = p_id;
@@ -422,8 +427,9 @@ begin
     raise exception 'This number was already used, for receipt %.', v_old using errcode = 'P0001';
   end if;
   v_receipt := {{schema}}.next_receipt();
+  v_day := {{schema}}.book_day({{schema}}.today());
   insert into {{schema}}.bill_payments (id, bill_id, receipt, kind, method, currency, amount_minor, lrd_per_usd,
-    counts_minor, reference, reference_key, state, checked_at, checked_by, day, taken_at, taken_by)
+    counts_minor, reference, reference_key, state, checked_at, checked_by, day, counted_day, taken_at, taken_by)
   values (coalesce(p_id, gen_random_uuid()), p_bill, v_receipt, 'payment', p_method, p_currency, p_amount,
     case when p_currency <> v_bill.currency then {{schema}}.current_rate() end,
     {{schema}}.counts_for(p_amount, p_currency, v_bill.currency),
@@ -432,7 +438,7 @@ begin
     case when v_seen then 'counted' else 'to_check' end,
     case when v_seen and p_method <> 'cash' then {{schema}}.clock() end,
     case when v_seen and p_method <> 'cash' then (select auth.uid()) end,
-    {{schema}}.book_day({{schema}}.today()), {{schema}}.clock(), (select auth.uid()));
+    v_day, case when v_seen then v_day end, {{schema}}.clock(), (select auth.uid()));
   if v_seen then
     perform {{schema}}.deposit_came(p_bill);
   end if;
@@ -463,6 +469,7 @@ begin
   perform {{schema}}.lock_bill(v_bill);
   update {{schema}}.bill_payments
   set state = case when p_found then 'counted' else 'not_found' end,
+    counted_day = case when p_found then {{schema}}.book_day({{schema}}.today()) end,
     checked_at = {{schema}}.clock(), checked_by = (select auth.uid())
   where id = p_id and state = 'to_check';
   if not found then
@@ -485,6 +492,7 @@ returns void language plpgsql volatile security definer set search_path = '' as 
 declare
   v_pay {{schema}}.bill_payments;
   v_state record;
+  v_day date := {{schema}}.book_day({{schema}}.today());
 begin
   perform {{schema}}.require_office();
   select * into v_pay from {{schema}}.bill_payments where id = p_id;
@@ -507,10 +515,10 @@ begin
     raise exception 'Part of this money was already given back to the guest.' using errcode = 'P0001';
   end if;
   insert into {{schema}}.bill_payments (bill_id, receipt, kind, method, currency, amount_minor, lrd_per_usd,
-    counts_minor, reference, day, reverses_id, reason, taken_at, taken_by)
+    counts_minor, reference, day, counted_day, reverses_id, reason, taken_at, taken_by)
   values (v_pay.bill_id, {{schema}}.next_receipt(), 'correction', v_pay.method, v_pay.currency,
     -v_pay.amount_minor, v_pay.lrd_per_usd, -v_pay.counts_minor, v_pay.reference,
-    {{schema}}.book_day({{schema}}.today()), p_id, trim(p_reason), {{schema}}.clock(), (select auth.uid()));
+    v_day, v_day, p_id, trim(p_reason), {{schema}}.clock(), (select auth.uid()));
   update {{schema}}.bill_payments set reference_key = null where id = p_id and reference_key is not null;
 end;
 $$;
@@ -736,6 +744,7 @@ declare
   v_bill {{schema}}.bills;
   v_state record;
   v_receipt text;
+  v_day date := {{schema}}.book_day({{schema}}.today());
 begin
   perform {{schema}}.require_office();
   select * into v_req from {{schema}}.requests where id = p_id;
@@ -776,11 +785,11 @@ begin
   end if;
   v_receipt := {{schema}}.next_receipt();
   insert into {{schema}}.bill_payments (bill_id, receipt, kind, method, currency, amount_minor, lrd_per_usd,
-    counts_minor, day, request_id, reason, taken_at, taken_by)
+    counts_minor, day, counted_day, request_id, reason, taken_at, taken_by)
   values (v_req.bill_id, v_receipt, 'refund', v_req.method, v_req.currency,
     -{{schema}}.counts_for(v_req.amount_minor, v_bill.currency, v_req.currency),
     case when v_req.currency <> v_bill.currency then {{schema}}.current_rate() end,
-    -v_req.amount_minor, {{schema}}.book_day({{schema}}.today()), p_id, v_req.reason, {{schema}}.clock(),
+    -v_req.amount_minor, v_day, v_day, p_id, v_req.reason, {{schema}}.clock(),
     v_req.asked_by);
   return v_receipt;
 end;

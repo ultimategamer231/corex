@@ -8,13 +8,13 @@ export function Facts({
   rows,
   className,
 }: {
-  rows: [label: string, value: React.ReactNode][];
+  rows: [label: React.ReactNode, value: React.ReactNode][];
   className?: string;
 }) {
   return (
     <dl className={cn("-my-1 flex flex-col divide-y divide-border-strong/40", className)}>
-      {rows.map(([label, value]) => (
-        <div key={label} className="flex justify-between gap-4 py-2.5">
+      {rows.map(([label, value], i) => (
+        <div key={i} className="flex justify-between gap-4 py-2.5">
           <dt className="text-ink-soft">{label}</dt>
           <dd className="text-right font-semibold wrap-anywhere tabular-nums">{value}</dd>
         </div>

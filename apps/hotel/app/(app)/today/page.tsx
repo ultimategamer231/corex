@@ -11,7 +11,7 @@ import { must } from "@/lib/action";
 import { arrivals, clockTime, freeTonight, getBoard, leaving } from "@/lib/board";
 import { getSettings } from "@/lib/org";
 import { DESK } from "@/lib/roles";
-import { getRules } from "@/lib/rules-row";
+import { getRules } from "@/lib/rules";
 import { requireRoles } from "@/lib/session";
 import { getToday } from "@/lib/today";
 

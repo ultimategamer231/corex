@@ -88,6 +88,9 @@ export async function seedHotelFixture(
   return { schema: s, users };
 }
 
+const addDays = (day: string, n: number) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
 /** Guests and bookings around today, made with the same functions the pages use. */
 async function seedStays(sql: Sql, s: string, users: HotelFixture["users"]) {
   const desk = users.front_desk.id;
@@ -137,6 +140,24 @@ async function seedStays(sql: Sql, s: string, users: HotelFixture["users"]) {
       ["Ride to the airport", 6000],
     ] as const)
       await as(users.admin.id, `select $s.save_extra(null, $1, $2)`, [name, price]);
+    const move = (currency: string, amount: number, into: boolean, why: string) =>
+      as(manager, `select $s.move_cash(null, $1, $2, $3, $4)`, [currency, amount, into, why]);
+    await move("USD", 10000, true, "Change for the start");
+    await move("LRD", 500000, true, "Change for the start");
+    const expense = (
+      kind: string,
+      what: string,
+      detail: string | null,
+      amount: number,
+      how: string,
+    ) =>
+      as(
+        desk,
+        `with e as (select gen_random_uuid() as id)
+         select e.id from e, lateral $s.ask_expense(e.id, $1, $2, $3, $4, 'USD', $5)`,
+        [kind, what, detail, amount, how],
+      );
+    const approve = (id: string) => as(manager, `select $s.decide_expense($1, true, null)`, [id]);
     await at(-2, "15:00");
     const daniel = await guest("Daniel Weah", "+231770000304", "Likes a quiet room");
     const danielStay = await book(daniel, -2, 2, ["101"]);
@@ -151,7 +172,21 @@ async function seedStays(sql: Sql, s: string, users: HotelFixture["users"]) {
     await pay(danielStay, "cash", "LRD", 380000, null);
     await extra(samuelStay, "Breakfast");
 
+    const soap = await expense("cleaning", "Cleaning products", null, 1200, "cash");
+    await approve(soap);
+    await as(desk, `select $s.pay_expense($1)`, [soap]);
+    // The evening before is closed, with one note missing.
+    await at(-1, "21:30");
+    const count = await as(desk, `select $s.count_cash(null, $1, $2::jsonb)`, [
+      addDays(today, -1),
+      { USD: { 50: 2, 20: 1, 10: 1, 1: 3 }, LRD: { 1000: 8, 100: 3 } },
+    ]);
+    await as(desk, `select $s.explain_count($1, 'Wrong change in the evening')`, [count]);
+    await as(manager, `select $s.close_day($1, 3300, 300000, null)`, [count]);
+
     await at(0, "10:00");
+    await expense("fuel", "Diesel for the generator", "40 gallons at US$4.50", 18000, "cash");
+    await approve(await expense("power", "Electricity, last month", null, 9500, "bank"));
     const patience = await guest("Patience Nimely", "+231770000301");
     const kebbeh = await guest("Kebbeh Varnie", "+231770000302", "Likes the ground floor");
     const emmanuel = await guest("Emmanuel Brown", "+231880000303");

@@ -1,6 +1,6 @@
 // What waits for somebody: in the menu, and on their dashboard.
 import { cache } from "react";
-import { DESK, OFFICE } from "./roles";
+import { DESK, HOUSE, OFFICE } from "./roles";
 import { getSession, memberHas } from "./session";
 import type { Waiting } from "./shell";
 
@@ -13,11 +13,11 @@ export const getWaiting = cache(async () => {
     return n ?? 0;
   };
   const head = { count: "exact", head: true } as const;
-  const [toCheck, requests] = await Promise.all([
-    memberHas(member, DESK)
-      ? count(supabase.from("bill_payments").select("id", head).eq("state", "to_check"))
-      : 0,
-    memberHas(member, OFFICE)
+  const desk = memberHas(member, DESK);
+  const office = memberHas(member, OFFICE);
+  const [toCheck, requests, expenses, repairs, counted] = await Promise.all([
+    desk ? count(supabase.from("bill_payments").select("id", head).eq("state", "to_check")) : 0,
+    office
       ? count(
           supabase
             .from("requests")
@@ -26,15 +26,40 @@ export const getWaiting = cache(async () => {
             .neq("asked_by", member.userId),
         )
       : 0,
+    office
+      ? count(
+          supabase
+            .from("expenses")
+            .select("id", head)
+            .eq("state", "waiting")
+            .neq("asked_by", member.userId),
+        )
+      : 0,
+    desk || memberHas(member, HOUSE)
+      ? count(supabase.from("repairs").select("id", head).is("done_at", null))
+      : 0,
+    office
+      ? count(
+          supabase
+            .from("cash_counts")
+            .select("id", head)
+            .eq("state", "waiting")
+            .neq("counted_by", member.userId),
+        )
+      : 0,
   ]);
-  return { toCheck, requests };
+  return { toCheck, requests, expenses, repairs, counted };
 });
 
 /** The numbers beside the pages in the menu. */
 export async function menuWaiting(): Promise<Waiting> {
   const w = await getWaiting();
+  const some = (count: number, label: string) => (count ? { count, label } : undefined);
   return {
-    "/bills": w.toCheck ? { count: w.toCheck, label: "payments to check" } : undefined,
-    "/refunds": w.requests ? { count: w.requests, label: "wait for you" } : undefined,
+    "/bills": some(w.toCheck, "payments to check"),
+    "/refunds": some(w.requests, "wait for you"),
+    "/expenses": some(w.expenses, "wait for you"),
+    "/repairs": some(w.repairs, "to repair"),
+    "/close": some(w.counted, "to close"),
   };
 }

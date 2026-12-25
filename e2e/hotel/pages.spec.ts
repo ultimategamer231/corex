@@ -5,6 +5,9 @@ import { check, look, lookAtForms, open, type Role, signInAs } from "./helpers";
 
 const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "admin", path: "/", heading: /^Good (morning|afternoon|evening),/ },
+  { role: "manager", path: "/", heading: /^Good (morning|afternoon|evening),/ },
+  { role: "front-desk", path: "/close", heading: "Closing the day" },
+  { role: "manager", path: "/expenses", heading: "Expenses" },
   { role: "admin", path: "/prices", heading: "Rooms and prices" },
   { role: "front-desk", path: "/today", heading: "Front desk" },
   { role: "front-desk", path: "/rooms", heading: "Room board" },

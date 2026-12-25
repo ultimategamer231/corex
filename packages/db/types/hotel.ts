@@ -205,6 +205,7 @@ export type Database = {
           bill_id: string;
           checked_at: string | null;
           checked_by: string | null;
+          counted_day: string | null;
           counts_minor: number;
           currency: string;
           day: string;
@@ -228,6 +229,7 @@ export type Database = {
           bill_id: string;
           checked_at?: string | null;
           checked_by?: string | null;
+          counted_day?: string | null;
           counts_minor: number;
           currency: string;
           day: string;
@@ -250,6 +252,7 @@ export type Database = {
           bill_id?: string;
           checked_at?: string | null;
           checked_by?: string | null;
+          counted_day?: string | null;
           counts_minor?: number;
           currency?: string;
           day?: string;
@@ -538,6 +541,165 @@ export type Database = {
           },
         ];
       };
+      box_moves: {
+        Row: {
+          amount_minor: number;
+          count_id: string | null;
+          currency: string;
+          day: string;
+          expense_id: string | null;
+          id: string;
+          kind: string;
+          moved_at: string;
+          moved_by: string | null;
+          payment_id: string | null;
+          reason: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          count_id?: string | null;
+          currency: string;
+          day: string;
+          expense_id?: string | null;
+          id?: string;
+          kind: string;
+          moved_at: string;
+          moved_by?: string | null;
+          payment_id?: string | null;
+          reason?: string | null;
+        };
+        Update: {
+          amount_minor?: number;
+          count_id?: string | null;
+          currency?: string;
+          day?: string;
+          expense_id?: string | null;
+          id?: string;
+          kind?: string;
+          moved_at?: string;
+          moved_by?: string | null;
+          payment_id?: string | null;
+          reason?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "box_moves_count_id_fkey";
+            columns: ["count_id"];
+            isOneToOne: false;
+            referencedRelation: "cash_counts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "box_moves_expense_id_fkey";
+            columns: ["expense_id"];
+            isOneToOne: true;
+            referencedRelation: "expenses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "box_moves_payment_id_fkey";
+            columns: ["payment_id"];
+            isOneToOne: true;
+            referencedRelation: "bill_payments";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      cash_counts: {
+        Row: {
+          counted_at: string;
+          counted_by: string;
+          day: string;
+          id: string;
+          lrd_expected: number;
+          lrd_minor: number;
+          lrd_start: number;
+          note: string | null;
+          notes: NonNullable<Json>;
+          state: string;
+          usd_expected: number;
+          usd_minor: number;
+          usd_start: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          counted_at: string;
+          counted_by: string;
+          day: string;
+          id?: string;
+          lrd_expected: number;
+          lrd_minor: number;
+          lrd_start: number;
+          note?: string | null;
+          notes: NonNullable<Json>;
+          state?: string;
+          usd_expected: number;
+          usd_minor: number;
+          usd_start: number;
+        };
+        Update: {
+          counted_at?: string;
+          counted_by?: string;
+          day?: string;
+          id?: string;
+          lrd_expected?: number;
+          lrd_minor?: number;
+          lrd_start?: number;
+          note?: string | null;
+          notes?: NonNullable<Json>;
+          state?: string;
+          usd_expected?: number;
+          usd_minor?: number;
+          usd_start?: number;
+        };
+        Relationships: [];
+      };
+      closed_days: {
+        Row: {
+          closed_at: string;
+          closed_by: string;
+          count_id: string;
+          day: string;
+          from_day: string;
+          lrd_left: number;
+          note: string | null;
+          sheet: NonNullable<Json>;
+          usd_left: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          closed_at: string;
+          closed_by: string;
+          count_id: string;
+          day: string;
+          from_day: string;
+          lrd_left: number;
+          note?: string | null;
+          sheet: NonNullable<Json>;
+          usd_left: number;
+        };
+        Update: {
+          closed_at?: string;
+          closed_by?: string;
+          count_id?: string;
+          day?: string;
+          from_day?: string;
+          lrd_left?: number;
+          note?: string | null;
+          sheet?: NonNullable<Json>;
+          usd_left?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "closed_days_count_id_fkey";
+            columns: ["count_id"];
+            isOneToOne: true;
+            referencedRelation: "cash_counts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       counters: {
         Row: {
           kind: string;
@@ -569,6 +731,81 @@ export type Database = {
           last_number?: number;
         };
         Relationships: [];
+      };
+      expenses: {
+        Row: {
+          amount_minor: number;
+          asked_at: string;
+          asked_by: string;
+          asked_day: string;
+          currency: string;
+          day: string | null;
+          decided_at: string | null;
+          decided_by: string | null;
+          decided_level: number | null;
+          decided_note: string | null;
+          detail: string | null;
+          id: string;
+          kind: string;
+          method: string;
+          paid_at: string | null;
+          paid_by: string | null;
+          reverses_id: string | null;
+          state: string;
+          what: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          asked_at?: string;
+          asked_by: string;
+          asked_day: string;
+          currency: string;
+          day?: string | null;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decided_level?: number | null;
+          decided_note?: string | null;
+          detail?: string | null;
+          id?: string;
+          kind: string;
+          method: string;
+          paid_at?: string | null;
+          paid_by?: string | null;
+          reverses_id?: string | null;
+          state?: string;
+          what: string;
+        };
+        Update: {
+          amount_minor?: number;
+          asked_at?: string;
+          asked_by?: string;
+          asked_day?: string;
+          currency?: string;
+          day?: string | null;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decided_level?: number | null;
+          decided_note?: string | null;
+          detail?: string | null;
+          id?: string;
+          kind?: string;
+          method?: string;
+          paid_at?: string | null;
+          paid_by?: string | null;
+          reverses_id?: string | null;
+          state?: string;
+          what?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "expenses_reverses_id_fkey";
+            columns: ["reverses_id"];
+            isOneToOne: true;
+            referencedRelation: "expenses";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       extras: {
         Row: {
@@ -1467,6 +1704,18 @@ export type Database = {
         Returns: number;
       };
       allow_late: { Args: { p_id: string }; Returns: undefined };
+      ask_expense: {
+        Args: {
+          p_amount: number;
+          p_currency: string;
+          p_detail: string;
+          p_id: string;
+          p_kind: string;
+          p_method: string;
+          p_what: string;
+        };
+        Returns: undefined;
+      };
       ask_refund: {
         Args: {
           p_amount: number;
@@ -1479,6 +1728,15 @@ export type Database = {
         Returns: undefined;
       };
       at_time: { Args: { p_day: string; p_time: string }; Returns: string };
+      at_work: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          cleaned: number;
+          name: string;
+          roles: string[];
+          since: string;
+        }[];
+      };
       audit_row_visible: { Args: { p_table_name: string }; Returns: boolean };
       bill_state: {
         Args: { p_bill: string };
@@ -1529,14 +1787,34 @@ export type Database = {
         }[];
       };
       clock: { Args: Record<PropertyKey, never>; Returns: string };
+      close_day: {
+        Args: { p_count: string; p_lrd_out: number; p_note: string; p_usd_out: number };
+        Returns: undefined;
+      };
       close_functions: { Args: { p_inner: string[]; p_staff: string[] }; Returns: undefined };
       close_room: { Args: { p_id: string; p_until: string }; Returns: undefined };
+      correct_expense: { Args: { p_id: string; p_reason: string }; Returns: undefined };
       correct_payment: { Args: { p_id: string; p_reason: string }; Returns: undefined };
+      count_cash: { Args: { p_day: string; p_id: string; p_notes: Json }; Returns: string };
       count_nights: { Args: Record<PropertyKey, never>; Returns: undefined };
+      count_sheet: {
+        Args: { p_id: string };
+        Returns: {
+          amount_minor: number;
+          currency: string;
+          kind: string;
+          times: number;
+        }[];
+      };
       counts_for: { Args: { p_amount: number; p_from: string; p_to: string }; Returns: number };
       current_rate: { Args: Record<PropertyKey, never>; Returns: number };
       current_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
+      day_key: { Args: Record<PropertyKey, never>; Returns: number };
       day_of: { Args: { p_at: string }; Returns: string };
+      decide_expense: {
+        Args: { p_approve: boolean; p_id: string; p_note: string };
+        Returns: undefined;
+      };
       decide_request: {
         Args: { p_approve: boolean; p_id: string; p_note: string };
         Returns: string;
@@ -1547,6 +1825,7 @@ export type Database = {
         Args: { p_ids: string[]; p_reason: string; p_status: string };
         Returns: undefined;
       };
+      explain_count: { Args: { p_id: string; p_note: string }; Returns: undefined };
       feature_on: { Args: { p_id: string }; Returns: boolean };
       feature_open_work: { Args: { p_id: string }; Returns: string };
       finish_repair: { Args: { p_id: string; p_note: string }; Returns: undefined };
@@ -1580,6 +1859,7 @@ export type Database = {
       is_member: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_office: { Args: Record<PropertyKey, never>; Returns: boolean };
       issue_invoice: { Args: { p_invoice_id: string }; Returns: number };
+      last_closed: { Args: Record<PropertyKey, never>; Returns: string };
       late_fee: {
         Args: { p_id: string };
         Returns: {
@@ -1615,6 +1895,16 @@ export type Database = {
       log_view: { Args: { p_record_id: string; p_table_name: string }; Returns: undefined };
       mark_no_show: { Args: { p_booking: string }; Returns: undefined };
       money_text: { Args: { p_currency: string; p_minor: number }; Returns: string };
+      move_cash: {
+        Args: {
+          p_amount: number;
+          p_currency: string;
+          p_id: string;
+          p_in: boolean;
+          p_reason: string;
+        };
+        Returns: undefined;
+      };
       move_room: {
         Args: { p_id: string; p_new_price: boolean; p_room: string };
         Returns: undefined;
@@ -1630,6 +1920,16 @@ export type Database = {
       nights_of: {
         Args: { p_day_use: boolean; p_from: string; p_until: string };
         Returns: string[];
+      };
+      notes_worth: { Args: { p_currency: string; p_notes: Json }; Returns: number };
+      occupancy: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          night: string;
+          repair: number;
+          rooms: number;
+          taken: number;
+        }[];
       };
       offers: {
         Args: { p_day_use: boolean; p_from: string; p_until: string };
@@ -1674,6 +1974,7 @@ export type Database = {
         };
       };
       over_limit: { Args: { p_bill: string }; Returns: number };
+      pay_expense: { Args: { p_id: string }; Returns: undefined };
       price_of: { Args: { p_night: string; p_type: string }; Returns: number };
       private_read_only: { Args: { p_tables: string[] }; Returns: undefined };
       read_only: { Args: { p_tables: string[] }; Returns: undefined };
@@ -1845,6 +2146,16 @@ export type Database = {
           p_seen: boolean;
         };
         Returns: string;
+      };
+      takings: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          amount_minor: number;
+          currency: string;
+          day: string;
+          method: string;
+          part: string;
+        }[];
       };
       today: { Args: Record<PropertyKey, never>; Returns: string };
       void_invoice: { Args: { p_invoice_id: string; p_reason: string }; Returns: undefined };
