@@ -11,6 +11,7 @@ import { defineConfig, devices } from "@playwright/test";
  * `node scripts/school-env.mjs --app clinic --schema e2e_clinic` and
  * `node scripts/school-env.mjs --app loyalty --schema e2e_loyalty` and
  * `node scripts/school-env.mjs --app church --schema e2e_church` and
+ * `node scripts/school-env.mjs --app hotel --schema e2e_hotel` and
  * `node scripts/school-env.mjs --app admin --schema e2e_admin` before building.
  * Their setup projects rebuild those schemas with fixture data before the tests.
  */
@@ -101,6 +102,7 @@ const apps: App[] = [
     app: "church",
     env: { DEMO_MODE: "true", DB_SCHEMA: "demo_church", APP_URL: "http://localhost:3014" },
   },
+  { name: "hotel", port: 3015, testDir: "e2e/hotel" },
   // Corex Admin (SPEC-ADMIN.md) on the e2e_admin fixture schema; the test-only cron
   // secret lets e2e/admin/operations.spec.ts call the daily check.
   {
@@ -242,6 +244,12 @@ export default defineConfig({
       testDir: "e2e/church-demo",
       testMatch: /setup\.ts$/,
       dependencies: ["church-branches-setup"],
+    },
+    {
+      name: "hotel-setup",
+      testDir: "e2e/hotel",
+      testMatch: /setup\.ts$/,
+      dependencies: ["church-demo-setup"],
     },
     ...apps.map((app) => ({
       name: app.name,

@@ -2,7 +2,7 @@
 
 How the hotel product is built, block by block. Sold as **Hotel & Guesthouse Management**, for independent hotels, guesthouses, lodges and serviced apartments with about 5 to 60 rooms. The screens are the approved mock-ups.
 
-Status: waiting for the owner's approval. No product code is written before that.
+Status: approved by the owner on 25 December 2026. Built block by block on the branch `claude/hotel`; finished blocks are ticked below.
 
 ## On one page
 
@@ -223,7 +223,7 @@ Users, settings, features and the activity log are the shared parts all Corex pr
 
 Each block ends with tests, a check for faults and a push. The database rules come first in each block, then the screens, on a computer and on a phone.
 
-- [ ] **H1. Foundation:** the new app, sign-in and the five roles, settings, features, rooms, room types, prices, weekends and seasons, the first-day screen for a new hotel
+- [x] **H1. Foundation:** the new app, sign-in and the five roles, settings, features, rooms, room types, prices, weekends and seasons, the first-day screen for a new hotel
 - [ ] **H2. Bookings:** HOT-01 and HOT-02, new booking with one or more rooms, walk-in, moving, longer and shorter stays, cancelling, guests and past stays, the calendar on a computer and a phone
 - [ ] **H3. The house:** room board, check-in, day use, rooms under repair, the housekeeper's phone
 - [ ] **H4. Bills and payments:** nights by themselves, extras, discounts, both currencies and the rate, receipts as PDF, mobile money to check, refunds, check-out

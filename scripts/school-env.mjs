@@ -21,14 +21,15 @@ const PORTS = {
   admin: 3008,
   loyalty: 3010,
   church: 3012,
+  hotel: 3015,
 };
 if (!(app in PORTS)) {
-  console.error("--app must be school, finance, clinic, loyalty, church or admin");
+  console.error("--app must be school, finance, clinic, loyalty, church, hotel or admin");
   process.exit(2);
 }
 if (!values.schema || !/^[a-z][a-z0-9_]{2,62}$/.test(values.schema)) {
   console.error(
-    "Usage: node scripts/school-env.mjs --schema <name> [--app school|finance|clinic|loyalty|church|admin] [--edition college|highschool]",
+    "Usage: node scripts/school-env.mjs --schema <name> [--app school|finance|clinic|loyalty|church|hotel|admin] [--edition college|highschool]",
   );
   process.exit(2);
 }

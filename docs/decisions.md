@@ -497,6 +497,22 @@ What Claude decided while building the hub. Say the number and what you want ins
 
 ---
 
+## Hotel
+
+The plan with the seven choices you approved on 25 December 2026 is in [hotel-plan.md](hotel-plan.md). Smaller decisions made while building:
+
+**HOTEL-1. Prices are in one currency for the whole hotel,** the one chosen at the start, normally US dollars. Guests can pay in the other one, and the bill then shows both amounts and the rate.
+
+**HOTEL-2. A season changes the usual price of a night by a percentage and wins over the weekend price.** Two seasons can never cover the same night, so every night has one price. The system refuses the second one.
+
+**HOTEL-3. The Manager sees prices and rules but cannot change them.** Rooms, types and seasons are also changed by the Owner only.
+
+**HOTEL-4. The ID number and "Walk-ins without internet" belong to every hotel.** The others are ordered from Corex. The ID number starts switched off, because fewer personal details are safer.
+
+**HOTEL-5. The Manager's limit for an expense in Liberian dollars starts at L$40,000,** about US$200. The Owner changes it under Settings.
+
+---
+
 ## What Claude always leaves to you
 
 - Spending money

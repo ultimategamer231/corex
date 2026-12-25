@@ -6,9 +6,10 @@ import type { ProductApp } from "../server";
 
 /**
  * Apps where a morning's work without internet must outlast the session: check-ins at a
- * church (docs/decisions.md, M-20). They hold names of guests, no money and no health.
+ * church (docs/decisions.md, M-20) hold names of guests, no money and no health. At a hotel
+ * they are payments and check-ins that must never be lost (HOT-21); the readable lists go.
  */
-const KEEP_UNSENT: readonly ProductApp[] = ["church"];
+const KEEP_UNSENT: readonly ProductApp[] = ["church", "hotel"];
 
 /** After a session ends on its own, removes local data from the device (SPEC.md 10.2). */
 export function ClearDevice({ app }: { app: ProductApp }) {

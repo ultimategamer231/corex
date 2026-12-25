@@ -34,6 +34,7 @@
     "admin:verify-log": "node packages/db/src/cli/admin-verify-log.ts",
     "school:import": "node packages/db/src/cli/school-import.ts",
     "clinic:features": "node packages/db/src/cli/clinic-features.ts",
+    "hotel:features": "node packages/db/src/cli/clinic-features.ts",
     "admin:schedule": "node packages/db/src/cli/admin-schedule.ts",
     "admin:seed": "node packages/db/src/cli/admin-seed.ts",
     "admin:unseed": "node packages/db/src/cli/admin-unseed.ts"
