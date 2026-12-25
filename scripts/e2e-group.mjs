@@ -21,9 +21,7 @@ const chosen =
     : names.filter((name) => PARTS[/** @type {keyof typeof PARTS} */ (part)]?.test(name));
 
 if (chosen.length === 0) {
-  process.stderr.write(
-    `No tests in part "${part}". Use rest, ${Object.keys(PARTS).join(", ")}.\n`,
-  );
+  process.stderr.write(`No tests in part "${part}". Use rest, ${Object.keys(PARTS).join(", ")}.\n`);
   process.exit(1);
 }
 process.stdout.write(chosen.map((name) => `--project=${name}`).join(" "));
