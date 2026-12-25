@@ -101,6 +101,8 @@ const apps: App[] = [
     app: "church",
     env: { DEMO_MODE: "true", DB_SCHEMA: "demo_church", APP_URL: "http://localhost:3014" },
   },
+  // Corex Tools (docs/tools-plan.md): no database for the tools themselves.
+  { name: "tools", port: 3020, testDir: "e2e/tools" },
   // Corex Admin (SPEC-ADMIN.md) on the e2e_admin fixture schema; the test-only cron
   // secret lets e2e/admin/operations.spec.ts call the daily check.
   {
@@ -247,7 +249,7 @@ export default defineConfig({
       name: app.name,
       testDir: app.testDir,
       use: { baseURL: `http://localhost:${app.port}` },
-      ...(app.name !== "web"
+      ...(!["web", "tools"].includes(app.name)
         ? {
             dependencies: [app.name === "school-hs" ? "school-setup" : `${app.name}-setup`],
             testIgnore: /setup\.ts$/,

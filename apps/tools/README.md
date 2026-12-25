@@ -1,0 +1,25 @@
+# Corex Tools (`apps/tools`)
+
+Free tools for everyone: QR codes, invoices and receipts, CVs and PDF files. Plan and rules (TOOL-xx, ACC-xx): `docs/tools-plan.md`.
+
+## Run
+
+```bash
+pnpm --filter @corex/tools dev                           # http://localhost:3020
+```
+
+## How it fits together
+
+- **Nothing a person types or opens may leave the device (TOOL-01).** There is no server action or route that takes a document. Tools are client components; pages are static.
+- `lib/store.ts`: the only place that saves. IndexedDB `corex-tools`, shelves `drafts` and `documents`. A phone saves at once; a computer asks first (`components/own-computer.tsx`). `lib/use-draft.ts` is the hook for forms. A new draft gets a name in `lib/kept-items.ts`, for the list before clearing.
+- `app/sw.ts`, `lib/offline.ts`, `components/keep-offline.tsx`: a tool that was opened once works without internet. Nothing is loaded ahead. `lib/warm.ts` loads the parts a tool needs at the end once the person starts to work.
+- `components/tool-link.tsx`: links without preloading. Use it in place of `next/link`.
+
+## Test
+
+```bash
+pnpm --filter @corex/tools test
+pnpm --filter @corex/tools build && pnpm test:e2e --project=tools
+```
+
+`e2e/tools/network.ts` runs the browser through a counter outside of it, so requests of workers and beacons are seen too. `network.spec.ts` plants leaks to prove that the test finds them. `weight.spec.ts` holds the size limits.

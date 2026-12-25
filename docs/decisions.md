@@ -497,6 +497,22 @@ What Claude decided while building the hub. Say the number and what you want ins
 
 ---
 
+## Corex Tools
+
+Free QR codes, invoices, CVs and PDF tools (December 2026). The plan: [tools-plan.md](tools-plan.md).
+
+**TOOLS-1. Work is saved at every letter, not after a short pause.** Closing the page right after typing loses nothing.
+
+**TOOLS-2. On a phone the tools save without asking.** On a computer nothing is written until the person says "It is mine".
+
+**TOOLS-3. Changing a computer from "mine" to "shared" removes what was saved, but the open page keeps it until it is closed.**
+
+**TOOLS-4. A phone keeps only the tools its owner opened.** Loading all tools ahead would cost data.
+
+**TOOLS-5. The browser is tested through a counter outside of it.** That way requests from hidden parts of a page are seen too.
+
+---
+
 ## What Claude always leaves to you
 
 - Spending money

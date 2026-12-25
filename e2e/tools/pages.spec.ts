@@ -1,0 +1,46 @@
+import { expect, test } from "@playwright/test";
+import {
+  expectNoHorizontalOverflow,
+  expectNoSeriousA11yViolations,
+  expectTouchTargets,
+  setWidth,
+  widths,
+} from "../helpers";
+
+const pages = [
+  { path: "/", heading: "Make it on your phone. It stays on your phone." },
+  { path: "/qr", heading: "Make a QR code" },
+  { path: "/~offline", heading: "This page needs internet the first time" },
+  { path: "/not-a-page", heading: "We do not have this page" },
+];
+
+for (const { path, heading } of pages)
+  test(`${path} is easy to reach at every width (TOOL-08)`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    for (const width of widths) {
+      await setWidth(page, width);
+      await expectNoHorizontalOverflow(page);
+      await expectTouchTargets(page);
+      await expectNoSeriousA11yViolations(page);
+    }
+  });
+
+test("the menu and the window to clear everything are easy to reach (TOOL-08)", async ({
+  page,
+}) => {
+  await setWidth(page, 360);
+  await page.goto("/qr");
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await expect(page.getByRole("navigation", { name: "Corex Tools" })).toBeVisible();
+  await expectTouchTargets(page);
+  await expectNoSeriousA11yViolations(page);
+  await page.getByRole("button", { name: "Close menu" }).click();
+  await page.getByRole("button", { name: "Clear everything" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await expectTouchTargets(page);
+  await expectNoSeriousA11yViolations(page);
+  await page.getByRole("button", { name: "Keep it" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+});

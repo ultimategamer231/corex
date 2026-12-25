@@ -21,7 +21,7 @@ pnpm lint | typecheck | test | build   # turbo across all workspaces
 pnpm --filter @corex/ui test       # one workspace
 pnpm --filter @corex/ui exec vitest run src/shell/nav-utils.test.ts   # one test file
 pnpm --filter @corex/ui exec vitest run -t "collapses the sidebar"    # one test by name
-pnpm --filter @corex/school dev    # web 3000, school 3001, clinic 3002, finance 3003, admin 3008, loyalty 3010, church 3012
+pnpm --filter @corex/school dev    # web 3000, school 3001, clinic 3002, finance 3003, admin 3008, loyalty 3010, church 3012, tools 3020
 pnpm test:e2e                      # Playwright + axe; needs `pnpm build` first
 pnpm test:e2e --project=clinic     # one app
 pnpm format                        # Prettier (with Tailwind class sorting)
@@ -54,6 +54,7 @@ pnpm workspaces + Turborepo. Workspace packages ship TypeScript source (no build
 - `apps/loyalty`: Corex Loyalty, stamp cards for restaurants and other businesses (`docs/loyalty-plan.md` with rules LOY-01 to LOY-13, `apps/loyalty/README.md`). Staff sign in like in the other products; guests never do: a hashed cookie secret (`lib/guest.ts`) and service-role `guest_*` functions. The rules are in the database (`packages/db/loyalty`).
 - `apps/clinic` is sold as **Hospital & Clinic Management** (`docs/clinic-plan.md` with rules CLN-09 to CLN-33, audit in `docs/audits/hospital.md`). Every optional part is a feature: Corex decides what a client bought (`pnpm clinic:features`), the client's Admin switches it on (`requireFeature`, database `feature_on(id)`). Patients book on `/book` without an account (service-role `online_*` functions). Only the pages in `lib/offline-pages.ts` may stay on the device.
 - `apps/church`: Corex Church (`docs/church-plan.md` with rules CHU-01 to CHU-22, `apps/church/README.md`). Every row belongs to a branch and the database shows each person only their own (`my_branches()`); a church with one branch never sees the word (`lib/branches.ts`; the Playwright project `church-branches` runs a church with three). All writes go through functions in `packages/db/church`. Shared with Loyalty in `packages/product`: camera scanner, QR codes, SMS and phone secrets.
+- `apps/tools`: Corex Tools, free tools without an account (`docs/tools-plan.md` with rules TOOL-01 to TOOL-23 and ACC-01 to ACC-09, `apps/tools/README.md`). Nothing a person types or opens may leave the device: no route may accept a document, and everything is saved through `lib/store.ts`.
 - `apps/web`: marketing site (Phase 4). Contact details live in `content/site.ts`; all copy goes in typed content files under `content/`. Motion and Lenis are allowed here only.
   - Business Hub at `/hub` (`docs/business-hub-plan.md`): guides and calculators are code (`content/hub`), templates and handbooks are published in Corex Admin (SPEC-ADMIN.md 8.3) and read through `lib/hub/store.ts`. Pages in `app/hub/(tools)` are ready-made and refreshed every 2 minutes; pages behind a secret link are in `app/hub/(link)`. Never commit a workbook or the text of a paid file.
 - `e2e/`: Playwright projects per app (`playwright.config.ts` starts each built app). `e2e/helpers.ts` enforces zero serious/critical axe violations (WCAG 2.2 AA tags), no horizontal overflow and 44px touch targets at 360/390/768/1440px.

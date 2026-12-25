@@ -256,7 +256,7 @@ A new product, built by a second Claude session on its own branch. It never merg
 Free QR codes, invoices, CVs and PDF tools, built on the branch `claude/tools`. It never merges: another session checks it. The plan: [tools-plan.md](tools-plan.md).
 
 - [x] Mock-up and the number of looks approved (25 December 2026)
-- [ ] **Approve the plan,** and say if you want something else in its section 10
+- [x] Plan approved (25 December 2026)
 - [ ] **Try the QR codes on your phone** when Claude sends the list, after block 4
 - [ ] **Set up the web address** tools.corexlr.com when Claude asks for it
 - [ ] **When it is finished,** paste its last message into the session that merges

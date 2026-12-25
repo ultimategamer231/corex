@@ -1,0 +1,294 @@
+// Everything a person makes is kept here, on their own device, and nowhere else (TOOL-01,
+// TOOL-04). Two shelves in the browser's own database: "drafts" for unfinished work and
+// settings under a fixed name, "documents" for saved invoices and receipts.
+import { isPhone } from "./device";
+
+/**
+ * starting: not known yet. ask: a computer, and nobody said whose it is; nothing is
+ * written. keep: saved while typing. memory: a shared computer; nothing is written and
+ * closing the page ends everything. failed: the browser refuses to save.
+ */
+export type Keeping = "starting" | "ask" | "keep" | "memory" | "failed";
+
+export type SavedDocument = { id: string };
+type Shelf = "drafts" | "documents";
+
+const DATABASE = "corex-tools";
+/** Set only after "It is mine" on a computer. */
+const OWN_KEY = "corex-tools-own";
+const CHANNEL = "corex-tools";
+
+let keeping: Keeping = "starting";
+let version = 0;
+const listeners = new Set<() => void>();
+const memory: Record<Shelf, Map<string, unknown>> = { drafts: new Map(), documents: new Map() };
+let database: Promise<IDBDatabase> | null = null;
+let channel: BroadcastChannel | null = null;
+
+function changed() {
+  version++;
+  for (const listener of listeners) listener();
+}
+
+export function subscribeStore(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+export const storeVersion = () => version;
+export const currentKeeping = () => keeping;
+
+function setKeeping(next: Keeping) {
+  if (keeping === next) return;
+  keeping = next;
+  changed();
+}
+
+function open(): Promise<IDBDatabase> {
+  database ??= new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open(DATABASE, 1);
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore("drafts");
+      request.result.createObjectStore("documents");
+    };
+    request.onsuccess = () => {
+      const db = request.result;
+      // Another tab clears everything: let go, so that it can.
+      const forget = () => {
+        db.close();
+        database = null;
+      };
+      db.onversionchange = forget;
+      db.onclose = forget;
+      resolve(db);
+    };
+    request.onerror = () => reject(request.error ?? new Error("The browser cannot save"));
+    request.onblocked = () => reject(new Error("The browser cannot save"));
+  }).catch((error: unknown) => {
+    database = null;
+    throw error;
+  });
+  return database;
+}
+
+/** One change on the device. It counts only when the browser says the whole of it is done. */
+async function onDevice<T>(
+  mode: IDBTransactionMode,
+  work: (shelf: (name: Shelf) => IDBObjectStore) => IDBRequest<T> | undefined,
+): Promise<T | undefined> {
+  const db = await open();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(["drafts", "documents"], mode);
+    const request = work((name) => transaction.objectStore(name));
+    transaction.oncomplete = () => resolve(request?.result);
+    transaction.onerror = () => reject(transaction.error ?? new Error("Not saved"));
+    transaction.onabort = () => reject(transaction.error ?? new Error("Not saved"));
+  });
+}
+
+let started: Promise<void> | null = null;
+
+/** Finds out once per page whether work may be saved here. */
+export function startStore(): Promise<void> {
+  started ??= (async () => {
+    listen();
+    let own: boolean;
+    try {
+      own = isPhone() || localStorage.getItem(OWN_KEY) === "1";
+    } catch {
+      setKeeping("failed");
+      return;
+    }
+    if (!own) {
+      setKeeping("ask");
+      return;
+    }
+    await keepHere();
+  })();
+  return started;
+}
+
+async function keepHere() {
+  try {
+    await open();
+    setKeeping("keep");
+    // Asks the browser not to remove the work when space runs short. No answer is needed.
+    void navigator.storage?.persist?.().catch(() => undefined);
+  } catch {
+    setKeeping("failed");
+  }
+}
+
+/** The answer to "Is this your own computer?" */
+export async function answerOwn(own: boolean): Promise<void> {
+  if (own) {
+    try {
+      localStorage.setItem(OWN_KEY, "1");
+    } catch {
+      setKeeping("failed");
+      return;
+    }
+    await keepHere();
+    if (currentKeeping() !== "keep") return;
+    // Typing goes on meanwhile: a newer change removes its older one from memory (put).
+    for (const shelf of ["drafts", "documents"] as const)
+      for (const key of [...memory[shelf].keys()]) {
+        const value = memory[shelf].get(key);
+        if (memory[shelf].delete(key)) await put(shelf, key, value);
+      }
+    changed();
+    return;
+  }
+  const before = keeping;
+  // From here on nothing new is written; what was saved goes on in this open page only.
+  setKeeping("memory");
+  if (before === "keep")
+    for (const shelf of ["drafts", "documents"] as const)
+      for (const [key, value] of await deviceEntries(shelf))
+        if (!memory[shelf].has(key)) memory[shelf].set(key, value);
+  await wipeDevice();
+}
+
+async function put(shelf: Shelf, key: string, value: unknown): Promise<void> {
+  if (keeping !== "keep") {
+    memory[shelf].set(key, value);
+    return;
+  }
+  memory[shelf].delete(key);
+  try {
+    await onDevice("readwrite", (s) => s(shelf).put(value, key));
+  } catch (error) {
+    // Full or refused: the work goes on in this page, and the bar at the top says so.
+    memory[shelf].set(key, value);
+    setKeeping("failed");
+    throw error;
+  }
+}
+
+async function deviceEntries(shelf: Shelf): Promise<[string, unknown][]> {
+  const db = await open();
+  return new Promise((resolve, reject) => {
+    const store = db.transaction(shelf).objectStore(shelf);
+    const keys = store.getAllKeys();
+    const values = store.getAll();
+    values.onsuccess = () =>
+      resolve(keys.result.map((key, i) => [String(key), values.result[i] as unknown]));
+    values.onerror = () => reject(values.error ?? new Error("Not readable"));
+  });
+}
+
+async function entries(shelf: Shelf): Promise<[string, unknown][]> {
+  let saved: [string, unknown][] = [];
+  if (keeping === "keep" || keeping === "failed")
+    try {
+      saved = await deviceEntries(shelf);
+    } catch {
+      setKeeping("failed");
+    }
+  return [...new Map([...saved, ...memory[shelf].entries()]).entries()];
+}
+
+/** Unfinished work or a setting, as it was saved. Check its shape before using it. */
+export async function readDraft(key: string): Promise<unknown> {
+  await startStore();
+  if (memory.drafts.has(key)) return memory.drafts.get(key);
+  if (keeping !== "keep") return undefined;
+  try {
+    return await onDevice<unknown>("readonly", (s) => s("drafts").get(key));
+  } catch {
+    setKeeping("failed");
+    return undefined;
+  }
+}
+
+export async function writeDraft(key: string, value: unknown): Promise<void> {
+  await startStore();
+  await put("drafts", key, value);
+}
+
+export async function removeDraft(key: string): Promise<void> {
+  await startStore();
+  memory.drafts.delete(key);
+  if (keeping === "keep") await onDevice("readwrite", (s) => s("drafts").delete(key));
+  changed();
+}
+
+export async function readDocuments(): Promise<unknown[]> {
+  await startStore();
+  return (await entries("documents")).map(([, value]) => value);
+}
+
+export async function writeDocument(document: SavedDocument): Promise<void> {
+  await startStore();
+  await put("documents", document.id, document);
+  changed();
+}
+
+export async function removeDocument(id: string): Promise<void> {
+  await startStore();
+  memory.documents.delete(id);
+  if (keeping === "keep") await onDevice("readwrite", (s) => s("documents").delete(id));
+  changed();
+}
+
+/** Everything that is kept, for the list before clearing and for the backup file. */
+export async function readEverything(): Promise<{
+  drafts: Record<string, unknown>;
+  documents: unknown[];
+}> {
+  await startStore();
+  return {
+    drafts: Object.fromEntries(await entries("drafts")),
+    documents: (await entries("documents")).map(([, value]) => value),
+  };
+}
+
+async function wipeDevice() {
+  try {
+    // Emptied first: removing the database itself can wait for another open tab.
+    await onDevice("readwrite", (s) => {
+      s("drafts").clear();
+      s("documents").clear();
+      return undefined;
+    });
+    (await open()).close();
+    database = null;
+    indexedDB.deleteDatabase(DATABASE);
+    for (const key of Object.keys(localStorage))
+      if (key.startsWith("corex-tools")) localStorage.removeItem(key);
+  } catch {
+    setKeeping("failed");
+    throw new Error("The browser refused to clear the saved work");
+  }
+}
+
+/** "Clear everything": removes all of it, here and in every other open tab. */
+export async function clearEverything(): Promise<void> {
+  await startStore();
+  const before = keeping;
+  if (before === "keep" || before === "failed") await wipeDevice();
+  forgetMemory();
+  channel?.postMessage("cleared");
+}
+
+function forgetMemory() {
+  memory.drafts.clear();
+  memory.documents.clear();
+  started = null;
+  keeping = "starting";
+  clears++;
+  changed();
+  void startStore();
+}
+
+/** Counts up at every clearing, so that open forms start again and do not save old text. */
+let clears = 0;
+export const clearCount = () => clears;
+
+function listen() {
+  if (channel || typeof BroadcastChannel === "undefined") return;
+  channel = new BroadcastChannel(CHANNEL);
+  channel.onmessage = (event) => {
+    if (event.data !== "cleared") return;
+    forgetMemory();
+  };
+}
