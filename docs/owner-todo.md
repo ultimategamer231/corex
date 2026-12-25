@@ -255,13 +255,42 @@ A new product, built by a second Claude session on its own branch. It never merg
 - [x] The session is started and makes the mock-ups
 - [x] You approved the mock-up and the plan
 - [x] The prices approved
-- [ ] **When the session is finished,** paste its last message into the session that checks and merges
+- [x] The session is finished and its work is checked
 
-### After the merge
+Prices and smaller decisions are in [decisions.md](decisions.md#hotel). Read first: the money rules (HOTEL-11, 15 to 23) and what happens without internet (HOTEL-24 to 33).
 
-- [ ] **The demo's address:** make the Vercel project for the hotel demo and the address `demo-hotel` (steps in `docs/demos.md`)
-- [ ] **In Supabase,** add `demo_hotel` to the exposed schemas (Settings, Data API)
-- [ ] Then the other session runs **Website database** and **Demo reset**
+### Put the demo online
+
+The same work as for Loyalty and Church, about 20 minutes. Wait until Claude says that the sample data is in place.
+
+- [ ] **Step 1. Let the app reach its data**
+  - In Supabase, the **demo** project: **Project Settings**, **Data API**, **Exposed schemas**.
+  - Add `demo_hotel` and save.
+- [ ] **Step 2. Create the project in Vercel**
+  - **Add New**, **Project**, and choose the `corex` repository.
+  - Name: `corex-demo-hotel`
+  - Root Directory: `apps/hotel`
+- [ ] **Step 3. Add its settings**
+  - In Vercel: the project, **Settings**, **Environment Variables**, **Add**. Tick **Production** and **Preview**.
+  - Copy and paste these five, exactly as they are:
+    - `DEMO_MODE` = `true`
+    - `NEXT_PUBLIC_DB_SCHEMA` = `demo_hotel`
+    - `NEXT_PUBLIC_STORAGE_BUCKET` = `demo_hotel`
+    - `NEXT_PUBLIC_ROOT_DOMAIN` = `corexlr.com`
+    - `APP_URL` = `https://demo-hotel.corexlr.com`
+  - Get these three from Supabase, the **demo** project, **Project Settings**:
+    - `NEXT_PUBLIC_SUPABASE_URL` = the **Project URL**, under **Data API**
+    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = the **publishable** key, under **API Keys**. Older name: **anon public**.
+    - `SUPABASE_SERVICE_ROLE_KEY` = the **secret** key, under **API Keys**. Older name: **service_role**. Turn on **Sensitive** for this one, and never send it to anyone.
+  - Then **Deployments**, the three dots next to the newest one, **Redeploy**. Settings work only after that.
+- [ ] **Step 4. Give it its address**
+  - In Vercel: the project, **Settings**, **Domains**, add `demo-hotel.corexlr.com`.
+  - In Cloudflare: add a **CNAME** named `demo-hotel` to the address Vercel shows, with a grey cloud.
+- [ ] **Step 5. Allow its address for sign-in**
+  - In Supabase, the demo project: **Authentication**, **URL Configuration**, **Redirect URLs**.
+  - Add `https://demo-hotel.corexlr.com/**`.
+- [ ] **Step 6. Tell Claude it is online**
+  - Claude checks it and changes the website's buttons to **Try the demo**.
 
 ### Try it
 
@@ -270,6 +299,7 @@ A new product, built by a second Claude session on its own branch. It never merg
 - [ ] **Show it to two hotel or guesthouse owners.** Ask what is missing on their busiest day
 - [ ] On a real computer: choose it as front desk computer, switch the internet off, and work for ten minutes
 - [ ] Print a bill and a receipt on paper
+- [ ] Ask an accountant about tax on food and halls
 
 ### For the first real client
 

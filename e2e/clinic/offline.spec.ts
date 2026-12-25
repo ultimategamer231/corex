@@ -173,6 +173,24 @@ test("a member suspended while offline cannot sync, and signing out clears the d
   await adminContext.close();
 });
 
+test("after signing out, a device without internet says so and shows nothing of before", async ({
+  page,
+  context,
+}) => {
+  await signInAs(page, "receptionist");
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await open(page, "/queue");
+  await page.getByRole("button", { name: /^Account menu for / }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await context.setOffline(true);
+  await page.goto("/queue");
+  await expect(page.getByRole("heading", { level: 1, name: "You are offline" })).toBeVisible();
+  await context.setOffline(false);
+});
+
 test("medical pages are never kept on the device (SPEC.md 10.1)", async ({ page }) => {
   await signInAs(page, "clinician");
   // Wait until the service worker controls the page, so later pages go through it.

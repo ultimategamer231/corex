@@ -37,6 +37,8 @@ export function publicTargets(
     { target: "High School demo", url: `https://demo-school.${root}`, deploymentId: null },
     { target: "Clinic demo", url: `https://demo-clinic.${root}`, deploymentId: null },
     { target: "Finance demo", url: `https://demo-finance.${root}`, deploymentId: null },
+    { target: "Loyalty demo", url: `https://demo-loyalty.${root}`, deploymentId: null },
+    { target: "Church demo", url: `https://demo-church.${root}`, deploymentId: null },
   ];
 }
 

@@ -142,7 +142,9 @@ export const KEPT_CACHE = "corex-keep-";
 async function clearCachedPages(): Promise<void> {
   if (typeof caches === "undefined") return;
   for (const key of await caches.keys()) {
-    if (!key.startsWith(KEPT_CACHE)) await caches.delete(key);
+    // Serwist keeps the program itself in its precache: scripts, styles and the empty offline
+    // page, the same for everybody. Without it a device shows a blank page until the next update.
+    if (!key.startsWith(KEPT_CACHE) && !key.includes("-precache-")) await caches.delete(key);
   }
 }
 
