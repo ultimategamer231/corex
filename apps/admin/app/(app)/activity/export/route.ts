@@ -1,5 +1,5 @@
 import { activityCsv, fetchActivity, filtersSchema } from "@/lib/activity";
-import { csvResponse } from "@/lib/csv";
+import { csvResponse, exportRows } from "@/lib/csv";
 import { logEvent } from "@/lib/log";
 import { AdminAuthError, requireAdmin } from "@/lib/session";
 
@@ -17,8 +17,8 @@ export async function GET(request: Request) {
   }
   const params = Object.fromEntries(new URL(request.url).searchParams);
   const filters = filtersSchema.parse(params);
-  const [{ rows }, { data: admins }] = await Promise.all([
-    fetchActivity(session.supabase, filters, { offset: 0, limit: MAX_ROWS }),
+  const [rows, { data: admins }] = await Promise.all([
+    exportRows(MAX_ROWS, (range) => fetchActivity(session.supabase, filters, range)),
     session.supabase.from("admins").select("user_id, name"),
   ]);
   const names = new Map((admins ?? []).map((a) => [a.user_id, a.name]));
