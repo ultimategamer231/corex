@@ -1,6 +1,7 @@
 "use client";
 
 import type { FormState } from "@corex/product/form-state";
+import { isLeaving } from "@corex/product/leaving";
 import { Button, type ButtonProps } from "@corex/ui/components/button";
 import { Loader2 } from "lucide-react";
 import type * as React from "react";
@@ -31,8 +32,9 @@ export function DemoButton({
             try {
               const result = await action();
               if (result.status === "error") setError(result.message ?? "That did not work.");
-            } catch {
-              setError("The demo could not be reached. Check your internet and try again.");
+            } catch (failure) {
+              if (!isLeaving(failure))
+                setError("The demo could not be reached. Check your internet and try again.");
             }
           });
         }}

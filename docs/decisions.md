@@ -504,6 +504,8 @@ Read these only if something in the demo looks odd.
 
 257.  **A button with a long name in it goes over two lines on a small phone,** in every system and in Corex Admin. "Change Artemether-lumefantrine 80/480 mg" made the pharmacy page wider than the screen.
 
+258.  **Signing in to a demo no longer shows "The demo could not be reached" on the way.** The message flashed at every sign-in and change of role, for about two seconds on a slow connection. The card now says "Signing in..." until the dashboard is there.
+
 ---
 
 ## Business Hub

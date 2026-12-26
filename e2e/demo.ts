@@ -34,8 +34,28 @@ async function skipTours(page: Page, demo: DemoName) {
   }, keys);
 }
 
+/** Every fault that was on the screen since `watchAlerts`, however short. */
+const seenAlerts = async (page: Page) => {
+  const all = await page.evaluate(
+    () => (window as unknown as { alerts?: string[] }).alerts ?? ["Nobody watched."],
+  );
+  return all.filter((text) => /could not|did not work|Nobody watched/.test(text));
+};
+
+async function watchAlerts(page: Page) {
+  await page.evaluate(() => {
+    const alerts: string[] = [];
+    (window as unknown as { alerts: string[] }).alerts = alerts;
+    new MutationObserver(() => {
+      for (const el of document.querySelectorAll("[role=alert]"))
+        if (el.textContent) alerts.push(el.textContent);
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+}
+
 async function clickRole(page: Page, label: string) {
   await open(page, "/login");
+  await watchAlerts(page);
   await page.getByRole("button", { name: `Log in as ${label}`, exact: true }).click();
 }
 
@@ -44,6 +64,8 @@ async function logIn(page: Page, label: string, home: string | RegExp) {
   await expect(page.getByRole("heading", { level: 1, name: home })).toBeVisible({
     timeout: 15_000,
   });
+  // The answer "open the dashboard" is not a fault: nothing may flash up on the way.
+  expect(await seenAlerts(page)).toEqual([]);
 }
 
 /** Signs in as a demo role with the welcome message out of the way. */
@@ -180,11 +202,13 @@ export function demoTests({ demo, home, quote }: Options) {
       await setWidth(page, 1440);
       const welcome = page.getByRole("dialog", { name: `You are the ${account.label}` });
       if (account !== first) {
+        await watchAlerts(page);
         await switcher(page).click();
         await page.getByRole("menuitem", { name: `${account.label} ${account.name}` }).click();
       }
       // The welcome message comes by itself the first time only.
       await expect(welcome).toBeVisible({ timeout: 15_000 });
+      expect(await seenAlerts(page)).toEqual([]);
       if (account === first) {
         await expectSoundLayout(page);
         await saveScreenshot(page, testInfo, `${demo}-welcome-1440`);
