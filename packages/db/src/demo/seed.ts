@@ -31,7 +31,7 @@ export function yearOf(iso: string): number {
   return Number(iso.slice(0, 4));
 }
 
-export function userId(ctx: SeedContext, slug: string): string {
+export function userId(ctx: Pick<SeedContext, "users">, slug: string): string {
   const id = ctx.users[slug];
   if (!id) throw new Error(`Demo account "${slug}" is missing.`);
   return id;

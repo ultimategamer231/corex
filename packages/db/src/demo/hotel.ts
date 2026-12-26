@@ -116,7 +116,7 @@ function q(value: string | number | boolean | null | object): string {
 }
 
 /** The whole story, in the order it happened. */
-function story(ctx: SeedContext) {
+export function story(ctx: Omit<SeedContext, "tx">) {
   const { random, schema: s } = ctx;
   const today = day();
   const steps: Step[] = [];
@@ -779,8 +779,10 @@ function story(ctx: SeedContext) {
     let d = -66 + i * 11;
     while (weekday(d) !== wanted) d += 1;
     if (d > -3) d -= 7;
-    const who = guest(d - 12, 15 * 60);
-    const id = event(d - 12, {
+    // Twelve days before, but never before the hotel had a hall (on Saturdays that was a day early).
+    const booked = Math.max(START + 1, d - 12);
+    const who = guest(booked, 15 * 60);
+    const id = event(booked, {
       name,
       who,
       hall: halls[place],
