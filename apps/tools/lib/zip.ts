@@ -1,5 +1,6 @@
-// A small ZIP file without compression: what a Word file is made of. Its texts are short, so
-// packing them would save little and need more code on the phone.
+// A small ZIP file without compression: what a Word file is made of, and several PDFs or
+// pictures in one download. Texts here are short and pictures are packed already, so packing
+// them again would save little and need more code on the phone.
 
 const table = Uint32Array.from({ length: 256 }, (_, n) => {
   let c = n;
@@ -19,17 +20,32 @@ const low = (...parts: [value: number, bytes: 2 | 4][]): number[] =>
     Array.from({ length: bytes }, (_, i) => (value >>> (8 * i)) & 0xff),
   );
 
-export function zip(files: { name: string; text: string }[], made: Date): Uint8Array<ArrayBuffer> {
+export type ZipFile = { name: string } & ({ text: string } | { bytes: Uint8Array<ArrayBuffer> });
+
+export function zip(files: ZipFile[], made: Date): Uint8Array<ArrayBuffer> {
+  const parts = zipParts(files, made);
+  const all = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+  let to = 0;
+  for (const part of parts) {
+    all.set(part, to);
+    to += part.length;
+  }
+  return all;
+}
+
+/** The same in pieces, so that many pictures do not stand in memory twice. */
+export function zipParts(files: ZipFile[], made: Date): Uint8Array<ArrayBuffer>[] {
   const time = (made.getHours() << 11) | (made.getMinutes() << 5) | (made.getSeconds() >> 1);
   // The format counts the years from 1980 on.
   const year = Math.max(0, made.getFullYear() - 1980);
   const day = (year << 9) | ((made.getMonth() + 1) << 5) | made.getDate();
   const encoder = new TextEncoder();
-  const parts: Uint8Array[] = [];
+  const parts: Uint8Array<ArrayBuffer>[] = [];
   const list: number[] = [];
   let at = 0;
   for (const file of files) {
-    const [name, data] = [encoder.encode(file.name), encoder.encode(file.text)];
+    const name = encoder.encode(file.name);
+    const data = "text" in file ? encoder.encode(file.text) : file.bytes;
     // Version 2.0, names in UTF-8, no compression.
     const about = low(
       [20, 2],
@@ -59,11 +75,5 @@ export function zip(files: { name: string; text: string }[], made: Date): Uint8A
     [at, 4],
     [0, 2],
   );
-  const all = new Uint8Array(at + list.length + end.length);
-  let to = 0;
-  for (const part of [...parts, list, end]) {
-    all.set(part, to);
-    to += part.length;
-  }
-  return all;
+  return [...parts, Uint8Array.from(list), Uint8Array.from(end)];
 }

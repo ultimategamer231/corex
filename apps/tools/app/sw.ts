@@ -30,6 +30,22 @@ const bareAddress = {
   },
 };
 
+/**
+ * A background helper finds out what to do from the part of its address behind "#". An answer
+ * from the memory carries its own address, without that part, so it is handed out without one:
+ * then the browser keeps the address that was asked for.
+ */
+const keepWholeAddress = {
+  handlerWillRespond: ({ request, response }: { request: Request; response: Response }) => {
+    const { status, statusText, headers } = response;
+    return Promise.resolve(
+      request.destination === "worker" && response.ok
+        ? new Response(response.body, { status, statusText, headers })
+        : response,
+    );
+  },
+};
+
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
   skipWaiting: true,
@@ -41,7 +57,11 @@ const serwist = new Serwist({
       matcher: ({ url, sameOrigin }) => sameOrigin && isPageFile(url.pathname),
       handler: new CacheFirst({
         cacheName: FILES_CACHE,
-        plugins: [bareAddress, new ExpirationPlugin({ maxEntries: 400, maxAgeSeconds: 180 * day })],
+        plugins: [
+          bareAddress,
+          keepWholeAddress,
+          new ExpirationPlugin({ maxEntries: 400, maxAgeSeconds: 180 * day }),
+        ],
       }),
     },
     {

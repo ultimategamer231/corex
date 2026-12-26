@@ -37,21 +37,25 @@ export function KeptBar() {
     text: `Nothing is kept on this ${device}`,
     tone: "text-ink",
   };
+  const stays = {
+    ...saved,
+    text: device === "phone" ? "Your file stays here" : "Your file stays on this computer",
+  };
   const state = !online
     ? { icon: WifiOff, text: "No internet, still works", tone: "text-warning" }
-    : keeping === "failed"
-      ? { icon: CircleAlert, text: `This ${device} cannot save`, tone: "text-warning" }
-      : keeping === "memory" || keeping === "ask"
-        ? nothing
-        : file
-          ? { ...saved, text: `Your file stays on this ${device}` }
+    : file
+      ? stays
+      : keeping === "failed"
+        ? { icon: CircleAlert, text: `This ${device} cannot save`, tone: "text-warning" }
+        : keeping === "memory" || keeping === "ask"
+          ? nothing
           : saved;
   const Icon = state.icon;
   return (
     <div
       className={cn(
         "border-b",
-        online && keeping !== "failed"
+        online && (file || keeping !== "failed")
           ? "border-primary/15 bg-tint"
           : "border-notice-border bg-warning-subtle",
       )}
@@ -62,7 +66,7 @@ export function KeptBar() {
             <Icon className="size-[17px] shrink-0" aria-hidden="true" />
             {state.text}
           </p>
-          {device === "computer" && (keeping === "keep" || keeping === "memory") ? (
+          {!file && device === "computer" && (keeping === "keep" || keeping === "memory") ? (
             <button
               type="button"
               onClick={() => setAsking(true)}

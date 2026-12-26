@@ -206,16 +206,16 @@ What a person typed is never put in the page address, because the visit counter 
 
 Measured on 25 December: the Business Hub's front page loads 374 KB on the first visit, and the website's front page 382 KB. These are the limits for a first visit, compressed as the browser receives it.
 
-| Page                  | First visit | Later, only when needed                      |
-| --------------------- | ----------- | -------------------------------------------- |
-| Home                  | 380 KB      |                                              |
-| QR codes              | 420 KB      | 60 KB code reader, 100 KB for posters        |
-| Invoices and receipts | 440 KB      | 150 KB font files at the first preview       |
-| CV                    | 440 KB      | 150 KB font files, 60 KB for the serif looks |
-| PDF, choosing a job   | 380 KB      |                                              |
-| Photos to PDF         | 400 KB      | No outside package                           |
-| Order, join, split    | 400 KB      | 780 KB, once, when a file is opened          |
-| PDF to pictures       | 400 KB      | 520 KB, once, when a file is opened          |
+| Page                  | First visit | Later, only when needed                        |
+| --------------------- | ----------- | ---------------------------------------------- |
+| Home                  | 380 KB      |                                                |
+| QR codes              | 420 KB      | 60 KB code reader, 100 KB for posters          |
+| Invoices and receipts | 440 KB      | 150 KB font files at the first preview         |
+| CV                    | 440 KB      | 150 KB font files, 60 KB for the serif looks   |
+| PDF, choosing a job   | 380 KB      |                                                |
+| Photos to PDF         | 400 KB      | No outside package                             |
+| Order, join, split    | 400 KB      | 780 KB, once, when a file is opened (TOOLS-58) |
+| PDF to pictures       | 400 KB      | 520 KB, once, when a file is opened (TOOLS-58) |
 
 - **How it is measured:** a browser test opens each page with an empty memory, adds up every byte that arrives, and fails above the limit. It also fails if the home, QR, invoice or CV page loads any code of the PDF packages.
 - **Speed:** with a processor six times slower than this computer, the preview must follow within a third of a second after typing stops.

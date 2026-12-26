@@ -17,11 +17,14 @@ export function Diagonals() {
 export function ToolPage({
   title,
   trail,
+  asks = true,
   children,
 }: {
   title: string;
   /** The names behind "Corex Tools /", the last one is this page. */
   trail: { name: string; path?: string }[];
+  /** Whether this tool saves work, and so asks whose computer this is. */
+  asks?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -47,7 +50,7 @@ export function ToolPage({
                   {step.path ? (
                     <ToolLink
                       href={step.path}
-                      className="inline-flex min-h-11 min-w-11 items-center hover:underline"
+                      className="-mx-2 inline-flex min-h-11 min-w-11 items-center justify-center px-2 hover:underline"
                     >
                       {step.name}
                     </ToolLink>
@@ -68,7 +71,7 @@ export function ToolPage({
         </div>
       </section>
       <div className="relative mx-auto -mt-[68px] w-full max-w-[1200px] px-[clamp(16px,4vw,40px)] pb-12 lg:-mt-[126px] lg:pb-20">
-        <OwnComputer />
+        {asks ? <OwnComputer /> : null}
         {children}
       </div>
     </main>

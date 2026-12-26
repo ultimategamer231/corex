@@ -28,6 +28,18 @@ export function fileName(...parts: (string | null | undefined)[]): string {
   return name || "corex-tools";
 }
 
+/**
+ * The same with an end that always stays: "report" and "page 07". A long title is cut
+ * instead, or all pages of a file would get one name.
+ */
+export function endName(title: string, end: string): string {
+  const last = fileName(end).slice(0, 40).replace(/-+$/, "");
+  const first = fileName(title)
+    .slice(0, 59 - last.length)
+    .replace(/-+$/, "");
+  return `${first}-${last}`;
+}
+
 export function fileSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;

@@ -605,6 +605,22 @@ Free QR codes, invoices, CVs and PDF tools (December 2026). The plan: [tools-pla
 
 **TOOLS-52. Two receipts on one page now show the address or phone of the customer too.** Before, it was left out without a word.
 
+**TOOLS-53. In a PDF, the Corex line gets its own strip below the page.** The page becomes about 8 millimetres longer, so the line never covers anything. With a free account the page keeps its size.
+
+**TOOLS-54. Every PDF with a lock counts as locked,** also one that opens without a password but forbids changes. Its maker decided that. Pictures of such a file are possible when printing is allowed.
+
+**TOOLS-55. Filled boxes of a form stay visible but can no longer be typed in.** When a box cannot be taken over, the page says so and asks the person to compare.
+
+**TOOLS-56. The new PDF leaves out what nobody sees:** scripts, links to other pages of the file, bookmarks and notes about the maker. Links to websites stay. A page that was deleted leaves nothing behind in the file.
+
+**TOOLS-57. The limits count for all files of one job together:** 50 MB, 200 pages and 40 photos, as planned. Tested up to the limits in a computer browser that acts like a phone; a cheap phone still has to confirm it.
+
+**TOOLS-58. The two PDF packages are 782 KB and 534 KB when they load** (planned: 780 and 520). The pages before that are smaller than planned, so the total stays below the limit. A PDF that does not bring its own letters loads up to 150 KB more, once.
+
+**TOOLS-59. "PDF to pictures" asks what the pictures are for:** to send and read, or to print. JPG is chosen first, PNG is possible.
+
+**TOOLS-60. Photos in the iPhone format HEIC** are refused with an explanation when the browser cannot open them. Opening them everywhere would need another outside package.
+
 ---
 
 ## What Claude always leaves to you

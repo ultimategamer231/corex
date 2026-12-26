@@ -15,6 +15,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@cantoo/pdf-lib": "2.11.1",
     "@corex/core": "workspace:*",
     "@corex/product": "workspace:*",
     "@corex/ui": "workspace:*",
@@ -24,6 +25,7 @@
     "jsqr": "1.4.0",
     "lucide-react": "catalog:",
     "next": "catalog:",
+    "pdfjs-dist": "6.5.438",
     "react": "catalog:",
     "react-dom": "catalog:",
     "serwist": "9.5.13",
@@ -43,7 +45,6 @@
     "eslint": "9.39.5",
     "fake-indexeddb": "6.2.6",
     "jsdom": "catalog:",
-    "pdfjs-dist": "6.5.438",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

@@ -2,7 +2,12 @@ import { expect, it } from "vitest";
 import { isKeptPage, isPageFile } from "./offline";
 
 it("keeps Corex's own files and the tool pages", () => {
-  for (const path of ["/_next/static/chunks/0a-b_c.js", "/icon-192.png", "/fonts/inter.ttf"])
+  for (const path of [
+    "/_next/static/chunks/0a-b_c.js",
+    "/icon-192.png",
+    "/fonts/inter.ttf",
+    "/pdf-files/6.5.438/LiberationSans-Regular.ttf",
+  ])
     expect(isPageFile(path), path).toBe(true);
   for (const path of ["/", "/qr", "/pdf/photos", "/invoices/saved"])
     expect(isKeptPage(path), path).toBe(true);

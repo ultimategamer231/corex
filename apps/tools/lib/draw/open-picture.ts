@@ -29,6 +29,9 @@ export function pictureType(head: Uint8Array): string | null {
   if (starts(0xff, 0xd8, 0xff)) return "image/jpeg";
   if (word(0, 4) === "GIF8") return "image/gif";
   if (word(0, 4) === "RIFF" && word(8, 12) === "WEBP") return "image/webp";
+  // Photos of newer iPhones. Only some browsers can open them.
+  if (word(4, 8) === "ftyp" && /^(hei|hev|mif1|msf1)/.test(word(8, 12))) return "image/heic";
+  if (word(4, 8) === "ftyp" && /^avi[fs]/.test(word(8, 12))) return "image/avif";
   const text = new TextDecoder()
     .decode(head)
     .replace(/^\ufeff/, "")
@@ -43,7 +46,17 @@ export function pictureType(head: Uint8Array): string | null {
 export async function openPicture(
   file: Blob & { name?: string },
   longest: number,
-  { photo = false }: { photo?: boolean } = {},
+  {
+    photo = false,
+    quality = 0.88,
+    turn = 0,
+  }: {
+    photo?: boolean;
+    /** How exact a JPEG is, up to 1. */
+    quality?: number;
+    /** Turned by the person, clockwise: 0, 90, 180 or 270. */
+    turn?: number;
+  } = {},
 ): Promise<SavedPicture> {
   if (file.size > LARGEST_FILE) throw new ToolError("picture-too-big");
   const type = pictureType(new Uint8Array(await file.slice(0, 4096).arrayBuffer()));
@@ -61,7 +74,8 @@ export async function openPicture(
     // be a giant picture, and opening that would take all memory of the phone.
     await new Promise<void>((resolve, reject) => {
       image.onload = () => resolve();
-      image.onerror = () => reject(new ToolError("picture-broken"));
+      image.onerror = () =>
+        reject(new ToolError(type === "image/heic" ? "picture-heic" : "picture-broken"));
       image.src = address;
     });
     const [w, h] = [image.naturalWidth || 300, image.naturalHeight || 300];
@@ -75,21 +89,24 @@ export async function openPicture(
       Math.max(1, Math.round(w * scale)),
       Math.max(1, Math.round(h * scale)),
     ];
+    const upright = turn % 180 === 0;
     const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = upright ? width : height;
+    canvas.height = upright ? height : width;
     const pen = canvas.getContext("2d");
     if (!pen) throw new ToolError("no-memory");
     pen.imageSmoothingQuality = "high";
     const flat = photo || type === "image/jpeg";
     if (flat) {
       pen.fillStyle = "#ffffff";
-      pen.fillRect(0, 0, width, height);
+      pen.fillRect(0, 0, canvas.width, canvas.height);
     }
-    pen.drawImage(image, 0, 0, width, height);
+    pen.translate(canvas.width / 2, canvas.height / 2);
+    pen.rotate((turn * Math.PI) / 180);
+    pen.drawImage(image, -width / 2, -height / 2, width, height);
     let data = "";
     try {
-      data = canvas.toDataURL(flat ? "image/jpeg" : "image/png", 0.88);
+      data = canvas.toDataURL(flat ? "image/jpeg" : "image/png", quality);
     } catch {
       // The browser does not hand out drawings that hold parts of a web page.
       throw new ToolError("picture-broken");
@@ -98,8 +115,8 @@ export async function openPicture(
     const saved = savedPicture.safeParse({
       name: (file.name ?? "picture").slice(0, 200),
       data,
-      width,
-      height,
+      width: upright ? width : height,
+      height: upright ? height : width,
     });
     if (!saved.success) throw new ToolError("no-memory");
     return saved.data;

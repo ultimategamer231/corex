@@ -80,8 +80,31 @@ const pictures: Partial<
   },
 };
 
+/** Three pages in their order, for the PDF tools. */
+function Sheets() {
+  return (
+    <span
+      aria-hidden="true"
+      className="relative block aspect-[11/12] w-[108px] shrink-0 overflow-hidden rounded-2xl bg-accent lg:w-[184px]"
+    >
+      {["top-[14%] left-[13%]", "top-[26%] left-[28%]", "top-[38%] left-[43%]"].map((place, i) => (
+        <span
+          key={place}
+          className={cn(
+            "absolute flex aspect-[21/27] w-[44%] bg-white p-1.5 font-display text-[18px] leading-none font-extrabold text-primary-dark shadow-[0_8px_18px_-8px_rgb(3_30_28/0.6)] lg:p-2.5 lg:text-[30px]",
+            place,
+          )}
+        >
+          {i + 1}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** The picture next to the name of a tool. */
 export function ToolPicture({ tool }: { tool: ToolId }) {
+  if (tool === "pdf") return <Sheets />;
   const shown = pictures[tool];
   if (!shown) return null;
   return (

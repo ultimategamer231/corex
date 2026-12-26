@@ -22,21 +22,26 @@ export async function readPdf(file: Uint8Array) {
   const pages: { w: number; h: number; items: ReadText[]; text: string }[] = [];
   for (let n = 1; n <= pdf.numPages; n++) {
     const page = await pdf.getPage(n);
-    const { width, height } = page.getViewport({ scale: 1 });
+    // Where things are seen, also on a page that is turned or does not begin at zero.
+    const view = page.getViewport({ scale: 1 });
+    const { width, height } = view;
     const { items } = await page.getTextContent();
-    const found = items.flatMap((item) =>
-      "str" in item
-        ? [
-            {
-              text: item.str,
-              x: Number(item.transform[4]) / 0.75,
-              y: (height - Number(item.transform[5])) / 0.75,
-              w: item.width / 0.75,
-              size: item.height / 0.75,
-            },
-          ]
-        : [],
-    );
+    const found = items.flatMap((item) => {
+      if (!("str" in item)) return [];
+      const [x, y] = view.convertToViewportPoint(
+        Number(item.transform[4]),
+        Number(item.transform[5]),
+      ) as [number, number];
+      return [
+        {
+          text: item.str,
+          x: x / 0.75,
+          y: y / 0.75,
+          w: item.width / 0.75,
+          size: item.height / 0.75,
+        },
+      ];
+    });
     pages.push({
       w: width / 0.75,
       h: height / 0.75,

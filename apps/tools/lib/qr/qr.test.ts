@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { qrKindList, qrKinds } from "@/content/qr";
 import { fontsFromDisk } from "../draw/testing";
 import { letterReport } from "../draw/text";
-import { fileName, fileSize } from "../files";
+import { endName, fileName, fileSize } from "../files";
 import { readPhone, showPhone } from "../phone";
 import { colorProblem } from "./check";
 import { codeFits, type CodeLook, makeCode } from "./code";
@@ -268,6 +268,10 @@ it("gives files names that work everywhere", () => {
   expect(fileName("../../etc/🎉")).toBe("etc");
   expect(fileName("🎉", "")).toBe("corex-tools");
   expect(fileName("x".repeat(200))).toHaveLength(60);
+  // The end of a name stays, or every page of a file would be called the same.
+  expect(endName("x".repeat(200), "page 07")).toMatch(/^x+-page-07$/);
+  expect(endName("x".repeat(200), "page 07")).toHaveLength(60);
+  expect(endName("Report 1", `pages ${"1, 3, ".repeat(40)}`).length).toBeLessThanOrEqual(60);
   expect([fileSize(10), fileSize(38_000), fileSize(3_500_000)]).toEqual([
     "1 KB",
     "37 KB",
