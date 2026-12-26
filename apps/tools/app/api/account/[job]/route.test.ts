@@ -20,12 +20,12 @@ vi.mock("@/lib/server/accounts", async (original) => ({
 const COOKIE = "corex-tools";
 async function ask(job: string, body: object = {}) {
   const answer = await POST(
-    new Request(`http://localhost:3020/api/account/${job}`, {
+    new Request(`http://localhost:3022/api/account/${job}`, {
       method: "POST",
       body: JSON.stringify(body),
       headers: {
-        host: "localhost:3020",
-        origin: "http://localhost:3020",
+        host: "localhost:3022",
+        origin: "http://localhost:3022",
         "content-type": "application/json",
       },
     }),

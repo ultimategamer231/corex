@@ -5,7 +5,7 @@ Free tools for everyone: QR codes, invoices and receipts, CVs and PDF files. Pla
 ## Run
 
 ```bash
-pnpm --filter @corex/tools dev                           # http://localhost:3020
+pnpm --filter @corex/tools dev                           # http://localhost:3022
 ```
 
 ## How it fits together
@@ -22,7 +22,7 @@ pnpm --filter @corex/tools dev                           # http://localhost:3020
 - Checks of saved work use `zod/mini`, never `zod`: every page loads them. Only the server uses the full one.
 - `content/art`: pictures for the front page, made by the tools themselves. When a look changes, `lib/art.test.ts` fails; make them again with `UPDATE_ART=1 pnpm --filter @corex/tools exec vitest run lib/art.test.ts`.
 - `lib/errors.ts`: every problem a person can meet, with the next step.
-- **Accounts (ACC-xx).** The browser talks to one address, `app/api/account/[job]/route.ts`: POST, at most 4 KB, only from Corex Tools' own pages, and only the fields listed in `lib/server/requests.ts`. `lib/server/accounts.ts` is the only file that touches the database, through the `tools_*` functions of `packages/db/admin/migrations/0019_tools.sql`. `lib/server/mail.ts` sends the code. No page may import from `lib/server`; a test checks it.
+- **Accounts (ACC-xx).** The browser talks to one address, `app/api/account/[job]/route.ts`: POST, at most 4 KB, only from Corex Tools' own pages, and only the fields listed in `lib/server/requests.ts`. `lib/server/accounts.ts` is the only file that touches the database, through the `tools_*` functions of `packages/db/admin/migrations/0022_tools.sql`. `lib/server/mail.ts` sends the code. No page may import from `lib/server`; a test checks it.
 - `lib/account.ts`: who is signed in, for the pages. The proof is a cookie that scripts cannot read; the kept name and end date only serve the screens and downloads without internet. `askServer` is the only place in the browser that sends something. A finished page asks `useAccount()` and draws the line when nobody is signed in; `components/account/join.tsx` is the sign-up that any tool can show.
 - `content/privacy.ts`: the privacy page. Change it together with what is stored.
 - `components/tool-link.tsx`: links without preloading. Use it in place of `next/link`.

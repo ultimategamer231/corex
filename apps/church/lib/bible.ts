@@ -166,6 +166,18 @@ export const plain = (text: string) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
+// Cleaning 31,102 verses is the slow part of a search, above all on a cheap phone: once for
+// each book, for as long as the book is open.
+const cleaned = new WeakMap<BookText, string[][]>();
+function cleanVerses(book: BookText): string[][] {
+  let verses = cleaned.get(book);
+  if (!verses) {
+    verses = book.chapters.map((chapter) => chapter.map((verse) => ` ${plain(verse)}`));
+    cleaned.set(book, verses);
+  }
+  return verses;
+}
+
 export type Found = { book: number; chapter: number; verse: number; text: string };
 
 /** Verses with every word, those with the exact words in a row first, in the Bible's order. */
@@ -180,11 +192,11 @@ export function searchBible(
   const exact: Found[] = [];
   const other: Found[] = [];
   books.forEach((b, i) => {
-    b.chapters.forEach((verses, c) => {
-      verses.forEach((verse, v) => {
-        const has = ` ${plain(verse)}`;
+    cleanVerses(b).forEach((verses, c) => {
+      verses.forEach((has, v) => {
         if (!words.every((w) => has.includes(w))) return;
-        const hit = { book: i + 1, chapter: c + 1, verse: v + 1, text: verse };
+        const text = b.chapters[c]?.[v] ?? "";
+        const hit = { book: i + 1, chapter: c + 1, verse: v + 1, text };
         (has.includes(` ${wanted}`) ? exact : other).push(hit);
       });
     });

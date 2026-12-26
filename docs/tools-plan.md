@@ -274,7 +274,7 @@ Each block is finished, tested, committed and pushed to `claude/tools` before th
 2. **The drawing engine.** Preview, PDF, PNG and SVG from one list. Fonts, line breaks, pages, the watermark.
 3. **QR codes.** Seven types, colors, logo, the check that the code can be read, PNG and SVG.
 4. **Posters, cards and the home page.** 8 looks, table cards, editing by tap. Then pictures and a short list to try on the owner's phone.
-5. **Accounts, the inside.** One Corex Admin migration (the next free number after merging `main`, today 0019), codes, limits, emails.
+5. **Accounts, the inside.** One Corex Admin migration (the next free number after merging `main`, 0022), codes, limits, emails.
 6. **Accounts, the outside.** Sign-up on the download page, clean downloads, the account page, the stop link, the list in Corex Admin. **From here it can go online.**
 7. **Invoices, the sums.** Totals, rounding, words, invoice to receipt, saved documents, backup.
 8. **Invoices and receipts, the screens.** Form, 12 looks, 8 tables, receipts, two on a page, the list.

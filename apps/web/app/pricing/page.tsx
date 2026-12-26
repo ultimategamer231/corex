@@ -1,5 +1,7 @@
 import { Button } from "@corex/ui/components/button";
 import { Badge } from "@corex/ui/components/badge";
+import { TABLE_HEAD } from "@corex/ui/components/table";
+import { cn } from "@corex/ui/lib/utils";
 import Link from "next/link";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { CheckList } from "@/components/check-list";
@@ -29,7 +31,7 @@ export const metadata = pageMetadata({
   path: "/pricing",
 });
 
-const th = "px-5 py-4 text-[13px] tracking-[0.06em] text-ink-soft uppercase";
+const th = "px-5 py-4 text-[13px] tracking-[0.06em] uppercase";
 
 export default function PricingPage() {
   return (
@@ -70,9 +72,7 @@ export default function PricingPage() {
                 <p className="text-[15px] leading-relaxed text-muted">{plan.bestFor}</p>
               </div>
               <div className="rounded-xl bg-surface px-5 py-4">
-                <p className="text-[13px] font-bold tracking-[0.06em] text-ink-soft uppercase">
-                  You pay
-                </p>
+                <p className="text-[13px] font-bold tracking-[0.06em] uppercase">You pay</p>
                 <p className="mt-1 text-[15px] leading-relaxed">{plan.youPay}</p>
               </div>
               <CheckList items={plan.points} />
@@ -85,9 +85,9 @@ export default function PricingPage() {
         <Container className="flex flex-col gap-6">
           <SectionTitle id="compare-title">Side by side</SectionTitle>
           <TableScroll labelledBy="compare-title" className="bg-background">
-            <table className="w-full min-w-[560px] border-collapse text-[15px]">
+            <table className="striped-rows w-full min-w-[560px] border-collapse text-[15px]">
               <thead>
-                <tr className="bg-tint text-left">
+                <tr className={cn(TABLE_HEAD, "text-left")}>
                   <td className="w-[34%] px-5 py-4" />
                   <th scope="col" className="px-5 py-4 font-display text-base">
                     Managed
@@ -123,9 +123,9 @@ export default function PricingPage() {
             </p>
           </div>
           <TableScroll labelledBy="prices-title">
-            <table className="w-full min-w-[680px] border-collapse text-[15px]">
+            <table className="striped-rows w-full min-w-[680px] border-collapse text-[15px]">
               <thead>
-                <tr className="bg-surface">
+                <tr className={TABLE_HEAD}>
                   <th scope="col" className={`${th} text-left`}>
                     System
                   </th>

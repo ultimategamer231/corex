@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**26 major** and **213 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church, the hospital and clinic upgrade and the new sidebar.
+**29 major** and **254 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church, the hospital and clinic upgrade, the new sidebar, monthly billing, the end of a subscription, and the hotel's release.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -114,9 +114,7 @@
 
 #### M-16. Loyalty clients who pay by the month are invoiced by hand for now
 
-- **Decision:** Corex Admin keeps its yearly renewals. For a Loyalty client on $45 a month, you make each invoice yourself in Corex Admin.
-- **Why:** automatic monthly invoices change how Corex bills every client. That deserves its own careful piece of work, and there is no monthly client yet.
-- **To change it:** tell Claude when the first monthly client is close, and it will add monthly renewals.
+- **No longer needed.** Since 25 December Corex Admin makes monthly invoices by itself, with the five rules you approved. See [M-27](#m-27-time-a-system-is-paused-is-not-billed-by-the-month).
 
 ### Corex Church
 
@@ -181,6 +179,28 @@
 - **Decision:** it shows allergies in red and out-of-range values, but does not check doses or whether two medicines fit together.
 - **Why:** a wrong "this is safe" is worse than none. Such checks need a licensed medicine database and medical review.
 - **To change it:** large, and it costs money each year.
+
+### Monthly billing
+
+#### M-27. Time a system is paused is not billed by the month
+
+- **Decision:** when you pause a monthly client, no invoices are made. When you set the system to live again, a new month starts that day, and the days in between are free. If the running month already has an invoice, the dates simply go on. An invoice that was already sent stays, and is still owed.
+- **Why:** a client who could not use the system would not pay for that time, and you would be voiding invoices by hand.
+- **To change it:** small. Say "bill the paused time too".
+
+### The end of a subscription
+
+#### M-28. If Corex Admin cannot be reached, a client's system stays open
+
+- **Decision:** each system asks Corex Admin until when it is paid, and remembers the answer. If Admin is down, or gives no answer, the last answer counts. A system that never got an answer stays open.
+- **Why:** a fault at Corex must never close a client who paid. The dashboard shows which systems are not connected.
+- **To change it:** not advised.
+
+#### M-29. The new year starts on the day a late client pays
+
+- **Decision:** if the system was already viewing only or closed, the new year or month starts on the day of payment, not on the old date. If they pay in time, the dates go on as before.
+- **Why:** they could not work in the days between, so they do not pay for them.
+- **To change it:** small. Say "count from the old date".
 
 ---
 
@@ -425,6 +445,59 @@ Read these only if something in the demo looks odd.
 212.  **A long name at the foot of the sidebar stays on one line.** The full name shows when it fits, otherwise the first name and an initial ("Emmanuel S."), or the title and last name ("Dr. Kpan"). Pointing at it, or opening the account menu, shows the whole name.
 213.  **When the sign-in service does not answer, the page says so.** It used to say the email or password was not correct, also when both were right. In Corex Admin such a try also no longer counts towards the 15-minute pause (you approved this on 24 December); wrong passwords and codes count as before, and the activity log shows both.
 
+### Monthly billing
+
+214.  **A go-live day that you enter late starts with the month that is running.** Older months are never invoiced afterwards.
+215.  **The first invoice is ready the moment you mark a system live,** not the next morning. With client email on, it goes out by itself the next morning.
+216.  **An invoice that you send late is due 7 days after you send it** (changed by 236). The next months keep their dates.
+217.  **No longer used.** Now no new invoice is made while one is unpaid.
+218.  **The last day is the first new month at least 30 days after the notice,** and never before a day that is already invoiced. A yearly client keeps the year they paid for.
+219.  **A client who gave notice before going live simply ends,** with nothing to pay.
+220.  **A new price or extra counts from the next invoice.** Invoices already made keep their price.
+221.  **Changing between yearly and monthly waits until the open invoice is paid, voided or deleted,** so no client gets two invoices for the same time.
+222.  **To skip a month, change the date of the next month.** Admin refuses days that are already on an invoice.
+223.  **A draft that you delete is made again the next morning,** as long as that month is still open.
+224.  **A setup of zero is not possible.** Every contract in Admin needs an amount above zero. To give the setup away, type a small amount and do not invoice it.
+225.  **"Create next invoice" makes the same invoice as the daily check.** Before, a renewal made by hand opened an empty form with the numbers filled in, and could differ.
+226.  **If one client's invoice cannot be made, the others still get theirs,** and the log names that client. Before, one problem stopped the whole morning.
+227.  **Setting a system to Paused or Ended now also stops its invoices.** Before, a yearly client whose system was ended still got a renewal invoice. This fault was already there.
+228.  **Yearly and monthly amounts are never added together.** The Clients and Subscriptions pages show two totals.
+229.  **The WhatsApp text for a late invoice is now a reminder,** also for yearly invoices and single payments: "was due ... and is not paid yet. If you have already paid, please tell us."
+230.  **A client who bought the system stays "Active" when their maintenance ends.** They still own it.
+
+### The end of a subscription
+
+231.  **The line at the top of a client's system** shows to their Admin from 30 days before the end, and to all staff in the last 3 days.
+232.  **It never names an amount.** Staff should not read what the system costs.
+233.  **While they can only look,** every button stays where it is. Whoever tries to save gets one sentence that says why, and what was typed is not lost.
+234.  **A patient can still cancel a booking** when a hospital can only look. Booking and moving are off, and the page says to call. People can always stop messages, and anyone can always check a church certificate.
+235.  **SMS messages stop too** when nothing new can be added.
+236.  **A client always has at least 7 days after you send an invoice,** also when you send it late.
+237.  **An invoice that was never sent closes nothing.** The mistake would be ours.
+238.  **"You" in Admin is the first admin account.** Only that account sees "Give more days".
+239.  **A system asks at most twice an hour while it is paid,** and once a minute when it is not, so it opens fast after a payment.
+240.  **It sends only a random number,** no name and no password. Whoever knows the number sees two dates.
+241.  **The rule is checked in the system itself, not in the database.** The database stays open for backups and for your export.
+242.  **Setting a client to Paused or Ended in Admin** closes their system at once, if it is connected.
+243.  **Website clients are not closed by themselves.** The dashboard says "close it by hand".
+244.  **Handover clients whose maintenance ends** show as "Support stopped". Their system goes on.
+245.  **WhatsApp and email texts say what happens after the last day,** so nobody can say they did not know.
+246.  **The phone message the day before** has no client name, like the others. It comes with the payment messages, which are on by default.
+
+### Tables and openers
+
+247.  **Openers:** Letters rise for School, College and Church. Straight to work for Hospital & Clinic, Finance and Loyalty. Circuit connects for Corex Admin. The website has none.
+248.  **Only on phones,** once each time the app is opened, about one second, and a tap skips it. Computers and tablets come later, as you said.
+249.  **People who switched off motion on their phone** see a still picture for a moment.
+250.  **The stripes in tables are lighter** than in the mock-up, so the dark heading stands out and red and green stay easy to read.
+251.  **Printed papers and PDFs stay as they were.** Dark blocks use a lot of ink.
+
+### The hotel's release
+
+252.  **The empty offline page stays on a device after signing out,** in every system. It says "You are offline" and holds nothing about anybody. Before, the screen stayed white.
+253.  **The status check also watches the Loyalty and Church demos.** The hotel demo is added when it is online.
+254.  **The browser tests on GitHub have a fourth part for Hotel,** so they stay quick.
+
 ---
 
 ## Business Hub
@@ -494,6 +567,192 @@ What Claude decided while building the hub. Say the number and what you want ins
 **HUB-31. The upload check refuses a file in which words are hidden,** for example inside a comment. Excel does not save files that way, so a normal workbook is never refused for it.
 
 **HUB-32. The Contact page says "Typically within 1 hour, day and night" for WhatsApp, email and quote requests.** The words are yours. The office hours (Monday to Saturday, 9:00 to 18:00, closed on Sunday) stand apart, and Google also gets them. The Terms still say that support for Managed clients is given "during working hours", because that is a contract and yours to change. To change it: tell Claude the times you prefer.
+
+---
+
+## Hotel
+
+The plan with the seven choices you approved on 25 December 2026 is in [hotel-plan.md](hotel-plan.md). Smaller decisions made while building:
+
+**HOTEL-1. Prices are in one currency for the whole hotel,** the one chosen at the start, normally US dollars. Guests can pay in the other one, and the bill then shows both amounts and the rate.
+
+**HOTEL-2. A season changes the usual price of a night by a percentage and wins over the weekend price.** Two seasons can never cover the same night, so every night has one price. The system refuses the second one.
+
+**HOTEL-3. The Manager sees prices and rules but cannot change them.** Rooms, types and seasons are also changed by the Owner only.
+
+**HOTEL-4. The ID number and "Walk-ins without internet" belong to every hotel.** The others are ordered from Corex. The ID number starts switched off, because fewer personal details are safer.
+
+**HOTEL-5. The Manager's limit for an expense in Liberian dollars starts at L$40,000,** about US$200. The Owner changes it under Settings.
+
+**HOTEL-6. A guest has one name field**, not first and last name, as people say it at the front desk. Two guests may have the same phone number: a family shares one.
+
+**HOTEL-7. A booking can wait 48 hours for its deposit.** After that the rooms are free again by themselves. The front desk chooses this for each booking.
+
+**HOTEL-8. Moving a guest to a better room keeps the agreed price,** unless the front desk chooses the price of the new room. So a guest you have to move does not pay for it.
+
+**HOTEL-9. The activity log says that a guest's details changed, never which name or phone number.** The log cannot be changed, so it must not hold what a guest may ask you to remove.
+
+**HOTEL-10. Only the Manager and the Owner close a room for repair.** A closed room earns nothing, so the front desk cannot hide one and sell it for cash. Everybody in the house can report a problem and say that it is repaired.
+
+**HOTEL-11. A guest who leaves early does not pay for the nights that are left,** and those nights are free for others at once. One night is always paid. If the hotel wants to charge more, the front desk adds a line to the bill.
+
+**HOTEL-12. A guest who arrives a day late still pays from the first night booked,** because the room was kept. The front desk can change the days before check-in.
+
+**HOTEL-13. The Owner can remove a guest's details for good.** Name, phone number, notes and ID number go. The stays and the bills stay, without the name.
+
+**HOTEL-14. One booking has one bill, for all its rooms.** The deposit is a payment on that bill. When a guest leaves and others of the booking stay, nobody has to pay yet. The bill must be paid when the last room leaves.
+
+**HOTEL-15. A night goes on the bill when it begins.** The first one at check-in, every other one at 18:00, the time until which a late check-out is allowed. Until then a guest who leaves pays for a late check-out, not for a whole night.
+
+**HOTEL-16. Tax is inside the price.** The guest pays exactly what was agreed. The bill says how much tax is in it. If a hotel wants the tax on top, it raises its prices by the tax.
+
+**HOTEL-17. Taking a line off a bill needs a second person,** because it is money. The front desk may take back alone what the same person added on the same day, and discounts. The Owner may take back every line alone.
+
+**HOTEL-18. A payment that was written down wrong is taken back by the Manager or the Owner, never by the person who took it.** Money that really goes back to the guest is a refund: one person asks, another approves.
+
+**HOTEL-19. A late cancellation keeps the deposit, up to the price of the first night.** The rest goes back. If no deposit was paid, the system asks for nothing.
+
+**HOTEL-20. The cash box is counted, not the day.** A count takes every payment that was not counted before, so no money can fall between two days. Every count is kept, also when somebody counts again, and the Manager sees all of them.
+
+**HOTEL-21. In the morning the day before can still be closed.** Money of the new day that is already in the box is expected in the count, but stays money of the new day.
+
+**HOTEL-22. Mobile money belongs to the day on which somebody found it in the account.** So a closed day never changes when an old payment is found later.
+
+**HOTEL-23. The Manager's limit for expenses counts everything the same person asked for on one day.** So a large expense cannot be cut into small ones. When the Owner asks for an expense, the Manager is only the second person and the limit does not count.
+
+**HOTEL-24. Only a computer that the Owner names works fully without internet.** The Owner does it on that computer, in Settings, Computers. Any other computer or phone says that it needs the internet, because a list of guests must not lie on every device. To change it: `add_computer` in `0006_offline.sql`.
+
+**HOTEL-25. Each front desk computer keeps a few free rooms for tonight, 1 for every 12 rooms.** Nobody else can sell them while it is kept, so a guest at the door gets a room without internet and it can never be given twice. The Owner can set another number, or 0.
+
+**HOTEL-26. Without internet a walk-in guest gets one night.** A longer stay is made when the internet is back, because only the system knows what is free tomorrow.
+
+**HOTEL-27. When a guest is moved, his old room stays kept until every front desk computer knows it.** Otherwise a computer without internet could check him in to a room that somebody else has now. The same counts for arrivals of tomorrow.
+
+**HOTEL-28. A guest whose booking was cancelled meanwhile, and who was checked in without internet, gets a new booking for one night.** The guest is in the room, so the system must know it. The Manager is told in "Needs attention".
+
+**HOTEL-29. When something was added to a bill meanwhile, the guest who left without internet stays checked out and the bill stays open for 7 days.** The Manager is told how much is missing.
+
+**HOTEL-30. Work from a computer is never thrown away.** What does not fit any more waits in "Needs attention" until a Manager uses it or writes down what was done instead. The person who did it stays the person on the receipt. Nobody can delete work on the computer.
+
+**HOTEL-31. The list on the computer can be used for 36 hours after it was last fresh.** After that it shows a hotel that no longer exists. It is removed when somebody signs out. Work that was not sent stays for the person who did it.
+
+**HOTEL-32. The day cannot be closed while a front desk computer was silent for 10 minutes or has work to send.** The Manager can write down why it is closed all the same, and then its work belongs to the next day.
+
+**HOTEL-33. A computer that is a front desk computer stays one when somebody signs out.** Its secret is in a cookie that pages cannot read. Remove a computer in Settings when it is sold or stolen: it gets no list any more.
+
+**HOTEL-34. The minute signal of the computers is not in the activity log.** It would fill the log with thousands of lines that say nothing. Everything that people do is in it.
+
+**HOTEL-35. The booking page asks for the deposit, but the guest can book first and pay within 12 hours.** The number in the money message can be typed later on the same phone. After three numbers that were not found, the guest has to call. If the hotel did not write down where the money goes, no deposit is asked for.
+
+**HOTEL-36. Protection against people who take rooms and never pay.** One phone, by its secret or its number, has two unpaid bookings at most. All unpaid bookings from the page of the last 24 hours together take a third of the rooms at most, and at least four. Then the page says to call.
+
+**HOTEL-37. Whoever books on the page is a new guest at first.** The page never tells whether somebody is known. The front desk sees "was here before with the same phone number" and puts the two together with one button.
+
+**HOTEL-38. The link for a guest works once and for seven days, and moves the booking to that phone.** The phone that had it before no longer opens it. Looking at the link does not use it up, because WhatsApp opens every link for its preview. The button on the page does.
+
+**HOTEL-39. A deposit that is found only after a late cancelling is kept as well.** Before, the bill would have shown it as money to give back. The rule is the same as in the plan: the first night is kept.
+
+**HOTEL-40. A booking on the page is for one room.** For more rooms the guest books again or calls. The Owner chooses which room types are on the page, how far ahead (first 365 days) and how long (first 30 nights) guests can book.
+
+**HOTEL-41. The unit tests on GitHub run four programs at a time, not ten.** With one more product the ten together made a small test of the shared guided tour run out of its five seconds on GitHub's slow computer. The test and its time limit stay as they are. To change it: `test` in `package.json`.
+
+**HOTEL-42. Only the Owner writes the menu and its prices.** The Manager and the restaurant say what is sold out, nothing else, as with the prices of rooms. A line on a bill keeps the price of the moment it was ordered.
+
+**HOTEL-43. The whole hotel has one cash box.** Cash from the restaurant is counted with the cash of the front desk when the day is closed. A second box with its own count can be added when a client asks for it.
+
+**HOTEL-44. Taking something off a table's bill.** Before anything is paid, the waiter takes off what they wrote themselves today, with a reason; everything else is for the office. The office sees every line that was taken off, with the name, under Restaurant bills. After the first payment the rules of every other bill count, with two persons. When the last line is taken off, the bill is cancelled.
+
+**HOTEL-45. Guests may put food on their room, unless the front desk says no.** On every booking the front desk can change it to "pays at the table". The restaurant sees only the room number and the last name of guests who are here and may sign, and asks the guest for that name.
+
+**HOTEL-46. Food has no hotel tax,** like the extras (breakfast, laundry). The tax of the rooms stays on the nights. Ask an accountant whether the restaurant needs a tax of its own; it is not built.
+
+**HOTEL-47. Mobile money in the restaurant counts when the front desk or the office has seen it,** as everywhere in the hotel. The waiter writes down the number of the message and the table can leave.
+
+**HOTEL-48. The restaurant works without internet on any phone or tablet,** because it keeps no records of guests: only the menu, open bills, and the room and last name of who may sign. Without internet it takes cash for the whole bill, puts food on a room, or keeps a bill open. Mobile money and taking things off wait. The paper then shows a short code; the receipt gets its R- number when it arrives.
+
+**HOTEL-49. What was eaten without internet is never lost.** The price the guest was told stays, and the Manager reads about a difference. If the guest has left the hotel meanwhile, the bill stays open in the restaurant and the Manager is told.
+
+**HOTEL-50. Cash on a restaurant phone that was not sent yet is not known when the day is closed.** The count then shows too much on that day and too little on the next. The front desk computers do warn. Connect the phone before closing the day.
+
+**HOTEL-51. A repair costs what its expenses cost.** "Ask for money" on a repair makes a normal expense, so somebody else approves it. Only the office sees the sum.
+
+**HOTEL-52. Lost and found.** Housekeepers write down what they found, also without internet, and never see whose room it was. The front desk sees the last three guests of the room and writes down who got it back. Only the office can write down that something was given away. Nothing is deleted.
+
+**HOTEL-53. Company accounts: who does what.** Only the Owner agrees prices. The Manager opens accounts, names who may stay, chooses what the company pays, sends invoices and closes accounts. The front desk sees it all, books for a company and takes its money.
+
+**HOTEL-54. What a company pays goes straight on its invoice of that month, never on the bill of the guest.** So the guest sees and pays only their own part. A late check-out goes where the room goes. Something typed by hand ("Something else") is always for the guest.
+
+**HOTEL-55. The limit for meals is for one guest and one day.** A meal over the limit is split: a part for the company, the rest for the guest. The Manager can choose parts of the menu, for example beer and wine, that the guest always pays.
+
+**HOTEL-56. Only people the company named can stay at its cost.** Taking a name off the list does not end a stay that is running. Changing who pays for a booking counts for the nights that are not on a bill yet.
+
+**HOTEL-57. An invoice is sent after the month is over.** The Manager sends it and writes that down; the days to pay start then. Anything that comes later goes on the invoice of the next month. A discount on an invoice is for the office.
+
+**HOTEL-58. One payment of a company can pay several invoices, the oldest first.** What is left over waits for the next invoice and shows as paid ahead. It has one receipt, is checked once, and is taken back as a whole.
+
+**HOTEL-59. A company guest who does not come is not charged to the company by itself.** The office can add a line to the invoice when that was agreed.
+
+**HOTEL-60. An account is closed only when nobody of the company is here or booked and everything is paid.** The same counts for switching the feature off. Old invoices stay.
+
+**HOTEL-61. A hall is taken in half hours, with the time for setting up and clearing.** Two events can touch but never overlap. The database keeps one row for each hall and half hour, so two people who press at the same moment cannot both get it.
+
+**HOTEL-62. By the hour or by the day, whichever the Owner gave a price for.** A day is up to 24 hours from the start, so a wedding until 02:00 is one day. Half an hour costs half. Setting up on the day of the event is free; every extra day the hall is blocked costs the price the Owner sets for that, or nothing.
+
+**HOTEL-63. The agreed price of an event stays.** Change the time or the number of guests, and only that line is written again, at the old price. Another hall, or hours instead of a day, takes the price of today. A line the Manager took off does not come back.
+
+**HOTEL-64. The whole price is on the bill when an event is booked, and it counts in the reports on the day of the event.** Until then it is not shown as money somebody owes. Everything is to be paid by the day it starts, or by a day the front desk chooses.
+
+**HOTEL-65. An event can wait 48 hours for a deposit, like a room.** Then the hall is free again by itself. There is no fixed deposit: any payment keeps the hall.
+
+**HOTEL-66. Cancelling an event before it starts clears its bill.** When money was paid, only the Manager or the Owner can cancel, and they say how much the hotel keeps. The rest goes back the usual way, with a second person. After the start nothing can be cancelled.
+
+**HOTEL-67. An event of a company goes on its invoice for the month of the event.** Who pays cannot be changed later: cancel and book again. Once that invoice is sent, the event does not change any more.
+
+**HOTEL-68. Halls and packages have no hotel tax,** like food and extras. Ask an accountant whether they need a tax of their own.
+
+**HOTEL-69. Rooms for an event are normal bookings, each with its own bill.** The event only shows them together.
+
+**HOTEL-70. The front desk books halls; only the Owner changes halls, packages and prices.** Halls need the internet.
+
+**HOTEL-71. The system writes messages, a person sends them.** The list holds bookings that are certain, guests who arrive tomorrow, missing deposits, events in the next three days, and a thank you after leaving. Each one goes out once: when two people press, the second is told.
+
+**HOTEL-72. "Open in WhatsApp" and "I sent it" are two buttons.** WhatsApp does not tell the system whether something was sent. For one day a message can be put back on the list.
+
+**HOTEL-73. Only guests who agreed get messages.** "No more messages" counts for everybody with the same phone number. A company gets its invoices and receipts without that tick, because it is the one who asked for them.
+
+**HOTEL-74. No message names a room or an ID number.** The database refuses it, also when somebody types it. Names of other guests cannot be checked by a computer: the page says so in one line.
+
+**HOTEL-75. The Manager and the Owner change the texts.** Words in [brackets] are filled in. Messages use the full name, because the system does not know which part is the first name.
+
+**HOTEL-76. SMS works when the hotel has its own SMS account and Corex connects it.** Text messages go one at a time, never to a whole list, so nobody empties the account by mistake.
+
+**HOTEL-77. A night is sold when it is on a bill.** The reports count from the bills, not from the calendar. Tonight counts already for guests who are in the house and stay. Rooms under repair are not rooms that could be sold.
+
+**HOTEL-78. The average price is before discounts and without late fees or money kept.** This is how hotels compare the figure they call ADR. "What was sold" shows discounts and fees on their own lines.
+
+**HOTEL-79. Reports look at one year at most.** Every list downloads as PDF or Excel from the same table as on the screen, so the numbers always agree.
+
+**HOTEL-80. "Taken off" is a report of its own.** It lists every discount and everything that was taken off a bill or a restaurant order, with who, why and who allowed it. This is where money disappears in most hotels.
+
+**HOTEL-81. The Manager sees all reports, only the Owner sees Staff activity.** The log says in sentences who did what. ID numbers are never in it. A guest who asked to be forgotten has no name in it any more.
+
+**HOTEL-82. The demo is one guesthouse with a real story.** Corex Guesthouse has 24 rooms, a top floor under repair, eleven weeks of guests, a full weekend with a wedding, a company that pays late and a bill nobody paid. The sample staff "lived" these weeks with the same buttons as a real hotel, so every number on every page adds up. All names are invented.
+
+**HOTEL-83. In the Hotel demo people work on sample bookings but cannot cancel them.** They check guests in and out, move them, take money, approve and close the day. Names, notes and prices of the samples stay, and rooms, prices and settings are only shown. Their own bookings they can cancel.
+
+**HOTEL-84. Nothing private stays in the Hotel demo.** A typed phone number becomes a made-up one, an e-mail is dropped, an ID number becomes the word SAMPLE and some letters. No page of the demo opens the phone or WhatsApp.
+
+**HOTEL-85. The front desk of the demo cannot try the work without internet.** That needs a computer the Owner chose, and in the demo all visitors would share it. Show it in a real installation.
+
+**HOTEL-86. The calendar shows half a day more on both sides.** A guest who leaves on the first day, or comes on the last one, was a very small bar. Now it is large enough to press.
+
+**HOTEL-87. The hotel's prices, as you set them on 25 December 2026.** Managed $1,100 the first year, then $350 a year. By the month $75, and $150 setup. Handover $2,500 once, and maintenance after it $400 a year or $40 a month. I added one line of my own: the features a hotel chooses are "In your quote", as for the hospital. To change it: `apps/web/content/pricing.ts`; the page, the price list, the calculator and the search data follow. The demo buttons say "Ask for a demonstration" until the demo has its own address.
+
+**HOTEL-88. An old dollar rate from a computer without internet does not count.** The rate must have been in force within the last three days before the money was taken. Otherwise the rate of now counts, and at the front desk the Manager sees it. Three days, because a long power cut or a weekend without internet happens.
+
+**HOTEL-89. When the subscription has ended, the front desk computer stops working without internet.** Otherwise people would write down guests and payments that cannot be saved. Work from before stays on the computer and is sent when the system opens again. A guest can still cancel on the booking page.
+
+**HOTEL-90. The hotel's tables, calendar and hall list have the dark heading you chose for every system.** Today is a white column in it.
 
 ---
 
@@ -639,5 +898,5 @@ These wait in [your to-do list](owner-todo.md) and do not stop other work.
 
 What you decided yourself is in [the School upgrade](school-upgrade.md). Technical notes are in [`PROGRESS.md`](../PROGRESS.md) under these numbers:
 
-- **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124. M-16: D127. M-22 to M-26: D142.
-- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144. 126 to 137: D145. 138 to 146: D146. 147 to 156: D147. 157 to 167: D148. 168 to 177: D149. 178 to 186: D150. 187 to 195: D151. 196 to 203: D152. 204 to 209: D153. 210 and 211: D154. 212 and 213: D155.
+- **Major:** M-2 and M-3: D100. M-4: D103. M-5: D102, D115. M-6: D104. M-7: D108. M-8: D118. M-9: D119. M-10: D120. M-11: D121. M-12: D123. M-13 to M-15: D124. M-16: D127. M-22 to M-26: D142. M-27: D160. M-28 and M-29: D162.
+- **Minor:** 1 and 2: D99. 3: D105. 4: D116. 5 and 9: D122. 7: D104. 8: D103. 10: D113. 11: D106. 12: D111. 13: D112. 14: D110. 15: D114. 16: D100. 17: D107. 18: D109. 19: D117. 20 to 35: D124. 36 to 40: D125. 41 to 45: D126. 46 to 48: D127. 71 to 78: D134. 79 to 86: D135. 87 to 92: D136. 93 to 98: D137. 99 to 104: D138. 105 to 107: D139. 108 to 110: D140. 111: D141. 112 to 117: D143. 118 to 125: D144. 126 to 137: D145. 138 to 146: D146. 147 to 156: D147. 157 to 167: D148. 168 to 177: D149. 178 to 186: D150. 187 to 195: D151. 196 to 203: D152. 204 to 209: D153. 210 and 211: D154. 212 and 213: D155. 214 to 230: D160. 231 to 246: D162. 247 to 251: D161. 252 to 254: D163.

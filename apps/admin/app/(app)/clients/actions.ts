@@ -11,14 +11,21 @@ import {
   deploymentSchema,
   DOCUMENT_TYPES,
   documentStartSchema,
+  maintenanceSchema,
   newClientSchema,
+  nextInvoiceSchema,
+  stopSchema,
   subscriptionSchema,
 } from "@/lib/clients";
 import { adminEnv } from "@/lib/env";
+import { clientEmailOn } from "@/lib/daily-job";
 import { uuid } from "@/lib/fields";
 import type { FormState } from "@/lib/form-state";
+import { formatDay, todayIso } from "@/lib/format";
+import type { AdminSession } from "@/lib/session";
 
 const CLIENTS = ["/clients", "/leads"];
+const BILLING = ["/clients", "/subscriptions", "/invoices"];
 
 /** LEAD-06 and "Add client": one database transaction (create_client). */
 export async function createClient(_previous: FormState, formData: FormData): Promise<FormState> {
@@ -178,6 +185,11 @@ export async function saveDeployment(_previous: FormState, formData: FormData): 
     formData,
     { schema: deploymentSchema, revalidate: CLIENTS },
     async (data, session) => {
+      const { data: before } = await session.supabase
+        .from("deployments")
+        .select("environment, contract_id")
+        .eq("id", data.deploymentId)
+        .maybeSingle();
       const updated = must(
         await session.supabase
           .from("deployments")
@@ -199,35 +211,159 @@ export async function saveDeployment(_previous: FormState, formData: FormData): 
           .select("id"),
       );
       if (updated.length === 0) throw new ActionError("This deployment was not found.");
-      return "Deployment saved.";
+      const goesLive = data.environment === "live" && before?.environment !== "live";
+      const invoice = goesLive ? await firstInvoice(session, before?.contract_id ?? null) : "";
+      return `Deployment saved.${invoice}`;
     },
   );
 }
 
+/** How a client pays: the price, the extras, by the year or the month, and the next date. */
 export async function saveSubscription(
   _previous: FormState,
   formData: FormData,
 ): Promise<FormState> {
   return runAction(
     formData,
-    { schema: subscriptionSchema, revalidate: CLIENTS },
+    { schema: subscriptionSchema, revalidate: BILLING },
     async (data, session) => {
-      if (data.renewalMinor === null) throw new ActionError("Enter the yearly renewal.");
-      const values: { renewal_amount_minor: number; next_renewal_on?: string } = {
-        renewal_amount_minor: Number(data.renewalMinor),
-      };
-      if (data.nextRenewalOn) values.next_renewal_on = data.nextRenewalOn;
-      const updated = must(
-        await session.supabase
-          .from("subscriptions")
-          .update(values)
-          .eq("id", data.subscriptionId)
-          .select("id"),
-      );
-      if (updated.length === 0) throw new ActionError("This subscription was not found.");
+      const { error } = await session.supabase.rpc("save_subscription", {
+        p_subscription_id: data.subscriptionId,
+        p: {
+          period: data.period,
+          amount_minor: Number(data.amountMinor),
+          months_per_invoice: data.monthsPerInvoice,
+          extras: data.extras,
+          next_on: data.nextOn,
+        },
+      });
+      if (error) throw new ActionError(dbMessage(error));
       return "Subscription saved.";
     },
   );
+}
+
+/** Maintenance for a client who bought the system, only when they ask for it. */
+export async function addMaintenance(_previous: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    { schema: maintenanceSchema, revalidate: BILLING },
+    async (data, session) => {
+      const { error } = await session.supabase.rpc("add_maintenance", {
+        p_contract_id: data.contractId,
+        p_period: data.period,
+        p_amount_minor: Number(data.amountMinor),
+        p_starts_on: data.startsOn ?? undefined,
+      });
+      if (error) throw new ActionError(dbMessage(error));
+      return "Maintenance added.";
+    },
+  );
+}
+
+/** A client gives notice: the database works out the last day (BIL-09). */
+export async function stopSubscription(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  return runAction(formData, { schema: stopSchema, revalidate: BILLING }, async (data, session) => {
+    const { data: stops, error } = await session.supabase.rpc("stop_subscription", {
+      p_subscription_id: data.subscriptionId,
+      p_notice_on: data.noticeOn,
+    });
+    if (error) throw new ActionError(dbMessage(error));
+    return `Saved. From ${formatDay(stops)} they pay nothing more.`;
+  });
+}
+
+const subscriptionRef = z.object({ subscriptionId: uuid("a subscription") });
+
+export async function keepSubscription(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  return runAction(
+    formData,
+    { schema: subscriptionRef, revalidate: BILLING },
+    async (data, session) => {
+      const { error } = await session.supabase.rpc("keep_subscription", {
+        p_subscription_id: data.subscriptionId,
+      });
+      if (error) throw new ActionError(dbMessage(error));
+      return "The client stays.";
+    },
+  );
+}
+
+const moreDaysSchema = subscriptionRef.extend({
+  until: z.iso
+    .date("Choose the last day")
+    .nullable()
+    .or(z.literal("").transform(() => null)),
+  reason: z.string().trim().max(200).default(""),
+});
+
+/** "Give more days", or taking them back: the owner only; the database checks (END-07). */
+export async function giveMoreDays(_previous: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    { schema: moreDaysSchema, revalidate: BILLING },
+    async (data, session) => {
+      const { error } = await session.supabase.rpc("give_more_days", {
+        p_subscription_id: data.subscriptionId,
+        // The database takes null for "take it back"; the generated types do not know that.
+        p_until: data.until as string,
+        p_reason: data.reason,
+      });
+      if (error) throw new ActionError(dbMessage(error));
+      return data.until
+        ? `Their system stays open until ${formatDay(data.until)}. It knows within minutes.`
+        : "The extra days are taken back.";
+    },
+  );
+}
+
+/** The draft for the coming year or months, made now instead of by the daily check. */
+export async function createNextInvoice(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  return runAction(
+    formData,
+    { schema: nextInvoiceSchema, revalidate: BILLING },
+    async (data, session): Promise<FormState> => {
+      const { data: id, error } = await session.supabase.rpc("create_renewal_draft", {
+        p_subscription_id: data.subscriptionId,
+        p_months: data.months,
+      });
+      if (error) throw new ActionError(dbMessage(error));
+      return { status: "success", message: "Draft created.", data: { invoiceId: String(id) } };
+    },
+  );
+}
+
+/**
+ * The first month is due a week after going live, so its draft is made at once instead of
+ * the next morning. With client email on, the daily check makes and sends it. Going live is
+ * already saved here, so a problem with the invoice is told, not thrown.
+ */
+async function firstInvoice(session: AdminSession, contractId: string | null): Promise<string> {
+  if (!contractId) return "";
+  const { data: sub } = await session.supabase
+    .from("subscriptions")
+    .select("id, period, next_renewal_on, paused_at, ended_at, stops_on")
+    .eq("contract_id", contractId)
+    .maybeSingle();
+  const today = todayIso();
+  if (!sub?.next_renewal_on || sub.period !== "month" || sub.next_renewal_on > today) return "";
+  if (sub.paused_at || sub.ended_at || sub.stops_on) return "";
+  if (clientEmailOn()) return " The invoice for the first month goes out tomorrow morning.";
+  const { error } = await session.supabase.rpc("create_renewal_draft", {
+    p_subscription_id: sub.id,
+  });
+  return error
+    ? ` The invoice for the first month was not made: ${dbMessage(error)}.`
+    : " The invoice for the first month is ready to send.";
 }
 
 /**

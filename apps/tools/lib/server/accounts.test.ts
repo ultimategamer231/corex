@@ -222,7 +222,7 @@ describe("without its settings", () => {
     for (const [server, expected] of [
       ["https://evil.example", "https://api.resend.com/emails"],
       ["http://127.0.0.1:1@evil.example", "https://api.resend.com/emails"],
-      ["http://127.0.0.1:4791", "http://127.0.0.1:4791"],
+      ["http://127.0.0.1:4792", "http://127.0.0.1:4792"],
     ]) {
       const send = vi.fn<typeof fetch>(() => Promise.resolve(new Response("{}")));
       await sendCode("a@example.com", "123456", { ...env, EMAIL_TEST_SERVER: server }, send);

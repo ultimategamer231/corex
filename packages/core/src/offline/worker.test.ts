@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { isDocument, withoutDocuments } from "./worker";
 
@@ -33,5 +34,13 @@ describe("what a device may keep", () => {
       await first[0]?.cacheWillUpdate({ response: answer({ "Content-Type": "application/pdf" }) }),
     ).toBeNull();
     expect(() => withoutDocuments([{ handler: () => null }])).toThrow(/cannot be limited/);
+  });
+
+  // Serwist shows /~offline only through rules made by its own copy. A second copy, from
+  // another version of one of its packages, left a blank page instead (pnpm-workspace.yaml).
+  it("is built with one copy of Serwist", () => {
+    const lock = readFileSync(new URL("../../../../pnpm-lock.yaml", import.meta.url), "utf8");
+    const copies = new Set(lock.match(/^ {2}serwist@[^\s:]+\([^\n]+(?=:$)/gm));
+    expect([...copies]).toHaveLength(1);
   });
 });

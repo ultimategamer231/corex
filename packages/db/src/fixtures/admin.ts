@@ -247,7 +247,7 @@ async function seedLeads(sql: Db, s: string): Promise<void> {
 
 /**
  * Clients from the mockup (Clients.dc.html), one per status: setting up, renewal due,
- * grace period and a Handover client in warranty. Dates are relative to today so the
+ * not paid (can only look) and a Handover client in warranty. Dates are relative to today so the
  * statuses hold whenever the tests run.
  */
 async function seedClients(sql: Db, s: string): Promise<void> {

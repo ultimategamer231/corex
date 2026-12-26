@@ -1,5 +1,6 @@
 "use server";
 
+import { closedForGuests } from "@corex/product/subscription";
 import { type Answer, answerQuestion, askSchema } from "@/lib/assistant/answer";
 import { assistantSetting } from "@/lib/assistant/setting";
 import {
@@ -15,6 +16,7 @@ export type AskResult = { answer: Answer } | { error: string };
 
 /** A guest's question about the menu. Nothing about it is kept. */
 export async function ask(input: unknown): Promise<AskResult> {
+  if (await closedForGuests()) return { error: "The assistant is off right now. Ask the staff." };
   const parsed = askSchema.safeParse(input);
   if (!parsed.success) return { error: "Type a shorter question." };
   const [device, guest, welcome, menu] = await Promise.all([

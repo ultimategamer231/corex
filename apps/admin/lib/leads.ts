@@ -44,6 +44,7 @@ export const PRODUCTS = [
   ["finance", "Financial Management"],
   ["loyalty", "Customer Loyalty"],
   ["church", "Church Management"],
+  ["hotel", "Hotel & Guesthouse Management"],
   ["on-request", "Built on request"],
   ["website", "Website"],
   ["ai-automation", "AI Automation"],

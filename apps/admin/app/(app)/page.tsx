@@ -22,7 +22,7 @@ import {
   monthBars,
   perCurrency,
   plural,
-  renewalTiming,
+  subscriptionTiming,
   subscriptionState,
   winRate,
 } from "@/lib/dashboard";
@@ -73,8 +73,10 @@ export default async function DashboardPage() {
   const usd = monthBars(collected.by_month.USD, month);
   const lrd = collected.by_month.LRD ? monthBars(collected.by_month.LRD, month) : null;
   const maxStage = Math.max(1, ...Object.values(pipeline.stages));
+  // A monthly client is here only when something is due; each month would fill the list.
   const renewals = subscriptions
     .filter((s) => s.next_renewal_on && !["paused", "ended"].includes(s.state))
+    .filter((s) => s.period === "year" || s.state !== "active")
     .slice(0, 4);
 
   return (
@@ -282,7 +284,7 @@ export default async function DashboardPage() {
             </Link>
           </div>
           {renewals.length === 0 ? (
-            <p className="px-5 py-6 text-ink-soft">No renewals scheduled yet.</p>
+            <p className="px-5 py-6 text-ink-soft">Nothing to renew or pay soon.</p>
           ) : (
             <ul>
               {renewals.map((r) => {
@@ -300,8 +302,10 @@ export default async function DashboardPage() {
                         {r.client_name}
                       </Link>
                       <span className="text-sm text-ink-soft">
-                        {formatDay(r.next_renewal_on)} · {money(r.renewal_amount_minor, r.currency)}{" "}
-                        · {renewalTiming(r.days_to_renewal, r.state, r.pause_flag_on, formatDay)}
+                        {r.period === "month"
+                          ? `${money(r.amount_minor, r.currency)} a month`
+                          : `${formatDay(r.next_renewal_on)} · ${money(r.amount_minor, r.currency)}`}{" "}
+                        · {subscriptionTiming(r, formatDay)}
                       </span>
                     </span>
                     <Badge variant={state.variant}>{state.label}</Badge>

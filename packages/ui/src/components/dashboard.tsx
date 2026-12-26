@@ -55,6 +55,8 @@ export type Bar = {
   label: string;
   value: number;
   text: string;
+  /** Under the column instead of the label; "" leaves the place empty, for many columns. */
+  tick?: string;
   /** Part of the value, drawn on top in the second color. Needs `parts`. */
   top?: number;
 };
@@ -158,9 +160,14 @@ export function BarSeries({
           {bars.map((b) => (
             <span
               key={b.label}
-              className="min-w-0 flex-1 overflow-hidden text-center leading-tight"
+              className={cn(
+                "min-w-0 flex-1 leading-tight",
+                b.tick === undefined
+                  ? "overflow-hidden text-center"
+                  : "flex justify-center whitespace-nowrap",
+              )}
             >
-              {b.label}
+              {b.tick ?? b.label}
             </span>
           ))}
         </div>

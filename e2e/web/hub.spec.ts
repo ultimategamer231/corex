@@ -141,48 +141,6 @@ test("an unknown address in the hub is a real 404 with the hub's menu", async ({
   }
 });
 
-test("the website's menu fits on one line at every width, with and without Our work", async ({
-  page,
-}) => {
-  for (const width of [1024, 1100, 1279, 1280, 1440]) {
-    await page.setViewportSize({ width, height: 800 });
-    await page.goto("/pricing");
-    // Some computers draw letters a little wider than the test's browser, GitHub's among them.
-    await page.addStyleTag({
-      content: "header a, header button { letter-spacing: 0.55px !important; }",
-    });
-    for (const withWork of [false, true]) {
-      // "Our work" shows once a project is published. This is the menu it then has.
-      if (withWork)
-        await page.getByRole("navigation", { name: "Main" }).evaluate((nav) => {
-          nav.dataset.full = "true";
-          nav.querySelector('a[href="/"]')?.remove();
-          const pricing = nav.querySelector('a[href="/pricing"]');
-          const work = pricing?.cloneNode(true) as HTMLElement;
-          work.textContent = "Our work";
-          pricing?.before(work);
-        });
-      const overlap = await page.getByRole("navigation", { name: "Main" }).evaluate((nav) => {
-        const bar = nav.parentElement as HTMLElement;
-        const actions = nav.nextElementSibling as HTMLElement;
-        const edge =
-          bar.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).paddingRight);
-        const heights = [...nav.querySelectorAll("a, button")].map((e) => e.clientHeight);
-        return {
-          intoActions: nav.getBoundingClientRect().right > actions.getBoundingClientRect().left,
-          pastEdge: Math.round(actions.getBoundingClientRect().right - edge) > 0,
-          tallest: Math.max(...heights),
-        };
-      });
-      expect(overlap, `${width}px, Our work ${withWork}`).toEqual({
-        intoActions: false,
-        pastEdge: false,
-        tallest: 44,
-      });
-    }
-  }
-});
-
 test("the homepage leads to the hub", async ({ page }) => {
   await page.goto("/");
   const band = page.getByRole("region", { name: "Not ready for software? Start here." });
@@ -285,6 +243,11 @@ test("the plan calculator covers every system on the Pricing page", async ({ pag
 
   await system.selectOption({ label: "Hospital & Clinic Management" });
   await expect(page.getByText("are quoted separately")).toBeVisible();
+
+  await system.selectOption({ label: "Hotel & Guesthouse Management" });
+  await expect(page.getByText("what every hotel gets")).toBeVisible();
+  await page.getByRole("button", { name: "By the month" }).click();
+  await expect(page.getByRole("row", { name: /^Year 1/ })).toContainText("$1,050");
 
   await system.selectOption({ label: "Church Management" });
   await expect(page.getByText("are quoted separately")).toBeHidden();

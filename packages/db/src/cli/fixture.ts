@@ -1,4 +1,4 @@
-// pnpm db:fixture --schema dev_school [--product school|finance|clinic|loyalty|church|church-branches|admin] [--out file.json]
+// pnpm db:fixture --schema dev_school [--product school|finance|clinic|loyalty|church|church-branches|hotel|admin] [--out file.json]
 // Rebuilds a local fixture with one sign-in per role (password Test@2026pass):
 // a school (College and High School data), a finance business or a clinic. The admin
 // fixture prints its sign-ins and authenticator secrets, and writes them to --out.
@@ -12,17 +12,27 @@ import { ADMIN_FIXTURE_PASSWORD, seedAdminFixture } from "../fixtures/admin.ts";
 import { seedChurchFixture } from "../fixtures/church.ts";
 import { seedClinicFixture } from "../fixtures/clinic.ts";
 import { seedFinanceFixture } from "../fixtures/finance.ts";
+import { seedHotelFixture } from "../fixtures/hotel.ts";
 import { seedLoyaltyFixture } from "../fixtures/loyalty.ts";
 import { FIXTURE_PASSWORD, seedSchoolFixture } from "../fixtures/school.ts";
 import { localSupabaseStatus } from "../local-supabase.ts";
 import { parseOptions, run } from "./args.ts";
 
 const options = parseOptions(
-  "db:fixture --schema <name> [--product school|finance|clinic|loyalty|church|church-branches|admin] [--out file.json]",
+  "db:fixture --schema <name> [--product school|finance|clinic|loyalty|church|church-branches|hotel|admin] [--out file.json]",
   {
     schema: z.string(),
     product: z
-      .enum(["school", "finance", "clinic", "loyalty", "church", "church-branches", "admin"])
+      .enum([
+        "school",
+        "finance",
+        "clinic",
+        "loyalty",
+        "church",
+        "church-branches",
+        "hotel",
+        "admin",
+      ])
       .default("school"),
     out: z.string().optional(),
   },
@@ -61,7 +71,9 @@ run(async () => {
               ? await seedChurchFixture(sql, admin, options.schema, {
                   branches: options.product === "church-branches",
                 })
-              : await seedSchoolFixture(sql, admin, options.schema);
+              : options.product === "hotel"
+                ? await seedHotelFixture(sql, admin, options.schema)
+                : await seedSchoolFixture(sql, admin, options.schema);
     console.log(`Seeded ${fixture.schema}. Sign in with password ${FIXTURE_PASSWORD}:`);
     for (const [role, user] of Object.entries(fixture.users))
       console.log(`  ${role.padEnd(12)} ${user.email}`);

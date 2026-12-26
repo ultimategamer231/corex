@@ -10,6 +10,8 @@ export async function setWidth(page: Page, width: number) {
 
 /** WCAG 2.2 AA scan; fails on any serious or critical violation. */
 export async function expectNoSeriousA11yViolations(page: Page) {
+  // Next.js sends the title of a page after its first part.
+  await expect(page).toHaveTitle(/\S/);
   // Scan the settled page: entrance animations (a fade or slide that runs once) would
   // otherwise be measured half-way. Looping animations such as spinners are skipped.
   await page.evaluate(() =>

@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { money } from "@corex/core/money";
 import { extractText, getDocumentProxy } from "unpdf";
 import {
   renderCertificatePdf,
   renderGradeReportPdf,
+  renderAccountStatementPdf,
+  renderGuestBillPdf,
+  renderGuestReceiptPdf,
   renderInvoicePdf,
   renderPatientCardPdf,
   renderPayslipPdf,
@@ -813,5 +817,136 @@ describe("papers of a stay in a ward", () => {
     for (const part of ["Garmai Sackie", "advises me to stay", "Witness"])
       expect(content).toContain(part);
     expect(content).not.toContain("Groundnuts");
+  });
+});
+
+describe("papers of a hotel guest", () => {
+  const usd = (n: number) => money(n, "USD");
+
+  it("prints the invoice of a company with the guest of every line", async () => {
+    const pdf = await renderGuestBillPdf({
+      org,
+      timezone: "Africa/Monrovia",
+      title: "Invoice",
+      whose: "Company",
+      notes: ["Tubman Boulevard, Sinkor", "Please pay until Mon 1 Mar"],
+      number: "C-1003",
+      guest: "Rivercess Water Project",
+      stay: "January 2027",
+      lines: [{ day: "12 Jan", what: "Night in room 204", who: "Naomi Reeves", amount: usd(6000) }],
+      discount: null,
+      total: usd(6000),
+      tax: null,
+      payments: [],
+      paid: usd(0),
+      balance: usd(6000),
+      generatedAt,
+    });
+    const content = (await text(pdf)).replace(/\s+/g, " ");
+    for (const part of ["Invoice", "COMPANY", "Naomi Reeves", "Please pay until", "C-1003"])
+      expect(content).toContain(part);
+    expect(content).not.toContain("Bill");
+  });
+
+  it("prints the statement of a company with the balance after every line", async () => {
+    const pdf = await renderAccountStatementPdf({
+      org,
+      timezone: "Africa/Monrovia",
+      company: "Rivercess Water Project",
+      notes: ["Ruth Kollie"],
+      period: "1 January to 5 March 2027",
+      before: usd(10000),
+      rows: [
+        {
+          day: "1 Feb",
+          what: "Invoice C-1003",
+          charged: usd(6000),
+          paid: null,
+          balance: usd(16000),
+        },
+        {
+          day: "9 Feb",
+          what: "Bank, receipt R-1010",
+          charged: null,
+          paid: usd(16000),
+          balance: usd(0),
+        },
+      ],
+      charged: usd(6000),
+      paid: usd(16000),
+      balance: usd(0),
+      coming: "US$45.00 is not on a sent invoice yet.",
+      generatedAt,
+    });
+    const content = (await text(pdf)).replace(/\s+/g, " ");
+    for (const part of ["Statement", "US$100.00", "US$160.00", "R-1010", "US$45.00"])
+      expect(content).toContain(part);
+  });
+
+  it("prints a bill with the discount, the tax in it and both currencies", async () => {
+    const pdf = await renderGuestBillPdf({
+      org,
+      timezone: "Africa/Monrovia",
+      number: "SG-1002",
+      guest: "Daniel Weah",
+      stay: "Room 104, 12 to 15 January",
+      lines: [{ day: "12 Jan", what: "Night in room 104", amount: usd(4500) }],
+      discount: usd(-500),
+      total: usd(4000),
+      tax: { name: "GST", amount: usd(364) },
+      payments: [
+        {
+          day: "12 Jan",
+          how: "Cash",
+          receipt: "R-1001",
+          amount: money(380000, "LRD"),
+          counts: usd(2000),
+        },
+      ],
+      paid: usd(2000),
+      balance: usd(2000),
+      generatedAt,
+    });
+    const content = (await text(pdf)).replace(/\s+/g, " ");
+    for (const part of [
+      "SG-1002",
+      "Night in room 104",
+      "GST in it",
+      "R-1001",
+      "counts as US$20.00",
+      "Left to pay",
+    ])
+      expect(content).toContain(part);
+  });
+
+  it("prints a receipt with the rate, and says when it was taken back", async () => {
+    const pdf = await renderGuestReceiptPdf({
+      org,
+      timezone: "Africa/Monrovia",
+      number: "R-1001",
+      refund: false,
+      guest: "Daniel Weah",
+      bill: "SG-1002",
+      amount: money(380000, "LRD"),
+      how: "Mobile money",
+      reference: "MP7712",
+      rate: "L$190 for US$1",
+      countsFor: usd(2000),
+      at: "2027-01-12T15:40:00Z",
+      by: "Lela Johnson",
+      toCheck: false,
+      takenBack: "Wrong guest",
+      balance: usd(2500),
+      generatedAt,
+    });
+    const content = (await text(pdf)).replace(/\s+/g, " ");
+    for (const part of [
+      "R-1001",
+      "MP7712",
+      "L$190 for US$1",
+      "TAKEN BACK: Wrong guest",
+      "US$25.00",
+    ])
+      expect(content).toContain(part);
   });
 });

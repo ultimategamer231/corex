@@ -1,5 +1,7 @@
 import { Badge } from "@corex/ui/components/badge";
 import { Button } from "@corex/ui/components/button";
+import { TABLE_HEAD } from "@corex/ui/components/table";
+import { cn } from "@corex/ui/lib/utils";
 import { ArrowRight, Info, Lock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -204,12 +206,12 @@ export default async function ProductPage({ params }: Props) {
               lead="Both share admissions, attendance, fees and portals. They differ in how classes, grading and course choice work."
             />
             <TableScroll labelledBy="editions-title" className="bg-background">
-              <table className="w-full min-w-[620px] border-collapse text-[15px]">
+              <table className="striped-rows w-full min-w-[620px] border-collapse text-[15px]">
                 <thead>
-                  <tr className="bg-tint text-left">
+                  <tr className={cn(TABLE_HEAD, "text-left")}>
                     <th
                       scope="col"
-                      className="w-[28%] px-5 py-4 text-[13px] tracking-[0.06em] text-primary-dark uppercase"
+                      className="w-[28%] px-5 py-4 text-[13px] tracking-[0.06em] uppercase"
                     >
                       Feature
                     </th>
@@ -346,9 +348,9 @@ export default async function ProductPage({ params }: Props) {
             </Link>
           </div>
           <TableScroll labelledBy="price-title">
-            <table className="w-full min-w-[620px] border-collapse text-[15px]">
+            <table className="striped-rows w-full min-w-[620px] border-collapse text-[15px]">
               <thead>
-                <tr className="bg-surface text-[13px] tracking-[0.06em] text-ink-soft uppercase">
+                <tr className={cn(TABLE_HEAD, "text-[13px] tracking-[0.06em] uppercase")}>
                   <th scope="col" className="px-5 py-4 text-left">
                     Edition
                   </th>

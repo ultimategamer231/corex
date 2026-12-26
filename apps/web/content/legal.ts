@@ -44,7 +44,7 @@ export const legalDocs: Record<LegalSlug, LegalDoc> = {
       {
         heading: "Our services",
         body: [
-          "We offer ready-made systems with live demos (School, Hospital & Clinic, Financial and Church Management, and Customer Loyalty), custom software built around your work, websites, AI automation, IT consultancy, training, and data migration and hosting. Each system is offered on one of two plans:",
+          "We offer ready-made systems with live demos (School, Hospital & Clinic, Financial, Church, and Hotel & Guesthouse Management, and Customer Loyalty), custom software built around your work, websites, AI automation, IT consultancy, training, and data migration and hosting. Each system is offered on one of two plans:",
           {
             list: [
               "Managed: we build, host and look after the system for a first-year fee, then a yearly renewal.",
@@ -105,13 +105,13 @@ export const legalDocs: Record<LegalSlug, LegalDoc> = {
       {
         heading: "Managed plan renewals",
         body: [
-          "On the Managed plan, the first-year fee covers building, setup, hosting, backups, updates and support for the first year from launch. After that, a yearly renewal keeps the system running.",
+          "On the Managed plan, the first-year fee covers building, setup, hosting, backups, updates and support for the first year from launch. After that, a yearly renewal keeps the system running. Products that are paid by the month follow the same rules, month by month.",
           {
             list: [
-              "We remind you before each renewal is due.",
-              "If the renewal is not paid by the due date, a 30-day grace period starts. Nothing is switched off during the grace period.",
-              "If it is still unpaid after the grace period, we pause access to the system until payment. Your data is kept safe and you can still ask us for a full export.",
-              "If the system stays paused for 90 days, we will give you written notice and may then delete the system and its data.",
+              "We send the renewal invoice 30 days before your subscription ends, and remind you 7 days and 1 day before. By the month, the invoice comes 7 days before.",
+              "If it is not paid by the last day, nothing new can be added or changed. For 30 days you can still open, print and export your records.",
+              "After those 30 days we close the system until payment. Your data is kept safe and you can still ask us for a full export. When you pay, the system opens again and the new year or month starts that day.",
+              "If the system stays closed for 90 days, we will give you written notice and may then delete the system and its data.",
             ],
           },
           "You can stop renewing at any time. Before the system is closed we give you a full export of your data.",

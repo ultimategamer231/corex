@@ -16,7 +16,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata = pageMetadata({
   title: "School, Hospital, Clinic and Church Software",
   description:
-    "School, hospital, clinic, finance, loyalty and church systems with demos to try, plus systems we build on request.",
+    "School, hospital, clinic, finance, loyalty, church and hotel systems with demos to try, plus systems we build on request.",
   path: "/software",
 });
 

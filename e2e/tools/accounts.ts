@@ -19,7 +19,7 @@ export const newAddress = (label = "person") =>
 
 type Mail = { to: string[]; from: string; subject: string; text: string; html: string };
 export async function mailsTo(request: APIRequestContext, address: string): Promise<Mail[]> {
-  const answer = await request.get(`http://127.0.0.1:4791/sent?to=${encodeURIComponent(address)}`);
+  const answer = await request.get(`http://127.0.0.1:4792/sent?to=${encodeURIComponent(address)}`);
   return (await answer.json()) as Mail[];
 }
 

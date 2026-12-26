@@ -1,6 +1,7 @@
 import { billingEmail, emailInvoice } from "./invoice-email";
+import type { ReminderStage } from "./invoice-email-text";
 import { sendPush } from "./push";
-import { dailyMessage } from "./push-messages";
+import { closingMessage, dailyMessage } from "./push-messages";
 import type { RequestContext } from "./request-context";
 import type { AdminDb } from "./supabase";
 import { cleanToolsAccounts } from "./tools-unused";
@@ -8,7 +9,7 @@ import { cleanToolsAccounts } from "./tools-unused";
 type JobResult = {
   run_id: string;
   renewals: { invoice_id: string; sent: boolean }[];
-  reminders: { reminder_id: string; invoice_id: string; stage: "14d" | "3d"; queued: boolean }[];
+  reminders: { reminder_id: string; invoice_id: string; stage: ReminderStage; queued: boolean }[];
   summary: Record<string, unknown>;
 };
 
@@ -25,8 +26,14 @@ export function clientEmailOn(): boolean {
 /** The 07:00 summary for phones, once a day and only when something needs attention. */
 async function notifyDaily(service: AdminDb): Promise<void> {
   const { data } = await service.rpc("attention_items", {});
-  if (data && data.length > 0)
-    await sendPush(service, dailyMessage(data.length), { once: "daily" });
+  if (!data?.length) return;
+  await sendPush(service, dailyMessage(data.length), { once: "daily" });
+  // The two titles attention_items() gives in the last two days.
+  const closing = data.filter(
+    (i) => i.kind === "ending" && /(tonight|tomorrow night)$/.test(i.title),
+  );
+  if (closing.length > 0)
+    await sendPush(service, closingMessage(closing.length), { once: "closing" });
 }
 
 /**
@@ -54,7 +61,7 @@ async function removeOldDetails(service: AdminDb) {
 
 /**
  * The daily job (SPEC-ADMIN.md 10). The database does the work in one transaction
- * (daily_job: renewal invoices, reminders, flags, the run log); this then emails what it
+ * (daily_job: renewal invoices, reminders, the run log); this then emails what it
  * sent or queued, only when client email is on. Running it twice in a day changes
  * nothing the second time, so a clean-up that fails is reported last: the reminders of the
  * day would otherwise never go out.

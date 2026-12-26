@@ -2,7 +2,7 @@
 
 How to use Corex Admin at **https://admin.corexlr.com**, step by step. It is written for everyone on the team, with no technical knowledge needed.
 
-Corex Admin is where you follow every sale from the first website request to the paid invoice: **leads** (people interested in Corex), **clients** (organizations that signed), **invoices and receipts**, **subscriptions** (yearly renewals), and an **activity log** of everything that happens.
+Corex Admin is where you follow every sale from the first website request to the paid invoice: **leads** (people interested in Corex), **clients** (organizations that signed), **invoices and receipts**, **subscriptions** (yearly and monthly payments, maintenance), and an **activity log** of everything that happens.
 
 Button and page names below are written in **bold** exactly as they appear on screen.
 
@@ -53,7 +53,8 @@ Open it every morning.
 - **Figures** at the top: new leads in the last 7 days, the open pipeline (value of open quotes), money **Outstanding** (owed to you) and money collected.
 - **Needs attention**: the list to work through each day. Each line is a link that opens the right page:
   - overdue invoices;
-  - clients flagged for pause (30 days past their renewal without paying);
+  - clients flagged for pause (30 days past their renewal without paying, or 14 days past a monthly payment);
+  - clients who told you they want to stop;
   - follow-ups due today and new leads nobody has contacted;
   - renewals coming up and warranties ending soon.
 - Below: the sales pipeline, money collected by month, upcoming renewals and recent activity.
@@ -97,8 +98,9 @@ Follow-ups appear on the Dashboard on the day they are due.
 2. Check the details copied from the lead, and fill in:
    - **City** and **Country**;
    - **Contract amount** and **Currency**;
-   - **Plan**: **Managed** (you host it and they pay a yearly renewal) or **Handover** (they get the system, with a warranty period);
-   - for Managed, the yearly renewal amount;
+   - **Plan**: **Managed** (you host it and they pay every year or every month) or **Handover** (they get the system, with a warranty period);
+   - for Managed, **They pay**: by the year or by the month. By the month you fill in the **Setup, once** and the **Price per month** instead of a contract amount and a payment split;
+   - **Extras on the same invoice**, for example an extra branch;
    - **Signing date**;
    - **Payment split (%)**: how the contract is paid in parts, for example 70, 30 (it must add up to 100). The usual split is 70% when the client approves the mock-up and design, and 30% when they approve the finished system.
 3. Click **Convert to client**.
@@ -109,7 +111,7 @@ Corex then creates, in one go, the client, its contacts, a contract (numbered `C
 
 ## 5. Clients
 
-Click **Clients** to see every organization with a signed contract. Tabs at the top group them by status: **Active**, **Setting up**, **Renewal due**, **Grace period**, **Paused**, **Ended**, **In warranty**. The cards at the top show totals.
+Click **Clients** to see every organization with a signed contract. Tabs at the top group them by status: **Active**, **Setting up**, **Due or closed**, **Paused**, **Ended**, **In warranty**. The cards at the top show totals, with what is paid by the year and by the month apart.
 
 **Add a client without a lead** (for example a referral): **Clients** → **Add client**, and fill in the same details as when converting.
 
@@ -119,8 +121,8 @@ Open a client. It has five tabs:
 
 - **Overview**:
   - **Milestones**: each part payment of the contract, with a button to create its invoice.
-  - **Deployment**: the state of their system. Click **Edit deployment** to set the **State** (setup, staging, live, paused, ended), the **App address**, **Target go-live**, and **Went live on**. When you mark a system **live**, a Managed client's subscription starts (renewal one year later) and a Handover client's warranty starts.
-  - **Subscription**: the yearly renewal amount and the **Next renewal** date. Corex also compares the renewal with the **Hosting per month** cost so you do not undercharge.
+  - **Deployment**: the state of their system. Click **Edit deployment** to set the **State** (setup, staging, live, paused, ended), the **App address**, **Target go-live**, and **Went live on**. When you mark a system **live**, a Managed client's subscription starts (yearly: renewal one year later; monthly: the first invoice is ready the same day) and a Handover client's warranty starts.
+  - **Subscription**: what they pay, until when it is paid, and the open invoice. Here you change the price, make the next invoice, and note that a client wants to stop (section 7). Corex also compares the renewal with the **Hosting per month** cost so you do not undercharge.
   - **Edit client** changes the client's details.
 - **Invoices**: every invoice for this client and what is still owed.
 - **Contacts**: the people you deal with. There is one primary contact and one billing contact (the billing contact receives invoices). **Add contact** to add more.
@@ -184,16 +186,54 @@ A **receipt** (`RC-...`) is created automatically. Download it from the **Paymen
 
 ## 7. Subscriptions and renewals
 
-Managed clients pay a yearly renewal. Corex handles most of it for you:
+Some clients pay by the year, some by the month. The **Subscriptions** page has a list for each. Corex handles most of it for you.
+
+### Clients who pay by the year
 
 1. **30 days before** the renewal date, the daily check creates the renewal invoice and emails it to the client from `billing@corexlr.com`.
-2. Reminders go out **14 days** and **3 days** before the due date.
+2. Reminders go out **7 days** and **1 day** before the last day.
 3. When the renewal invoice is paid, the next renewal date moves forward one year automatically.
-4. If it is still unpaid after the due date, the client goes into the **Grace period**. **30 days past** the renewal, the client is flagged for pause on the Dashboard.
+4. If it is not paid by the last day, their system closes by itself. See **When a client has not paid** below.
 
-**Nothing is paused automatically.** When a client is flagged, contact them first. If you decide to pause, export their data, send it to them, then set their deployment **State** to paused on the client's page.
+### Clients who pay by the month
 
-The **Subscriptions** page shows every Managed client with its renewal date, status (for example **Due soon**), the reminders sent and a link to the renewal invoice. It also lists Handover clients' warranty end dates.
+1. Send the invoice for the **setup** first, and start the work when it is paid.
+2. Mark the system **live**. The first month starts that day, and its invoice is ready at once. It is due 7 days after you send it.
+3. When they pay, the receipt says until which day they paid. That is their first notice.
+4. The next invoice comes **7 days before** that last day, and one reminder **1 day before**.
+5. If it is not paid by the last day, their system closes by itself. No new invoice is made while one is unpaid.
+
+### When a client has not paid
+
+- **After the last paid day:** their system can be opened, printed and exported for 30 days. Nothing new can be saved. A line at the top tells their Admin from 30 days before, and all staff in the last 3 days.
+- **After those 30 days:** the system is closed. One page says how to pay. Nothing is deleted.
+- **When they pay:** press **Record payment** on the invoice. Their system opens within minutes, and the new year or month starts that day.
+- **The day before,** the Dashboard and your phone tell you. Check if the money already came in.
+- **The money is on its way?** On the client's page press **Give more days**, choose a day (at most 30 days from now) and say why. Only you, the first admin, can do this. **Take the extra days back** undoes it.
+- **An invoice that you never sent closes nothing,** and the client always has at least 7 days after you send it. So send drafts on time.
+- **Clients who signed before 25 December 2026** keep their old 30 extra days until their next renewal.
+
+### Connect each client's system
+
+A system can only close by itself when it knows its number. On the client's page, under **Deployment**, copy the **System number** and add it to that client's project in Vercel, **Settings**, **Environment Variables**, as `COREX_SYSTEM_ID`. Then press **Redeploy**. Within an hour the client's page says **Connected**. Until then the Dashboard says **Not connected**. Handover clients do not get a number: they own their system.
+
+**While client email is off,** each invoice waits as a draft on the Dashboard. Open it, press **Send invoice**, create the client view link and press **Copy for WhatsApp**. For a late invoice that text is a reminder.
+
+**Paying ahead:** on the client's page press **Create next invoice** and choose 1, 3, 6 or 12 months. To do this every time, change **Each invoice covers** in **Edit subscription**.
+
+**Another price, or an extra branch:** **Edit subscription**. It counts from the next invoice. A draft that is already waiting keeps the old price: delete it, and make it again with **Create next invoice**.
+
+### When a client wants to stop
+
+On the client's page press **Client wants to stop** and enter the day they told you. Corex works out the last day: 30 days' notice, then to the end of the month that has started. A yearly client keeps the year they paid for. No invoice goes past that day, and the Dashboard reminds you a week before to send them their data. Changed their mind? Press **They are staying**.
+
+### Maintenance for a client who bought the system
+
+Their first 60 days are free. If they want maintenance after that, open the client and press **Add maintenance**: by the year or by the month, starting the day after the warranty. The invoices then come by themselves.
+
+### For everybody
+
+The **Subscriptions** page also lists Handover clients' warranty end dates, so you can offer maintenance in time.
 
 The daily check runs by itself every morning. To run it at once (for example after changing a renewal date), use **Settings → Renewals → Run the daily check now**. Running it twice never sends anything twice.
 
@@ -281,14 +321,14 @@ Open **Settings** in the menu. Each section has its own **Save** button.
   - tax (for example GST) and payment terms;
   - the invoice and receipt prefixes.
 - **Price list**: your standard products and services with their prices. They fill in invoice lines for you. Check these before your first invoice. **Add item** to add one.
-- **Renewals**: switch each automatic step of the daily check on or off (renewal invoices, reminders, and so on), set the minimum renewal compared with hosting cost, and **Run the daily check now**. The 30-day grace period always applies.
+- **Renewals**: switch each automatic step of the daily check on or off (renewal invoices, reminders, and so on), set the minimum renewal compared with hosting cost, and **Run the daily check now**. What happens after the last paid day cannot be switched off.
 - **Team**: everyone who can use Corex Admin.
   - **Invite an admin**: their name, a username and their email. They receive the set-up email (section 1). If it expired, use **New invite link**.
   - **Reset authenticator** for someone who lost their phone, and **Reset link** to send someone a new password link.
   - **Remove** someone who leaves (or **Cancel invite** if they never joined). They are signed out at once.
   - **Remove phones** signs out every phone someone set up in the Corex Admin app, for example after a phone is lost or stolen.
 - **Security**: how long before inactive people are signed out, and how many days a trusted device lasts. **Forget trusted devices** removes the ones saved for your account, for example after losing a laptop. **Android app**: the lowest Corex Admin app version allowed; phones with an older app are asked to install the new file. Raise it only after sending the new version to the team.
-- **Phones and notifications**: the phones you set up in the Corex Admin app (up to 3 each). Rename a phone, choose how soon its app locks again (immediately, or after 1, 5 or 15 minutes), or **Remove** it; a removed phone is signed out at once. A phone stays signed in until it goes 7 days unused, and the app always opens with face unlock, fingerprint or the phone's PIN. Below, choose which notifications reach your phones: new website leads, payments recorded by others, client systems down or back up, and a daily summary at 07:00 (off unless you turn it on). Each phone shows whether its notifications are on, and **Send a test notification** checks that they arrive.
+- **Phones and notifications**: the phones you set up in the Corex Admin app (up to 3 each). Rename a phone, choose how soon its app locks again (immediately, or after 1, 5 or 15 minutes), or **Remove** it; a removed phone is signed out at once. A phone stays signed in until it goes 7 days unused, and the app always opens with face unlock, fingerprint or the phone's PIN. Below, choose which notifications reach your phones: new website leads, payments recorded by others, client systems down or back up, and a daily summary at 07:00 (off unless you turn it on). A client who is about to close comes with the payments. Each phone shows whether its notifications are on, and **Send a test notification** checks that they arrive.
 
 ---
 

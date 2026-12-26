@@ -22,19 +22,23 @@ const live: StatusInput = {
 const today = "2026-10-29";
 
 describe("derived client status (SPEC-ADMIN.md 8.2)", () => {
-  it("follows the deployment and the renewal date", () => {
+  it("follows the deployment, then the state of the subscription", () => {
     expect(clientStatus({ ...live, environment: "setup" }, today)).toBe("setting_up");
     expect(clientStatus({ ...live, environment: "staging" }, today)).toBe("setting_up");
     expect(clientStatus({ ...live, environment: null }, today)).toBe("setting_up");
     expect(clientStatus(live, today)).toBe("active");
-    expect(clientStatus({ ...live, nextRenewalOn: "2026-11-28" }, today)).toBe("renewal_due");
-    expect(clientStatus({ ...live, nextRenewalOn: "2026-11-29" }, today)).toBe("active");
-    expect(clientStatus({ ...live, nextRenewalOn: "2026-10-29" }, today)).toBe("renewal_due");
-    expect(clientStatus({ ...live, nextRenewalOn: "2026-10-17" }, today)).toBe("grace_period");
     expect(clientStatus({ ...live, environment: "paused" }, today)).toBe("paused");
     expect(clientStatus({ ...live, subscriptionPaused: true }, today)).toBe("paused");
     expect(clientStatus({ ...live, environment: "ended" }, today)).toBe("ended");
     expect(clientStatus({ ...live, subscriptionEnded: true }, today)).toBe("ended");
+    const as = (subscriptionState: string) => clientStatus({ ...live, subscriptionState }, today);
+    expect(as("active")).toBe("active");
+    expect(as("due_soon")).toBe("renewal_due");
+    expect(as("view_only")).toBe("view_only");
+    expect(as("closed")).toBe("closed");
+    expect(as("stopping")).toBe("stopping");
+    expect(as("stop_now")).toBe("stopping");
+    expect(inGroup("stopping", "active")).toBe(true);
   });
 
   it("shows Handover clients in warranty until the warranty ends", () => {
@@ -44,9 +48,26 @@ describe("derived client status (SPEC-ADMIN.md 8.2)", () => {
     expect(clientStatus({ ...handover, warrantyEndsOn: "2026-10-28" }, today)).toBe("active");
   });
 
+  it("a client who bought the system stays active when maintenance ends", () => {
+    const bought = { ...live, plan: "handover", warrantyEndsOn: "2026-10-01" };
+    expect(clientStatus({ ...bought, subscriptionState: "support_off" }, today)).toBe(
+      "support_off",
+    );
+    expect(
+      clientStatus(
+        {
+          ...bought,
+          subscriptionEnded: true,
+          subscriptionState: "ended",
+        },
+        today,
+      ),
+    ).toBe("active");
+  });
+
   it("groups statuses into the list's tabs", () => {
     expect(inGroup("in_warranty", "active")).toBe(true);
-    expect(inGroup("grace_period", "due")).toBe(true);
+    expect(inGroup("view_only", "due")).toBe(true);
     expect(inGroup("renewal_due", "active")).toBe(false);
     expect(inGroup("ended", "all")).toBe(true);
   });
@@ -133,10 +154,50 @@ describe("new client form (LEAD-06)", () => {
     expect(createClientPayload(handover).renewal_minor).toBeNull();
   });
 
+  it("takes a setup and a price per month, with extras and no payment split", () => {
+    const monthly = {
+      ...form,
+      billing: "month",
+      total: "150",
+      renewal: "45",
+      scheme: undefined,
+      extraName: ["Extra branch", ""],
+      extraQuantity: ["2", "1"],
+      extraPrice: ["20", ""],
+    };
+    expect(createClientPayload(newClientSchema.parse(monthly))).toMatchObject({
+      billing_period: "month",
+      total_minor: 15000,
+      renewal_minor: 4500,
+      milestone_scheme: [100],
+      extras: [{ name: "Extra branch", quantity: 2, unit_amount_minor: 2000 }],
+    });
+    // A Handover client never pays by the month here, whatever the form still holds.
+    const handover = newClientSchema.parse({ ...monthly, plan: "handover", scheme: "70/30" });
+    expect(createClientPayload(handover)).toMatchObject({
+      billing_period: "year",
+      milestone_scheme: [70, 30],
+      extras: [],
+    });
+    for (const bad of [
+      { extraPrice: ["0", ""] },
+      { extraPrice: ["", ""] },
+      { extraQuantity: ["1.5", "1"] },
+      { extraQuantity: ["0", "1"] },
+      { extraName: ["", ""] },
+      { renewal: "" },
+    ]) {
+      expect(newClientSchema.safeParse({ ...monthly, ...bad }).success, JSON.stringify(bad)).toBe(
+        false,
+      );
+    }
+  });
+
   it("maps a lead's interest to a contract product", () => {
     expect(productFromLead("school-highschool")).toBe("school_highschool");
     expect(productFromLead("loyalty")).toBe("loyalty");
     expect(productFromLead("church")).toBe("church");
+    expect(productFromLead("hotel")).toBe("hotel");
     expect(productFromLead("website")).toBe("custom");
     expect(productFromLead(null)).toBe("custom");
   });

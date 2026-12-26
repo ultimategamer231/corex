@@ -12,6 +12,7 @@ export const CONTRACT_PRODUCTS = [
   ["finance", "Financial Management"],
   ["loyalty", "Customer Loyalty"],
   ["church", "Church Management"],
+  ["hotel", "Hotel & Guesthouse Management"],
   ["custom", "Built on request"],
 ] as const;
 export type ContractProduct = (typeof CONTRACT_PRODUCTS)[number][0];
@@ -39,6 +40,8 @@ export function productFromLead(product: string | null): ContractProduct {
       return "loyalty";
     case "church":
       return "church";
+    case "hotel":
+      return "hotel";
     default:
       return "custom";
   }
@@ -52,6 +55,32 @@ export type ClientPlan = (typeof CLIENT_PLANS)[number][0];
 
 export function clientPlanLabel(plan: string): string {
   return plan === "managed" ? "Managed" : plan === "handover" ? "Handover" : plan;
+}
+
+/** How a client pays for a running system (docs/monthly-billing-plan.md). */
+export const BILLING_PERIODS = [
+  ["year", "By the year"],
+  ["month", "By the month"],
+] as const;
+export type BillingPeriod = (typeof BILLING_PERIODS)[number][0];
+
+/** How many months one invoice covers. */
+export const MONTHS_PER_INVOICE = [
+  ["1", "1 month"],
+  ["3", "3 months"],
+  ["6", "6 months"],
+  ["12", "12 months"],
+] as const;
+
+/** Something billed each period besides the system, for example a branch. */
+export type Extra = { name: string; quantity: number; unit_amount_minor: number };
+
+export function extrasOf(value: unknown): Extra[] {
+  return Array.isArray(value) ? (value as Extra[]) : [];
+}
+
+export function extrasTotal(extras: Extra[]): number {
+  return extras.reduce((sum, e) => sum + e.quantity * e.unit_amount_minor, 0);
 }
 
 export const ENVIRONMENTS = [
@@ -94,13 +123,25 @@ export function milestoneAmounts(totalMinor: bigint, scheme: number[]): bigint[]
 }
 
 export type ClientStatus =
-  "setting_up" | "active" | "renewal_due" | "grace_period" | "paused" | "ended" | "in_warranty";
+  | "setting_up"
+  | "active"
+  | "renewal_due"
+  | "view_only"
+  | "closed"
+  | "support_off"
+  | "stopping"
+  | "paused"
+  | "ended"
+  | "in_warranty";
 
 export const STATUS_LABELS: Record<ClientStatus, string> = {
   setting_up: "Setting up",
   active: "Active",
   renewal_due: "Renewal due",
-  grace_period: "Grace period",
+  view_only: "Viewing only",
+  closed: "Closed",
+  support_off: "Support stopped",
+  stopping: "Stopping",
   paused: "Paused",
   ended: "Ended",
   in_warranty: "In warranty",
@@ -116,8 +157,11 @@ export function statusBadge(
     case "active":
       return "brand";
     case "renewal_due":
+    case "stopping":
       return "warning";
-    case "grace_period":
+    case "view_only":
+    case "closed":
+    case "support_off":
       return "danger";
     default:
       return "neutral";
@@ -131,29 +175,37 @@ export type StatusInput = {
   nextRenewalOn: string | null;
   subscriptionPaused: boolean;
   subscriptionEnded: boolean;
+  /** The database's state (subscription_overview), which knows the invoices. */
+  subscriptionState?: string | null;
 };
-
-function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
-}
 
 /**
  * A client's status, derived and never stored (SPEC-ADMIN.md 8.2). `today` is the date
- * in Monrovia as YYYY-MM-DD.
+ * in Monrovia as YYYY-MM-DD, for the warranty.
  */
 export function clientStatus(input: StatusInput, today: string): ClientStatus {
-  if (input.environment === "ended" || input.subscriptionEnded) return "ended";
+  if (input.environment === "ended") return "ended";
+  if (input.subscriptionEnded && input.plan !== "handover") return "ended";
   if (input.environment === "paused" || input.subscriptionPaused) return "paused";
   if (input.environment !== "live") return "setting_up";
   if (input.plan === "handover") {
-    return input.warrantyEndsOn && today <= input.warrantyEndsOn ? "in_warranty" : "active";
+    if (input.warrantyEndsOn && today <= input.warrantyEndsOn) return "in_warranty";
+    // Maintenance that has ended or was never taken: the system is still theirs.
+    if (!input.nextRenewalOn || input.subscriptionEnded) return "active";
   }
-  if (input.nextRenewalOn) {
-    const days = daysBetween(today, input.nextRenewalOn);
-    if (days < 0) return "grace_period";
-    if (days <= 30) return "renewal_due";
+  switch (input.subscriptionState) {
+    case "stopping":
+    case "stop_now":
+      return "stopping";
+    case "due_soon":
+      return "renewal_due";
+    case "view_only":
+    case "closed":
+    case "support_off":
+      return input.subscriptionState;
+    default:
+      return "active";
   }
-  return "active";
 }
 
 /** The status tabs on the clients list (Clients.dc.html). */
@@ -161,18 +213,18 @@ export const STATUS_GROUPS = [
   ["all", "All"],
   ["active", "Active"],
   ["setup", "Setting up"],
-  ["due", "Renewal due or overdue"],
+  ["due", "Due or closed"],
 ] as const;
 export type StatusGroup = (typeof STATUS_GROUPS)[number][0];
 
 export function inGroup(status: ClientStatus, group: StatusGroup): boolean {
   switch (group) {
     case "active":
-      return status === "active" || status === "in_warranty";
+      return status === "active" || status === "in_warranty" || status === "stopping";
     case "setup":
       return status === "setting_up";
     case "due":
-      return status === "renewal_due" || status === "grace_period";
+      return ["renewal_due", "view_only", "closed", "support_off"].includes(status);
     default:
       return true;
   }
@@ -233,6 +285,42 @@ function minorAmount(
   }
 }
 
+const formList = z
+  .union([z.string(), z.array(z.string())])
+  .optional()
+  .transform((v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]));
+/** The rows of the "Extras" editor (components/clients/billing-fields.tsx). */
+const extraFields = { extraName: formList, extraQuantity: formList, extraPrice: formList };
+
+function parseExtras(
+  v: { extraName: string[]; extraQuantity: string[]; extraPrice: string[] },
+  currency: Currency,
+  ctx: z.RefinementCtx,
+): Extra[] {
+  const extras: Extra[] = [];
+  const problem = (message: string) => ctx.addIssue({ code: "custom", path: ["extras"], message });
+  v.extraName.forEach((raw, i) => {
+    const name = raw.trim();
+    const price = v.extraPrice[i]?.trim() ?? "";
+    if (!name && !price) return;
+    const quantity = Number(v.extraQuantity[i] || "1");
+    if (name.length < 2 || name.length > 120) problem(`Extra ${i + 1}: enter a name`);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 999)
+      problem(`Extra ${i + 1}: use a whole number from 1`);
+    let unit = 0;
+    try {
+      const minor = parseMajor(price, currency).amountMinor;
+      if (minor <= 0n || minor > 100_000_000_000n) throw new Error("out of range");
+      unit = Number(minor);
+    } catch {
+      problem(`Extra ${i + 1}: enter a price above zero`);
+    }
+    extras.push({ name, quantity, unit_amount_minor: unit });
+  });
+  if (extras.length > 10) problem("Use at most 10 extras");
+  return extras;
+}
+
 const phone = z
   .string()
   .trim()
@@ -268,8 +356,11 @@ export const newClientSchema = z
     currency: z.enum(CURRENCIES, { error: "Choose a currency" }),
     total: requiredText("the contract amount", 20),
     signedOn: isoDate("the signing date"),
-    scheme: requiredText("the payment split", 30),
+    /** Managed only; a monthly client has no payment split. */
+    billing: z.enum(["year", "month"]).catch("year"),
+    scheme: optionalText,
     renewal: optionalText,
+    ...extraFields,
     targetGoLive: optionalDate,
     hostingCost: optionalText,
     hostingCurrency: z.enum(CURRENCIES).catch("USD"),
@@ -282,7 +373,8 @@ export const newClientSchema = z
         message: "Enter a phone number or an email address",
       });
     }
-    const scheme = parseScheme(v.scheme);
+    const monthly = v.plan === "managed" && v.billing === "month";
+    const scheme = monthly ? [100] : parseScheme(v.scheme ?? "");
     if (!scheme) {
       ctx.addIssue({
         code: "custom",
@@ -296,13 +388,23 @@ export const newClientSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["renewal"],
-        message: "Enter the yearly renewal for the Managed plan",
+        message: monthly
+          ? "Enter the price per month"
+          : "Enter the yearly renewal for the Managed plan",
       });
     }
     const hostingMinor = minorAmount(v.hostingCost, v.hostingCurrency, ctx, "hostingCost", {
       allowZero: true,
     });
-    return { ...v, scheme: scheme ?? [], totalMinor, renewalMinor, hostingMinor };
+    return {
+      ...v,
+      monthly,
+      scheme: scheme ?? [],
+      totalMinor,
+      renewalMinor,
+      hostingMinor,
+      extras: v.plan === "managed" ? parseExtras(v, v.currency, ctx) : [],
+    };
   });
 
 export type NewClient = z.output<typeof newClientSchema>;
@@ -325,6 +427,8 @@ export function createClientPayload(data: NewClient): Record<string, unknown> {
     milestone_scheme: data.scheme,
     renewal_minor:
       data.plan === "managed" && data.renewalMinor !== null ? Number(data.renewalMinor) : null,
+    billing_period: data.monthly ? "month" : "year",
+    extras: data.extras,
     target_go_live: data.targetGoLive,
     hosting_cost_minor: data.hostingMinor === null ? null : Number(data.hostingMinor),
     hosting_cost_currency: data.hostingMinor === null ? null : data.hostingCurrency,
@@ -428,13 +532,49 @@ export const deploymentSchema = z
     };
   });
 
+const currency = z.enum(CURRENCIES, { error: "Choose a currency" });
+const period = z.enum(["year", "month"], { error: "Choose how they pay" });
+const monthsPerInvoice = z.enum(["1", "3", "6", "12"]).catch("1").transform(Number);
+
 export const subscriptionSchema = z
   .object({
     subscriptionId: uuid("a subscription"),
-    renewal: requiredText("the yearly renewal", 20),
-    nextRenewalOn: optionalDate,
+    currency,
+    period,
+    amount: requiredText("the price", 20),
+    monthsPerInvoice,
+    nextOn: optionalDate,
+    ...extraFields,
   })
-  .transform((v, ctx) => ({ ...v, renewalMinor: minorAmount(v.renewal, "USD", ctx, "renewal") }));
+  .transform((v, ctx) => ({
+    ...v,
+    amountMinor: minorAmount(v.amount, v.currency, ctx, "amount"),
+    extras: parseExtras(v, v.currency, ctx),
+  }));
+
+/** Maintenance for a client who bought the system (Handover). */
+export const maintenanceSchema = z
+  .object({
+    contractId: uuid("a contract"),
+    currency,
+    period,
+    amount: requiredText("the price", 20),
+    startsOn: optionalDate,
+  })
+  .transform((v, ctx) => ({
+    ...v,
+    amountMinor: minorAmount(v.amount, v.currency, ctx, "amount"),
+  }));
+
+export const stopSchema = z.object({
+  subscriptionId: uuid("a subscription"),
+  noticeOn: isoDate("the day the client told you"),
+});
+
+export const nextInvoiceSchema = z.object({
+  subscriptionId: uuid("a subscription"),
+  months: monthsPerInvoice.optional(),
+});
 
 export const DOCUMENT_TYPES: Record<string, string> = {
   "application/pdf": "pdf",

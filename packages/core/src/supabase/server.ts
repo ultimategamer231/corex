@@ -12,9 +12,15 @@ export type CookieStore = {
  * as the signed-in user so row-level security applies. Every client is created with
  * the instance's schema (SPEC.md 4.2).
  */
-export function createServerSupabase(env: PublicEnv, cookies: CookieStore) {
+export function createServerSupabase(
+  env: PublicEnv,
+  cookies: CookieStore,
+  /** Sent with every question to the database, which can read them. */
+  headers?: Record<string, string>,
+) {
   return createServerClient(env.supabaseUrl, env.supabaseAnonKey, {
     db: { schema: env.schema },
+    ...(headers ? { global: { headers } } : {}),
     cookies: {
       getAll: () => cookies.getAll(),
       setAll: (toSet) => {

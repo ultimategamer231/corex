@@ -72,6 +72,20 @@ export function systemsMessage(down: number, up: number): PushMessage {
   };
 }
 
+/** The day before and the last day: time to check whether the money came in (END-04). */
+export function closingMessage(systems: number): PushMessage {
+  return {
+    // On by default, unlike the daily summary: it is about a payment.
+    kind: "payments",
+    title: systems === 1 ? "A client closes soon" : `${systems} clients close soon`,
+    body: "Today or tomorrow is their last day, and it is not paid. Check for the money.",
+    path: "/#attention-h",
+    tag: "closing",
+    ttlSeconds: 12 * HOUR,
+    priority: "HIGH",
+  };
+}
+
 export function dailyMessage(items: number): PushMessage {
   return {
     kind: "daily_summary",

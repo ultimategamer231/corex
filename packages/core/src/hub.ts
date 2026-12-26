@@ -25,6 +25,7 @@ export const HUB_DEMOS = [
   "demo-finance",
   "demo-loyalty",
   "demo-church",
+  "demo-hotel",
 ] as const;
 
 export const HUB_ADDRESS = /^[a-z0-9]+(-[a-z0-9]+)*$/;
