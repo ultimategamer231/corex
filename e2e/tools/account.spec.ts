@@ -6,7 +6,7 @@ import {
   setWidth,
   widths,
 } from "../helpers";
-import { codeFor, database, mailsTo, newAddress } from "./accounts";
+import { codeFor, database, endCode, mailsTo, newAddress } from "./accounts";
 import { keptForOffline, leaks, notAllowed, warmed, watchedBrowser } from "./network";
 import { openPdf } from "./pdf";
 import { download, next, smallPhone } from "./qr";
@@ -126,11 +126,6 @@ test.describe("on a phone", () => {
     const known = newAddress("known");
     const first = await browser.newContext(smallPhone);
     await account(await first.newPage(), known);
-    // The minute between two codes is over.
-    database(
-      "run",
-      "update $S.tools_codes set sent_at = sent_at - interval '2 minutes' returning 1",
-    );
     const seen: string[] = [];
     for (const email of [known, newAddress("new")]) {
       const context = await browser.newContext(smallPhone);
@@ -216,10 +211,6 @@ test.describe("on a phone", () => {
     expect(people(other)).toMatchObject([{ news: false }]);
 
     // A second phone, then deleting on the first one ends both.
-    database(
-      "run",
-      "update $S.tools_codes set sent_at = sent_at - interval '2 minutes' returning 1",
-    );
     const second = await browser.newContext(smallPhone);
     const there = await second.newPage();
     await there.goto("/account");
@@ -272,10 +263,7 @@ test.describe("on a phone", () => {
     await page.getByLabel("Code", { exact: true }).fill(await codeFor(page.request, email));
     await press(page, "Continue");
     await title(page, "What is your name?");
-    database(
-      "run",
-      "update $S.tools_codes set expires_at = now() - interval '1 minute' returning 1",
-    );
+    endCode(email);
     await page.getByLabel("Your name").fill("Peter");
     await press(page, "Make my account");
     await title(page, "Type the code from your email");

@@ -1,4 +1,6 @@
 import { execFileSync } from "node:child_process";
+import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { expect, type APIRequestContext } from "@playwright/test";
 
 /** Rebuilds the test accounts, or runs one statement on them ($S is the schema). */
@@ -33,4 +35,16 @@ export async function codeFor(request: APIRequestContext, address: string): Prom
     })
     .not.toBe("");
   return code;
+}
+
+/** The code of this address is older than 10 minutes. Codes of other tests stay as they are. */
+export function endCode(address: string) {
+  const settings = readFileSync("apps/tools/.env.local", "utf8");
+  const key = /^SUPABASE_SERVICE_ROLE_KEY=(.+)$/m.exec(settings)?.[1] ?? "";
+  const hash = createHmac("sha256", key).update(`corex-tools:address:${address}`).digest("hex");
+  const ended = database(
+    "run",
+    `update $S.tools_codes set expires_at = now() - interval '1 minute' where address_hash = '${hash}' returning 1`,
+  );
+  expect(ended).toHaveLength(1);
 }

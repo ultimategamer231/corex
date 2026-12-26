@@ -28,6 +28,7 @@ import {
   toggleLine,
   withLevel,
 } from "@/lib/cv/draft";
+import { cutText } from "@/lib/saved-text";
 import { MoveButtons, useMoveFocus } from "./step-list";
 
 export type ChangeCv = (change: (before: Cv) => Cv) => void;
@@ -420,7 +421,7 @@ function Lines({
   const { words } = cvHelp[name];
   const text = form.cv[name];
   const set = (change: (text: string) => string) =>
-    form.change((before) => ({ ...before, [name]: change(before[name]).slice(0, limits.list) }));
+    form.change((before) => ({ ...before, [name]: cutText(change(before[name]), limits.list) }));
   const language = name === "languages" ? lastLanguage(text) : "";
   return (
     <>

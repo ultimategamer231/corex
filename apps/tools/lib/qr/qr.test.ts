@@ -256,6 +256,20 @@ describe("saved work", () => {
     expect(qrDraft(JSON.parse(JSON.stringify(kept)))).toEqual(kept);
     expect(qrDraft({ words: "x".repeat(500) }).words).toHaveLength(limits.words);
   });
+  it("opens a text that was cut in the middle of an emoji", () => {
+    const saved = draft({ kind: "whatsapp", number: "0770000123", message: "Hello \ud83d" });
+    expect(codeContent(saved).text).toBe("https://wa.me/231770000123?text=Hello");
+    expect(inside({ kind: "text", text: "Good \udc4d day 👍" })).toBe("Good  day 👍");
+    const mail = {
+      kind: "email",
+      email: "a@b.example",
+      subject: "\ud83d",
+      body: "x\ud83d",
+    } as const;
+    expect(inside(mail)).toBe("mailto:a@b.example?body=x");
+    const long = { message: "x".repeat(limits.message - 1) + "👍" };
+    expect(qrDraft(long).message).toBe("x".repeat(limits.message - 1));
+  });
   it("has ready words for every kind, and none when somebody takes them away", () => {
     for (const kind of qrKindList) expect(codeWords(draft({ kind }))).toBe(qrKinds[kind].ready[0]);
     expect(codeWords(draft({ words: "" }))).toBe("");

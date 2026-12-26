@@ -2,7 +2,7 @@ import * as z from "zod/mini";
 import { type PosterBox, posterBoxes, posterLookList } from "@/content/posters";
 import { qrKindList } from "@/content/qr";
 import { savedPicture } from "../draw/open-picture";
-import { savedChoice, savedColor, savedText as words, savedYes } from "../saved-text";
+import { cutText, savedChoice, savedColor, savedText as words, savedYes } from "../saved-text";
 
 const picture = z.catch(z.nullable(savedPicture), null);
 
@@ -44,7 +44,7 @@ const draft = z.object({
     z.nullable(
       z.pipe(
         z.string(),
-        z.transform((value) => value.slice(0, limits.words)),
+        z.transform((value) => cutText(value, limits.words)),
       ),
     ),
     null,

@@ -880,7 +880,7 @@ Free QR codes, invoices, CVs and PDF tools (December 2026). The plan: [tools-pla
 
 **TOOLS-60. Photos in the iPhone format HEIC** are refused with an explanation when the browser cannot open them. Opening them everywhere would need another outside package.
 
-**TOOLS-61. "How it works" and the questions stand under each tool, only at its first step.** People who come from Google see the tool first and the explanation below it. While somebody works, it is out of the way.
+**TOOLS-61. "How it works" and the questions stand under each tool, only at its first step.** People who come from Google see the tool first and the explanation below it. While somebody works on a code, an invoice or a CV, it is out of the way; in the PDF jobs, which are one page, it stays at the bottom.
 
 **TOOLS-62. Each of the five PDF jobs has its own title and three steps for Google,** because people search for "join PDF" by name. The questions stand on the PDF page.
 

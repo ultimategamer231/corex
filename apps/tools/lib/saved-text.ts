@@ -1,11 +1,16 @@
 // "zod/mini" does the same as "zod" and is a fifth of its size: every tool page loads it.
 import * as z from "zod/mini";
 
+/** Without half signs: an emoji cut in the middle, which addresses and codes cannot hold. */
+export const wholeSigns = (text: string): string => text.replace(/[\ud800-\udfff]/gu, "");
+export const cutText = (text: string, longest: number): string =>
+  wholeSigns(text.slice(0, longest));
+
 /** A text that is cut rather than refused, so that old or odd work always opens. */
 export const savedText = (longest: number) =>
   z.pipe(
     z.catch(z.string(), ""),
-    z.transform((value) => value.slice(0, longest)),
+    z.transform((value) => cutText(value, longest)),
   );
 
 export const savedColor = z.string().check(z.regex(/^#[0-9a-f]{6}$/));

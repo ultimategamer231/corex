@@ -3,6 +3,7 @@
 import { type InvoiceTitle, invoiceTitleList, invoiceTitles } from "@/content/invoices";
 import { type Business, limits, type Paper, type Receipt, titleOf } from "./draft";
 import type { BoxName } from "./troubles";
+import { cutText } from "../saved-text";
 
 export type Box = {
   name: BoxName;
@@ -128,7 +129,7 @@ export function setBox<P extends Paper>(paper: P, name: BoxName, typed: string):
 export function setBox(paper: Paper, name: BoxName, typed: string): Paper {
   const box = boxOf(paper, name);
   if (!box) return paper;
-  const value = typed.slice(0, box.longest);
+  const value = cutText(typed, box.longest);
   const [group = "", first = "", second = ""] = name.split(":");
   if (group === "title")
     return {

@@ -14,7 +14,7 @@ import {
 import { cvHeadList, cvLetterList, cvLookTitles, cvSizeList } from "@/content/cv-looks";
 import { savedPicture } from "../draw/open-picture";
 import { fileName } from "../files";
-import { savedChoice, savedColor, savedText, savedYes } from "../saved-text";
+import { cutText, savedChoice, savedColor, savedText, savedYes } from "../saved-text";
 
 /** How long each box may be. There is none for an ID, religion, tribe or marriage (TOOL-15). */
 export const limits = {
@@ -102,7 +102,7 @@ const style = z.object({
       const titles: Partial<Record<CvTitle, string>> = {};
       for (const title of cvTitleList) {
         const text = saved[title];
-        if (typeof text === "string") titles[title] = text.slice(0, limits.title);
+        if (typeof text === "string") titles[title] = cutText(text, limits.title);
       }
       return titles;
     }),

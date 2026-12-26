@@ -12,6 +12,7 @@ import {
   limits,
   titleOf,
 } from "./draft";
+import { cutText } from "../saved-text";
 
 type Part = Pick<Box, "label" | "longest" | "lines">;
 
@@ -107,7 +108,7 @@ export function boxOf(cv: Cv, name: string): Box | null {
 export function setBox(cv: Cv, name: string, typed: string): Cv {
   const box = boxOf(cv, name);
   if (!box) return cv;
-  const value = typed.slice(0, box.longest);
+  const value = cutText(typed, box.longest);
   const [group = "", first = "", second = ""] = name.split(":");
   if (group === "title")
     return { ...cv, style: { ...cv.style, titles: { ...cv.style.titles, [first]: value } } };

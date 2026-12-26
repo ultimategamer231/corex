@@ -3,6 +3,7 @@ import { whatsappLink } from "@corex/core/phone";
 import { qrKinds } from "@/content/qr";
 import { readPhone, showPhone } from "../phone";
 import type { QrDraft } from "./draft";
+import { wholeSigns } from "../saved-text";
 
 export type Field = keyof QrDraft;
 
@@ -52,7 +53,7 @@ const wrongEmail = "This does not look like an email address, such as name@examp
 export function codeContent(draft: QrDraft): Content {
   const errors: Content["errors"] = {};
   const done = (text: string, shown: string, empty = false): Content => ({
-    text: Object.keys(errors).length || empty ? null : text,
+    text: Object.keys(errors).length || empty ? null : wholeSigns(text),
     shown,
     errors,
     empty,
@@ -73,7 +74,7 @@ export function codeContent(draft: QrDraft): Content {
       const number = readPhone(draft.number, draft.country);
       if (!number) errors.number = draft.number.trim() ? wrongNumber : "Type the phone number.";
       const digits = (number ?? "").slice(1);
-      const message = draft.message.trim();
+      const message = wholeSigns(draft.message).trim();
       const text =
         draft.kind === "call"
           ? `tel:+${digits}`
@@ -132,8 +133,8 @@ export function codeContent(draft: QrDraft): Content {
       const to = readEmail(draft.email);
       if (!to) errors.email = draft.email.trim() ? wrongEmail : "Type the email address.";
       const extra = [
-        ["subject", draft.subject.trim()],
-        ["body", draft.body.trim()],
+        ["subject", wholeSigns(draft.subject).trim()],
+        ["body", wholeSigns(draft.body).trim()],
       ].flatMap(([key, value]) => (value ? [`${key}=${encodeURIComponent(value)}`] : []));
       return done(
         `mailto:${to ?? ""}${extra.length ? `?${extra.join("&")}` : ""}`,

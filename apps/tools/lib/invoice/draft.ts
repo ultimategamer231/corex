@@ -9,7 +9,7 @@ import {
   invoiceTitles,
 } from "@/content/invoices";
 import { savedPicture } from "../draw/open-picture";
-import { savedChoice, savedColor, savedDay, savedText, savedYes } from "../saved-text";
+import { cutText, savedChoice, savedColor, savedDay, savedText, savedYes } from "../saved-text";
 import { isEmptyItem, MOST, readAmount, sums, typedAmount } from "./sums";
 
 export const limits = {
@@ -70,7 +70,7 @@ const style = z.object({
       const titles: Partial<Record<InvoiceTitle, string>> = {};
       for (const title of invoiceTitleList) {
         const text = saved[title];
-        if (typeof text === "string") titles[title] = text.slice(0, limits.title);
+        if (typeof text === "string") titles[title] = cutText(text, limits.title);
       }
       return titles;
     }),
@@ -354,7 +354,7 @@ export function receiptFor(
     details: content.details,
     lines: content.lines,
     amount: due > 0n ? typedAmount(due) : "",
-    reason: `${titleOf(from.style, "invoice")} ${content.number}`.trim().slice(0, limits.reason),
+    reason: cutText(`${titleOf(from.style, "invoice")} ${content.number}`.trim(), limits.reason),
     receivedBy,
     invoice: { id: from.id, due: String(due > MOST ? MOST : due), currency: content.currency },
   };
