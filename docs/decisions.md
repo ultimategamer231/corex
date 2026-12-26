@@ -498,6 +498,10 @@ Read these only if something in the demo looks odd.
 253.  **The status check also watches the Loyalty and Church demos.** The hotel demo is added when it is online.
 254.  **The browser tests on GitHub have a fourth part for Hotel,** so they stay quick.
 
+255.  **The sample hotel can be built on every weekday, and a test builds it for all seven.** It was only right on Fridays. On other days the nightly rebuild stopped and the demo kept its old data.
+
+256.  **The exports of leads and of the activity log have up to 5,000 rows, as planned.** Before, a file ended at 1,000 rows without a word.
+
 ---
 
 ## Business Hub

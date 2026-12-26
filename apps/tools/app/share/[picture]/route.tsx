@@ -49,15 +49,17 @@ export function generateStaticParams() {
   return Object.keys(pictures).map((name) => ({ picture: `${name}.png` }));
 }
 
-const file = (...path: string[]) => readFile(join(process.cwd(), ...path));
+// One folder each: with a path that can be anything, the whole project is packed on the server.
+const font = (name: string) => readFile(join(process.cwd(), "public/fonts", name));
+const drawing = (name: string) => readFile(join(process.cwd(), "content/art", `${name}.svg`));
 
 export async function GET(_request: Request, context: { params: Promise<{ picture: string }> }) {
   const name = (await context.params).picture.replace(/\.png$/, "") as SharePicture;
   const { title, text, sheets } = pictures[name];
   const [display, sans, ...drawings] = await Promise.all([
-    file("public/fonts/display-800.v1.ttf"),
-    file("public/fonts/sans-400.v1.ttf"),
-    ...sheets.map(({ art }) => file(`content/art/${art}.svg`)),
+    font("display-800.v1.ttf"),
+    font("sans-400.v1.ttf"),
+    ...sheets.map(({ art }) => drawing(art)),
   ]);
   return new ImageResponse(
     <div

@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [rest, care, church, hotel] # scripts/e2e-group.mjs
+        part: [rest, care, church, hotel, tools] # scripts/e2e-group.mjs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

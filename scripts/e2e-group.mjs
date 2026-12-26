@@ -7,6 +7,7 @@ const PARTS = {
   care: /^(clinic|loyalty)(-|$)/,
   church: /^church(-|$)/,
   hotel: /^hotel(-|$)/,
+  tools: /^tools(-|$)/,
 };
 
 const part = process.argv[2] ?? "";
