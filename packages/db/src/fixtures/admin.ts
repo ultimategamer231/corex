@@ -111,6 +111,7 @@ export async function seedAdminFixture(
   await seedPriceList(sql, s);
   await seedStatusChecks(sql, s);
   await seedMoneyAndSupport(sql, s);
+  await seedToolsPeople(sql, s);
   return { schema: s, users };
 }
 
@@ -510,5 +511,15 @@ async function seedMoneyAndSupport(sql: Db, s: string): Promise<void> {
      union all
      select id, 'request', 'normal', 'Add a second cashier account', null, 'resolved', 'Account added'
      from ${s}.clients where name = 'Riverside Traders'`,
+  );
+}
+
+/** Three invented people with a free account of Corex Tools; the first two said yes to news. */
+async function seedToolsPeople(sql: Db, s: string): Promise<void> {
+  await sql.unsafe(
+    `insert into ${s}.tools_people (name, email, news, first_tool, created_at) values
+     ('Comfort Gaye', 'comfort@goldenthread.example', true, 'invoices', now() - interval '1 day'),
+     ('Martha Sumo', 'martha.sumo@mail.example', true, 'qr', now() - interval '9 days'),
+     ('Edwin Tamba', 'e.tamba@brightharbor.example', false, 'invoices', now() - interval '2 days')`,
   );
 }

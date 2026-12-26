@@ -12,6 +12,7 @@ import {
   Settings,
   Store,
   UserPlus,
+  Wrench,
 } from "lucide-react";
 
 /** Navigation from Sidebar.dc.html (SPEC-ADMIN.md 6). */
@@ -22,6 +23,7 @@ export const NAV: ShellNavItem[] = [
   { href: "/subscriptions", label: "Subscriptions", icon: <RefreshCw /> },
   { href: "/invoices", label: "Billing", icon: <FileText />, primary: true },
   { href: "/hub", label: "Business Hub", icon: <Store /> },
+  { href: "/tools", label: "Corex Tools", icon: <Wrench /> },
   { href: "/support", label: "Support", icon: <LifeBuoy /> },
   { href: "/money", label: "Money report", icon: <PiggyBank /> },
   { href: "/analytics", label: "Analytics", icon: <ChartColumn /> },

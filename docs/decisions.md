@@ -756,6 +756,142 @@ The plan with the seven choices you approved on 25 December 2026 is in [hotel-pl
 
 ---
 
+## Corex Tools
+
+Free QR codes, invoices, CVs and PDF tools (December 2026). The plan: [tools-plan.md](tools-plan.md).
+
+**TOOLS-1. Work is saved at every letter, not after a short pause.** Closing the page right after typing loses nothing.
+
+**TOOLS-2. On a phone the tools save without asking.** On a computer nothing is written until the person says "It is mine".
+
+**TOOLS-3. Changing a computer from "mine" to "shared" removes what was saved, but the open page keeps it until it is closed.**
+
+**TOOLS-4. A phone keeps only the tools its owner opened.** Loading all tools ahead would cost data.
+
+**TOOLS-5. The browser is tested through a counter outside of it.** That way requests from hidden parts of a page are seen too.
+
+**TOOLS-6. Our own small PDF writer makes the QR, invoice and CV files.** Preview, picture and PDF come from one list of drawing steps, so they cannot differ, and no large package has to be loaded. The two approved PDF packages are used only for files that people open themselves, and in our tests to read our files back.
+
+**TOOLS-7. The letters in documents are cut-down copies of Inter, Plus Jakarta Sans and Source Serif.** Their free license asks for another name on a changed copy, so they are called Corex Sans, Display and Serif. They hold the letters of Kpelle, Bassa, Vai in Latin script and other African languages. Emoji and the Vai signs cannot be drawn; the page says which sign is left out.
+
+**TOOLS-8. The QR tool offers six dark colors; yellow is no longer one of them.** The approved picture showed yellow only to explain the warning. Any color can still be chosen with "Own color", and the tool then says when cameras cannot read it.
+
+**TOOLS-9. The finished code is scanned four times before "Next" works:** as it is, small and blurred, pale, and slightly turned. Colors also need a contrast of 4.5 to 1, because a program reads yellow on white better than a cheap phone does.
+
+**TOOLS-10. The QR tool is on its own page, and each step has its own place behind "#" in the address** (`/qr#ready`). So the phone's Back button goes one step back. Nothing a person typed ever stands in the address.
+
+**TOOLS-11. A tool loads its letters and the code reader right after the page is ready, not only after the first typing.** So a tool that was opened once really works without internet. It costs about 120 KB more on the first visit, within the agreed limit.
+
+**TOOLS-12. The Wi-Fi password is saved only with a tick at "Keep the password".** Everything else in the QR form is saved while typing, as in the other tools.
+
+**TOOLS-13. After "Next" a person sees the A4 poster first, as in the approved picture.** Table cards, picture and SVG are one tap away.
+
+**TOOLS-14. A table card has no "how to scan" text.** The code and the title get that room, because a card is read from close by.
+
+**TOOLS-15. When the number, address or kind of the code changes, a changed "Number or address" text on the poster goes back to the ready one.** So a poster never shows an old number next to a new code. A change of kind also puts the scanning texts back.
+
+**TOOLS-16. "Half and half" has a warm yellow top until the person chooses an own background color.** The code itself always stands on white there.
+
+**TOOLS-17. The download also waits when the squares of a code would be smaller than half a millimeter on paper.** Cheap cameras do not read finer ones. The page then offers the poster or another look.
+
+**TOOLS-18. The front page names only the tools that are finished.** The page title for search engines too. Both grow with each tool.
+
+**TOOLS-19. The codes and addresses are hashed with a key made from the database key that the server already has.** So there is no extra password for you to make and keep. If that key is ever changed, only the codes of the last 10 minutes stop working.
+
+**TOOLS-20. Changing the email address needs a code sent to the new address.** So nobody can take over an address that is not theirs. If the new address already has an account, only the person who can read its mail is told.
+
+**TOOLS-21. An empty news box never turns the news off for somebody who said yes before.** They end it on their account page or with the stop link in each email.
+
+**TOOLS-22. The 90 days start again each time the person uses the tools with internet.** On a shared computer the sign-in ends with the browser, and after 12 hours at the latest.
+
+**TOOLS-23. An account can be signed in on 20 phones or computers.** The oldest one is signed out when a new one comes.
+
+**TOOLS-24. The email with the code has no name, no link and no picture.** Anybody can type a stranger's address, so nothing they typed is passed on. It also looks less like a trick, and spam filters like it better.
+
+**TOOLS-25. The daily 60 codes are for everybody together, so one person with bad intentions could use them up in about 3 hours.** Then nobody can make a new account until the next day, but every tool and every download still works, and signed-in people notice nothing. A stricter limit for each visitor would block honest people, because many phones in Liberia share one internet address. To change it: tell Claude when you have a bigger email plan, and the 60 can go up.
+
+**TOOLS-26. Signing out works at once, also without internet.** The phone forgets the person at once, and Corex's server hears about it at the next visit with internet. “Clear everything” signs out too.
+
+**TOOLS-27. What was typed on the sign-up page is kept like any other work.** Many phones close a page while the person looks for the code in the email app. After opening it again, the page for the code is still there.
+
+**TOOLS-28. The privacy page comes now and not at the end.** The sign-up page points to it, and Corex Tools can go online after this block.
+
+**TOOLS-29. The email to people who did not use their account for 2 years goes out with Corex Admin's daily check, 10 a day at most.** It goes out only when emails to clients are switched on in Corex Admin. Until then nothing is sent and nobody is deleted for that reason.
+
+**TOOLS-30. An amount that could mean two things is refused, never guessed.** “12,50” could be twelve and a half or one thousand two hundred fifty. “L$500” in an invoice in US dollars would be the wrong money. The box says so at once, and the invoice waits until it is clear. The largest amount is 999,999,999.99, with up to 100 items.
+
+**TOOLS-31. The exchange rate is always “Liberian dollars for one US dollar”, in both directions.** That is how people say it. An invoice in LRD is divided by the rate, one in USD is multiplied.
+
+**TOOLS-32. A second receipt for the same invoice asks only for what is still open.** Earlier receipts for that invoice are counted. A receipt in the other currency is not counted, because nobody wrote down the rate; the person types what is left.
+
+**TOOLS-33. A saved invoice keeps the business details and the look of its day.** If the shop moves, old invoices keep the old address. Only the logo is always the newest one, because a copy in every document would fill the phone.
+
+**TOOLS-34. Putting a backup back never deletes anything.** Missing documents come back. If the same document is in both places, the newer one stays. Business details and unfinished work that are here already stay as they are. The sign-in is not in the backup, so nobody can use the file to get into an account.
+
+**TOOLS-35. Who has saved documents starts at their list, and a new person starts at the form.** An invoice goes into the list when its finished page opens. Later changes there are saved by themselves. A document that was only begun is offered again with “Go on”.
+
+**TOOLS-36. A receipt that only took over the invoice and was never finished is not kept.** So going back and forth does not leave a receipt for money nobody received. As soon as somebody types something on it, it is kept.
+
+**TOOLS-37. An amount never changes its currency by a tap.** When a receipt for a US dollar invoice is paid in Liberian dollars, the amount box is empty and waits for the real amount. The next invoice still starts in the currency of the last invoice.
+
+**TOOLS-38. A document can be downloaded as a picture only when it has one page.** A longer one stays a PDF, so nobody sends half an invoice.
+
+**TOOLS-39. Two receipts on one page are a choice of the receipt, and it is remembered.** The words “Customer copy” and “Shop copy” can be changed too.
+
+**TOOLS-40. A number that is already used gets a note, but it is not refused.** Some people have their own reasons, for example a corrected invoice.
+
+**TOOLS-41. The backup is a text file (.txt).** Phones do not let a web page hand a .json file to WhatsApp or email. The finished page reminds people of it once 5 documents have no backup.
+
+**TOOLS-42. A saved document keeps its look when the look for new documents changes.** Changed titles count for all new documents, also after opening an old one.
+
+**TOOLS-43. Only the name is a must on a CV.** Everything else is a tip ("Your phone number looks too short", "One line is long"), listed on the finished page with a tap to the right box. A year without work is mentioned kindly and only if two jobs show it.
+
+**TOOLS-44. A CV that is a few lines too long for its page gets slightly smaller letters (4 or 8 percent)** if that saves a page. Otherwise nothing gets smaller. Longer than two pages gives a tip.
+
+**TOOLS-45. The tenth part, "Your own section", is hidden at first.** At the last step a button offers it. All other parts can be hidden or moved too, and hidden parts keep their words.
+
+**TOOLS-46. Parts without words never show on the CV,** so nobody has to hide them.
+
+**TOOLS-47. Before anything is typed, the looks show an invented person, Mary Doe,** and the page says so. Nothing of her gets into the person's own CV.
+
+**TOOLS-48. Three looks have their own order of parts:** Student, Skills first, and Driver and trades. Once somebody moves a part, their order counts in every look.
+
+**TOOLS-49. Another look changes only what the person left as it was.** A color, letter style or heading style they chose themselves stays.
+
+**TOOLS-50. The Word file has one column, without the photo.** It has the words, the order, the color and the heading style. Its letters are Arial, Calibri or Georgia, because every computer with Word has them.
+
+**TOOLS-51. With a photo, the look "Initials" shows the photo** in place of the two letters.
+
+**TOOLS-52. Two receipts on one page now show the address or phone of the customer too.** Before, it was left out without a word.
+
+**TOOLS-53. In a PDF, the Corex line gets its own strip below the page.** The page becomes about 8 millimetres longer, so the line never covers anything. With a free account the page keeps its size.
+
+**TOOLS-54. Every PDF with a lock counts as locked,** also one that opens without a password but forbids changes. Its maker decided that. Pictures of such a file are possible when printing is allowed.
+
+**TOOLS-55. Filled boxes of a form stay visible but can no longer be typed in.** When a box cannot be taken over, the page says so and asks the person to compare.
+
+**TOOLS-56. The new PDF leaves out what nobody sees:** scripts, links to other pages of the file, bookmarks and notes about the maker. Links to websites stay. A page that was deleted leaves nothing behind in the file.
+
+**TOOLS-57. The limits count for all files of one job together:** 50 MB, 200 pages and 40 photos, as planned. Tested up to the limits in a computer browser that acts like a phone; a cheap phone still has to confirm it.
+
+**TOOLS-58. The two PDF packages are 782 KB and 534 KB when they load** (planned: 780 and 520). The pages before that are smaller than planned, so the total stays below the limit. A PDF that does not bring its own letters loads up to 150 KB more, once.
+
+**TOOLS-59. "PDF to pictures" asks what the pictures are for:** to send and read, or to print. JPG is chosen first, PNG is possible.
+
+**TOOLS-60. Photos in the iPhone format HEIC** are refused with an explanation when the browser cannot open them. Opening them everywhere would need another outside package.
+
+**TOOLS-61. "How it works" and the questions stand under each tool, only at its first step.** People who come from Google see the tool first and the explanation below it. While somebody works on a code, an invoice or a CV, it is out of the way; in the PDF jobs, which are one page, it stays at the bottom.
+
+**TOOLS-62. Each of the five PDF jobs has its own title and three steps for Google,** because people search for "join PDF" by name. The questions stand on the PDF page.
+
+**TOOLS-63. The website and the Business Hub show their links to the tools only after a switch is turned on.** It is one word in `apps/web/content/free-tools.ts` (`live`). Turn it on when tools.corexlr.com answers, so nobody meets a dead link.
+
+**TOOLS-64. The pictures for WhatsApp are drawn from real results of the tools** with invented people, one for the front page and one for each tool.
+
+**TOOLS-65. Main had taken number 0019 for its own database change, so the one for the accounts is now 0022.** The test address of the tools on Claude's machine is port 3022.
+
+---
+
 ## What Claude always leaves to you
 
 - Spending money

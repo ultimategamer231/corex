@@ -2,7 +2,7 @@
 
 Only the things that need you. Claude updates this list after every block of work.
 
-**Last updated:** 25 December 2026
+**Last updated:** 26 December 2026
 
 ## At a glance
 
@@ -19,6 +19,7 @@ Only the things that need you. Claude updates this list after every block of wor
 | 9. Monthly billing        | Today              | Ready for you |
 | 10. New designs and rules | Today              | Ready for you |
 | 11. The review session    | After Hotel, Tools | Waiting       |
+| 12. Corex Tools           | Now                | Ready for you |
 
 All six demos are live since 24 December: College, School, Hospital & Clinic, Finance, Loyalty and Church.
 
@@ -322,7 +323,45 @@ Built with the rules you approved on 25 December. It is live since 25 December, 
 
 ## 10. New designs and rules
 
-### Done by you
+### 12. Corex Tools
+
+Free QR codes, invoices, CVs and PDF tools, built on the branch `claude/tools`. It never merges: another session checks it. The plan: [tools-plan.md](tools-plan.md).
+
+- [x] Mock-up and the number of looks approved (25 December 2026)
+- [x] Plan approved (25 December 2026)
+- [ ] **Scan the 8 posters and a table card** from the PDF Claude sent in the chat, with two phones, one of them cheap. Each must open corexlr.com
+- [ ] **Print one page of table cards** and cut one out. Then tell Claude which look you like least
+- [ ] **Print one invoice and one page with two receipts** from the files Claude sent in the chat. Check that everything is easy to read
+- [ ] **Open the sample CV in Microsoft Word,** on a computer and on a phone. Claude could only test it with another program. Change a word, save it, and tell Claude if anything looks wrong
+- [ ] **Paste Claude's last message** into the session that merges. The next steps come after that session says the tools are merged and the live database is updated
+- [ ] **Put it online, step 1: create the project in Vercel**
+  - **Add New**, **Project**, and choose the `corex` repository.
+  - Name: `corex-tools`
+  - Root Directory: `apps/tools`
+- [ ] **Step 2. Add its settings**
+  - In Vercel: the project, **Settings**, **Environment Variables**, **Add**. Tick **Production**.
+  - Copy and paste these four, exactly as they are:
+    - `NEXT_PUBLIC_SITE_URL` = `https://tools.corexlr.com`
+    - `NEXT_PUBLIC_ROOT_DOMAIN` = `corexlr.com`
+    - `NEXT_PUBLIC_DB_SCHEMA` = `corex_web`
+    - `EMAIL_FROM` = `Corex Tools <tools@corexlr.com>`
+  - Copy these three from the project of Corex Admin; they are the same there. Turn on **Sensitive** for the last two, and never send them to anyone.
+    - `NEXT_PUBLIC_SUPABASE_URL`
+    - `SUPABASE_SERVICE_ROLE_KEY`
+    - `RESEND_API_KEY`
+  - Then **Deployments**, the three dots next to the newest one, **Redeploy**. Settings work only after that.
+- [ ] **Step 3. Give it its address**
+  - In Vercel: the project, **Settings**, **Domains**, add `tools.corexlr.com`.
+  - In Cloudflare: add a **CNAME** named `tools` to the address Vercel shows, with a grey cloud.
+- [ ] **When it is online, tell Claude.** Then the website and the Business Hub show their links to the tools
+- [ ] **Send a link to a tool to yourself on WhatsApp** and look at the picture that comes with it
+- [ ] **Try the account** when it is online: make one with your own email, look whether the code lands in the inbox or in Spam, and tell Claude
+- [ ] **Read the privacy page** (tools.corexlr.com/privacy) once and say whether anything in it should be different
+- [ ] **When it is online, try the PDF tools on a cheap phone:** put 10 photos in one PDF, and join two files. Tell Claude if the phone becomes slow or the page closes
+
+---
+
+## Done by you
 
 - [x] **When a subscription ends:** notices at 30, 7 and 1 day, then 30 days to look and export, then closed
 - [x] **Tables:** C, the dark heading
@@ -336,12 +375,6 @@ Built with the rules you approved on 25 December. It is live since 25 December, 
 - [ ] **Your contracts:** change the part about late payment, and ask a lawyer to read it and the new Terms once
 - [ ] **Open an app on your phone** and look at its opener: School, Hospital & Clinic and Admin
 - [ ] Read [M-28 and M-29](decisions.md#the-end-of-a-subscription), two decisions about money and access
-
-### Corex Tools
-
-- [ ] **Open a new session,** attach `corex-tools-v3.md` and paste the prompt
-- [ ] **Approve its mock-up,** then its plan
-- [ ] **Choose the service for the newsletter** when it asks. Claude advises Resend, which you already use.
 
 ---
 
