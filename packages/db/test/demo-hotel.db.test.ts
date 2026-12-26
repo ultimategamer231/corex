@@ -2,7 +2,7 @@
 // that can be worked on but not cancelled or rewritten, and no real number ever kept.
 import { randomBytes, randomUUID } from "node:crypto";
 import { DEMOS } from "@corex/core/demo";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { resetDemo } from "../src/demo/reset.ts";
 import { supabaseAdmin } from "../src/supabase-admin.ts";
 import { asUser, localKeys, testDb } from "./helpers.ts";
@@ -278,4 +278,28 @@ describe("what visitors can and cannot do", () => {
     ])
       await expect(as("owner", call)).rejects.toThrow(/permission denied/);
   });
+});
+
+// Last, because it builds the sample hotel again. The story depends on the weekday: what was
+// tested on a Friday stopped the nightly rebuild on the days after it.
+describe("the nightly rebuild", () => {
+  it("works on every day of the week", async () => {
+    const now = Date.now();
+    const clock = vi.spyOn(Date, "now");
+    try {
+      // The six days to come, and today again at the end.
+      for (const later of [1, 2, 3, 4, 5, 6, 0]) {
+        clock.mockReturnValue(now + later * 86_400_000);
+        const night = testDb();
+        try {
+          const { summary } = await resetDemo(night, admin, "hotel", { exposeLocally: true });
+          expect(Number.parseInt(summary), `${later} days from now`).toBeGreaterThan(500);
+        } finally {
+          await night.end();
+        }
+      }
+    } finally {
+      clock.mockRestore();
+    }
+  }, 400_000);
 });
