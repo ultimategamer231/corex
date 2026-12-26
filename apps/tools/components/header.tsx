@@ -80,7 +80,7 @@ export function Header() {
           aria-controls="tools-menu"
           aria-label={open ? "Close menu" : "Menu"}
           onClick={() => setOpen((v) => !v)}
-          className="inline-flex size-11 items-center justify-center rounded-lg border-[1.5px] border-border-strong bg-background text-ink lg:hidden"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border-[1.5px] border-border-strong bg-background text-ink lg:hidden"
         >
           {open ? (
             <X className="size-5" aria-hidden="true" />

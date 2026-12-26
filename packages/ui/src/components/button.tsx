@@ -44,6 +44,17 @@ export type ButtonProps = React.ComponentProps<"button"> &
     asChild?: boolean;
   };
 
+/** How many letters a label has, also when it is built from parts ("Add ", name, " to the queue"). */
+function letters(label: React.ReactNode): number {
+  if (typeof label === "string" || typeof label === "number") return String(label).length;
+  return Array.isArray(label)
+    ? label.reduce<number>((sum, part: React.ReactNode) => sum + letters(part), 0)
+    : 0;
+}
+
+/** Above this a label can be wider than a small phone, for example with a long name in it. */
+const ONE_LINE = 28;
+
 export function Button({ className, variant, size, asChild = false, type, ...props }: ButtonProps) {
   const Comp = asChild ? Slot.Root : "button";
   return (
@@ -51,7 +62,11 @@ export function Button({ className, variant, size, asChild = false, type, ...pro
       data-slot="button"
       // Native buttons default to "submit"; require forms to opt in explicitly.
       type={asChild ? type : (type ?? "button")}
-      className={cn(buttonVariants({ variant, size }), className)}
+      className={cn(
+        buttonVariants({ variant, size }),
+        !asChild && letters(props.children) > ONE_LINE && "max-w-full py-1.5 whitespace-normal",
+        className,
+      )}
       {...props}
     />
   );

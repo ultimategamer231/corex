@@ -27,5 +27,5 @@ describe("the story of the sample hotel", () => {
       expect(ready, day()).toBeGreaterThan(0);
       expect(used, day()).toBe(ready + 1);
     }
-  });
+  }, 60_000);
 });

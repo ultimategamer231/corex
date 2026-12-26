@@ -502,6 +502,8 @@ Read these only if something in the demo looks odd.
 
 256.  **The exports of leads and of the activity log have up to 5,000 rows, as planned.** Before, a file ended at 1,000 rows without a word.
 
+257.  **A button with a long name in it goes over two lines on a small phone,** in every system and in Corex Admin. "Change Artemether-lumefantrine 80/480 mg" made the pharmacy page wider than the screen.
+
 ---
 
 ## Business Hub
