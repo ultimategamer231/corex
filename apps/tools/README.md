@@ -25,6 +25,7 @@ pnpm --filter @corex/tools dev                           # http://localhost:3022
 - **Accounts (ACC-xx).** The browser talks to one address, `app/api/account/[job]/route.ts`: POST, at most 4 KB, only from Corex Tools' own pages, and only the fields listed in `lib/server/requests.ts`. `lib/server/accounts.ts` is the only file that touches the database, through the `tools_*` functions of `packages/db/admin/migrations/0022_tools.sql`. `lib/server/mail.ts` sends the code. No page may import from `lib/server`; a test checks it.
 - `lib/account.ts`: who is signed in, for the pages. The proof is a cookie that scripts cannot read; the kept name and end date only serve the screens and downloads without internet. `askServer` is the only place in the browser that sends something. A finished page asks `useAccount()` and draws the line when nobody is signed in; `components/account/join.tsx` is the sign-up that any tool can show.
 - `content/privacy.ts`: the privacy page. Change it together with what is stored.
+- **Search and sharing.** `content/about.ts` holds the title and description of every tool, "How it works" and the questions; `lib/seo.ts` makes the page's data for search engines from it. `app/share/[picture]` draws the pictures for WhatsApp while the app is built. A new page that may be found goes into `publicPages`. Change the answers together with the tool.
 - `components/tool-link.tsx`: links without preloading. Use it in place of `next/link`.
 
 ## Test

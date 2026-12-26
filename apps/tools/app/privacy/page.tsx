@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { ToolLink } from "@/components/tool-link";
 import { day } from "@/content/account";
 import { privacy } from "@/content/privacy";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Privacy",
   description: privacy.lead,
-  alternates: { canonical: "/privacy" },
-};
+  path: "/privacy",
+});
 
 export default function PrivacyPage() {
   const link =

@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
+import { AboutTool } from "@/components/about-tool";
 import { SplitTool } from "@/components/pdf/split-tool";
-import { pdfJobs } from "@/content/pdf";
+import { jobMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: pdfJobs.split.name };
+export const metadata: Metadata = jobMetadata("split");
 
 export default function SplitPage() {
-  return <SplitTool />;
+  return (
+    <>
+      <SplitTool />
+      <AboutTool tool="pdf" job="split" />
+    </>
+  );
 }

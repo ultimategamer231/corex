@@ -1,12 +1,22 @@
 import { buttonVariants } from "@corex/ui/components/button";
 import { cn } from "@corex/ui/lib/utils";
 import { ArrowRight } from "lucide-react";
+import type { Metadata } from "next";
 import { GoOn } from "@/components/go-on";
 import { Papers, ToolPicture } from "@/components/home-art";
+import { JsonLd } from "@/components/json-ld";
 import { ToolLink } from "@/components/tool-link";
 import { Diagonals } from "@/components/tool-page";
 import { home, toolList, tools } from "@/content/tools";
+import { homeSchema, pageMetadata } from "@/lib/seo";
 import { website } from "@/lib/site";
+
+export const metadata: Metadata = pageMetadata({
+  title: tools.title,
+  description: tools.description,
+  path: "/",
+  whole: true,
+});
 
 const wide = "mx-auto w-full max-w-[1200px] px-[clamp(16px,4vw,40px)]";
 const second = "text-[clamp(28px,3vw,36px)] leading-[1.08] font-extrabold tracking-[-0.03em]";
@@ -14,6 +24,7 @@ const second = "text-[clamp(28px,3vw,36px)] leading-[1.08] font-extrabold tracki
 export default function HomePage() {
   return (
     <main id="main" tabIndex={-1} className="outline-none">
+      <JsonLd data={homeSchema()} />
       <section className="dark-surface relative overflow-hidden bg-primary-dark text-white">
         <Diagonals />
         <div

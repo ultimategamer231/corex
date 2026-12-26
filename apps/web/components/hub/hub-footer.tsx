@@ -1,5 +1,6 @@
 import { CorexLogo } from "@corex/ui/brand";
 import Link from "next/link";
+import { freeTools, toolsUrl } from "@/content/free-tools";
 import { hub } from "@/content/hub/copy";
 import { site } from "@/content/site";
 import { Column, ContactColumn, FooterLink } from "../site-footer";
@@ -35,6 +36,7 @@ export function HubFooter({ nav }: { nav: HubNavItem[] }) {
             <ul>
               <FooterLink href="/">{hub.menu.website}</FooterLink>
               <FooterLink href="/software">Our software</FooterLink>
+              {freeTools.live ? <FooterLink href={toolsUrl()}>{freeTools.name}</FooterLink> : null}
               <FooterLink href="/pricing">Pricing</FooterLink>
               <FooterLink href="/contact">Contact</FooterLink>
             </ul>

@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
+import { AboutTool } from "@/components/about-tool";
 import { PhotosTool } from "@/components/pdf/photos-tool";
-import { pdfJobs } from "@/content/pdf";
+import { jobMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: pdfJobs.photos.name };
+export const metadata: Metadata = jobMetadata("photos");
 
 export default function PhotosPage() {
-  return <PhotosTool />;
+  return (
+    <>
+      <PhotosTool />
+      <AboutTool tool="pdf" job="photos" />
+    </>
+  );
 }

@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
+import { AboutTool } from "@/components/about-tool";
 import { JoinTool } from "@/components/pdf/join-tool";
-import { pdfJobs } from "@/content/pdf";
+import { jobMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: pdfJobs.join.name };
+export const metadata: Metadata = jobMetadata("join");
 
 export default function JoinPage() {
-  return <JoinTool />;
+  return (
+    <>
+      <JoinTool />
+      <AboutTool tool="pdf" job="join" />
+    </>
+  );
 }

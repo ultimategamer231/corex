@@ -334,6 +334,8 @@ Free QR codes, invoices, CVs and PDF tools, built on the branch `claude/tools`. 
 - [ ] **Print one invoice and one page with two receipts** from the files Claude sent in the chat. Check that everything is easy to read
 - [ ] **Open the sample CV in Microsoft Word,** on a computer and on a phone. Claude could only test it with another program. Change a word, save it, and tell Claude if anything looks wrong
 - [ ] **Set up the web address** tools.corexlr.com when Claude asks for it
+- [ ] **When it is online, tell Claude.** Then the website and the Business Hub show their links to the tools
+- [ ] **Send a link to a tool to yourself on WhatsApp** and look at the picture that comes with it
 - [ ] **Try the account** when it is online: make one with your own email, look whether the code lands in the inbox or in Spam, and tell Claude
 - [ ] **Read the privacy page** (tools.corexlr.com/privacy) once and say whether anything in it should be different
 - [ ] **When it is online, try the PDF tools on a cheap phone:** put 10 photos in one PDF, and join two files. Tell Claude if the phone becomes slow or the page closes

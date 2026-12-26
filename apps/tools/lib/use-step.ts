@@ -59,3 +59,15 @@ export function useStep<Step extends string>(
   );
   return [step, go];
 }
+
+/** Whether a tool is at its first step, for what stands around the tool. */
+export function useAtStart(): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => {
+      const now = window.location.hash;
+      return now === "" || (now === "#main" && last === "");
+    },
+    () => true,
+  );
+}

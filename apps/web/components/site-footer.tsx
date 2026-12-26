@@ -3,6 +3,7 @@ import { Button } from "@corex/ui/components/button";
 import { CircleArrowRight, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import Link from "next/link";
 import type * as React from "react";
+import { freeTools, toolsUrl } from "@/content/free-tools";
 import { productOrder, products } from "@/content/products";
 import { serviceOrder, services } from "@/content/services";
 import { site } from "@/content/site";
@@ -158,6 +159,7 @@ export function SiteFooter({ showWork }: { showWork: boolean }) {
               <FooterLink href="/about">About us</FooterLink>
               {showWork ? <FooterLink href="/work">Our work</FooterLink> : null}
               <FooterLink href="/hub">Business Hub</FooterLink>
+              {freeTools.live ? <FooterLink href={toolsUrl()}>{freeTools.name}</FooterLink> : null}
               <FooterLink href="/pricing">Pricing</FooterLink>
               <FooterLink href="/contact">Contact</FooterLink>
             </ul>

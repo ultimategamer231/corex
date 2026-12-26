@@ -880,6 +880,16 @@ Free QR codes, invoices, CVs and PDF tools (December 2026). The plan: [tools-pla
 
 **TOOLS-60. Photos in the iPhone format HEIC** are refused with an explanation when the browser cannot open them. Opening them everywhere would need another outside package.
 
+**TOOLS-61. "How it works" and the questions stand under each tool, only at its first step.** People who come from Google see the tool first and the explanation below it. While somebody works, it is out of the way.
+
+**TOOLS-62. Each of the five PDF jobs has its own title and three steps for Google,** because people search for "join PDF" by name. The questions stand on the PDF page.
+
+**TOOLS-63. The website and the Business Hub show their links to the tools only after a switch is turned on.** It is one word in `apps/web/content/free-tools.ts` (`live`). Turn it on when tools.corexlr.com answers, so nobody meets a dead link.
+
+**TOOLS-64. The pictures for WhatsApp are drawn from real results of the tools** with invented people, one for the front page and one for each tool.
+
+**TOOLS-65. Main had taken number 0019 for its own database change, so the one for the accounts is now 0022.** The test address of the tools on Claude's machine is port 3022.
+
 ---
 
 ## What Claude always leaves to you

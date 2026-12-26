@@ -256,7 +256,7 @@ test.describe("on a phone", () => {
     expect(one.name).toBe("report-pages-1-2-5.pdf");
     expect(await says(browser, one.file)).toEqual(["P1", "P2", "P5"]);
     await press(page, /^Change something/);
-    await page.getByText("One PDF for each page").click();
+    await press(page, "One PDF for each page");
     await press(page, "Take out these 3 pages");
     await ready(page);
     const packet = await download(page);
@@ -268,7 +268,7 @@ test.describe("on a phone", () => {
     await expect(page.getByRole("button", { name: "Choose a PDF" })).toBeVisible();
     await choose(page, await numbered(`${"a-very-long-name-".repeat(6)}.pdf`, ["1", "2"]));
     await press(page, "Choose all");
-    await page.getByText("One PDF for each page").click();
+    await press(page, "One PDF for each page");
     await press(page, "Take out these 2 pages");
     await ready(page);
     const names = page.getByRole("listitem").filter({ hasText: /-page-[12]\.pdf$/ });
