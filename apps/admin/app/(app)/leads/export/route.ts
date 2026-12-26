@@ -1,4 +1,4 @@
-import { csvResponse } from "@/lib/csv";
+import { csvResponse, exportRows } from "@/lib/csv";
 import { leadFiltersSchema } from "@/lib/leads";
 import { fetchLeads, leadsCsv, teamMembers } from "@/lib/leads-data";
 import { logEvent } from "@/lib/log";
@@ -17,8 +17,8 @@ export async function GET(request: Request) {
     throw error;
   }
   const filters = leadFiltersSchema.parse(Object.fromEntries(new URL(request.url).searchParams));
-  const [{ rows }, team] = await Promise.all([
-    fetchLeads(session.supabase, filters, { offset: 0, limit: MAX_ROWS }),
+  const [rows, team] = await Promise.all([
+    exportRows(MAX_ROWS, (range) => fetchLeads(session.supabase, filters, range)),
     teamMembers(session.supabase),
   ]);
   const names = new Map(team.map((a) => [a.id, a.name]));

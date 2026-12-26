@@ -12,6 +12,7 @@ import { defineConfig, devices } from "@playwright/test";
  * `node scripts/school-env.mjs --app loyalty --schema e2e_loyalty` and
  * `node scripts/school-env.mjs --app church --schema e2e_church` and
  * `node scripts/school-env.mjs --app hotel --schema e2e_hotel` and
+ * `node scripts/school-env.mjs --app tools --schema e2e_tools` and
  * `node scripts/school-env.mjs --app admin --schema e2e_admin` before building.
  * Their setup projects rebuild those schemas with fixture data before the tests.
  */
@@ -139,6 +140,18 @@ const apps: App[] = [
     testDir: "e2e/hotel-ended",
     app: "hotel",
     env: { ...FAKE_ADMIN, COREX_SYSTEM_ID: "00000000-0000-4000-8000-000000000001" },
+  },
+  // Corex Tools (docs/tools-plan.md): no database for the tools themselves. The free
+  // accounts use the e2e_tools schema and a stand-in for the email service.
+  {
+    name: "tools",
+    port: 3022,
+    testDir: "e2e/tools",
+    env: {
+      RESEND_API_KEY: "e2e-only",
+      EMAIL_FROM: "Corex Tools <tools@example.com>",
+      EMAIL_TEST_SERVER: "http://127.0.0.1:4792",
+    },
   },
   // Corex Admin (SPEC-ADMIN.md) on the e2e_admin fixture schema; the test-only cron
   // secret lets e2e/admin/operations.spec.ts call the daily check.
@@ -310,6 +323,16 @@ export default defineConfig({
       testMatch: /setup\.ts$/,
       dependencies: ["hotel-offline-setup"],
     },
+    {
+      name: "tools-setup",
+      testDir: "e2e/tools",
+      testMatch: /setup\.ts$/,
+      use: { baseURL: "http://localhost:3022" },
+      // After the others when they run too: deleting their users looks into this schema.
+      dependencies: servedApps.some((app) => !["web", "tools"].includes(app.name))
+        ? ["hotel-demo-setup"]
+        : [],
+    },
     ...apps.map((app) => ({
       name: app.name,
       testDir: app.testDir,
@@ -370,6 +393,15 @@ export default defineConfig({
             reuseExistingServer: !ci,
             timeout: 120_000,
             env: { ...FAKE_ADMIN, COREX_SYSTEM_ID: "00000000-0000-4000-8000-000000000002" },
+          },
+        ]
+      : []),
+    ...(servedApps.some((app) => app.name === "tools")
+      ? [
+          {
+            command: "node e2e/tools/fake-mail.mjs",
+            url: "http://127.0.0.1:4792/sent",
+            reuseExistingServer: !ci,
           },
         ]
       : []),

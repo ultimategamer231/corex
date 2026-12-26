@@ -33,6 +33,25 @@ describe("Button", () => {
     expect(screen.getByRole("button", { name: "Icon" })).toHaveClass("size-11");
   });
 
+  it("lets a label with a long name wrap instead of widening the page", () => {
+    const medicine = "Artemether-lumefantrine 80/480 mg";
+    render(
+      <>
+        <Button>{`Change ${medicine}`}</Button>
+        <Button>Add {"Wilhelmina-Josephine Kollie"} to the queue</Button>
+        <Button>Take the payment</Button>
+      </>,
+    );
+    expect(screen.getByRole("button", { name: `Change ${medicine}` })).toHaveClass(
+      "whitespace-normal",
+      "max-w-full",
+    );
+    expect(screen.getByRole("button", { name: /to the queue/ })).toHaveClass("whitespace-normal");
+    expect(screen.getByRole("button", { name: "Take the payment" })).toHaveClass(
+      "whitespace-nowrap",
+    );
+  });
+
   it("renders a link with button styles when asChild is set", () => {
     render(
       <Button asChild variant="outline">

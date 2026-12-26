@@ -36,20 +36,22 @@ export function simpleEmailHtml(
   heading: string,
   paragraphs: string[],
   link?: { label: string; url: string },
+  from = "Corex Admin",
 ) {
   const body = paragraphs.map((p) => `<p style="margin:0 0 16px">${escapeHtml(p)}</p>`).join("");
   const button = link
     ? `<p style="margin:24px 0"><a href="${escapeHtml(link.url)}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#0b6a67;color:#ffffff;font-weight:700;text-decoration:none">${escapeHtml(link.label)}</a></p><p style="margin:0 0 16px;font-size:13px;color:#5b6b6a">Or copy this link: ${escapeHtml(link.url)}</p>`
     : "";
-  return `<!doctype html><html lang="en"><body style="margin:0;padding:24px;font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#0f1f1e"><h1 style="margin:0 0 16px;font-size:20px">${escapeHtml(heading)}</h1>${body}${button}<p style="margin:24px 0 0;font-size:13px;color:#5b6b6a">Corex Admin</p></body></html>`;
+  return `<!doctype html><html lang="en"><body style="margin:0;padding:24px;font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#0f1f1e"><h1 style="margin:0 0 16px;font-size:20px">${escapeHtml(heading)}</h1>${body}${button}<p style="margin:24px 0 0;font-size:13px;color:#5b6b6a">${escapeHtml(from)}</p></body></html>`;
 }
 
+type Delivery = { status: EmailStatus; resendId: string | null; error: string | null };
+
 /**
- * Sends through Resend and records the attempt in email_log (SPEC-ADMIN.md 9.6).
- * Without RESEND_API_KEY and EMAIL_FROM, development prints the message to the server
- * console instead; production records a failure.
+ * Sends through Resend, without a record. Without RESEND_API_KEY and EMAIL_FROM,
+ * development prints the message to the server console instead; production fails.
  */
-export async function sendEmail(service: AdminDb, message: EmailMessage): Promise<EmailStatus> {
+export async function deliverEmail(message: Omit<EmailMessage, "template">): Promise<Delivery> {
   let status: EmailStatus;
   let resendId: string | null = null;
   let error: string | null = null;
@@ -103,6 +105,12 @@ export async function sendEmail(service: AdminDb, message: EmailMessage): Promis
     }
   }
 
+  return { status, resendId, error };
+}
+
+/** Sends an email and records the attempt in email_log (SPEC-ADMIN.md 9.6). */
+export async function sendEmail(service: AdminDb, message: EmailMessage): Promise<EmailStatus> {
+  const { status, resendId, error } = await deliverEmail(message);
   await service.from("email_log").insert({
     to_address: message.to,
     subject: message.subject,

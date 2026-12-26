@@ -20,3 +20,21 @@ export function csvResponse(csv: string, filename: string): Response {
     },
   });
 }
+
+/** The database answers with at most this many rows at once, without saying so. */
+const STEP = 1000;
+
+/** The rows of an export, up to `most`, read in steps. `page` needs an order without ties. */
+export async function exportRows<T>(
+  most: number,
+  page: (range: { offset: number; limit: number }) => Promise<{ rows: T[] }>,
+): Promise<T[]> {
+  const all: T[] = [];
+  while (all.length < most) {
+    const limit = Math.min(STEP, most - all.length);
+    const { rows } = await page({ offset: all.length, limit });
+    all.push(...rows);
+    if (rows.length < limit) break;
+  }
+  return all;
+}

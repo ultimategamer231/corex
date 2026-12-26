@@ -2,23 +2,24 @@
 
 Only the things that need you. Claude updates this list after every block of work.
 
-**Last updated:** 25 December 2026
+**Last updated:** 26 December 2026
 
 ## At a glance
 
-| Part                      | When               | Status        |
-| ------------------------- | ------------------ | ------------- |
-| 1. Check the School demo  | Now                | Ready for you |
-| 2. Android app            | When you have time | Ready for you |
-| 3. Small things           | No hurry           | Ready for you |
-| 4. Corex Loyalty          | After part 1       | Ready for you |
-| 5. Corex Church           | With part 4        | Ready for you |
-| 6. Hospital & Clinic      | After part 1       | Ready for you |
-| 7. Business Hub           | When you have time | Ready for you |
-| 8. Hotel & Guesthouse     | After the merge    | Ready for you |
-| 9. Monthly billing        | Today              | Ready for you |
-| 10. New designs and rules | Today              | Ready for you |
-| 11. The review session    | After Hotel, Tools | Waiting       |
+| Part                      | When                              | Status        |
+| ------------------------- | --------------------------------- | ------------- |
+| 1. Check the School demo  | Now                               | Ready for you |
+| 2. Android app            | When you have time                | Ready for you |
+| 3. Small things           | No hurry                          | Ready for you |
+| 4. Corex Loyalty          | After part 1                      | Ready for you |
+| 5. Corex Church           | With part 4                       | Ready for you |
+| 6. Hospital & Clinic      | After part 1                      | Ready for you |
+| 7. Business Hub           | When you have time                | Ready for you |
+| 8. Hotel & Guesthouse     | Pending, when you have 20 minutes | Ready for you |
+| 9. Monthly billing        | Today                             | Ready for you |
+| 10. New designs and rules | Today                             | Ready for you |
+| 11. The review session    | Now: Hotel and Tools are finished | Ready for you |
+| 12. Corex Tools           | Pending, when you have 20 minutes | Ready for you |
 
 All six demos are live since 24 December: College, School, Hospital & Clinic, Finance, Loyalty and Church.
 
@@ -255,7 +256,7 @@ A new product, built by a second Claude session on its own branch. It never merg
 - [x] The session is started and makes the mock-ups
 - [x] You approved the mock-up and the plan
 - [x] The prices approved
-- [x] The session is finished and its work is checked
+- [x] The session is finished, its work is checked and released on 25 December
 
 Prices and smaller decisions are in [decisions.md](decisions.md#hotel). Read first: the money rules (HOTEL-11, 15 to 23) and what happens without internet (HOTEL-24 to 33).
 
@@ -263,7 +264,7 @@ Prices and smaller decisions are in [decisions.md](decisions.md#hotel). Read fir
 
 The same work as for Loyalty and Church, about 20 minutes.
 
-**Wait until Claude says that the sample data is in place.** If you add `demo_hotel` in step 1 before that, all the demos stop working until you take it out again.
+The sample data is in place since 25 December, so you can start with step 1.
 
 - [ ] **Step 1. Let the app reach its data**
   - In Supabase, the **demo** project: **Project Settings**, **Data API**, **Exposed schemas**.
@@ -337,12 +338,6 @@ Built with the rules you approved on 25 December. It is live since 25 December, 
 - [ ] **Open an app on your phone** and look at its opener: School, Hospital & Clinic and Admin
 - [ ] Read [M-28 and M-29](decisions.md#the-end-of-a-subscription), two decisions about money and access
 
-### Corex Tools
-
-- [ ] **Open a new session,** attach `corex-tools-v3.md` and paste the prompt
-- [ ] **Approve its mock-up,** then its plan
-- [ ] **Choose the service for the newsletter** when it asks. Claude advises Resend, which you already use.
-
 ---
 
 ## 11. The review session
@@ -353,6 +348,53 @@ Another Claude Code session improves the website's words, SEO, speed and the sec
 - [ ] **Answer its questions,** then approve its four plans, all of it or single numbers
 - [ ] **Say yes or no before each push.** Paste its last message here, and Claude checks and merges
 - [ ] After big changes later, tell it: "Check the new changes"
+
+---
+
+## 12. Corex Tools
+
+Free QR codes, invoices, CVs and PDF tools, checked and taken in on 26 December ([audit report](audits/tools.md)). The plan: [tools-plan.md](tools-plan.md).
+
+- [x] Mock-up, the number of looks and the plan approved
+
+### Try it on paper and in Word
+
+- [ ] **Scan the 8 posters and a table card** from the PDF Claude sent in the chat, with two phones, one of them cheap. Each must open corexlr.com
+- [ ] **Print one page of table cards** and cut one out. Then tell Claude which look you like least
+- [ ] **Print one invoice and one page with two receipts** from the files Claude sent in the chat. Check that everything is easy to read
+- [ ] **Open the sample CV in Microsoft Word,** on a computer and on a phone. Claude could only test it with another program. Change a word, save it, and tell Claude if anything looks wrong
+
+### Put it online
+
+About 20 minutes. The live database is ready for it.
+
+- [ ] **Step 1. Create the project in Vercel**
+  - **Add New**, **Project**, and choose the `corex` repository.
+  - Name: `corex-tools`
+  - Root Directory: `apps/tools`
+- [ ] **Step 2. Add its settings**
+  - In Vercel: the project, **Settings**, **Environment Variables**, **Add**. Tick **Production**.
+  - Copy and paste these four, exactly as they are:
+    - `NEXT_PUBLIC_SITE_URL` = `https://tools.corexlr.com`
+    - `NEXT_PUBLIC_ROOT_DOMAIN` = `corexlr.com`
+    - `NEXT_PUBLIC_DB_SCHEMA` = `corex_web`
+    - `EMAIL_FROM` = `Corex Tools <tools@corexlr.com>`
+  - Copy these three from the project of Corex Admin; they are the same there. Turn on **Sensitive** for the last two, and never send them to anyone.
+    - `NEXT_PUBLIC_SUPABASE_URL`
+    - `SUPABASE_SERVICE_ROLE_KEY`
+    - `RESEND_API_KEY`
+  - Then **Deployments**, the three dots next to the newest one, **Redeploy**. Settings work only after that.
+- [ ] **Step 3. Give it its address**
+  - In Vercel: the project, **Settings**, **Domains**, add `tools.corexlr.com`.
+  - In Cloudflare: add a **CNAME** named `tools` to the address Vercel shows, with a grey cloud.
+- [ ] **Step 4. Tell Claude it is online.** Then the website and the Business Hub show their links to the tools
+
+### When it is online
+
+- [ ] **Send a link to a tool to yourself on WhatsApp** and look at the picture that comes with it
+- [ ] **Try the account:** make one with your own email, look whether the code lands in the inbox or in Spam, and tell Claude
+- [ ] **Read the privacy page** (tools.corexlr.com/privacy) once and say whether anything in it should be different
+- [ ] **Try the PDF tools on a cheap phone:** put 10 photos in one PDF, and join two files. Tell Claude if the phone becomes slow or the page closes
 
 ---
 

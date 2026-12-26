@@ -2,6 +2,7 @@ import { Button } from "@corex/ui/components/button";
 import Image from "next/image";
 import Link from "next/link";
 import { Diagonals, Drawers, ToolArt } from "@/components/hub/art";
+import { FreeTools } from "@/components/hub/free-tools";
 import { JobTabs } from "@/components/hub/job-tabs";
 import { LoanSentence } from "@/components/hub/loan-sentence";
 import { Sheet } from "@/components/hub/sheet";
@@ -151,6 +152,8 @@ export default async function HubPage() {
           <LoanSentence />
         </Container>
       </section>
+
+      <FreeTools />
 
       <section aria-labelledby="software-title" className="overflow-hidden border-t border-border">
         <Container className="grid grid-cols-[minmax(0,1fr)] gap-9 py-[clamp(56px,8vw,112px)] lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] lg:items-center lg:gap-[72px]">

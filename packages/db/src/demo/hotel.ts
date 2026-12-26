@@ -116,7 +116,7 @@ function q(value: string | number | boolean | null | object): string {
 }
 
 /** The whole story, in the order it happened. */
-function story(ctx: SeedContext) {
+export function story(ctx: Omit<SeedContext, "tx">) {
   const { random, schema: s } = ctx;
   const today = day();
   const steps: Step[] = [];
@@ -383,11 +383,15 @@ function story(ctx: SeedContext) {
       d += nights - 1;
     }
   }
-  // A few who did not come after all; the room was free again.
+  // A few who did not come after all; the room was free again. Never two on the same nights of
+  // one room: the second could not be booked while the first one still held it.
+  const waited = new Set<string>();
   for (let i = 0; i < 9; i++) {
     const d = random.int(START + 8, -4);
-    const room = NUMBERS.find((n) => isFree(n, d, 2));
+    const nights = (n: number) => [`${n}:${d}`, `${n}:${d + 1}`];
+    const room = NUMBERS.find((n) => isFree(n, d, 2) && !nights(n).some((k) => waited.has(k)));
     if (!room) continue;
+    for (const night of nights(room)) waited.add(night);
     put({
       guest: guest(d - 5, 700),
       rooms: [room],
@@ -475,7 +479,10 @@ function story(ctx: SeedContext) {
       call(x.from, arrives, deskAt(arrives), "check_in", x.id, null);
     }
     if (x.from >= 0) continue;
-    if (!x.company && !x.open && random.chance(0.75)) settle(x.from, arrives + 4, x.id);
+    // The Kromah family asks for money back yesterday, so they paid; Peter and Ruth owe something.
+    const paid = random.chance(0.75);
+    if (x.guest === kromah || (paid && !x.company && !x.open && ![peter, ruth].includes(x.guest)))
+      settle(x.from, arrives + 4, x.id);
     const leaves = x.from + x.nights;
     if (random.chance(0.22)) {
       const night = random.int(x.from, Math.min(leaves - 1, -1));
@@ -556,7 +563,8 @@ function story(ctx: SeedContext) {
     }
     // What the hotel spends.
     for (const [on, kind, what, detail, low, high, method] of SPENDING) {
-      if (weekday(d) !== on) continue;
+      // In its first days the hotel has only the change for the start.
+      if (weekday(d) !== on || d < START + 4) continue;
       const id = randomUUID();
       const amount = random.int(low, high) * 100;
       call(
@@ -779,8 +787,10 @@ function story(ctx: SeedContext) {
     let d = -66 + i * 11;
     while (weekday(d) !== wanted) d += 1;
     if (d > -3) d -= 7;
-    const who = guest(d - 12, 15 * 60);
-    const id = event(d - 12, {
+    // Twelve days before, but never before the hotel had a hall (on Saturdays that was a day early).
+    const booked = Math.max(START + 1, d - 12);
+    const who = guest(booked, 15 * 60);
+    const id = event(booked, {
       name,
       who,
       hall: halls[place],
@@ -888,7 +898,8 @@ function story(ctx: SeedContext) {
     "USD",
     "cash",
   );
-  call(-1, 15 * 60 + 30, staff.manager, "decide_expense", paint, true, null);
+  // The Owner: with what the desk bought that morning it can be more than a Manager may allow.
+  call(-1, 15 * 60 + 30, staff.owner, "decide_expense", paint, true, null);
   call(-1, 13 * 60, staff.desk, "save_id", peter, "passport", "SAMPLE 0001");
   call(-1, 14 * 60, staff.desk, "save_id", ruth, "national_id", "SAMPLE 0002");
   for (const [i, table] of ["Table 3", "Table 7"].entries()) {
