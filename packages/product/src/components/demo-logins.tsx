@@ -5,6 +5,7 @@ import { cn } from "@corex/ui/lib/utils";
 import { Loader2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import type { EnterDemo } from "../demo";
+import { isLeaving } from "../leaving";
 import { RoleIcon } from "./role-icon";
 
 type Props = {
@@ -22,19 +23,21 @@ export function DemoLogins({ accounts, enter, selected, next }: Props) {
   const [pending, startTransition] = useTransition();
   const [chosen, setChosen] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
   // The card says "Signing in..." until the next page is on the screen.
-  const busy = pending ? chosen : null;
+  const busy = pending || leaving ? chosen : null;
 
   function logIn(account: DemoAccount) {
-    if (pending) return;
+    if (busy) return;
     setChosen(account.slug);
     setError(null);
     startTransition(async () => {
       try {
         const result = await enter(account.slug, next);
         if (result.status === "error") setError(result.message ?? "That did not work. Try again.");
-      } catch {
-        setError("The demo could not be reached. Check your internet and try again.");
+      } catch (failure) {
+        if (isLeaving(failure)) setLeaving(true);
+        else setError("The demo could not be reached. Check your internet and try again.");
       }
     });
   }

@@ -15,6 +15,7 @@ import { ArrowUpRight, ChevronDown, Loader2, Map as MapIcon, Repeat } from "luci
 import { useState, useSyncExternalStore, useTransition } from "react";
 import type { EnterDemo } from "../demo";
 import { confirmLosing } from "./confirm-losing";
+import { isLeaving } from "../leaving";
 import { RoleIcon } from "./role-icon";
 
 export type DemoBarAccount = { slug: string; label: string; name: string };
@@ -108,10 +109,13 @@ function Bar({
   const tour = `${demo}-${current}`;
   const seen = useSeen(tour);
   const [state, setState] = useState<TourState>(null);
-  const [pending, startTransition] = useTransition();
+  const [asking, startTransition] = useTransition();
+  const [leaving, setLeaving] = useState(false);
   const [target, setTarget] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const me = accounts.find((a) => a.slug === current);
+  // Until the page of the other role is on the screen.
+  const pending = asking || (leaving && target !== current);
   const going = pending ? accounts.find((a) => a.slug === target) : undefined;
 
   function change(next: TourState) {
@@ -134,14 +138,16 @@ function Bar({
     }
     if (!confirmLosing(waiting, "Changing roles")) return;
     setError(null);
+    setLeaving(false);
     setTarget(account.slug);
     startTransition(async () => {
       try {
         await clear();
         const result = await enter(account.slug);
         if (result.status === "error") setError(result.message ?? "That did not work. Try again.");
-      } catch {
-        setError("The demo could not be reached. Check your internet and try again.");
+      } catch (failure) {
+        if (isLeaving(failure)) setLeaving(true);
+        else setError("The demo could not be reached. Check your internet and try again.");
       }
     });
   }
