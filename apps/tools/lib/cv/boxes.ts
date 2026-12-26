@@ -2,7 +2,16 @@
 // changes. A tap on the paper names the box, and the form uses the same ones.
 import { cvStepList, type CvStep, type CvTitle, cvTitleList, cvTitles } from "@/content/cv-steps";
 import type { Box } from "../invoice/boxes";
-import { type Cv, type CvJob, type CvPerson, type CvSchool, limits, titleOf } from "./draft";
+import {
+  type Cv,
+  type CvJob,
+  type CvNumber,
+  type CvPerson,
+  type CvSchool,
+  firstTitle,
+  limits,
+  titleOf,
+} from "./draft";
 
 type Part = Pick<Box, "label" | "longest" | "lines">;
 
@@ -43,6 +52,10 @@ const person: Record<keyof CvPerson, Part> = {
   about: { label: "Job and company", longest: limits.about },
   contact: { label: "Phone or email", longest: limits.contact },
 };
+const number: Record<keyof CvNumber, Part> = {
+  number: { label: "Number", longest: limits.number },
+  about: { label: "What it says", longest: limits.numberAbout },
+};
 /** The parts that are lists of entries, and the boxes of one entry. */
 export const cvLists = {
   work: job,
@@ -51,6 +64,8 @@ export const cvLists = {
   references: person,
 } as const;
 export type CvList = keyof typeof cvLists;
+
+const lists = { ...cvLists, numbers: number } as const;
 
 const has = <T extends object>(object: T, name: string): name is Extract<keyof T, string> =>
   Object.hasOwn(object, name);
@@ -73,14 +88,14 @@ export function boxOf(cv: Cv, name: string): Box | null {
     return isTitle(first)
       ? {
           name,
-          label: `Title “${cvTitles[first]}”`,
+          label: `Title “${firstTitle(cv, first)}”`,
           value: titleOf(cv, first),
           longest: limits.title,
-          title: cvTitles[first],
+          title: firstTitle(cv, first),
         }
       : null;
-  if (has(cvLists, group) && first) {
-    const parts: Record<string, Part> = cvLists[group];
+  if (has(lists, group) && first) {
+    const parts: Record<string, Part> = lists[group];
     const part = Object.hasOwn(parts, second) ? parts[second] : undefined;
     const entry = cv[group][Number(first)] as Record<string, string> | undefined;
     return part && entry ? { name, value: entry[second] ?? "", ...part } : null;
@@ -96,7 +111,7 @@ export function setBox(cv: Cv, name: string, typed: string): Cv {
   const [group = "", first = "", second = ""] = name.split(":");
   if (group === "title")
     return { ...cv, style: { ...cv.style, titles: { ...cv.style.titles, [first]: value } } };
-  if (has(cvLists, group) && first) {
+  if (has(lists, group) && first) {
     const list = cv[group].map((entry, i) =>
       i === Number(first) ? { ...entry, [second]: value } : entry,
     );

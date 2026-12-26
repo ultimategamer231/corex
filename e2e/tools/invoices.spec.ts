@@ -177,6 +177,32 @@ test.describe("on a phone", () => {
     await expect(page.getByText("Invoice-0001.pdf")).toBeVisible();
   });
 
+  test("a box stays while somebody corrects it (TOOL-07)", async ({ page }) => {
+    const again = async () => {
+      await page.reload();
+      await page.getByRole("button", { name: "Change", exact: true }).click();
+    };
+    await page.goto("/invoices");
+    await page.getByLabel("Name", { exact: true }).first().fill("Palava Corner");
+    await press(page, "Email");
+    await page.getByLabel("Email").fill("a@b.example");
+    await item(page, 0, ["Rice", "1", "20"]);
+    await page.getByRole("button", { name: /^Discount/ }).click();
+    await press(page, "Amount");
+    await page.getByLabel("Discount (US$)").fill("30");
+    await page.waitForTimeout(600);
+    await again();
+    // Emptied to type another one: the box is still there, with the cursor in it.
+    await page.getByLabel("Email").fill("");
+    await expect(page.getByLabel("Email")).toBeFocused();
+    await press(page, "Preview");
+    await expect(page.getByLabel("Discount (US$)")).toBeFocused();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.type(".50");
+    await expect(page.getByLabel("Discount (US$)")).toHaveValue("3.50");
+  });
+
   test("every text changes with a tap, titles too, and stays for the next one (TOOL-18)", async ({
     page,
     browser,

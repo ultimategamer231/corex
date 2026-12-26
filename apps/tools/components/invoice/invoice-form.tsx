@@ -4,7 +4,7 @@ import { Button } from "@corex/ui/components/button";
 import { cn } from "@corex/ui/lib/utils";
 import { formatMoney, money } from "@corex/core/money";
 import { ArrowLeft, Eye } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useMemo } from "react";
 import { Choice } from "@/components/choice";
 import { Panel, ToolPage } from "@/components/tool-page";
 import type { SavedPicture } from "@/lib/draw/open-picture";
@@ -23,6 +23,7 @@ import {
   OwnLines,
   Section,
   useBoxes,
+  useExtras,
   withLine,
 } from "./form-parts";
 import { ItemBoxes, signs } from "./item-boxes";
@@ -86,9 +87,15 @@ export function InvoiceForm({
   const { content } = paper;
   const { currency, discount, tax, other } = content;
   const { form, finished, stopped, goTo, hasFault } = useBoxes(paper, change);
-  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const extras = useExtras({
+    tax: Boolean(tax.rate || tax.name),
+    notes: Boolean(content.notes),
+    discount: hasFault("discount"),
+    delivery: hasFault("delivery"),
+    deposit: hasFault("deposit"),
+  });
   const show = (part: string, box?: string) => {
-    setOpened((before) => new Set(before).add(part));
+    extras.open(part);
     if (box) goTo(box);
   };
   const sums = useMemo(() => count(content), [content]);
@@ -96,9 +103,6 @@ export function InvoiceForm({
 
   const sign = signs[currency];
   const minus = (cents: bigint) => (cents > 0n ? `−${digitsOf(cents)}` : null);
-  const taxOpen = opened.has("tax") || Boolean(tax.rate || tax.name);
-  const notesOpen = opened.has("notes") || Boolean(content.notes);
-  const isOpen = (part: string, ...boxes: string[]) => opened.has(part) || hasFault(...boxes);
   const owed = sums.balance >= 0n;
   const amount = formatMoney(money(owed ? sums.balance : -sums.balance, currency));
   const last = owed ? (sums.deposit > 0n ? "Balance due" : "Total") : "To give back";
@@ -168,7 +172,7 @@ export function InvoiceForm({
                       : "Discount"
                   }
                   value={minus(sums.discount)}
-                  open={isOpen("discount", "discount")}
+                  open={extras.isOpen("discount")}
                   onOpen={() => show("discount", "discount")}
                 >
                   <div className="grid gap-3">
@@ -199,7 +203,7 @@ export function InvoiceForm({
                 <Extra
                   name="Delivery"
                   value={sums.delivery > 0n ? digitsOf(sums.delivery) : null}
-                  open={isOpen("delivery", "delivery")}
+                  open={extras.isOpen("delivery")}
                   onOpen={() => show("delivery", "delivery")}
                 >
                   <Box name="delivery" label={`Delivery (${sign})`} />
@@ -207,26 +211,26 @@ export function InvoiceForm({
                 <Extra
                   name="Deposit received"
                   value={minus(sums.deposit)}
-                  open={isOpen("deposit", "deposit")}
+                  open={extras.isOpen("deposit")}
                   onOpen={() => show("deposit", "deposit")}
                 >
                   <Box name="deposit" label={`Deposit received (${sign})`} />
                 </Extra>
               </div>
               <div className="mt-4 grid gap-4">
-                {taxOpen ? (
+                {extras.isOpen("tax") ? (
                   <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-3">
                     <Box name="taxName" label="Name of the tax" placeholder="Goods tax" />
                     <Box name="tax" label="Tax (%)" />
                   </div>
                 ) : null}
                 <OwnLines goTo={goTo} />
-                {notesOpen ? <Box name="notes" optional /> : null}
+                {extras.isOpen("notes") ? <Box name="notes" optional /> : null}
                 <div className="flex flex-wrap gap-2 empty:hidden max-lg:[&>*]:flex-1">
-                  {taxOpen ? null : (
+                  {extras.isOpen("tax") ? null : (
                     <AddButton onClick={() => show("tax", "taxName")}>Tax</AddButton>
                   )}
-                  {notesOpen ? null : (
+                  {extras.isOpen("notes") ? null : (
                     <AddButton onClick={() => show("notes", "notes")}>Notes</AddButton>
                   )}
                   {canAddLine(paper) ? (

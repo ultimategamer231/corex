@@ -275,6 +275,7 @@ function kit(paper: Paper, logo: Picture | null) {
     say,
     line,
     loud,
+    small,
     title,
     loudTitle,
     label,
@@ -1254,31 +1255,41 @@ function twoReceipts(
   const half = A4.h / 2;
   const [x, w] = [60, A4.w - 120];
   const counted = receiptSums(content);
-  const pair = (name: Block | null, value: Names): Block =>
-    box(
-      row(
-        [
-          { block: atMost(name ?? space(0), 0.18), w: "auto" },
-          {
-            block: fit(value.value, {
-              face: k.serif ? "serif-700" : "sans-600",
-              size: 13.5,
-              smallest: 8,
-              lines: 2,
-              lead: 1.35,
-              align: "right",
-              color: INK,
-              from: value.from,
-            }),
-            w: { fr: 1 },
-          },
-        ],
-        { gap: 12 },
-      ) ?? space(18),
-      { pad: [9, 0], bottom: thin(mix(k.color, 22)) },
-    ) ?? space(0);
-  const line = (name: InvoiceTitle, value: Names) =>
-    pair(k.title(name, { size: 13.5, color: GRAY, lead: 1.35 }), value);
+  const pair = (name: Block | null, value: Names, under: Block | null = null): Block => {
+    const words = fit(value.value, {
+      face: k.serif ? "serif-700" : "sans-600",
+      size: 13.5,
+      smallest: 8,
+      lines: 2,
+      lead: 1.35,
+      align: "right",
+      color: INK,
+      from: value.from,
+    });
+    return (
+      box(
+        row(
+          [
+            { block: atMost(name ?? space(0), 0.18), w: "auto" },
+            {
+              block: stack(1, words, under),
+              w: { fr: 1 },
+            },
+          ],
+          { gap: 12 },
+        ) ?? space(18),
+        { pad: [9, 0], bottom: thin(mix(k.color, 22)) },
+      ) ?? space(0)
+    );
+  };
+  const line = (name: InvoiceTitle, value: Names, under: Block | null = null) =>
+    pair(k.title(name, { size: 13.5, color: GRAY, lead: 1.35 }), value, under);
+  const details = k.small(short(content.details, 3), "details", 3, {
+    size: 12.5,
+    color: SOFT,
+    align: "right",
+    lead: 1.35,
+  });
   const big = bigs[paper.style.look];
   const ink = big === "band" ? WHITE : INK;
   const right = stack(
@@ -1315,13 +1326,15 @@ function twoReceipts(
   );
   const lines = (
     [
-      ["receivedFrom", content.from, "from"],
       ["reason", content.reason, "reason"],
       ["way", content.way, "way"],
       ["reference", content.reference, "reference"],
     ] as const
   ).map(([name, value, from]) => (value.trim() ? line(name, { value, from }) : null));
   const kept = [
+    content.from.trim() || details
+      ? line("receivedFrom", { value: content.from, from: "from" }, details)
+      : null,
     ...lines,
     ...content.lines.map(({ name, value }, i) =>
       value.trim()

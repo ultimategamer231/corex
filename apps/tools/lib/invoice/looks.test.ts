@@ -184,10 +184,8 @@ describe("every text can be changed (TOOL-18)", () => {
             else if (from.startsWith("title:"))
               expect(invoiceTitleList, `"${text}"`).toContain(from.slice(6));
           }
-          // Two receipts on a page have no room for the address of the customer.
           for (const box of boxes[paper.kind])
-            if (!(two && box === "details" && paper.kind === "receipt"))
-              expect(joined(pages, box), `${look} ${paper.kind}: ${box}`).not.toBe("");
+            expect(joined(pages, box), `${look} ${paper.kind}: ${box}`).not.toBe("");
         }
     for (const title of invoiceTitleList)
       if (!["giveBack", "inUSD"].includes(title)) expect([...seen]).toContain(`title:${title}`);

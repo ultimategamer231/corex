@@ -215,7 +215,8 @@ async function entries(shelf: Shelf, onUnread?: () => void): Promise<[string, un
 export async function readDraft(key: string): Promise<unknown> {
   await startStore();
   if (memory.drafts.has(key)) return memory.drafts.get(key);
-  if (keeping !== "keep") return undefined;
+  // What was saved before the browser refused something is still there.
+  if (keeping !== "keep" && keeping !== "failed") return undefined;
   try {
     return await onDevice<unknown>("readonly", (s) => s("drafts").get(key));
   } catch {
@@ -229,12 +230,19 @@ export async function writeDraft(key: string, value: unknown): Promise<void> {
   await put("drafts", key, value);
 }
 
-export async function removeDraft(key: string): Promise<void> {
+/** Also from a full device: removing is how somebody makes room there. */
+async function remove(shelf: Shelf, key: string): Promise<void> {
   await startStore();
-  memory.drafts.delete(key);
-  if (keeping === "keep") await onDevice("readwrite", (s) => s("drafts").delete(key));
+  memory[shelf].delete(key);
+  if (keeping === "failed") {
+    // A browser that opens nothing has nothing to remove either.
+    const db = await open().catch(() => null);
+    if (db) await onDevice("readwrite", (s) => s(shelf).delete(key));
+  } else if (keeping === "keep") await onDevice("readwrite", (s) => s(shelf).delete(key));
   changed();
 }
+
+export const removeDraft = (key: string) => remove("drafts", key);
 
 export async function readDocuments(): Promise<unknown[]> {
   await startStore();
@@ -247,12 +255,7 @@ export async function writeDocument(document: SavedDocument): Promise<void> {
   changed();
 }
 
-export async function removeDocument(id: string): Promise<void> {
-  await startStore();
-  memory.documents.delete(id);
-  if (keeping === "keep") await onDevice("readwrite", (s) => s("documents").delete(id));
-  changed();
-}
+export const removeDocument = (id: string) => remove("documents", id);
 
 /** Everything that is kept, for the list before clearing and for the backup file. */
 export async function readEverything(): Promise<{

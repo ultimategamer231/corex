@@ -1,5 +1,17 @@
 // Finished files: names, saving and the phone's own menu for sending.
 
+/** Letters of Liberian languages that a file name writes in the usual ones. */
+const plain: Record<string, string> = {
+  Ɛ: "E",
+  ɛ: "e",
+  Ɔ: "O",
+  ɔ: "o",
+  Ŋ: "Ng",
+  ŋ: "ng",
+  Ɓ: "B",
+  ɓ: "b",
+};
+
 /** "Palava Corner & Sons" becomes "palava-corner-sons": safe on every phone and computer. */
 export function fileName(...parts: (string | null | undefined)[]): string {
   const name = parts
@@ -7,10 +19,7 @@ export function fileName(...parts: (string | null | undefined)[]): string {
     .join("-")
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
-    .replace(/ɛ/gi, "e")
-    .replace(/ɔ/gi, "o")
-    .replace(/ŋ/gi, "ng")
-    .replace(/ɓ/gi, "b")
+    .replace(/[ƐɛƆɔŊŋƁɓ]/g, (letter) => plain[letter] ?? "")
     .replace(/['’]/g, "")
     .replace(/[^a-zA-Z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")

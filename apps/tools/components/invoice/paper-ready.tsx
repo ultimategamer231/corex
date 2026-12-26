@@ -101,6 +101,19 @@ export function PaperJoin({
   );
 }
 
+/**
+ * The paper with one choice always the same. The pictures of all looks do not depend on the
+ * chosen one, so a tap on another look must not draw them again: that takes time on a phone.
+ */
+function useWithout<K extends "look" | "table">(
+  paper: Paper | null,
+  part: K,
+  value: InvoiceStyle[K],
+) {
+  const words = paper && JSON.stringify({ ...paper, style: { ...paper.style, [part]: value } });
+  return useMemo(() => (words ? (JSON.parse(words) as Paper) : null), [words]);
+}
+
 /** The finished invoice or receipt: tap its texts, choose a look, download it. */
 export function PaperReady({
   paper,
@@ -177,24 +190,26 @@ export function PaperReady({
 
   // All looks and tables at once, only while the person chooses.
   const choosing = step === "look";
+  const forLooks = useWithout(choosing ? shown : null, "look", "classic");
   const drawLooks = useMemo<Draw | null>(
     () =>
-      choosing && picture !== undefined
+      forLooks && picture !== undefined
         ? (report) =>
             invoiceLookList.flatMap((look) =>
               paperDraw(
-                { ...shown, style: { ...shown.style, look } },
+                { ...forLooks, style: { ...forLooks.style, look } },
                 picture,
                 line,
               )(report).slice(0, 1),
             )
         : null,
-    [choosing, picture, shown, line],
+    [forLooks, picture, line],
   );
   const { drawing: looks } = useDrawing(drawLooks);
+  const forTables = useWithout(choosing ? shown : null, "table", null);
   const drawTables = useMemo<Draw | null>(
-    () => (choosing && shown.kind === "invoice" ? tableDraw(shown) : null),
-    [choosing, shown],
+    () => (forTables?.kind === "invoice" ? tableDraw(forTables) : null),
+    [forTables],
   );
   const { drawing: tables } = useDrawing(drawTables);
 

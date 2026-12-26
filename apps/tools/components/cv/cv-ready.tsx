@@ -1,60 +1,43 @@
 "use client";
 
 import { Button } from "@corex/ui/components/button";
-import { ChevronRight, CircleCheck, Lightbulb, Pencil } from "lucide-react";
+import { ChevronRight, CircleCheck, FileType, Lightbulb, Pencil } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useMemo, useState } from "react";
-import { ColorPick } from "@/components/color-pick";
 import { AfterDownload, GetFile, NextStep } from "@/components/finish";
 import { PagePreview } from "@/components/page-preview";
 import { TextList } from "@/components/text-list";
 import { Panel, ToolPage } from "@/components/tool-page";
-import { readyColors } from "@/content/colors";
 import { cvNeverAsk } from "@/content/cv";
 import { firstName, useAccount } from "@/lib/account";
 import { adviceFor } from "@/lib/cv/advice";
 import { boxesOf, boxOf, putTitleBack, setBox } from "@/lib/cv/boxes";
 import { type Cv, cvFile } from "@/lib/cv/draft";
-import { cvColor, wantedColor } from "@/lib/cv/looks";
+import { lookFacts } from "@/lib/cv/looks";
 import { useCvDraw } from "@/lib/cv/use-cv-draw";
 import { prepare } from "@/lib/draw/drawing";
 import { pagesToPdf } from "@/lib/draw/pdf";
 import { useDrawing } from "@/lib/draw/use-drawing";
 import { type FilePlan, useMade } from "@/lib/use-made";
 import type { ChangeCv } from "./cv-form";
+import {
+  CvColor,
+  type CvFile,
+  CvFileChoice,
+  CvLetterChoice,
+  CvNumbers,
+  CvPhoto,
+  LookRow,
+} from "./cv-look";
 
 export const editText = () => import("@/components/edit-text");
 const EditText = dynamic(editText, { ssr: false });
 export const joinPage = () => import("@/components/account/join").then((m) => m.Join);
 const Join = dynamic(joinPage, { ssr: false });
+export const wordFile = () => import("@/lib/cv/word");
 
 export type CvPart = "ready" | "join" | "after";
 const trail = [{ name: "CV" }];
-
-export function CvColor({ cv, change }: { cv: Cv; change: ChangeCv }) {
-  const own = wantedColor({ ...cv, style: { ...cv.style, color: null } });
-  const colors = readyColors.some(({ color }) => color === own)
-    ? readyColors
-    : [{ name: "Color of this look", color: own }, ...readyColors];
-  return (
-    <ColorPick
-      label="Color"
-      colors={colors}
-      value={wantedColor(cv)}
-      onChange={(color) =>
-        change((before) => ({
-          ...before,
-          style: { ...before.style, color: color === own ? null : color },
-        }))
-      }
-      hint={
-        cvColor(cv) === wantedColor(cv)
-          ? undefined
-          : "This color is too light to read, so we print it darker."
-      }
-    />
-  );
-}
 
 export function CvJoin({
   waiting,
@@ -81,16 +64,22 @@ export function CvReady({
   change,
   today,
   part,
+  file,
+  onFile,
   go,
   onForm,
+  onLooks,
   onBox,
 }: {
   cv: Cv;
   change: ChangeCv;
   today: string;
   part: CvPart;
+  file: CvFile;
+  onFile: (file: CvFile) => void;
   go: (part: CvPart, replace?: boolean) => void;
   onForm: () => void;
+  onLooks: () => void;
   /** Back to the form, to this box. */
   onBox: (box: string) => void;
 }) {
@@ -98,19 +87,28 @@ export function CvReady({
   const [welcomed, setWelcomed] = useState(false);
   const line = !person;
   const [open, setOpen] = useState<{ name: string; first: string } | null>(null);
-  const { draw } = useCvDraw(cv, line);
+  const { shown, draw } = useCvDraw(cv, line);
   const { drawing, problem: noDrawing, again: drawAgain } = useDrawing(draw);
   const pages = drawing?.pages ?? [];
   const count = pages.length;
   const tips = useMemo(() => adviceFor(cv, today), [cv, today]);
   const noName = !cv.name.trim();
 
-  const file = cvFile(cv);
+  const name = cvFile(cv);
   const author = cv.name.trim();
   const plan = useMemo<FilePlan | null>(() => {
     if (!draw || count === 0) return null;
+    if (file === "word")
+      return {
+        name: `${name}.docx`,
+        detail: "Word file, A4",
+        make: async () => {
+          const { cvWord, wordType } = await wordFile();
+          return new Blob([cvWord(shown, line, new Date())], { type: wordType });
+        },
+      };
     return {
-      name: `${file}.pdf`,
+      name: `${name}.pdf`,
       detail: `A4, ${count} ${count === 1 ? "page" : "pages"}`,
       make: async () => {
         const { pages } = await prepare(draw);
@@ -122,7 +120,7 @@ export function CvReady({
         return new Blob([made], { type: "application/pdf" });
       },
     };
-  }, [draw, count, file, author]);
+  }, [draw, shown, line, count, name, author, file]);
   const { made, problem, again } = useMade(noName ? null : plan);
 
   const openBox = useCallback(
@@ -144,7 +142,15 @@ export function CvReady({
       : null;
 
   const [first] = pages;
-  const small = first ? <PagePreview page={first} label="Your file" /> : null;
+  // The Word file looks simpler than the page, so it gets a sign and not a wrong picture.
+  const small =
+    file === "word" ? (
+      <span className="flex aspect-[210/297] items-center justify-center bg-white">
+        <FileType className="size-9 text-primary" aria-hidden="true" />
+      </span>
+    ) : first ? (
+      <PagePreview page={first} label="Your file" />
+    ) : null;
 
   if (part === "join" && line)
     return (
@@ -201,9 +207,11 @@ export function CvReady({
             )}
           </div>
           <p className="mt-3 text-center text-[15px] text-ink-soft">
-            This is exactly what you download. Tap any text to change it.
+            {file === "word"
+              ? "The PDF looks like this. Tap any text to change it."
+              : "This is exactly what you download. Tap any text to change it."}
           </p>
-          {drawing?.missing.length ? (
+          {file === "pdf" && drawing?.missing.length ? (
             <p role="status" className="mt-2 text-center text-[15px] text-warning">
               We cannot print these signs, so they are left out: {drawing.missing.join(" ")}
             </p>
@@ -257,16 +265,23 @@ export function CvReady({
                 </ul>
               </section>
             ) : null}
+            <LookRow cv={cv} onLooks={onLooks} />
             <CvColor cv={cv} change={change} />
-            <TextList
-              title="Texts on your CV"
-              about="Tap a text on the page, or open the list"
-              texts={boxesOf(
-                cv,
-                pages.flatMap((page) => page.spots.map(({ from }) => from)),
-              ).map(({ name, label, value }) => ({ box: name, label, value }))}
-              onOpen={openBox}
-            />
+            {lookFacts(cv.style.look).numbers ? <CvNumbers cv={cv} change={change} /> : null}
+            <CvPhoto cv={cv} change={change} />
+            <div>
+              <CvLetterChoice cv={cv} change={change} />
+              <TextList
+                title="Texts on your CV"
+                about="Tap a text on the page, or open the list"
+                texts={boxesOf(
+                  cv,
+                  pages.flatMap((page) => page.spots.map(({ from }) => from)),
+                ).map(({ name, label, value }) => ({ box: name, label, value }))}
+                onOpen={openBox}
+              />
+            </div>
+            <CvFileChoice cv={cv} file={file} onFile={onFile} />
             <p className="rounded-xl bg-surface p-4 text-[15px] leading-relaxed text-ink-soft">
               <b className="text-ink">{cvNeverAsk.title}</b> {cvNeverAsk.text}
             </p>

@@ -1,14 +1,17 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { cvSectionList } from "@/content/cv-steps";
+import { readyColors } from "@/content/colors";
+import { cvHeadList, cvLetterList, cvSizeList } from "@/content/cv-looks";
+import { type CvLook, cvLookList, cvSectionList } from "@/content/cv-steps";
 import { contrastRatio } from "../draw/color";
-import type { Page } from "../draw/page";
+import type { Page, Picture } from "../draw/page";
+import { CUBIC, eachStep, type Path, pointsOf } from "../draw/path";
 import { pagesToPdf } from "../draw/pdf";
 import { faults, fontsFromDisk, readPdf } from "../draw/testing";
 import { letterReport } from "../draw/text";
 import { boxOf, setBox } from "./boxes";
 import { type Cv, linesOf, orderOf, readCv } from "./draft";
 import { cvColor, cvDraw } from "./looks";
-import { cvSamples, mary } from "./samples";
+import { comfort, cvSamples, mary } from "./samples";
 
 beforeAll(fontsFromDisk);
 
@@ -30,6 +33,35 @@ const lowFaults = (page: Page) => {
     .map((w) => `too low: ${w.text}`);
 };
 
+/** Letters that are hard to read on what lies below them. */
+function lowContrast(page: Page): string[] {
+  const found: string[] = [];
+  const grounds: { path: Path; color: string }[] = [];
+  for (const item of page.items) {
+    if (item.kind === "fill") grounds.push({ path: item.path, color: item.color });
+    if (item.kind !== "text") continue;
+    const [x, y] = [item.x + 1, item.y - item.style.size * 0.3];
+    const below = grounds.findLast(({ path }) => {
+      const xs: number[] = [];
+      const ys: number[] = [];
+      eachStep(path, (op, at) => {
+        for (let i = at; i < at + pointsOf[op as 0]; i += 2) {
+          xs.push(path[i] ?? 0);
+          ys.push(path[i + 1] ?? 0);
+        }
+      });
+      return (
+        x > Math.min(...xs) && x < Math.max(...xs) && y > Math.min(...ys) && y < Math.max(...ys)
+      );
+    });
+    const ground = below?.color ?? "#ffffff";
+    const ratio = contrastRatio(item.style.color, ground);
+    if (ratio < 4.5)
+      found.push(`${item.text}: ${item.style.color} on ${ground}, ${ratio.toFixed(2)}`);
+  }
+  return found;
+}
+
 /** All texts of a CV with the box they stand in, as they must be on paper. */
 function typed(cv: Cv): [string, string][] {
   const all: [string, string][] = (
@@ -45,28 +77,120 @@ function typed(cv: Cv): [string, string][] {
   return all.filter(([, value]) => value.trim());
 }
 
+const inLook = (cv: Cv, look: CvLook, style: Partial<Cv["style"]> = {}): Cv => ({
+  ...cv,
+  style: { ...cv.style, ...style, look },
+});
+const three = [
+  { number: "38", about: "people in my team" },
+  { number: "14%", about: "lower fuel costs" },
+  { number: "1,000,000+", about: "bags of rice brought to nine counties" },
+];
+
+function check(cv: Cv) {
+  const pages = draw(cv);
+  pages.forEach((page, n) => {
+    expect([...faults(page), ...lowFaults(page)], `page ${n + 1}`).toEqual([]);
+    expect(wordsOf(page).filter((w) => w.from === "fixed:corex")).toHaveLength(1);
+    expect(wordsOf(page).find((w) => w.from === "fixed:page")?.text).toBe(
+      pages.length > 1 ? `${n + 1} / ${pages.length}` : undefined,
+    );
+    // No title at the foot of a page with its words on the next: something stands below it
+    // in its own column, or beside it.
+    const spots = page.spots.filter((s) => !s.from.startsWith("fixed:"));
+    for (const title of spots.filter((s) => s.from.startsWith("title:") && s.y > page.h - 240))
+      expect(
+        spots.some((s) => !s.from.startsWith("title:") && s.y > title.y - 6 && s.y < title.y + 70),
+        `${title.from} at the foot of page ${n + 1}`,
+      ).toBe(true);
+  });
+  for (const [box, value] of typed(cv)) {
+    // The initials come from the name and stand in its box.
+    const shown = joined(pages, box);
+    if (box === "name") expect(shown, box).toContain(bare(value));
+    else if (box.endsWith(":did")) expect(shown.replaceAll("•", ""), box).toBe(bare(value));
+    else if (["skills", "certificates", "languages"].includes(box))
+      expect(shown.replace(/[,;]/g, ""), box).toBe(bare(value).replace(/[,;]/g, ""));
+    else if (/:(to|year)$/.test(box))
+      expect(shown.toLowerCase(), box).toBe(bare(value).toLowerCase());
+    else expect(shown, box).toBe(bare(value));
+  }
+}
+
 describe("a CV holds whatever is typed (TOOL-14, TOOL-19)", () => {
-  it.each(Object.entries(cvSamples))("%s texts: nothing is cut off, over or lost", (_, cv) => {
-    const pages = draw(cv);
-    pages.forEach((page, n) => {
-      expect([...faults(page), ...lowFaults(page)], `page ${n + 1}`).toEqual([]);
-      expect(wordsOf(page).filter((w) => w.from === "fixed:corex")).toHaveLength(1);
-      expect(wordsOf(page).find((w) => w.from === "fixed:page")?.text).toBe(
-        pages.length > 1 ? `${n + 1} / ${pages.length}` : undefined,
-      );
-      // No title at the foot of a page with its words on the next.
-      const spots = page.spots.filter((s) => !s.from.startsWith("fixed:"));
-      expect(spots.at(-1)?.from, `page ${n + 1}`).not.toMatch(/^title:/);
+  // One test for each look: all its texts in the three sizes, with nothing cut off or lost.
+  describe.each(cvLookList)("the look %s", (look) => {
+    it.each(cvSizeList)("in %s letters", (size) => {
+      for (const cv of Object.values(cvSamples))
+        check(inLook({ ...cv, numbers: three }, look, { size }));
     });
-    for (const [box, value] of typed(cv)) {
-      const shown = joined(pages, box);
-      if (box.endsWith(":did")) expect(shown.replaceAll("•", ""), box).toBe(bare(value));
-      else if (["skills", "certificates", "languages"].includes(box))
-        expect(shown.replace(/[,;]/g, ""), box).toBe(bare(value).replace(/[,;]/g, ""));
-      else if (/:(to|year)$/.test(box))
-        expect(shown.toLowerCase(), box).toBe(bare(value).toLowerCase());
-      else expect(shown, box).toBe(bare(value));
+    it("in the other letters, and with every style of heading", () => {
+      for (const letters of cvLetterList) check(inLook(cvSamples.odd, look, { letters }));
+      for (const heads of cvHeadList) {
+        check(inLook(cvSamples.long, look, { heads, letters: "book" }));
+        check(inLook(mary, look, { heads }));
+      }
+    });
+    it("reads well in every ready color, also on its own ground", () => {
+      for (const { color } of readyColors)
+        for (const page of draw(inLook(comfort, look, { color }))) {
+          expect(lowContrast(page)).toEqual([]);
+        }
+      // The lightest color that somebody can choose.
+      for (const page of draw(inLook(comfort, look, { color: "#ffe680" })))
+        expect(lowContrast(page)).toEqual([]);
+    });
+  });
+
+  it("shows three numbers in one look only, and no empty box without them", () => {
+    const boxes = (cv: Cv) => draw(cv).flatMap((page) => page.spots.map((s) => s.from));
+    const cv = { ...comfort, numbers: three };
+    expect(boxes(inLook(cv, "results-first"))).toContain("numbers:2:about");
+    expect(boxes(inLook(cv, "simple")).join()).not.toContain("numbers");
+    const empty = three.map(() => ({ number: "", about: " " }));
+    const without = draw(inLook({ ...comfort, numbers: empty }, "results-first"));
+    expect(without[0]?.items.filter((item) => item.kind === "fill")).toHaveLength(0);
+  });
+
+  it("puts the photo into every look, and the initials away", () => {
+    const photo: Picture = { width: 600, height: 800, source: {} as CanvasImageSource };
+    for (const look of cvLookList) {
+      const pages = cvDraw(inLook(cvSamples.long, look), photo, true)(letterReport());
+      expect(pages.flatMap((p) => p.items).filter((i) => i.kind === "image")).toHaveLength(1);
+      for (const page of pages) expect([...faults(page), ...lowFaults(page)], look).toEqual([]);
     }
+    const names = (picture: Picture | null) =>
+      cvDraw(
+        inLook(mary, "initials"),
+        picture,
+        true,
+      )(letterReport())
+        .flatMap(wordsOf)
+        .filter((w) => w.from === "name")
+        .map((w) => w.text);
+    expect(names(null)).toEqual(["MD", "Mary Doe"]);
+    expect(names(photo)).toEqual(["Mary Doe"]);
+  });
+
+  it("gives a job without a name its own dot on the career line", () => {
+    const dots = (job: string) => {
+      const work = mary.work.slice(0, 2).map((entry, i) => ({ ...entry, ...(i && { job }) }));
+      const bare = work.map((entry, i) => (i ? { ...entry, place: "", from: "", to: "" } : entry));
+      const [page] = draw({ ...mary, work: bare, style: { ...mary.style, look: "timeline" } });
+      // Round shapes: the dots, and the bullets of the same lines.
+      return page?.items.filter((item) => item.kind === "fill" && item.path.includes(CUBIC)).length;
+    };
+
+    expect(dots("")).toBe(dots("Cashier"));
+  });
+
+  it("puts the first line of a long text beside its title", () => {
+    const summary = Array.from({ length: 30 }, (_, i) => `Line ${i}`).join("\n");
+    const [page] = draw({ ...mary, summary, style: { ...mary.style, look: "student" } });
+    const at = (from: string) => (page ? wordsOf(page) : []).filter((w) => w.from === from);
+    const [first, second, third] = at("summary");
+    expect(first?.y).toBeCloseTo(at("title:summary")[0]?.y ?? 0, 1);
+    expect((second?.y ?? 0) - (first?.y ?? 0)).toBeCloseTo((third?.y ?? 0) - (second?.y ?? 0), 1);
   });
 
   it("holds any number of jobs at the end of a page", () => {

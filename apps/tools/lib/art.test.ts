@@ -4,6 +4,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, it } from "vitest";
+import type { CvLook } from "@/content/cv-steps";
+import type { Cv } from "./cv/draft";
+import { cvDraw } from "./cv/looks";
+import { james, mary } from "./cv/samples";
 import type { Page, Picture } from "./draw/page";
 import { pageToSvg } from "./draw/svg";
 import { fontsFromDisk } from "./draw/testing";
@@ -12,10 +16,7 @@ import { emptyInvoice, type Paper } from "./invoice/draft";
 import { paperDraw } from "./invoice/looks";
 import { usualInvoice } from "./invoice/samples";
 import type { CodeLook } from "./qr/code";
-import { qrDraft } from "./qr/draft";
 import { codeOnly, qrPicture } from "./qr/picture";
-import { posterTexts } from "./qr/poster-words";
-import { posterPage } from "./qr/posters";
 
 beforeAll(fontsFromDisk);
 
@@ -23,7 +24,6 @@ const bowl = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circl
 const bowlData = `data:image/svg+xml;base64,${Buffer.from(bowl).toString("base64")}`;
 const logo: Picture = { width: 40, height: 40, source: null as unknown as CanvasImageSource };
 
-const chat = { ...qrDraft(undefined), kind: "whatsapp" as const, number: "0770 000 123" };
 const look = (over: Partial<CodeLook>): CodeLook => ({
   text: "https://wa.me/231770000123",
   color: "#14532d",
@@ -32,7 +32,6 @@ const look = (over: Partial<CodeLook>): CodeLook => ({
   logoSize: "medium",
   ...over,
 });
-const texts = { ...posterTexts(chat), business: "Palava Corner" };
 
 // Shown small on the front page, so with few words: every letter is a drawing in the file.
 const shortInvoice: Paper = {
@@ -51,28 +50,24 @@ const must = (page: Page | undefined): Page => {
   return page;
 };
 
+/** Only the first lines of a CV are seen on the front page. */
+const cvPage = (cv: Cv, look: CvLook) => {
+  const few = (list: string) => list.split("\n").slice(0, 3).join("\n");
+  const short = {
+    ...cv,
+    skills: few(cv.skills),
+    work: cv.work.slice(0, 2).map((job) => ({ ...job, did: few(job.did) })),
+  };
+  return must(cvDraw({ ...short, style: { ...cv.style, look } }, null, false)(letterReport())[0]);
+};
+
 const art: Record<string, () => { page: Page; images: number }> = {
-  "poster-framed": () => ({
-    page: posterPage({ look: "framed", code: look({}), photo: null, texts }, false, letterReport()),
-    images: 2,
-  }),
-  "poster-steps": () => ({
-    page: posterPage(
-      {
-        look: "steps",
-        code: look({ color: "#1f3a5f" }),
-        photo: null,
-        texts: { ...texts, words: "Order on WhatsApp" },
-      },
-      false,
-      letterReport(),
-    ),
-    images: 2,
-  }),
   invoice: () => ({
     page: must(paperDraw(shortInvoice, null, false)(letterReport())[0]),
     images: 0,
   }),
+  "cv-modern": () => ({ page: cvPage(mary, "modern"), images: 0 }),
+  "cv-student": () => ({ page: cvPage(james, "student"), images: 0 }),
   "qr-picture": () => ({
     page: qrPicture(look({}), "Scan to chat with us", false, letterReport()),
     images: 1,
@@ -93,6 +88,7 @@ for (const [name, make] of Object.entries(art))
       page,
       "",
       Array.from({ length: images }, () => bowlData),
+      true,
     );
     const file = join(process.cwd(), "content/art", `${name}.svg`);
     if (process.env.UPDATE_ART) writeFileSync(file, svg);

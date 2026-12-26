@@ -22,6 +22,7 @@ import {
   OwnLines,
   Section,
   useBoxes,
+  useExtras,
   withLine,
 } from "./form-parts";
 import { currencies } from "./invoice-form";
@@ -56,7 +57,7 @@ export function ReceiptForm({
   // The invoice brought the business along. When its name is missing the part stays open here.
   const [withBusiness] = useState(() => !paper.content.invoice || !paper.business.name.trim());
   const { form, finished, goTo } = useBoxes(paper, change);
-  const [details, setDetails] = useState(false);
+  const extras = useExtras({ details: Boolean(content.details) });
   const { amount, left } = useMemo(() => receiptSums(content), [content]);
   const set = (part: Partial<Receipt>) => change({ ...paper, content: { ...content, ...part } });
   const counted = invoice?.currency === currency;
@@ -146,17 +147,17 @@ export function ReceiptForm({
               <Box name="date" />
             </div>
             <Box name="from" />
-            {details || content.details ? (
+            {extras.isOpen("details") ? (
               <Box name="details" label="Address or phone" optional />
             ) : null}
             <Box name="reason" placeholder="School uniforms" />
             <Box name="receivedBy" />
             <OwnLines goTo={goTo} />
             <div className="flex flex-wrap gap-2 empty:hidden max-lg:[&>*]:flex-1">
-              {details || content.details ? null : (
+              {extras.isOpen("details") ? null : (
                 <AddButton
                   onClick={() => {
-                    setDetails(true);
+                    extras.open("details");
                     goTo("details");
                   }}
                 >

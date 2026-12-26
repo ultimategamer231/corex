@@ -47,3 +47,37 @@ export const cvTitles: Record<CvTitle, string> = {
   references: "References",
   own: "More about me",
 };
+
+/** The looks. They are here because three of them change the order of the steps. */
+export const cvLookList = [
+  "simple",
+  "classic",
+  "shaded",
+  "compact",
+  "modern",
+  "light-side",
+  "top-color",
+  "timeline",
+  "professional",
+  "results-first",
+  "two-columns",
+  "initials",
+  "student",
+  "skills-first",
+  "driver",
+  "fresh-start",
+] as const;
+export type CvLook = (typeof cvLookList)[number];
+
+/** What comes first in these looks. The other parts follow in the usual order. */
+const first: Partial<Record<CvLook, readonly CvSection[]>> = {
+  student: ["summary", "education", "work", "volunteer"],
+  "skills-first": ["skills", "summary", "work", "volunteer"],
+  driver: ["summary", "certificates", "skills"],
+};
+/** The parts in this order, and the ones it does not name behind them. */
+export const inOrder = (parts: readonly CvSection[]): CvSection[] => [
+  ...parts,
+  ...cvSectionList.filter((section) => !parts.includes(section)),
+];
+export const lookOrder = (look: CvLook): readonly CvSection[] => inOrder(first[look] ?? []);

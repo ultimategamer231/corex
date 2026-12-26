@@ -7,7 +7,11 @@ import {
   type CvTitle,
   cvTitleList,
   cvTitles,
+  cvLookList,
+  inOrder,
+  lookOrder,
 } from "@/content/cv-steps";
+import { cvHeadList, cvLetterList, cvLookTitles, cvSizeList } from "@/content/cv-looks";
 import { savedPicture } from "../draw/open-picture";
 import { fileName } from "../files";
 import { savedChoice, savedColor, savedText, savedYes } from "../saved-text";
@@ -29,9 +33,12 @@ export const limits = {
   person: 60,
   about: 120,
   title: 40,
+  number: 12,
+  numberAbout: 40,
   jobs: 12,
   schools: 8,
   people: 4,
+  numbers: 3,
 } as const;
 
 const job = z.object({
@@ -61,6 +68,12 @@ const person = z.object({
 export type CvPerson = z.infer<typeof person>;
 export const newPerson = (): CvPerson => ({ name: "", about: "", contact: "" });
 
+const number = z.object({
+  number: savedText(limits.number),
+  about: savedText(limits.numberAbout),
+});
+export type CvNumber = z.infer<typeof number>;
+
 /** At least one, so that there is always a box to type in. */
 const some = <T>(one: z.ZodMiniType<T>, most: number, blank: () => T) =>
   z.pipe(
@@ -73,7 +86,15 @@ const isSection = (word: unknown): word is CvSection =>
 const sections = (saved: unknown): CvSection[] =>
   Array.isArray(saved) ? [...new Set(saved.filter(isSection))] : [];
 
+/** null: as the look wants it. */
+const orLook = <T extends string>(list: readonly T[]) =>
+  z.catch(z.nullable(z.enum(list as readonly [T, ...T[]])), null);
+
 const style = z.object({
+  look: savedChoice(cvLookList, "simple"),
+  letters: orLook(cvLetterList),
+  heads: orLook(cvHeadList),
+  size: savedChoice(cvSizeList, "normal"),
   color: z.catch(z.nullable(savedColor), null),
   titles: z.pipe(
     z.catch(z.record(z.string(), z.unknown()), {}),
@@ -108,15 +129,20 @@ const cv = z.object({
   volunteer: some(job, limits.jobs, newJob),
   references: some(person, limits.people, newPerson),
   own: savedText(limits.list),
+  /** Always three: "38", "people in my team". Only "Results first" shows them. */
+  numbers: z.pipe(
+    z.catch(z.array(number), []),
+    z.transform((list): CvNumber[] =>
+      Array.from({ length: limits.numbers }, (_, i) => list[i] ?? { number: "", about: "" }),
+    ),
+  ),
   /** Where the person's own order counts; null: the order of the look. */
   order: z.pipe(
     z.optional(z.unknown()),
     z.transform((saved): CvSection[] | null => {
       const known = sections(saved);
       // A part of a newer version comes to the end, and none is ever missing.
-      return known.length
-        ? [...known, ...cvSectionList.filter((section) => !known.includes(section))]
-        : null;
+      return known.length ? inOrder(known) : null;
     }),
   ),
   hidden: z.pipe(
@@ -149,12 +175,17 @@ export function hasText(cv: Cv, step: CvStep): boolean {
 
 /** Nothing was typed that anybody would miss. */
 export const isUntouched = (cv: Cv): boolean =>
-  !cv.photo && cvStepList.every((step) => !hasText(cv, step));
+  !cv.photo &&
+  cv.numbers.every((one) => !typed(one.number, one.about)) &&
+  cvStepList.every((step) => !hasText(cv, step));
 
 export const titleOf = (cv: Cv, title: CvTitle): string =>
-  cv.style.titles[title] ?? cvTitles[title];
+  cv.style.titles[title] ?? firstTitle(cv, title);
+/** The title before anybody changed it. */
+export const firstTitle = (cv: Cv, title: CvTitle): string =>
+  cvLookTitles[cv.style.look]?.[title] ?? cvTitles[title];
 
-export const orderOf = (cv: Cv): readonly CvSection[] => cv.order ?? cvSectionList;
+export const orderOf = (cv: Cv): readonly CvSection[] => cv.order ?? lookOrder(cv.style.look);
 export const isHidden = (cv: Cv, step: CvStep): boolean =>
   step !== "details" && cv.hidden.includes(step);
 /** The parts that stand on the paper: not hidden, and with words in them. */

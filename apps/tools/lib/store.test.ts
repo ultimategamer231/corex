@@ -156,6 +156,24 @@ describe("saved on the device (TOOL-04)", () => {
     expect((await page.readEverything()).drafts).toEqual({ cv: { name: "Mary Doe" } });
   });
 
+  it("reads and removes older work on a full device, so that there is room again", async () => {
+    const page = await openPage();
+    await page.writeDraft("cv", "older");
+    await page.writeDocument({ id: "a" });
+    await page.writeDocument({ id: "b" });
+    const put = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => {
+      throw new DOMException("Full", "QuotaExceededError");
+    });
+    await expect(page.writeDraft("qr", "new")).rejects.toThrow();
+    expect(await page.readDraft("cv")).toBe("older");
+    await page.removeDocument("a");
+    expect(await page.readDocuments()).toEqual([{ id: "b" }]);
+    await page.removeDraft("cv");
+    expect(await page.readDraft("cv")).toBeUndefined();
+    put.mockRestore();
+    expect(await onDevice()).toEqual([{ id: "b" }]);
+  });
+
   it("stops saving in every open tab when one says the computer is shared", async () => {
     phone.is = false;
     const first = await openPage();

@@ -144,7 +144,15 @@ function Words({
   );
 }
 
-function Fold({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
+function HelpFold({
+  icon,
+  title,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  children: ReactNode;
+}) {
   return (
     <details className="group rounded-xl bg-surface">
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-4 py-2 font-semibold [&::-webkit-details-marker]:hidden [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-primary">
@@ -165,14 +173,14 @@ function Help({ step }: { step: Exclude<CvStep, "details"> }) {
   const { example, tip } = cvHelp[step];
   return (
     <div className="grid gap-2.5">
-      <Fold icon={<Eye aria-hidden="true" />} title="See an example">
+      <HelpFold icon={<Eye aria-hidden="true" />} title="See an example">
         {example.map((line) => (
           <p key={line}>{line}</p>
         ))}
-      </Fold>
-      <Fold icon={<Lightbulb aria-hidden="true" />} title={tip.title}>
+      </HelpFold>
+      <HelpFold icon={<Lightbulb aria-hidden="true" />} title={tip.title}>
         <p>{tip.text}</p>
-      </Fold>
+      </HelpFold>
     </div>
   );
 }

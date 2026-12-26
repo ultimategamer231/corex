@@ -222,6 +222,7 @@ export function textLines(block: Block, w: number, report: LetterReport): Block[
     return {
       natural: () => w,
       height: () => step,
+      base: () => block.base?.(w, report) ?? 0,
       draw(on, x, y) {
         for (const item of row?.items ?? [])
           if (item.kind === "text") on.items.push({ ...item, x: item.x + x, y: item.y - top + y });
@@ -312,6 +313,20 @@ export function row(
       });
     },
   };
+}
+
+/** Blocks beside each other, as many in each row as fit. Every row can go to a new page. */
+export function wrap(blocks: Child[], w: number, gap: number, report: LetterReport): Block[] {
+  const rows: { cells: Cell[]; used: number }[] = [];
+  for (const block of real(blocks)) {
+    const own = Math.min(w, block.natural(report) + 0.01);
+    const last = rows.at(-1);
+    if (last && last.used + gap + own <= w) {
+      last.cells.push({ block, w: own });
+      last.used += gap + own;
+    } else rows.push({ cells: [{ block, w: own }], used: own });
+  }
+  return real(rows.map(({ cells }) => row(cells, { gap, align: "stretch" })));
 }
 
 type Edges = number | [number, number] | [number, number, number, number];

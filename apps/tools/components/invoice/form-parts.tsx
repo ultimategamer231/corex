@@ -88,6 +88,20 @@ export function useBoxes(paper: Paper, change: ChangePaper) {
   };
 }
 
+/**
+ * Boxes that are not always there. One that was needed once, because it had a value or a
+ * fault, stays while the person corrects it, also when it is empty for a moment.
+ */
+export function useExtras(needed: Record<string, boolean>) {
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const more = Object.keys(needed).filter((part) => needed[part] && !opened.has(part));
+  if (more.length > 0) setOpened(new Set([...opened, ...more]));
+  return {
+    isOpen: (part: string) => opened.has(part),
+    open: (part: string) => setOpened((before) => new Set(before).add(part)),
+  };
+}
+
 export function FormBoxes({ form, children }: { form: Form; children: ReactNode }) {
   return <FormContext value={form}>{children}</FormContext>;
 }
@@ -210,9 +224,9 @@ export function BusinessPart({
   // Open for a new person, and it stays open while they type their name.
   const [open, setOpen] = useState(false);
   if (!name.trim() && !open) setOpen(true);
-  const [more, setMore] = useState<ReadonlySet<string>>(new Set());
+  const extras = useExtras({ email: Boolean(email), taxNumber: Boolean(taxNumber) });
   const add = (part: "email" | "taxNumber") => {
-    setMore((before) => new Set(before).add(part));
+    extras.open(part);
     goTo(`business:${part}`);
   };
   return (
@@ -237,15 +251,15 @@ export function BusinessPart({
           <Box name="business:name" label="Name" />
           <Box name="business:phone" label="Phone" optional />
           <Box name="business:address" label="Address" optional />
-          {email || more.has("email") ? <Box name="business:email" label="Email" optional /> : null}
-          {taxNumber || more.has("taxNumber") ? (
+          {extras.isOpen("email") ? <Box name="business:email" label="Email" optional /> : null}
+          {extras.isOpen("taxNumber") ? (
             <Box name="business:taxNumber" label="Tax number" optional />
           ) : null}
           <div className="flex flex-wrap gap-2 empty:hidden max-lg:[&>*]:flex-1">
-            {email || more.has("email") ? null : (
+            {extras.isOpen("email") ? null : (
               <AddButton onClick={() => add("email")}>Email</AddButton>
             )}
-            {taxNumber || more.has("taxNumber") ? null : (
+            {extras.isOpen("taxNumber") ? null : (
               <AddButton onClick={() => add("taxNumber")}>Tax number</AddButton>
             )}
           </div>

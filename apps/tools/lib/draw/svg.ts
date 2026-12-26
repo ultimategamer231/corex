@@ -33,9 +33,19 @@ const escape = (text: string) =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? "",
   );
 
-/** `images` gives the address of each picture's data, in the order of the page. */
-export function pageToSvg(page: Page, title: string, images: string[] = []): string {
+/**
+ * `images` gives the address of each picture's data, in the order of the page. `shared` writes
+ * the shape of a letter once and points to it, which makes a page of text ten times smaller.
+ * Programs for print shops do not all understand that, so only our own pages use it.
+ */
+export function pageToSvg(
+  page: Page,
+  title: string,
+  images: string[] = [],
+  shared = false,
+): string {
   const out: string[] = [];
+  const shapes = new Map<string, string>();
   let image = 0;
   let clips = 0;
   for (const item of page.items) {
@@ -56,6 +66,24 @@ export function pageToSvg(page: Page, title: string, images: string[] = []): str
       out.push(
         `<g${clip}><image ${place} preserveAspectRatio="none" xlink:href="${escape(href)}"/></g>`,
       );
+    } else if (shared) {
+      let uses = "";
+      let size = 0;
+      eachLetter(item, ({ x, scale, outline }) => {
+        const d = toSvgPath(outline.map(Math.round));
+        if (!d) return;
+        const name = shapes.get(d) ?? `l${shapes.size}`;
+        shapes.set(d, name);
+        size ||= scale;
+        // Letters of another file can have another size.
+        const own = scale === size ? "" : ` transform="scale(${scale / size})"`;
+        const at = Math.round(own ? x / scale : x / size);
+        uses += `<use xlink:href="#${name}" x="${at}"${own}/>`;
+      });
+      if (uses)
+        out.push(
+          `<g fill="${escape(item.style.color)}" transform="translate(${short(item.x)} ${short(item.y)}) scale(${size.toFixed(5)} ${(-size).toFixed(5)})">${uses}</g>`,
+        );
     } else {
       let d = "";
       eachLetter(item, ({ x, scale, outline }) => {
@@ -68,6 +96,8 @@ export function pageToSvg(page: Page, title: string, images: string[] = []): str
         );
     }
   }
+  const letters = [...shapes].map(([d, name]) => `<path id="${name}" d="${d}"/>`).join("");
+  if (letters) out.unshift(`<defs>${letters}</defs>`);
   const size = `${short(page.w)} ${short(page.h)}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${size}" width="${short(page.w)}" height="${short(page.h)}" role="img"><title>${escape(title)}</title><rect width="100%" height="100%" fill="#ffffff"/>${out.join("")}</svg>`;
 }

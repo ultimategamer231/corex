@@ -65,6 +65,10 @@ it("goes on with the CV at its step", () => {
   expect(of({ name: " Mary Doe ", at: "work" })).toEqual([
     { tool: "cv", path: "/cv", title: "CV of Mary Doe", text: "Step 3 of 10: Work" },
   ]);
+  // The number is the one that the form shows, also after a move or with a look that sorts.
+  const step = (cv: object) => of({ name: "Mary", ...cv })[0]?.text;
+  expect(step({ at: "work", order: ["work", "summary"] })).toBe("Step 2 of 10: Work");
+  expect(step({ at: "work", style: { look: "student" } })).toBe("Step 4 of 10: Work");
   expect(of({ name: "", role: "Driver", at: "ready" })).toEqual([
     { tool: "cv", path: "/cv", title: "Your CV", text: "Ready to download" },
   ]);

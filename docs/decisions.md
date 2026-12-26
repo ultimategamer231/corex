@@ -593,6 +593,18 @@ Free QR codes, invoices, CVs and PDF tools (December 2026). The plan: [tools-pla
 
 **TOOLS-46. Parts without words never show on the CV,** so nobody has to hide them.
 
+**TOOLS-47. Before anything is typed, the looks show an invented person, Mary Doe,** and the page says so. Nothing of her gets into the person's own CV.
+
+**TOOLS-48. Three looks have their own order of parts:** Student, Skills first, and Driver and trades. Once somebody moves a part, their order counts in every look.
+
+**TOOLS-49. Another look changes only what the person left as it was.** A color, letter style or heading style they chose themselves stays.
+
+**TOOLS-50. The Word file has one column, without the photo.** It has the words, the order, the color and the heading style. Its letters are Arial, Calibri or Georgia, because every computer with Word has them.
+
+**TOOLS-51. With a photo, the look "Initials" shows the photo** in place of the two letters.
+
+**TOOLS-52. Two receipts on one page now show the address or phone of the customer too.** Before, it was left out without a word.
+
 ---
 
 ## What Claude always leaves to you

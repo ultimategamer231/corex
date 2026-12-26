@@ -1,6 +1,6 @@
 // The list a person sees before "Clear everything": what is kept, in their own words.
 
-import { cvStepList, type CvStep, cvSteps } from "@/content/cv-steps";
+import { cvLookList, type CvStep, cvStepList, cvSteps, lookOrder } from "@/content/cv-steps";
 import { type QrKind, qrKinds } from "@/content/qr";
 import type { ToolId } from "@/content/tools";
 
@@ -99,7 +99,9 @@ function openCv(cv: unknown): OpenWork[] {
   if (!words.some(([, value]) => hasWords(value))) return [];
   const name = text(cv, "name");
   const at = text(cv, "at") as CvStep;
-  const step = cvStepList.indexOf(at);
+  const [order, style] = [field(cv, "order"), field(cv, "style")];
+  const look = cvLookList.find((one) => one === text(style, "look")) ?? "simple";
+  const step = ["details", ...(Array.isArray(order) ? order : lookOrder(look))].indexOf(at);
   return [
     {
       tool: "cv",

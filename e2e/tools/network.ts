@@ -167,7 +167,7 @@ export async function keptForOffline(page: Page, path: string) {
 export async function warmed(page: Page) {
   await page.waitForFunction(
     () =>
-      performance.getEntriesByName("corex-tools-warm").length > 0 &&
+      performance.getEntriesByName("corex-tools-warm-done").length > 0 &&
       document.readyState === "complete",
   );
   await page.waitForLoadState("networkidle");

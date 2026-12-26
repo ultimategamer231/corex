@@ -10,7 +10,7 @@ import { atStep, box, fillDetails, goStep } from "./cv";
 import { press, title } from "./invoices";
 import { keptForOffline, leaks, notAllowed, warmed, watchedBrowser } from "./network";
 import { openPdf } from "./pdf";
-import { download, smallPhone } from "./qr";
+import { download, goodLogo, smallPhone } from "./qr";
 
 const flat = (text = "") => text.replace(/\s+/g, " ");
 
@@ -225,6 +225,101 @@ test.describe("on a phone", () => {
     expect(shown).toContain("Mary K. Doe");
   });
 
+  test("a look chosen before the first word, with its own order (TOOL-19)", async ({
+    page,
+    browser,
+  }) => {
+    await page.goto("/cv");
+    await goStep(page, "Choose a look");
+    await title(page, "Choose a look");
+    await expect(page.getByText(/Mary Doe is invented/)).toBeVisible();
+    await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(16);
+    await press(page, "Student");
+    await press(page, "Use this look");
+    await atStep(page, "Your details");
+    // Nothing of the invented person is left behind.
+    await expect(box(page, "Your name")).toHaveValue("");
+    await fillDetails(page);
+    await press(page, "Next: Summary");
+    await box(page, "About you, in two or three sentences").fill("I learn fast.");
+    await press(page, "Next: Education");
+    await press(page, "Next: Work");
+    await box(page, "Job").fill("Class treasurer");
+    await goStep(page, "See your CV");
+    await expect(page.getByText("Student", { exact: true })).toBeVisible();
+    await press(page, "Choose a look");
+    await expect(page.getByText(/Your own CV in every look/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Student" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await press(page, "Modern");
+    await press(page, "Use this look");
+    await title(page, "Your CV is ready");
+    const { file } = await download(page);
+    const text = flat((await openPdf(browser, file))[0]?.text);
+    // The name stands in the side here, and is still the first word of the file.
+    expect(text.trim()).toMatch(/^Mary Doe/);
+    expect(text).toContain("Contact");
+    expect(text).toContain("Class treasurer");
+  });
+
+  test("letters, headings, size, a photo and three numbers (TOOL-05)", async ({
+    page,
+    browser,
+  }) => {
+    await page.goto("/cv");
+    await fillDetails(page);
+    await goStep(page, "Choose a look");
+    await press(page, "Results first");
+    await press(page, "Use this look");
+    await box(page, "Number 1").fill("38");
+    await box(page, "What number 1 says").fill("people in my team");
+    await page.getByLabel("Add a photo").check();
+    await page.getByLabel("Choose a photo").setInputFiles(goodLogo);
+    await expect(page.getByText("Tap to choose another one")).toBeVisible();
+    await page.getByText("Letters and headings").click();
+    await press(page, "Like a book");
+    await press(page, "Shaded");
+    await press(page, "Large");
+    await press(page, "Word To change later in Word. The look is simpler.");
+    await expect(page.getByText(/Your photo is only in the PDF/)).toBeVisible();
+    await press(page, "PDF To send or print. It looks the same everywhere.");
+    const { file } = await download(page);
+    const [first] = await openPdf(browser, file);
+    expect(flat(first?.text)).toMatch(/38 ?people in my team/);
+    expect(file.toString("latin1")).toContain("/Subtype/Image");
+    // It is all kept, and one tap on the same page takes the photo away again.
+    await page.reload();
+    await press(page, /^Change your CV/);
+    await goStep(page, "See your CV");
+    await expect(box(page, "Number 1")).toHaveValue("38");
+    await page.getByLabel("Add a photo").uncheck();
+    await expect(page.getByText("Tap to choose another one")).toBeHidden();
+    expect((await download(page)).file.toString("latin1")).not.toContain("/Subtype/Image");
+  });
+
+  test("a Word file with every word, and good luck after it (TOOL-20)", async ({ page }) => {
+    await page.goto("/cv");
+    await fillDetails(page, "Kpɛlɛ & Ŋaŋa");
+    await goStep(page, "Skills");
+    await box(page, "Your skills, one on each line").fill("Farming\nCounting <stock>");
+    await goStep(page, "See your CV");
+    await press(page, "Word To change later in Word. The look is simpler.");
+    await expect(page.getByText(/^Word file, A4, \d+ KB$/)).toBeVisible();
+    const { name, file } = await download(page);
+    expect(name).toBe("Kpele-Nganga-CV.docx");
+    expect(file.subarray(0, 2).toString()).toBe("PK");
+    // The texts in it are not packed, so they can be read as they are.
+    const text = file.toString("utf8");
+    expect(text).toContain("Kpɛlɛ &amp; Ŋaŋa");
+    expect(text).toContain("Farming, Counting &lt;stock&gt;");
+    expect(text).toContain("Made with Corex Tools, tools.corexlr.com");
+    await title(page, "Your CV is saved");
+    await expect(page.getByText("Good luck with your application.")).toBeVisible();
+    await expect(page.getByRole("main").getByText(/Corex website|Business Hub/)).toHaveCount(0);
+  });
+
   test("the front page and /cv lead back to the step; it works without internet (TOOL-03, TOOL-04)", async ({
     page,
     browser,
@@ -245,6 +340,13 @@ test.describe("on a phone", () => {
     await goStep(page, "See your CV");
     const { file } = await download(page);
     expect(flat((await openPdf(browser, file))[0]?.text)).toContain("Kpɛlɛ Ŋaŋa");
+    // The other looks and the Word file work without internet too.
+    await press(page, /^Change your CV/);
+    await goStep(page, "Choose a look");
+    await press(page, "Timeline");
+    await press(page, "Use this look");
+    await press(page, "Word To change later in Word. The look is simpler.");
+    expect((await download(page)).file.toString("utf8")).toContain("Kpɛlɛ Ŋaŋa");
     await press(page, "Clear everything");
     const sheet = page.getByRole("dialog");
     await expect(sheet.getByText("CV of Kpɛlɛ Ŋaŋa")).toBeVisible();
@@ -265,7 +367,16 @@ test.describe("on a phone", () => {
     await box(page, "Job").fill(words[1] ?? "");
     await goStep(page, "References");
     await box(page, "Name").fill(words[3] ?? "");
+    await goStep(page, "Choose a look");
+    await press(page, "Fresh start");
+    await press(page, "Use this look");
+    await page.getByLabel("Add a photo").check();
+    await page.getByLabel("Choose a photo").setInputFiles(goodLogo);
+    await expect(page.getByText("Tap to choose another one")).toBeVisible();
+    await download(page);
+    await press(page, /^Change your CV/);
     await goStep(page, "See your CV");
+    await press(page, "Word To change later in Word. The look is simpler.");
     await download(page);
     await page.waitForLoadState("networkidle");
     expect(leaks(watch.sent, words)).toEqual([]);
@@ -298,7 +409,14 @@ test("every step and the finished page are easy to reach at every width (TOOL-08
     if (step === "Languages") await press(page, "Kpelle");
     await check();
   }
-  await goStep(page, "See your CV");
+  await goStep(page, "Choose a look");
+  await title(page, "Choose a look");
+  await press(page, "Results first");
+  await check();
+  await press(page, "Use this look");
   await title(page, "Your CV is ready");
+  await page.getByLabel("Add a photo").check();
+  await page.getByText("Letters and headings").click();
+  await press(page, "Word To change later in Word. The look is simpler.");
   await check();
 });

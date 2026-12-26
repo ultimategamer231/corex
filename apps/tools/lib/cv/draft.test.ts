@@ -63,7 +63,11 @@ describe("a saved CV always opens (TOOL-04)", () => {
     expect(cv.order?.slice(0, 3)).toEqual(["skills", "work", "summary"]);
     expect(new Set(cv.order).size).toBe(cvSectionList.length);
     expect(cv.hidden).toEqual(["work"]);
-    expect(cv.style).toEqual({ color: null, titles: { work: "What I have done" } });
+    expect(cv.style).toEqual({
+      ...emptyCv().style,
+      color: null,
+      titles: { work: "What I have done" },
+    });
     expect(readCv(cv)).toEqual(cv);
   });
 });

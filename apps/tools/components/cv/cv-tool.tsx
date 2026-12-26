@@ -18,15 +18,16 @@ import { useStep } from "@/lib/use-step";
 import { useToday } from "@/lib/use-today";
 import { useWarm } from "@/lib/warm";
 import { type ChangeCv, StepBoxes, type Target, useFormProps, useTarget } from "./cv-form";
-import { CvColor, CvJoin, type CvPart, CvReady, editText, joinPage } from "./cv-ready";
+import { CvColor, type CvFile, CvLookPage, LookRow } from "./cv-look";
+import { CvJoin, type CvPart, CvReady, editText, joinPage, wordFile } from "./cv-ready";
 import { StepList } from "./step-list";
 
-const steps = ["start", ...cvStepList, "ready", "join", "after"] as const;
+const steps = ["start", ...cvStepList, "look", "ready", "join", "after"] as const;
 type Step = (typeof steps)[number];
 const isForm = (step: string): step is CvStep => (cvStepList as readonly string[]).includes(step);
 
 /** Next to the form on a computer: the CV as it is right now. */
-function Beside({ cv, change }: { cv: Cv; change: ChangeCv }) {
+function Beside({ cv, change, onLooks }: { cv: Cv; change: ChangeCv; onLooks: () => void }) {
   const { draw } = useCvDraw(cv, !useAccount());
   const { drawing, problem, again } = useDrawing(draw);
   const [first, ...others] = drawing?.pages ?? [];
@@ -52,7 +53,8 @@ function Beside({ cv, change }: { cv: Cv; change: ChangeCv }) {
           download.
         </p>
       )}
-      <div className="mt-5">
+      <div className="mt-5 grid gap-5">
+        <LookRow cv={cv} onLooks={onLooks} />
         <CvColor cv={cv} change={change} />
       </div>
     </>
@@ -139,6 +141,7 @@ export function CvTool() {
   const ready = read && today !== "";
   const [step, go] = useStep<Step>(steps);
   const [target, setTarget] = useState<Target>(null);
+  const [file, setFile] = useState<CvFile>("pdf");
   const person = useAccount();
   const wide = useWide();
   useWarm(() => [
@@ -156,6 +159,7 @@ export function CvTool() {
     ]),
     editText(),
     joinPage(),
+    wordFile(),
   ]);
 
   // Who comes back goes on where they stopped. It stays so until they leave the page.
@@ -166,13 +170,13 @@ export function CvTool() {
   const at: Step = step === "start" ? (start ?? "details") : step;
 
   // The address of a later step does not lead past an empty form.
-  const early = ready && !isForm(at) && isUntouched(cv);
+  const early = ready && !isForm(at) && at !== "look" && isUntouched(cv);
   const joining = early && at === "join" && !person;
   useEffect(() => {
     if (early && !joining) go("details", true);
   }, [early, joining, go]);
 
-  const place = isForm(at) ? at : "ready";
+  const place = isForm(at) ? at : at === "look" ? cv.at : "ready";
   useEffect(() => {
     if (ready && cv.at !== place && !isUntouched(cv)) change((now) => ({ ...now, at: place }));
   }, [ready, cv, place, change]);
@@ -204,6 +208,20 @@ export function CvTool() {
   if (joining)
     return <CvJoin onDone={() => go("details", true)} onBack={() => go("details", true)} />;
 
+  const onLooks = () => go("look");
+  if (ready && at === "look")
+    return (
+      <CvLookPage
+        cv={cv}
+        change={change}
+        // Chosen before the name is typed: on to the form.
+        onDone={() => {
+          if (cv.name.trim()) go("ready");
+          else onStep(isForm(cv.at) ? cv.at : "details");
+        }}
+      />
+    );
+
   if (ready && !isForm(at) && !early)
     return (
       <CvReady
@@ -211,7 +229,10 @@ export function CvTool() {
         change={change}
         today={today}
         part={at as CvPart}
+        file={file}
+        onFile={setFile}
         go={go}
+        onLooks={onLooks}
         onForm={() => onStep("details")}
         onBox={onBox}
       />
@@ -221,7 +242,14 @@ export function CvTool() {
   return (
     <ToolPage title="Write your CV" trail={[{ name: "CV" }]}>
       <Panel className="lg:grid lg:grid-cols-[230px_minmax(0,1fr)_minmax(0,430px)] lg:overflow-hidden">
-        <StepList cv={cv} step={shown} change={change} onStep={onStep} onReady={onReady} />
+        <StepList
+          cv={cv}
+          step={shown}
+          change={change}
+          onStep={onStep}
+          onReady={onReady}
+          onLooks={onLooks}
+        />
         <StepForm
           key={`${shown} ${ready}`}
           cv={cv}
@@ -237,7 +265,7 @@ export function CvTool() {
         <div className="border-l border-border bg-surface p-7 max-lg:hidden">
           <div className="sticky top-6">
             {wide && ready ? (
-              <Beside cv={cv} change={change} />
+              <Beside cv={cv} change={change} onLooks={onLooks} />
             ) : (
               <div className="aspect-[210/297] bg-white ring-1 ring-border" />
             )}

@@ -3,7 +3,16 @@
 import { Button } from "@corex/ui/components/button";
 import { Sheet } from "@corex/ui/components/sheet";
 import { cn } from "@corex/ui/lib/utils";
-import { Check, ChevronDown, ChevronUp, Eye, EyeOff, FileText, ListOrdered } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  EyeOff,
+  FileText,
+  LayoutTemplate,
+  ListOrdered,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { type CvSection, type CvStep, cvStepList, cvSteps } from "@/content/cv-steps";
@@ -169,12 +178,14 @@ export function StepList({
   change,
   onStep,
   onReady,
+  onLooks,
 }: {
   cv: Cv;
   step: CvStep;
   change: ChangeCv;
   onStep: (step: CvStep) => void;
   onReady: () => void;
+  onLooks: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [ordering, setOrdering] = useState(false);
@@ -269,6 +280,16 @@ export function StepList({
             >
               <FileText className="size-4" aria-hidden="true" />
               See your CV
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              className={cn(row, "text-primary hover:bg-tint")}
+              onClick={onLooks}
+            >
+              <LayoutTemplate className="size-4" aria-hidden="true" />
+              Choose a look
             </button>
           </li>
           <li>
