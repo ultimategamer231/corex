@@ -20,7 +20,7 @@ Only the things that need you. Claude updates this list after every block of wor
 | 10. New designs and rules | Today                                    | Ready for you |
 | 11. The review session    | Now: Hotel and Tools are finished        | Ready for you |
 | 12. Corex Tools           | When you have 20 minutes                 | Ready for you |
-| 13. Susu & Savings        | When you want it to start                | Ready for you |
+| 13. Susu & Savings        | Started. Next: its mock-up comes to you  | In progress   |
 
 All seven demos are live: College, School, Hospital & Clinic, Finance, Loyalty, Church and, since 29 December, Hotel.
 
@@ -372,7 +372,7 @@ About 20 minutes. The live database is ready for it.
 
 The next new product, built by the session that made the hotel, on its own branch. Its work is checked and merged from here.
 
-- [ ] **Start it:** paste the text of `prompt-susu-and-savings.md` from the chat into the hotel session, and attach `corex-products-v3.md`
+- [x] The session is started (29 December) and works on its mock-up
 - [ ] **Ask the Central Bank of Liberia,** in writing: "Does a susu collector, or a savings club that lends to its own members, need a license or a registration? Does a company that only sells them the software need one?" It can be designed and built before the answer, but not sold
 - [ ] **Show the mock-up to two susu collectors** before you approve it. Ask what goes wrong today when money is missing
 - [ ] **Approve the mock-up,** then the plan and the prices
