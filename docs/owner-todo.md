@@ -338,7 +338,7 @@ Free QR codes, invoices, CVs and PDF tools, checked and taken in on 26 December 
 
 About 20 minutes. The live database is ready for it.
 
-- [ ] **Step 1. Create the project in Vercel**
+- [x] **Step 1. Create the project in Vercel** (seen on 29 December)
   - **Add New**, **Project**, and choose the `corex` repository.
   - Name: `corex-tools`
   - Root Directory: `apps/tools`
@@ -356,7 +356,7 @@ About 20 minutes. The live database is ready for it.
   - Then **Deployments**, the three dots next to the newest one, **Redeploy**. Settings work only after that.
 - [ ] **Step 3. Give it its address**
   - In Vercel: the project, **Settings**, **Domains**, add `tools.corexlr.com`.
-  - In Cloudflare: add a **CNAME** named `tools` to the address Vercel shows, with a grey cloud.
+  - In Cloudflare: add a **CNAME** named `tools` to the address Vercel shows, with a grey cloud. On 29 December this one was not there yet
 - [ ] **Step 4. Tell Claude it is online.** Then the website and the Business Hub show their links to the tools
 
 ### When it is online
