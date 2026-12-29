@@ -245,8 +245,15 @@ test("Try a live demo lets a visitor choose a system", async ({ page }, testInfo
     const hrefs = await dialog
       .getByRole("link")
       .evaluateAll((all) => all.map((el) => el.getAttribute("href")));
-    expect(hrefs).toHaveLength(5);
-    for (const [i, name] of ["school", "clinic", "finance", "loyalty", "church"].entries()) {
+    expect(hrefs).toHaveLength(6);
+    for (const [i, name] of [
+      "school",
+      "clinic",
+      "finance",
+      "loyalty",
+      "church",
+      "hotel",
+    ].entries()) {
       expect(hrefs[i]).toMatch(new RegExp(`^https://demo-${name}\\.[^/]+/login$`));
     }
     await expectNoSeriousA11yViolations(page);
