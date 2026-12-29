@@ -4,7 +4,7 @@
 // (OFF-04).
 import { expect, type Page, test } from "@playwright/test";
 import { neverStored } from "../../apps/clinic/lib/offline-pages";
-import { outboxItems } from "../helpers";
+import { outboxItems, secondLoads } from "../helpers";
 import { confirm, HOME, open, signInAs } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
@@ -191,7 +191,7 @@ test("after signing out, a device without internet says so and shows nothing of 
   await context.setOffline(false);
 });
 
-test("medical pages are never kept on the device (SPEC.md 10.1)", async ({ page }) => {
+test("medical pages are never kept on the device (SPEC.md 10.1)", async ({ page, context }) => {
   await signInAs(page, "clinician");
   // Wait until the service worker controls the page, so later pages go through it.
   await page.evaluate(async () => {
@@ -203,8 +203,12 @@ test("medical pages are never kept on the device (SPEC.md 10.1)", async ({ page 
     }
   });
   await open(page, "/patients?q=Kamara");
+  // A page that is never kept is not loaded a second time to keep it.
+  const second = secondLoads(context);
   await page.getByRole("link", { name: "Kebeh Kamara" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Kebeh Kamara" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(second.filter(neverStored)).toEqual([]);
   const patientPath = new URL(page.url()).pathname;
   await open(page, "/queue");
   await open(page, patientPath);

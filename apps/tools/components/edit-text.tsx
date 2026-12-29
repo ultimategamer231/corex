@@ -46,6 +46,7 @@ export default function EditText({
       {shown ? (
         <BottomSheet title={shown.heading ?? "Change this text"}>
           <form
+            method="post"
             className="mt-5 grid gap-5"
             onSubmit={(event) => {
               event.preventDefault();

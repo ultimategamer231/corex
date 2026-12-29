@@ -1,8 +1,17 @@
+import { execFileSync } from "node:child_process";
 import { type BrowserContext, expect, type Page } from "@playwright/test";
 import { outboxItems } from "../helpers";
 import { open, type Role, signInAs as signIn } from "../hotel/helpers";
 
 export const SCHEMA = "e2e_hotel_offline";
+
+/** Builds the fixture hotel anew. */
+export const seed = () =>
+  execFileSync(
+    "node",
+    ["packages/db/src/cli/fixture.ts", "--schema", SCHEMA, "--product", "hotel"],
+    { stdio: "inherit" },
+  );
 
 export async function signInAs(page: Page, role: Role) {
   await signIn(page, role, SCHEMA);

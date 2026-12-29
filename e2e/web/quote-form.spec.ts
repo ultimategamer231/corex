@@ -52,3 +52,16 @@ test.describe("quote form", () => {
     ).toBeVisible();
   });
 });
+
+test.describe("before the scripts are there", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("what was typed does not end in the address", async ({ page }) => {
+    await page.goto("/contact");
+    await page.getByLabel("Your name").fill("Sample Person");
+    const sent = page.waitForRequest((request) => request.isNavigationRequest());
+    await page.locator("form button[type=submit]").first().click();
+    expect((await sent).method()).toBe("POST");
+    expect(page.url()).not.toContain("Sample");
+  });
+});

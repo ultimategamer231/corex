@@ -108,6 +108,7 @@ export function Counter({ mode, currency, words, timezone, initial }: Props) {
         </div>
       ) : null}
       <form
+        method="post"
         className="flex flex-col gap-1.5"
         aria-label="Find the guest"
         onSubmit={(event: FormEvent) => {

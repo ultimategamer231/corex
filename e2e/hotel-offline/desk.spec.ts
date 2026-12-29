@@ -2,7 +2,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { outboxItems, setWidth } from "../helpers";
 import { look, unique } from "../hotel/helpers";
-import { cut, everythingStored, kept, open, reconnect, signInAs } from "./helpers";
+import { cut, everythingStored, kept, open, reconnect, seed, signInAs } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -14,7 +14,9 @@ const signOut = async (page: Page) => {
 
 /** The computer of the front desk, as one browser through all these tests. */
 let desk: Page;
-test.beforeAll(async ({ browser }) => {
+test.beforeAll(async ({ browser }, testInfo) => {
+  // The tests build on each other, so a second try begins with a new hotel.
+  if (testInfo.retry > 0) seed();
   desk = await (await browser.newContext()).newPage();
   desk.setDefaultTimeout(10_000);
 });

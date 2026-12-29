@@ -1,5 +1,6 @@
 // The restaurant and the housekeeper on the day the internet is away (HOT-21).
 import { expect, type Page, test } from "@playwright/test";
+import { secondLoads } from "../helpers";
 import { look, unique } from "../hotel/helpers";
 import { cut, everythingStored, kept, open, reconnect, signInAs } from "./helpers";
 
@@ -88,4 +89,21 @@ test("the housekeeper writes down what was found", async ({ page, context }, tes
   await reconnect(page, context);
   await open(page, "/found");
   await expect(page.getByText(what)).toBeVisible();
+});
+
+test("moving through the hotel loads every page once", async ({ page, context }) => {
+  await signInAs(page, "manager");
+  await open(page, "/rooms");
+  const second = secondLoads(context);
+  const menu = page.getByRole("navigation", { name: "Main" });
+  for (const [name, path] of [
+    ["Calendar", "/calendar"],
+    ["Bookings", "/bookings"],
+    ["Guests", "/guests"],
+  ] as const) {
+    await menu.getByRole("link", { name, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await page.waitForLoadState("networkidle");
+  }
+  expect(second).toEqual([]);
 });

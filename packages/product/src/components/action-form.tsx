@@ -106,7 +106,10 @@ export function ActionForm({
 
   return (
     <FormContext value={{ state, pending }}>
+      {/* The method only counts before the scripts are there: "get" would put what was typed,
+          a password too, in the address. */}
       <form
+        method="post"
         ref={formRef}
         noValidate
         className={cn("flex flex-col gap-4", className)}

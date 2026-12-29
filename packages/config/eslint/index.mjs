@@ -31,6 +31,16 @@ const config = [
       ...jsxA11y.flatConfigs.strict.rules,
       "no-console": "error",
       "no-debugger": "error",
+      "no-restricted-syntax": [
+        "error",
+        {
+          // Sent before the scripts are there, a form without a method puts everything that was
+          // typed, a password too, in the address: the history and the logs keep it.
+          selector:
+            "JSXOpeningElement[name.name='form']:has(> JSXAttribute[name.name='onSubmit']):not(:has(> JSXAttribute[name.name='method']))",
+          message: 'A form with onSubmit needs method="post".',
+        },
+      ],
       eqeqeq: ["error", "smart"],
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-non-null-assertion": "error",

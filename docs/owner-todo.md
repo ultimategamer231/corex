@@ -2,26 +2,27 @@
 
 Only the things that need you. Claude updates this list after every block of work.
 
-**Last updated:** 26 December 2026
+**Last updated:** 29 December 2026
 
 ## At a glance
 
-| Part                      | When                              | Status        |
-| ------------------------- | --------------------------------- | ------------- |
-| 1. Check the School demo  | Now                               | Ready for you |
-| 2. Android app            | When you have time                | Ready for you |
-| 3. Small things           | No hurry                          | Ready for you |
-| 4. Corex Loyalty          | After part 1                      | Ready for you |
-| 5. Corex Church           | With part 4                       | Ready for you |
-| 6. Hospital & Clinic      | After part 1                      | Ready for you |
-| 7. Business Hub           | When you have time                | Ready for you |
-| 8. Hotel & Guesthouse     | Pending, when you have 20 minutes | Ready for you |
-| 9. Monthly billing        | Today                             | Ready for you |
-| 10. New designs and rules | Today                             | Ready for you |
-| 11. The review session    | Now: Hotel and Tools are finished | Ready for you |
-| 12. Corex Tools           | Pending, when you have 20 minutes | Ready for you |
+| Part                      | When                                     | Status        |
+| ------------------------- | ---------------------------------------- | ------------- |
+| 1. Check the School demo  | Now                                      | Ready for you |
+| 2. Android app            | When you have time                       | Ready for you |
+| 3. Small things           | No hurry                                 | Ready for you |
+| 4. Corex Loyalty          | After part 1                             | Ready for you |
+| 5. Corex Church           | With part 4                              | Ready for you |
+| 6. Hospital & Clinic      | After part 1                             | Ready for you |
+| 7. Business Hub           | When you have time                       | Ready for you |
+| 8. Hotel & Guesthouse     | Online. Try it and show it to two owners | Ready for you |
+| 9. Monthly billing        | Today                                    | Ready for you |
+| 10. New designs and rules | Today                                    | Ready for you |
+| 11. The review session    | Now: Hotel and Tools are finished        | Ready for you |
+| 12. Corex Tools           | When you have 20 minutes                 | Ready for you |
+| 13. Susu & Savings        | Started. Next: its mock-up comes to you  | In progress   |
 
-All six demos are live since 24 December: College, School, Hospital & Clinic, Finance, Loyalty and Church.
+All seven demos are live: College, School, Hospital & Clinic, Finance, Loyalty, Church and, since 29 December, Hotel.
 
 ---
 
@@ -260,40 +261,9 @@ A new product, built by a second Claude session on its own branch. It never merg
 
 Prices and smaller decisions are in [decisions.md](decisions.md#hotel). Read first: the money rules (HOTEL-11, 15 to 23) and what happens without internet (HOTEL-24 to 33).
 
-### Put the demo online
+### The demo is online
 
-The same work as for Loyalty and Church, about 20 minutes.
-
-The sample data is in place since 25 December, so you can start with step 1.
-
-- [ ] **Step 1. Let the app reach its data**
-  - In Supabase, the **demo** project: **Project Settings**, **Data API**, **Exposed schemas**.
-  - Add `demo_hotel` and save.
-- [ ] **Step 2. Create the project in Vercel**
-  - **Add New**, **Project**, and choose the `corex` repository.
-  - Name: `corex-demo-hotel`
-  - Root Directory: `apps/hotel`
-- [ ] **Step 3. Add its settings**
-  - In Vercel: the project, **Settings**, **Environment Variables**, **Add**. Tick **Production** and **Preview**.
-  - Copy and paste these five, exactly as they are:
-    - `DEMO_MODE` = `true`
-    - `NEXT_PUBLIC_DB_SCHEMA` = `demo_hotel`
-    - `NEXT_PUBLIC_STORAGE_BUCKET` = `demo_hotel`
-    - `NEXT_PUBLIC_ROOT_DOMAIN` = `corexlr.com`
-    - `APP_URL` = `https://demo-hotel.corexlr.com`
-  - Get these three from Supabase, the **demo** project, **Project Settings**:
-    - `NEXT_PUBLIC_SUPABASE_URL` = the **Project URL**, under **Data API**
-    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = the **publishable** key, under **API Keys**. Older name: **anon public**.
-    - `SUPABASE_SERVICE_ROLE_KEY` = the **secret** key, under **API Keys**. Older name: **service_role**. Turn on **Sensitive** for this one, and never send it to anyone.
-  - Then **Deployments**, the three dots next to the newest one, **Redeploy**. Settings work only after that.
-- [ ] **Step 4. Give it its address**
-  - In Vercel: the project, **Settings**, **Domains**, add `demo-hotel.corexlr.com`.
-  - In Cloudflare: add a **CNAME** named `demo-hotel` to the address Vercel shows, with a grey cloud.
-- [ ] **Step 5. Allow its address for sign-in**
-  - In Supabase, the demo project: **Authentication**, **URL Configuration**, **Redirect URLs**.
-  - Add `https://demo-hotel.corexlr.com/**`.
-- [ ] **Step 6. Tell Claude it is online**
-  - Claude checks it and changes the website's buttons to **Try the demo**.
+- [x] You put it online, and Claude checked it on 29 December: demo-hotel.corexlr.com opens, one click signs in, and the booking page shows rooms and prices. The website's buttons now say **Try the demo**, and Corex Admin watches the address
 
 ### Try it
 
@@ -398,7 +368,22 @@ About 20 minutes. The live database is ready for it.
 
 ---
 
+## 13. Susu & Savings
+
+The next new product, built by the session that made the hotel, on its own branch. Its work is checked and merged from here.
+
+- [x] The session is started (29 December) and works on its mock-up
+- [ ] **Ask the Central Bank of Liberia,** in writing: "Does a susu collector, or a savings club that lends to its own members, need a license or a registration? Does a company that only sells them the software need one?" It can be designed and built before the answer, but not sold
+- [ ] **Show the mock-up to two susu collectors** before you approve it. Ask what goes wrong today when money is missing
+- [ ] **Approve the mock-up,** then the plan and the prices
+
+---
+
 ## Done
+
+**29 December 2026**
+
+- [x] The Hotel demo is online: demo-hotel.corexlr.com
 
 **26 December 2026**
 

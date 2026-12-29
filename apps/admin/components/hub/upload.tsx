@@ -104,6 +104,7 @@ function UploadForm({
   const errors = result.fieldErrors ?? {};
   return (
     <form
+      method="post"
       ref={formRef}
       noValidate
       aria-label={label}

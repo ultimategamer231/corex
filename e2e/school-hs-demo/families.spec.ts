@@ -127,11 +127,17 @@ test("the Principal adds a date that a parent sees; sample dates stay", async ({
   const added = page.getByRole("button", { name: new RegExp(title) }).locator("visible=true");
   await expect(added).toBeVisible();
 
-  // A sample date cannot be removed.
+  // A sample date cannot be removed. In the last week of a month the next month begins with
+  // the days of this one, so the dates that the tests add are left out.
   await page.getByRole("link", { name: "Later" }).click();
   await page.waitForURL(/month=/);
   await page.waitForLoadState("networkidle");
-  await page.getByRole("table").getByRole("button").first().click();
+  await page
+    .getByRole("table")
+    .getByRole("button")
+    .filter({ hasNotText: /Choir|Debate/ })
+    .first()
+    .click();
   await page.getByRole("button", { name: "Remove this date" }).click();
   await expect(page.getByText(/cannot change sample records/)).toBeVisible();
 

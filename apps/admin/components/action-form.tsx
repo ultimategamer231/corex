@@ -55,6 +55,7 @@ export function ActionForm({
   return (
     <FormContext value={{ state, pending }}>
       <form
+        method="post"
         ref={formRef}
         noValidate
         className={cn("flex flex-col gap-4", className)}

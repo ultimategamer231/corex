@@ -569,6 +569,7 @@ function Guests({
   return (
     <>
       <form
+        method="post"
         key={formKey}
         noValidate
         aria-label="Welcome a guest"

@@ -175,7 +175,7 @@ test("Church Management is a system of its own, with its prices and its demo", a
   await expect(page.locator("#f-product")).toHaveValue("church");
 });
 
-test("Hotel & Guesthouse Management has its prices, its features and a way to ask", async ({
+test("Hotel & Guesthouse Management has its prices, its features and its demo", async ({
   page,
 }) => {
   await page.goto("/software/hotel");
@@ -184,11 +184,11 @@ test("Hotel & Guesthouse Management has its prices, its features and a way to as
   await expect(page.getByText("$75 a month, plus $150 setup")).toBeVisible();
   await expect(page.getByText("$400 a year or $40 a month")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Choose your features" })).toBeVisible();
-  // Until the demo has its address, its buttons ask for a demonstration.
-  await expect(page.getByRole("link", { name: "Try the Hotel demo" })).toHaveCount(0);
-  await expect(
-    page.getByRole("main").getByRole("link", { name: "Ask for a demonstration" }).first(),
-  ).toHaveAttribute("href", /^https:\/\/wa\.me\//);
+  await expect(page.getByRole("link", { name: "Try the Hotel demo" })).toHaveAttribute(
+    "href",
+    /^https:\/\/demo-hotel\..+\/login$/,
+  );
+  await expect(page.getByRole("link", { name: "Ask for a demonstration" })).toHaveCount(0);
   await page.goto("/software/on-request");
   await expect(page.getByRole("heading", { name: "Hotel & Guesthouse" })).toHaveCount(0);
   await page.goto("/contact?product=hotel");
@@ -245,8 +245,15 @@ test("Try a live demo lets a visitor choose a system", async ({ page }, testInfo
     const hrefs = await dialog
       .getByRole("link")
       .evaluateAll((all) => all.map((el) => el.getAttribute("href")));
-    expect(hrefs).toHaveLength(5);
-    for (const [i, name] of ["school", "clinic", "finance", "loyalty", "church"].entries()) {
+    expect(hrefs).toHaveLength(6);
+    for (const [i, name] of [
+      "school",
+      "clinic",
+      "finance",
+      "loyalty",
+      "church",
+      "hotel",
+    ].entries()) {
       expect(hrefs[i]).toMatch(new RegExp(`^https://demo-${name}\\.[^/]+/login$`));
     }
     await expectNoSeriousA11yViolations(page);
