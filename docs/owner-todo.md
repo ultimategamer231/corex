@@ -19,7 +19,8 @@ Only the things that need you. Claude updates this list after every block of wor
 | 9. Monthly billing        | Today                                    | Ready for you |
 | 10. New designs and rules | Today                                    | Ready for you |
 | 11. The review session    | Now: Hotel and Tools are finished        | Ready for you |
-| 12. Corex Tools           | **Next**, about 20 minutes               | Ready for you |
+| 12. Corex Tools           | When you have 20 minutes                 | Ready for you |
+| 13. Susu & Savings        | When you want it to start                | Ready for you |
 
 All seven demos are live: College, School, Hospital & Clinic, Finance, Loyalty, Church and, since 29 December, Hotel.
 
@@ -364,6 +365,17 @@ About 20 minutes. The live database is ready for it.
 - [ ] **Try the account:** make one with your own email, look whether the code lands in the inbox or in Spam, and tell Claude
 - [ ] **Read the privacy page** (tools.corexlr.com/privacy) once and say whether anything in it should be different
 - [ ] **Try the PDF tools on a cheap phone:** put 10 photos in one PDF, and join two files. Tell Claude if the phone becomes slow or the page closes
+
+---
+
+## 13. Susu & Savings
+
+The next new product, built by the session that made the hotel, on its own branch. Its work is checked and merged from here.
+
+- [ ] **Start it:** paste the text of `prompt-susu-and-savings.md` from the chat into the hotel session, and attach `corex-products-v3.md`
+- [ ] **Ask the Central Bank of Liberia,** in writing: "Does a susu collector, or a savings club that lends to its own members, need a license or a registration? Does a company that only sells them the software need one?" It can be designed and built before the answer, but not sold
+- [ ] **Show the mock-up to two susu collectors** before you approve it. Ask what goes wrong today when money is missing
+- [ ] **Approve the mock-up,** then the plan and the prices
 
 ---
 
