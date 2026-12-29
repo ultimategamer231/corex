@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, type TestInfo } from "@playwright/test";
+import { type BrowserContext, expect, type Page, type TestInfo } from "@playwright/test";
 
 /** Widths checked on every page: small phone, mockup phone, tablet, desktop. */
 export const widths = [360, 390, 768, 1440] as const;
@@ -115,4 +115,21 @@ export function outboxItems(
     db.close();
     return items;
   }, `corex-${app}-`);
+}
+
+/** The pages that the service worker loads by itself, while a person moves through the app. */
+export function secondLoads(context: BrowserContext): string[] {
+  const pages: string[] = [];
+  context.on("request", (request) => {
+    const { pathname, searchParams } = new URL(request.url());
+    if (
+      request.serviceWorker() &&
+      request.method() === "GET" &&
+      !request.headers()["service-worker-navigation-preload"] &&
+      !searchParams.has("_rsc") &&
+      !/^\/(_next|serwist|api|~offline)|\.\w+$/.test(pathname)
+    )
+      pages.push(pathname);
+  });
+  return pages;
 }

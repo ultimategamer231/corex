@@ -27,3 +27,13 @@ export function withoutDocuments<T extends { handler: unknown }>(caching: T[]): 
   }
   return caching;
 }
+
+/**
+ * After every step to another page the browser asks the worker to load that page again, to
+ * keep it. For a page that is never kept that would only cost mobile data, so nothing is loaded.
+ */
+export const noSecondLoad = (neverStored: (pathname: string) => boolean) => ({
+  matcher: ({ event, url }: { event: Pick<Event, "type">; url: URL }): boolean =>
+    event.type === "message" && neverStored(url.pathname),
+  handler: (): Promise<Response> => Promise.resolve(new Response(null, { status: 204 })),
+});

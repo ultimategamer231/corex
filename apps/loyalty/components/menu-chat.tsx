@@ -163,6 +163,7 @@ export function MenuChat({
       ) : null}
       <div ref={end} className={onPhone ? "scroll-mb-48" : "scroll-mb-4"} />
       <form
+        method="post"
         aria-label={`Ask about the ${menuWord}`}
         onSubmit={(e) => {
           e.preventDefault();

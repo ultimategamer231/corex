@@ -54,6 +54,7 @@ export function ImportForm({ branches }: { branches: { id: string; name: string 
   const ready = result && !stale && !result.askDates && result.added + result.filled > 0;
   return (
     <form
+      method="post"
       ref={form}
       className="flex max-w-4xl flex-col gap-5"
       aria-label="Import from Excel"

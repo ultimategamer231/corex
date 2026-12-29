@@ -182,7 +182,7 @@ describe("AppShell", () => {
         nav={nav}
         user={{ displayName: "Jartu Kollie", roleLabel: "Registrar" }}
       >
-        <form aria-label="Save" onSubmit={(e) => e.preventDefault()}>
+        <form method="post" aria-label="Save" onSubmit={(e) => e.preventDefault()}>
           <button type="submit">Save</button>
         </form>
         <form role="search" aria-label="Find">

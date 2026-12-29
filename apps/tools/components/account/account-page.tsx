@@ -165,6 +165,7 @@ function Account({ person, onGone }: { person: Person; onGone: (notice: string) 
     <ToolPage title="Your account" trail={trail}>
       <Panel className="mx-auto max-w-[640px] overflow-hidden">
         <form
+          method="post"
           noValidate
           onSubmit={submit}
           aria-busy={busy}

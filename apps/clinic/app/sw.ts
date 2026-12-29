@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 // Service worker (SPEC.md 10.2): caches the app shell and static assets, keeps the
 // few pages that work offline, and shows /~offline for any other page.
-import { withoutDocuments } from "@corex/core/offline/worker";
+import { noSecondLoad, withoutDocuments } from "@corex/core/offline/worker";
 import { defaultCache } from "@serwist/turbopack/worker";
 import { NetworkOnly, type PrecacheEntry, Serwist, type SerwistGlobalConfig } from "serwist";
 import { neverStored } from "../lib/offline-pages";
@@ -28,6 +28,7 @@ const serwist = new Serwist({
   clientsClaim: true,
   navigationPreload: true,
   runtimeCaching: [
+    noSecondLoad(neverStored),
     ...NEVER_STORED.map((matcher) => ({ matcher, handler: new NetworkOnly() })),
     // Documents at any other address are answered but not kept.
     ...withoutDocuments(defaultCache),

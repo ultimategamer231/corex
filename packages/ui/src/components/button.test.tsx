@@ -66,7 +66,7 @@ describe("Button", () => {
   it("does not submit forms unless type is submit", async () => {
     const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
     render(
-      <form onSubmit={onSubmit}>
+      <form method="post" onSubmit={onSubmit}>
         <Button>Add row</Button>
         <Button type="submit">Save</Button>
       </form>,

@@ -106,6 +106,7 @@ function QuoteFormRound({
 
   return (
     <form
+      method="post"
       noValidate
       onSubmit={(e) => void handleSubmit(onValid)(e)}
       className="flex flex-col gap-6"

@@ -187,6 +187,7 @@ export function Join({
           </div>
         ) : null}
         <form
+          method="post"
           noValidate
           onSubmit={submit}
           className="grid grid-cols-1 gap-5 p-4 pt-5 pb-6 sm:p-6"

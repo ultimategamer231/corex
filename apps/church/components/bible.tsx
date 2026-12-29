@@ -179,6 +179,7 @@ export function Bible({
     <div className="grid items-start gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)_18.5rem]">
       <Card className="flex flex-col gap-4 p-4">
         <form
+          method="post"
           role="search"
           onSubmit={(e) => {
             e.preventDefault();
