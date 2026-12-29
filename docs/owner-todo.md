@@ -20,7 +20,8 @@ Only the things that need you. Claude updates this list after every block of wor
 | 10. New designs and rules | Today                                    | Ready for you |
 | 11. The review session    | Now: Hotel and Tools are finished        | Ready for you |
 | 12. Corex Tools           | When you have 20 minutes                 | Ready for you |
-| 13. Susu & Savings        | Started. Next: its mock-up comes to you  | In progress   |
+| 13. Susu & Savings        | Waits until the point of sale is shown   | On hold       |
+| 14. Point of sale         | First now, for a client's demo           | Ready for you |
 
 All seven demos are live: College, School, Hospital & Clinic, Finance, Loyalty, Church and, since 29 December, Hotel.
 
@@ -376,6 +377,19 @@ The next new product, built by the session that made the hotel, on its own branc
 - [ ] **Ask the Central Bank of Liberia,** in writing: "Does a susu collector, or a savings club that lends to its own members, need a license or a registration? Does a company that only sells them the software need one?" It can be designed and built before the answer, but not sold
 - [ ] **Show the mock-up to two susu collectors** before you approve it. Ask what goes wrong today when money is missing
 - [ ] **Approve the mock-up,** then the plan and the prices
+
+---
+
+## 14. Point of sale
+
+For supermarkets, shops and restaurants. It goes before Susu & Savings, because a client will see its demo. It is the first demo with a look of its own.
+
+- [ ] **Fill in the three lines about the client** at the top of the prompt: kind of business, day of the demo, what they asked for
+- [ ] **Paste the prompt** into the session that built the hotel, and attach the zip and the two pictures
+- [ ] **Choose the look and approve the mock-up and the plan.** They come together
+- [ ] **Approve the prices.** Nothing about a price goes online before that
+- [ ] **Paste its handover here** when the first release is ready. Claude checks it, merges it and tells you how to put the demo online
+- [ ] **Show the demo to the client** on a tablet
 
 ---
 
