@@ -1068,7 +1068,6 @@ export const products: Record<ProductSlug, Product> = {
         subdomain: "demo-hotel",
         button: "Try the Hotel demo",
         roles: ["Owner", "Manager", "Front desk", "Housekeeper", "Restaurant", "Guest"],
-        soon: "We bring the demo to you. Book a room as a guest, then see it as the front desk, the housekeeper and the owner.",
       },
     ],
     priceIds: ["hotel"],

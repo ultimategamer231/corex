@@ -27,6 +27,7 @@ describe("status check addresses", () => {
       "https://demo-finance.corexlr.com",
       "https://demo-loyalty.corexlr.com",
       "https://demo-church.corexlr.com",
+      "https://demo-hotel.corexlr.com",
     ]);
     expect(
       publicTargets({

@@ -4,7 +4,7 @@ Running log for the Corex MVP build. Read this first at the start of every sessi
 
 ## Current status
 
-Updated 26 December 2026. The release with the School demo upgrade, Corex Loyalty and Corex Church is merged (#62) and live: all six Vercel projects deployed, the six demo databases rebuilt, admin migrations 0015 and 0016 applied. The hospital (H1 to H13) followed the same day (#63) and is live too, with admin migration 0017. Autopilot is on (`CLAUDE.md`, `docs/decisions.md`).
+Updated 29 December 2026. The release with the School demo upgrade, Corex Loyalty and Corex Church is merged (#62) and live: all six Vercel projects deployed, the six demo databases rebuilt, admin migrations 0015 and 0016 applied. The hospital (H1 to H13) followed the same day (#63) and is live too, with admin migration 0017. Autopilot is on (`CLAUDE.md`, `docs/decisions.md`).
 
 | Part                                                   | State                                                                                                                                                    | Where to read more                                         |
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -15,11 +15,11 @@ Updated 26 December 2026. The release with the School demo upgrade, Corex Loyalt
 | Hospital & Clinic Management (upgrade of Clinic)       | Mock-ups approved, plan written; blocks H1 to H13 done and live since 24 December                                                                        | `docs/clinic-plan.md`, `docs/clinic-upgrade.md`            |
 | Business Hub (corexlr.com/hub)                         | Built, audited and verified (B1 to B8), released on 24 December 2026 with the owner's approval; the three workbooks are still to be checked and uploaded | `docs/business-hub-plan.md`, `docs/audits/business-hub.md` |
 | Monthly billing and maintenance (Corex Admin)          | Live since 25 December 2026, with the end of a subscription (no grace)                                                                                   | `docs/monthly-billing-plan.md`, `docs/SPEC-ADMIN.md` 9.7   |
-| Hotel & Guesthouse Management (new product)            | Built and audited; merged 25 December 2026. The demo waits for its Vercel project (owner-todo part 8)                                                    | `docs/hotel-plan.md`, `apps/hotel/README.md`               |
+| Hotel & Guesthouse Management (new product)            | Built and audited; demo live since 29 December 2026                                                                                                      | `docs/hotel-plan.md`, `apps/hotel/README.md`               |
 | Corex Tools (free tools)                               | Built and audited; merged 26 December 2026. Waits for its Vercel project (owner-todo part 12)                                                            | `docs/tools-plan.md`, `apps/tools/README.md`               |
 | Corex Admin for Android                                | Blocks M1 to M4 built and merged; **not yet run on a real phone**; M5 remains                                                                            | `docs/admin-android-plan.md` (status at the top)           |
 
-**What is next:** the owner puts the hotel demo and Corex Tools online (owner-todo parts 8 and 12), and starts the review session (part 11). Next products: Susu & Savings, then Shop & Stock. Then the College upgrade, when the owner has chosen from the ideas.
+**What is next:** the owner puts Corex Tools online (owner-todo part 12), and starts the review session (part 11). Next products: Susu & Savings, then Shop & Stock. Then the College upgrade, when the owner has chosen from the ideas.
 
 **Paused: the Android app, in order**
 
@@ -263,6 +263,7 @@ Updated 26 December 2026. The release with the School demo upgrade, Corex Loyalt
 - D164 (2026-12-26): the nightly **Demo reset** of the hotel failed on its first night. The story depends on the weekday and was only ever built on 24 and 25 December. Five causes: an event before the first hall, two cancelled bookings on the same room and nights, more spent than was in the cash box on the first day, a guest who asked money back without having paid, and with two expenses on one day the Manager's limit. Fixed one by one, played for 28 days in a row, and `demo-hotel.db.test.ts` now builds it for every weekday.
 - **Release of Corex Tools** (2026-12-26) #71 merged (`6b5735d`). Live: `admin/0022_tools`, the eight Vercel projects, all seven demo databases rebuilt (hotel 657 bookings). GitHub's first run found a page wider than a small phone (hospital, pharmacy) and a menu button under 44px (Tools); both fixed, the first in the shared button.
 - **Demo sign-in, a wrong message** (2026-12-26, decision 258): found on the live hospital demo after the release. Next.js hands a redirect of a server action to the caller as an error, and a `catch` around the action must let it pass: `isLeaving` in `@corex/product/leaving`. The demo tests now watch for messages that flash by.
+- **Hotel demo online** (2026-12-29) The owner put demo-hotel.corexlr.com online; checked: sign-in, dashboard, booking page with rooms and prices. The website's buttons open it, and Corex Admin's status check includes it.
 
 ## Owner answers (2026-10-23, 2026-10-24)
 
