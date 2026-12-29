@@ -1007,7 +1007,7 @@ async function calendar(ctx: SeedContext, semester: Term): Promise<void> {
 }
 
 /**
- * The activity log of the last days, made from the sample records themselves: attendance
+ * The activity log of the last school days, made from the sample records themselves: attendance
  * taken, grades submitted and approved, payments recorded and checked, announcements.
  * Runs after the seed, which itself is not logged.
  */
@@ -1018,12 +1018,14 @@ export async function seedHighSchoolActivity(ctx: SeedContext): Promise<void> {
       `insert into ${s}.audit_events (created_at, actor_id, action, table_name, record_id, before, after, reason) ${query}`,
       params,
     );
-  // About a minute apart per class, so that each sheet is its own entry.
+  // About a minute apart per class, so that each sheet is its own entry. School days, not
+  // days: after a holiday or a break the log would be almost empty.
   await log(
     `select a.date + time '08:05' + dense_rank() over (order by a.class_ref_id) * interval '71 seconds',
        a.recorded_by, 'create', 'attendance', a.id::text, null, to_jsonb(a), null
-     from ${s}.attendance a where a.date >= $1::date and a.date < $2::date`,
-    [day(-4), day()],
+     from ${s}.attendance a where a.date in (
+       select distinct date from ${s}.attendance where date < $1::date order by date desc limit 4)`,
+    [day()],
   );
   await log(
     `select p.submitted_at + dense_rank() over (order by p.section_subject_id) * interval '47 seconds',

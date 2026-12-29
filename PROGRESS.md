@@ -264,6 +264,7 @@ Updated 29 December 2026. The release with the School demo upgrade, Corex Loyalt
 - **Release of Corex Tools** (2026-12-26) #71 merged (`6b5735d`). Live: `admin/0022_tools`, the eight Vercel projects, all seven demo databases rebuilt (hotel 657 bookings). GitHub's first run found a page wider than a small phone (hospital, pharmacy) and a menu button under 44px (Tools); both fixed, the first in the shared button.
 - **Demo sign-in, a wrong message** (2026-12-26, decision 258): found on the live hospital demo after the release. Next.js hands a redirect of a server action to the caller as an error, and a `catch` around the action must let it pass: `isLeaving` in `@corex/product/leaving`. The demo tests now watch for messages that flash by.
 - **Hotel demo online** (2026-12-29) The owner put demo-hotel.corexlr.com online; checked: sign-in, dashboard, booking page with rooms and prices. The website's buttons open it, and Corex Admin's status check includes it.
+- **Tests that depended on the date** (2026-12-29) The High School demo's activity log now shows the last four school days, also after a holiday (it was almost empty); the calendar test no longer trips over the last week of a month. The hotel's offline tests begin with a new hotel on a second try.
 
 ## Owner answers (2026-10-23, 2026-10-24)
 
