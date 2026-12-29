@@ -449,7 +449,7 @@ Patient search/registration · Patient profile (demographics, allergies banner, 
 
 ## 9. Financial Management System (`apps/finance`)
 
-A cash-flow, invoice and payroll manager for small businesses and NGOs. Not a full accounting package; the UI and reports must not call themselves "accounting" or "balance sheet".
+A complete accounting system for small businesses, and later NGOs (owner's decision of 29 December 2026; it replaces "not a full accounting package"). `docs/finance-plan.md` holds the new rules (FIN-09 and up), the tables, the packages and the order of the blocks, and wins over this section where they differ. Until its blocks are built, this section describes the system as it is today.
 
 ### 9.1 Roles
 
@@ -504,6 +504,8 @@ Dashboard (income vs expenses by month chart, expenses by category, balances per
 ### 10.1 Rule
 
 **Offline mode only creates new records. Editing or deleting existing records always requires a connection.** New records cannot conflict, which removes merge logic from the MVP.
+
+Finance goes further (owner's decision of 29 December 2026): a business can keep its books for a week without internet, on devices the Owner allowed. `docs/finance-plan.md` says what works, what waits and who wins when two people changed the same thing. Booked entries are still only added to.
 
 | App | Works offline | Requires connection |
 | --- | --- | --- |
@@ -613,6 +615,6 @@ Each step ends with its "Done when" checks passing in CI.
 - **All apps:** native desktop or mobile apps (PWA only), SMS/WhatsApp notifications, two-factor authentication, per-visitor demo sandboxes, editing existing records offline, conflict merging
 - **School:** timetable generation, learning management (assignments, online classes), library, hostel, online fee payment, WAEC export formats, advisor role separate from Registrar
 - **Clinic:** pharmacy and stock, lab order workflow, inpatient wards and beds, insurance claim submission, telemedicine, patient merge, emergency-access override, malware scanning of uploads
-- **Finance:** double-entry ledger and chart of accounts, balance sheet, bank reconciliation, inventory, budgets, NGO grant/donor tracking, tax filing, automatic tax calculation
+- **Finance:** sending tax returns to an authority, invoices that need a live number from a tax office, card payments, and a real bank or payment connection. The ledger, balance sheet, bank matching, stock, budgets, grants and taxes are now in `docs/finance-plan.md`
 
 When the code makes a later version easier at no extra cost (for example, transactions stored against accounts so a ledger can be added later), do it; otherwise leave it out.

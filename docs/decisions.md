@@ -902,6 +902,22 @@ Free QR codes, invoices, CVs and PDF tools (December 2026). The plan: [tools-pla
 
 ---
 
+## Accounting & Finance
+
+The plan with the open decisions, each with my suggestion, is in [finance-plan.md](finance-plan.md). Smaller decisions made while writing it:
+
+**FINANCE-1. Finance gets its own tables for invoices, payments and settings of money.** The shared ones know only US and Liberian dollars. So the other products notice nothing. The old tables stay and can then only be read.
+
+**FINANCE-2. Booking is done by the server, also for work done without internet.** The device shows a result at once, but the server books it again by its own rules, and that counts.
+
+**FINANCE-3. Matching the bank needs the internet.** Lines of a bank account are not kept on phones and computers.
+
+**FINANCE-4. Cancelling and credit notes need the internet.** Otherwise somebody could hide a payment for days while nobody sees it.
+
+**FINANCE-5. Payroll as it is today stays in every package until release 2,** so that nothing disappears from the demo in between.
+
+**FINANCE-6. Starting settings for taxes are a data file with a source and a date,** and they do nothing until the client confirmed them. A test searches the code for rates.
+
 ## What Claude always leaves to you
 
 - Spending money

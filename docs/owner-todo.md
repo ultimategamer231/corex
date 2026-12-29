@@ -21,6 +21,7 @@ Only the things that need you. Claude updates this list after every block of wor
 | 11. The review session    | Now: Hotel and Tools are finished        | Ready for you |
 | 12. Corex Tools           | When you have 20 minutes                 | Ready for you |
 | 13. Susu & Savings        | Started. Next: its mock-up comes to you  | In progress   |
+| 14. Finance               | Now: mock-up and plan wait for you       | Ready for you |
 
 All seven demos are live: College, School, Hospital & Clinic, Finance, Loyalty, Church and, since 29 December, Hotel.
 
@@ -376,6 +377,16 @@ The next new product, built by the session that made the hotel, on its own branc
 - [ ] **Ask the Central Bank of Liberia,** in writing: "Does a susu collector, or a savings club that lends to its own members, need a license or a registration? Does a company that only sells them the software need one?" It can be designed and built before the answer, but not sold
 - [ ] **Show the mock-up to two susu collectors** before you approve it. Ask what goes wrong today when money is missing
 - [ ] **Approve the mock-up,** then the plan and the prices
+
+## 14. Finance becomes accounting
+
+The upgrade of Corex Financial Management, on the branch `claude/finance`.
+
+- [ ] **Look at the mock-up and the plan** ([finance-plan.md](finance-plan.md)) and approve them, with the look and the 14 open decisions
+- [ ] **Choose the product name and the prices** of the three packages. They were suggested in the chat and are not in any file
+- [ ] **Say which extra skills may be installed**
+- [ ] **Show the mock-up to a Liberian accountant** for one hour, if you know one, before invoices are built (block F5)
+- [ ] **Ask your bank and mobile money company** for a description of their file for many payments at once. Needed for release 2
 
 ---
 
