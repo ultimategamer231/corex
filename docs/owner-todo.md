@@ -22,6 +22,7 @@ Only the things that need you. Claude updates this list after every block of wor
 | 12. Corex Tools           | When you have 20 minutes                 | Ready for you |
 | 13. Susu & Savings        | Waits until the point of sale is shown   | On hold       |
 | 14. Point of sale         | First now, for a client's demo           | Ready for you |
+| 15. New Finance system    | Beside the point of sale                 | Ready for you |
 
 All seven demos are live: College, School, Hospital & Clinic, Finance, Loyalty, Church and, since 29 December, Hotel.
 
@@ -390,6 +391,20 @@ For supermarkets, shops and restaurants. It goes before Susu & Savings, because 
 - [ ] **Approve the prices.** Nothing about a price goes online before that
 - [ ] **Paste its handover here** when the first release is ready. Claude checks it, merges it and tells you how to put the demo online
 - [ ] **Show the demo to the client** on a tablet
+
+---
+
+## 15. New Finance system
+
+A complete accounting system that also works without internet, for clients in any country, in three packages: Basic, Business and NGO. Built by another session on its own branch.
+
+- [x] Features, packages and the way to close a month decided (29 December)
+- [ ] **Paste the prompt** into a new session, and attach the feature list and the four pictures
+- [ ] **Say which extra skills it may use.** It shows you a short list first
+- [ ] **Choose the look and approve the mock-up and the plan.** They come together
+- [ ] **Approve the name and the prices of the three packages**
+- [ ] **Paste its handover here** after each of the three releases. Claude checks it and merges it
+- [ ] **Before the first client files taxes with it:** let a licensed accountant in that country go through the one-hour checklist the session writes
 
 ---
 
