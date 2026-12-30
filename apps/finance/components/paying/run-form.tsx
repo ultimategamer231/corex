@@ -101,7 +101,7 @@ export function RunForm({
         <FormField name="note" label={W.note} hint={W.noteHint}>
           <Input maxLength={300} autoComplete="off" defaultValue={note} />
         </FormField>
-        {paidOut.length > 0 ? (
+        {paidOut.some((s) => s.old) ? (
           <FormField name="category" label={W.category} required>
             <Select defaultValue={category}>
               <option value="">{W.chooseCategory}</option>

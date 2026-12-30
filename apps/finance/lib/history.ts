@@ -178,6 +178,38 @@ function subject(table: string, r: Kept, show: Show, id: string): [string, strin
       return [S.payPart(text(r, "name")), null];
     case "payroll_runs":
       return [S.payroll(show.month(text(r, "period_month"))), at("/payroll/runs")];
+    case "pay_rules":
+      return [S.payRule(text(r, "name")), at("/payroll/rules")];
+    case "pay_rule_versions":
+      return [
+        S.payRate(show.month(text(r, "valid_from"))),
+        isUuid(text(r, "rule_id")) ? `/payroll/rules/${text(r, "rule_id")}` : null,
+      ];
+    case "pay_rule_exceptions":
+    case "pay_openings":
+      return [
+        table === "pay_openings" ? S.paySoFar : S.payRuleFor,
+        isUuid(text(r, "employee_id")) ? `/payroll/employees/${text(r, "employee_id")}` : null,
+      ];
+    case "pay_changes":
+      return [S.payChange(text(r, "name"), show.month(text(r, "month"))), null];
+    case "staff_loans":
+      return [S.staffLoan(money("amount_minor")), at("/payroll/advances")];
+    case "staff_loan_steps":
+      return [
+        S.staffLoanBack,
+        isUuid(text(r, "loan_id")) ? `/payroll/advances/${text(r, "loan_id")}` : null,
+      ];
+    case "payroll_dues":
+      return [
+        S.payrollDue(text(r, "name")),
+        r.kind === "net" ? `/payroll/runs/${text(r, "run_id")}` : at("/payroll/due"),
+      ];
+    case "payroll_due_payments":
+      return [
+        S.payrollDuePaid,
+        isUuid(text(r, "due_id")) ? `/payroll/due/${text(r, "due_id")}` : null,
+      ];
     case "months":
       return [S.month(show.month(text(r, "month"))), `/closing/${text(r, "month").slice(0, 7)}`];
     case "business_years":

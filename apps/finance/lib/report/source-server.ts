@@ -47,6 +47,8 @@ export function serverSource(db: FinanceDb): Source {
         bills_billed: Number(d.bills_billed),
         bills_paid: Number(d.bills_paid),
         rates: Number(d.rates),
+        salaries_billed: Number(d.salaries_billed),
+        salaries_paid: Number(d.salaries_paid),
       };
     },
     yearEndAmounts: async (p) =>

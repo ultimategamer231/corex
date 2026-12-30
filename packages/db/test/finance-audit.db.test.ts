@@ -54,6 +54,9 @@ describe("what somebody can read past the app", () => {
       "payroll_runs",
       "payslips",
       "payslip_lines",
+      "pay_changes",
+      "staff_loans",
+      "staff_loan_steps",
     ])
       expect(await read("staff", `select * from {s}.${table}`), table).toEqual([]);
     expect(await read("accountant", "select base_salary_minor from {s}.employees")).toHaveLength(1);

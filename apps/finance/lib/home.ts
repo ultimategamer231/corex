@@ -41,6 +41,8 @@ export type WaitingWork = {
   payees: number;
   runs: { waiting: number; returned: number; approved: number };
   approves: boolean;
+  /** What was kept back from salaries for the tax office and others (F15). */
+  payroll_dues: { late: number; late_base: number; soon: number; soon_base: number };
   payrolls: { id: string; month: string; status: "draft" | "approved"; people: number }[];
   /** Months that are over and still need a rate for foreign money (FIN-63). */
   values: string[];

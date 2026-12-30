@@ -17,13 +17,15 @@ export type Sums = {
   i: Record<string, [billed: number, paid: number, quantity: number | null]>;
   /** Tax: "side rate other". */
   t: Record<string, [net: number, tax: number, cost: number]>;
-  /** Why the two bases differ: invoices sent and paid, bills received and paid, exchange rates. */
+  /** Why the two bases differ: invoices sent and paid, bills received and paid, exchange rates, salaries. */
   d: [
     invoicesBilled: number,
     invoicesPaid: number,
     billsBilled: number,
     billsPaid: number,
     rates: number,
+    salariesBilled: number,
+    salariesPaid: number,
   ];
 };
 export const noSums = (): Sums => ({
@@ -33,7 +35,7 @@ export const noSums = (): Sums => ({
   k: {},
   i: {},
   t: {},
-  d: [0, 0, 0, 0, 0],
+  d: [0, 0, 0, 0, 0, 0, 0],
 });
 
 export const plus = (a: number, b: number): number => {
@@ -63,7 +65,9 @@ export function addEntry(sums: Sums, entry: Entry, types: ReadonlyMap<string, st
       ? 0
       : entry.what === "bill" || entry.what === "supplier_note"
         ? 2
-        : 4;
+        : entry.what === "payroll"
+          ? 5
+          : 4;
   for (const l of entry.lines) {
     const own = l.currency ? (l.minor ?? 0) : l.base;
     const [billed, paid, minor, debit, credit] = a[l.account] ?? [0, 0, 0, 0, 0];
@@ -75,14 +79,16 @@ export function addEntry(sums: Sums, entry: Entry, types: ReadonlyMap<string, st
       plus(credit, Math.max(-l.base, 0)),
     ];
     if (entry.kind === "year_end") y[l.account] = plus(y[l.account] ?? 0, l.base);
-    // Of bills the cost counts, of everything else what was earned.
-    if (l.onlyBilled && profits(l.account)) d[why] = plus(d[why], why === 2 ? l.base : 0 - l.base);
+    // Of bills and salaries the cost counts, of everything else what was earned.
+    if (l.onlyBilled && profits(l.account))
+      d[why] = plus(d[why], why === 2 || why === 5 ? l.base : 0 - l.base);
   }
-  for (const [account, base, sale] of entry.p ?? []) {
+  for (const [account, base, of] of entry.p ?? []) {
     const [billed, paid, ...rest] = a[account] ?? [0, 0, 0, 0, 0];
     a[account] = [billed, plus(paid, base), ...rest];
     if (!profits(account)) continue;
-    if (sale) d[1] = plus(d[1], 0 - base);
+    if (of === 1) d[1] = plus(d[1], 0 - base);
+    else if (of === 2) d[6] = plus(d[6], base);
     else d[3] = plus(d[3], base);
   }
   for (const [part, account, amount] of entry.c ?? []) {

@@ -111,8 +111,8 @@ export async function saveRun(_p: FormState, form: FormData): Promise<FormState>
           ? { bill: u.bill, amount: amountIn("uses", u.amount, currency, country) }
           : { payslip: u.payslip },
       );
-      const salaries = uses.some((u) => "payslip" in u);
-      if (salaries && !d.category) throw new FieldError("category", W.chooseCategory);
+      // The form asks for a category only for a payroll that is not in the books yet.
+      if (d.category === "") throw new FieldError("category", W.chooseCategory);
       const id = must(
         await supabase.rpc("prepare_payment_run", {
           p_id: d.id,
@@ -120,7 +120,7 @@ export async function saveRun(_p: FormState, form: FormData): Promise<FormState>
             account: d.account,
             day: d.day,
             note: d.note ?? null,
-            ...(salaries ? { category: d.category } : {}),
+            ...(d.category ? { category: d.category } : {}),
             uses,
           },
           ...(d.revision ? { p_revision: d.revision } : {}),

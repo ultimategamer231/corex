@@ -1,3 +1,4 @@
+import { words } from "@/words";
 // @vitest-environment node
 // Screen, PDF and Excel show the same figures (FIN-08), and nothing somebody typed runs as a
 // formula in the file.
@@ -130,12 +131,14 @@ describe("a payslip on paper", () => {
     const paper = slipPaper(
       {
         currency: "USD",
-        net: 48_650,
+        net: 47_650,
         month: "2026-12-01",
         paid: true,
         employee: {
           name: "Korpo Wleh",
           number: "E-1",
+          taxNumber: "500123456",
+          socialNumber: null,
           position: "Cashier",
           method: "bank",
           reference: "0021",
@@ -143,8 +146,12 @@ describe("a payslip on paper", () => {
         lines: [
           { name: "Base salary", kind: "base", amount: 50_000 },
           { name: "Transport", kind: "allowance", amount: 2_500 },
-          { name: "Income tax", kind: "deduction", amount: 3_850 },
+          { name: "Income tax", kind: "tax", amount: 3_850, note: "Tax table: 96,000 LRD" },
+          { name: "Loan", kind: "loan", amount: 1_000 },
+          { name: "Social security", kind: "employer", amount: 3_150 },
         ],
+        rates: ["1 USD = 190 LRD, 20 Dec 2026"],
+        year: ["Income tax of this year: pay 1, tax 1, kept back 1."],
       },
       seller,
       show,
@@ -152,9 +159,18 @@ describe("a payslip on paper", () => {
     expect(paper.number).toBe("December 2026");
     expect(paper.tables.map((t) => t.foot)).toEqual([
       ["Total earnings", "525.00"],
-      ["Total deductions", "38.50"],
+      ["Total deductions", "48.50"],
+      ["Total on top", "31.50"],
     ]);
-    expect(paper.box?.value).toContain("486.50");
+    expect(paper.box?.value).toContain("476.50");
+    expect(paper.tables[1]?.rows.map((r) => r.cells[0])).toEqual([
+      "Income tax",
+      words.payroll.paper.loanBack,
+    ]);
+    expect(paper.words).toEqual([
+      "Exchange rate: 1 USD = 190 LRD, 20 Dec 2026",
+      "Income tax of this year: pay 1, tax 1, kept back 1.",
+    ]);
     const pdf = await renderBusinessPaper(paper, PAPER_FONTS);
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
   });

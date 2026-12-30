@@ -42,6 +42,7 @@ const EXPECTED: [Sees, string][] = [
   [["all", "all", "all", "some"], "chart_accounts money_entries money_entry_parts"],
   // What single people earn.
   [["all", "all", "none", "none"], "employees employee_components payslips payslip_lines"],
+  [["all", "all", "none", "none"], "pay_changes staff_loans staff_loan_steps"],
   [["all", "none", "all", "none"], "readers"],
   // An auditor sees who works here, for the names in the history.
   [["all", "some", "all", "some"], "memberships"],
@@ -60,6 +61,7 @@ const EMPTY: [rule: RegExp, string][] = [
   [/can_read_books/, "staff_rights starting_balances tax_due_rules"],
   [/may_read_sales/, "document_links paid_messages refunds tax_office_marks"],
   [/may_read_bills/, "bill_files supplier_refunds"],
+  [/may_read_pay/, "pay_openings pay_rule_exceptions"],
   [/may_draft/, "draft_versions"],
   // They follow the entry, the work or the invoice they belong to.
   [/EXISTS/, "device_photos money_files waiting_numbers"],

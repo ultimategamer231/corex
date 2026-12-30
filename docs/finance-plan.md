@@ -610,7 +610,7 @@ Until release 2, people without internet write down new money in and out, with a
 **Release 3: Business**
 
 - [x] **F14. Paying:** payment runs, two people, bank details, files and lists, the connection point with a pretend company. FIN-47 to 50
-- [ ] **F15. Payroll:** steps, employer's part, advances, salary and tax in two currencies, starting in the middle of a year, bonus and leaving, lists for authorities, the start for Liberia. FIN-51, 97, 98
+- [x] **F15. Payroll:** steps, employer's part, advances, salary and tax in two currencies, starting in the middle of a year, bonus and leaving, lists for authorities, the start for Liberia. FIN-51, 97, 98
 - [ ] **F16. Control:** large expenses, budgets, forecast, tax kept back from suppliers, spreading costs. FIN-52, 58
 - [ ] **F17. Projects, branches and hours.** FIN-53, 57
 - [ ] **F18. Stock and purchase orders.** FIN-54

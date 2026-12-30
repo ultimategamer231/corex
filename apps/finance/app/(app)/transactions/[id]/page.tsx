@@ -18,6 +18,7 @@ import { MANAGER, RECORDERS } from "@/lib/roles";
 import { mayBuy } from "@/lib/buying";
 import { maySell } from "@/lib/selling";
 import { memberHas, requireRoles } from "@/lib/session";
+import type { FinanceDb } from "@/lib/supabase";
 import { words } from "@/words";
 import { cancelBuying } from "../../bills/actions";
 import { cancelSelling } from "../../invoices/actions";
@@ -70,6 +71,7 @@ export default async function EntryPage({ params, searchParams }: Props) {
           .then(rows)
       : [],
   ]);
+  const payrollLink = manager ? await payrollLinkOf(supabase, id, t.for_kind) : null;
   // Money of customers has pages of its own, where it is also cancelled.
   const refund = t.for_kind === "refund";
   const settles = ["sales_payment", "supplier_payment", "tax"].includes(t.for_kind);
@@ -224,10 +226,17 @@ export default async function EntryPage({ params, searchParams }: Props) {
         {t.for_kind === "supplier_payment" ? <p className="text-muted">{W.billNote}</p> : null}
         {t.for_kind === "tax" ? <p className="text-muted">{W.taxNote}</p> : null}
         {t.for_kind === "payroll" ? <p className="text-muted">{W.payrollNote}</p> : null}
+        {t.for_kind === "payroll_due" ? <p className="text-muted">{W.payrollDueNote}</p> : null}
+        {t.for_kind === "staff_loan" ? <p className="text-muted">{W.loanNote}</p> : null}
         <p className="flex flex-wrap gap-x-6">
           {t.tax_payments && manager ? (
             <Link className={link} href={`/taxes/${t.tax_payments.return_id}`}>
               {W.openReturn}
+            </Link>
+          ) : null}
+          {payrollLink ? (
+            <Link className={link} href={payrollLink.href}>
+              {payrollLink.label}
             </Link>
           ) : null}
           {t.for_kind === "sales_payment" && (await maySell()) ? (
@@ -254,4 +263,26 @@ export default async function EntryPage({ params, searchParams }: Props) {
       </div>
     </>
   );
+}
+
+/** The page of the debt or the advance this money belongs to. */
+async function payrollLinkOf(db: FinanceDb, id: string, kind: string) {
+  if (kind === "payroll_due") {
+    const found = await db
+      .from("payroll_due_payments")
+      .select("due_id")
+      .eq("entry_id", id)
+      .order("due_id")
+      .limit(1)
+      .then(rows);
+    return found[0] ? { href: `/payroll/due/${found[0].due_id}`, label: W.openDue } : null;
+  }
+  if (kind !== "staff_loan") return null;
+  // Only for somebody who may see the pay of a single person.
+  const [given, back] = await Promise.all([
+    db.from("staff_loans").select("id").eq("id", id).limit(1).then(rows),
+    db.from("staff_loan_steps").select("loan_id").eq("entry_id", id).limit(1).then(rows),
+  ]);
+  const loan = given[0]?.id ?? back[0]?.loan_id;
+  return loan ? { href: `/payroll/advances/${loan}`, label: W.openLoan } : null;
 }

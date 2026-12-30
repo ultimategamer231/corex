@@ -154,6 +154,8 @@ export function figures(shelf: Shelf) {
       bills_billed: d[2],
       bills_paid: d[3],
       rates: d[4],
+      salaries_billed: d[5],
+      salaries_paid: d[6],
     };
   }
 

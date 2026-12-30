@@ -55,7 +55,10 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "owner", path: "/settings/paying", heading: "Payment runs" },
   { role: "owner", path: "/payroll", heading: "Payroll" },
   { role: "owner", path: "/payroll/employees", heading: "Employees" },
-  { role: "owner", path: "/payroll/components", heading: "Allowances and deductions" },
+  { role: "owner", path: "/payroll/components", heading: "Rules" },
+  { role: "accountant", path: "/payroll/rules/new", heading: "New tax or social security" },
+  { role: "owner", path: "/payroll/advances", heading: "Advances and loans" },
+  { role: "owner", path: "/payroll/due", heading: "To hand over" },
   { role: "accountant", path: "/payroll/employees/new", heading: "Add an employee" },
   { role: "owner", path: "/reports", heading: "Reports" },
   {

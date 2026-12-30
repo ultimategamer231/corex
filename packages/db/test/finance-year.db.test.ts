@@ -8,18 +8,29 @@
 //
 //   Start: bank 5,000; cash L$400,000 = 2,000; Sinkor Bakery owes 1,000; equipment 3,000;
 //          Waterside Wholesale gets 600; the rest, 10,400, is the owner's.
-//   Bank:  5,000 + 1,000 - 600 + 2,000 - 1,320 - 500 + 440 + 220 - 500 - 5 + 1,500 - 530 - 400 - 350 - 632 = 5,323
-//   Cash:  L$400,000 + 110,000 + 110,000 - 48,000 = L$572,000, worth 2,860 on 31 December
+//   Bank:  5,000 + 1,000 - 600 + 2,000 - 1,320 - 500 + 440 + 220 - 500 - 5 + 1,500 - 530 - 400 - 350
+//          - 100 (advance) - 439.44 (salary) - 126.56 (income tax) - 30 (social security) = 5,259
+//   Cash:  L$400,000 + 110,000 + 110,000 - 40,458.33 - 5,000 = L$574,541.67, worth 2,872.71 on 31 December
 //   Sales: 500 - 100 + 1,000 + 1,300 + 200 = 2,900
-//   Costs: goods 800, rent 350, interest 30, salaries 632 + 200 = 832, fee 5 = 2,017
-//   Rates: cash 2,860 - (2,000 + 500 + 500 - 200) = 60; Buchanan paid 500 for what was worth 550 = -50
+//   Payroll of October, at 240. Income tax by the year in Liberian dollars: nothing to 70,000; 5% to 200,000; 15% to
+//          800,000; 25% above. Social security 4% of the pay and 6% on top. Pension 3% (the driver 4%) of the salary.
+//          Office: 600 + 50 transport = 650, that is L$156,000, a year 1,872,000: 96,500 + 268,000 = 364,500, a month
+//          L$30,375 = 126.56. Pension 18, social security 26 + 39, 40 of the advance of 100 of September. Net 439.44.
+//          Driver: L$50,000, a year 600,000: 6,500 + 60,000, a month 5,541.67. Pension 2,000, social security 2,000 + 3,000.
+//          Net L$40,458.33, worth 168.58; the tax 23.09, social security 20.83, pension 8.33.
+//          Salaries 650 + 208.33 = 858.33; the employer's part 39 + 12.50 = 51.50.
+//          Paid at 250: the driver on 2 November with 161.83, the L$5,000 on 20 November with 20.
+//          Open at the end, at 200: tax L$5,541.67 = 27.71, pension 18 + 10, social security 35.
+//   Costs: goods 800, rent 350, interest 30, salaries 858.33, employer's part 51.50, fee 5 = 2,094.83
+//   Rates: cash 2,872.71 - (2,000 + 500 + 500 - 161.83 - 20) = 54.54; Buchanan paid 500 for what was worth 550 = -50;
+//          salary 6.75 and social security 0.83 less than they were worth; tax 4.62 and pension 1.67 more at the end = 5.83
 //   Tax:   January to June 50 + 100 - 10 collected, 120 + 80 paid = 60 left over;
 //          July to December 20 + 130 collected, less the 60 = 90 to hand over
-//   After closing (FIN-32, FIN-36): the profit is 2,900 - 2,017 + 60 - 50 = 893. The rent was 330 and not 350; the
-//          correction is booked on 15 January, so 2026 keeps 893 and 2027 gets 20 less rent. The outside
-//          accountant lets the equipment lose a fifth of 3,000 + 1,200 = 840: 2026 ends with 53.
+//   After closing (FIN-32, FIN-36): the profit is 2,900 - 2,094.83 + 5.83 = 811. The rent was 330 and not 350; the
+//          correction is booked on 15 January, so 2026 keeps 811 and 2027 gets 20 less rent. The outside
+//          accountant lets the equipment lose a fifth of 3,000 + 1,200 = 840: 2026 ends with a loss of 29.
 //   Bank:  its statement has everything but the 530 of 1 December, a cheque the lender has not brought in:
-//          5,323 + 530 = 5,853 on 31 December. The rent went out once, with 350.
+//          5,259 + 530 = 5,789 on 31 December. The rent went out once, with 350.
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Business, checkReports, openBusiness, type Person } from "./finance-helpers.ts";
@@ -259,15 +270,81 @@ beforeAll(async () => {
      values ($1, $3, null), ($1, $4, null), ($2, $4, 4)`,
     [inUsd, inLrd, transport, pension],
   );
-  const run = await b.call("accountant", "prepare_payroll_run", ["2026-10-01"]);
+  const [incomeTax, social] = [randomUUID(), randomUUID()];
+  await b.call("accountant", "save_pay_rule", [
+    incomeTax,
+    {
+      name: "Income tax",
+      kind: "steps",
+      owed: "staff_tax_due",
+      from: "2026-01-01",
+      currency: "LRD",
+      steps: [
+        { from: 0, percent: 0 },
+        { from: usd(70_000), percent: 5 },
+        { from: usd(200_000), percent: 15 },
+        { from: usd(800_000), percent: 25 },
+      ],
+    },
+  ]);
+  await b.call("accountant", "save_pay_rule", [
+    social,
+    {
+      name: "Social security",
+      kind: "share",
+      owed: "social_security_due",
+      from: "2026-01-01",
+      currency: "LRD",
+      employee: 4,
+      employer: 6,
+    },
+  ]);
+  await b.call("accountant", "give_staff_loan", [
+    randomUUID(),
+    {
+      employee: inUsd,
+      kind: "advance",
+      amount: usd(100),
+      monthly: usd(40),
+      account: bank,
+      day: "2026-09-10",
+      first_month: "2026-10-01",
+    },
+  ]);
+  const run = await b.call("accountant", "prepare_payroll_run", [
+    "2026-10-01",
+    { LRD: { rate: 240, divides: true } },
+  ]);
   await b.call("owner", "approve_payroll_run", [run]);
   await b.call("owner", "pay_payroll_run", [
     run,
-    "2026-10-30",
-    account.salaries,
+    "2026-11-02",
+    null,
     { USD: bank, LRD: cash },
-    { LRD: { rate: 240, divides: true } },
+    { LRD: { rate: 250, divides: true } },
   ]);
+  const handOver = async (rule: string, currency: string, amount: number, from: string) =>
+    b.call("accountant", "pay_payroll_dues", [
+      randomUUID(),
+      [
+        {
+          due: await b.value(
+            `select id from {s}.payroll_dues where rule_id = $1 and currency = $2`,
+            [rule, currency],
+          ),
+          amount: usd(amount),
+        },
+      ],
+      from,
+      usd(amount),
+      "2026-11-20",
+      null,
+      currency === "LRD" ? 250 : null,
+      true,
+    ]);
+  await handOver(incomeTax, "USD", 126.56, bank);
+  await handOver(social, "USD", 30, bank);
+  await handOver(social, "LRD", 5_000, cash);
 
   await invoice("third", sinkor, "2026-11-15", "2026-12-15", {
     price: usd(65),
@@ -317,10 +394,11 @@ describe("FIN-73 profit and loss", () => {
   it("counts invoices and bills when they are sent", async () => {
     expect(await figures("profit_and_loss('2026-01-01', '2026-12-31', 'billed')")).toEqual({
       Sales: 2_900,
-      "Exchange rate gains and losses": 10,
+      "Exchange rate gains and losses": 5.83,
       "Cost of goods sold": 800,
       Rent: 350,
-      Salaries: 832,
+      Salaries: 858.33,
+      "Social security, employer's part": 51.5,
       "Bank and mobile money fees": 5,
       "Interest paid": 30,
     });
@@ -335,13 +413,16 @@ describe("FIN-73 profit and loss", () => {
   });
   it("counts money when it moves (FIN-31)", async () => {
     // Sales 1,000 + 400 + 500 / 1.1 + 200; goods 500 / 1.1; what was still owed to Waterside 600.
+    // Salaries: the 40 of the advance, 439.44 + 161.83 paid out, 126.56 of tax, 12 + 8 of social security,
+    // which is 18 + 12 for the employer.
     expect(await figures("profit_and_loss('2026-01-01', '2026-12-31', 'paid')")).toEqual({
       Sales: 2_054.55,
-      "Exchange rate gains and losses": 60,
+      "Exchange rate gains and losses": 54.54,
       "Cost of goods sold": 454.55,
       "Other costs": 600,
       Rent: 350,
-      Salaries: 832,
+      Salaries: 787.83,
+      "Social security, employer's part": 30,
       "Bank and mobile money fees": 5,
       "Interest paid": 30,
     });
@@ -349,13 +430,17 @@ describe("FIN-73 profit and loss", () => {
   it("says why the two are not the same (FIN-31)", async () => {
     const [row] = await list(`select * from {s}.basis_difference('2026-01-01', '2026-12-31')`);
     expect(row).toEqual({
-      billed: "89300",
-      paid: "-15700",
+      billed: "81100",
+      paid: "-14829",
       invoices_billed: "270000",
       invoices_paid: "185455",
       bills_billed: "80000",
       bills_paid: "105455",
-      rates: "-5000",
+      // Buchanan -50, what was paid 7.58, what is open -6.29.
+      rates: "-4871",
+      // 650 - 40 + 208.33 + 51.50, and what was paid of it.
+      salaries_billed: "86983",
+      salaries_paid: "77783",
     });
   });
 });
@@ -364,20 +449,25 @@ describe("FIN-74 balance sheet", () => {
   const sheet = (day: string) => figures(`balances_on('${day}')`);
   it("gives the last day of the year", async () => {
     expect(await sheet("2026-12-31")).toEqual({
-      Bank: 5_323,
-      "Cash LRD": 2_860,
+      Bank: 5_259,
+      "Cash LRD": 2_872.71,
       "Customers who owe us": 1_980,
       "Equipment and furniture": 4_200,
+      "Salary advances and loans to staff": 60,
       "Suppliers we owe": -380,
       "Tax to hand over": -90,
+      "Income tax of staff to hand over": -27.71,
+      "Social security to hand over": -35,
+      "Other deductions to hand over": -28,
       Loans: -1_000,
       "Money put in by the owner": -12_400,
       "Taken out for private use": 400,
       Sales: -2_900,
-      "Exchange rate gains and losses": -10,
+      "Exchange rate gains and losses": -5.83,
       "Cost of goods sold": 800,
       Rent: 350,
-      Salaries: 832,
+      Salaries: 858.33,
+      "Social security, employer's part": 51.5,
       "Bank and mobile money fees": 5,
       "Interest paid": 30,
     });
@@ -399,16 +489,22 @@ describe("FIN-74 balance sheet", () => {
   });
   it("starts the new year with the profit of the last one kept", async () => {
     expect(await sheet("2027-01-15")).toEqual({
-      Bank: 5_343,
-      "Cash LRD": 2_860,
+      Bank: 5_279,
+      "Cash LRD": 2_872.71,
       "Customers who owe us": 1_980,
       "Equipment and furniture": 4_200,
+      "Salary advances and loans to staff": 60,
+      // The value of the last day goes back on the first one, until the next is known.
+      "Income tax of staff to hand over": -23.09,
+      "Social security to hand over": -35,
+      "Other deductions to hand over": -26.33,
+      "Exchange rate gains and losses": -6.29,
       "Suppliers we owe": -380,
       "Tax collected on sales": -10,
       Loans: -1_000,
       "Money put in by the owner": -12_400,
       "Taken out for private use": 400,
-      "Profit kept from earlier years": -893,
+      "Profit kept from earlier years": -811,
       Sales: -100,
     });
   });
@@ -440,7 +536,10 @@ describe("FIN-75 cash flow", () => {
         Sales: 200,
         "Tax collected on sales": 20,
         Rent: -350,
-        Salaries: -832,
+        "Salary advances and loans to staff": -100,
+        "Salaries to pay": -601.27,
+        "Income tax of staff to hand over": -126.56,
+        "Social security to hand over": -50,
         "Bank and mobile money fees": -5,
         "Interest paid": -30,
       },
@@ -450,9 +549,9 @@ describe("FIN-75 cash flow", () => {
         "Taken out for private use": -400,
         Loans: 1_000,
       },
-      rates: { "Exchange rate gains and losses": 60 },
+      rates: { "Exchange rate gains and losses": 54.54 },
     });
-    expect(rows.reduce((sum, r) => sum + r.amount, 0)).toBe(5_323 + 2_860);
+    expect(rows.reduce((sum, r) => sum + r.amount, 0)).toBeCloseTo(5_259 + 2_872.71, 6);
   });
 });
 
@@ -617,7 +716,10 @@ describe("FIN-28 and FIN-71 the bank and the cash box", () => {
       ["2026-08-10", -500, "WITHDRAWAL"],
       ["2026-08-10", -5, "FEE"],
       ["2026-09-01", 1_500, "LOAN"],
-      ["2026-10-30", -632, "SALARIES"],
+      ["2026-09-10", -100, "TRF STAFF"],
+      ["2026-11-02", -439.44, "SALARIES"],
+      ["2026-11-20", -126.56, "INCOME TAX"],
+      ["2026-11-20", -30, "SOCIAL SECURITY"],
       ["2026-11-20", -400, "WITHDRAWAL"],
     ];
     await b.call("accountant", "take_statement", [
@@ -629,7 +731,7 @@ describe("FIN-28 and FIN-71 the bank and the cash box", () => {
         from: "2026-01-01",
         to: "2026-12-31",
         opening: usd(5_000),
-        closing: usd(5_853),
+        closing: usd(5_789),
         lines: lines.map(([day, amount, text]) => ({ day, amount: usd(amount), text })),
       },
     ]);
@@ -644,14 +746,14 @@ describe("FIN-28 and FIN-71 the bank and the cash box", () => {
       randomUUID(),
       bank,
       "2026-12-31",
-      usd(5_853),
+      usd(5_789),
     ]);
     expect(report).toBeTruthy();
     const [kept] = await list<{ bank: number; books: number; list: { amount: number }[] }>(
       `select (bank_minor / 100.0)::float as bank, (books_minor / 100.0)::float as books,
          figures->'entry_list' as list from {s}.bank_reports`,
     );
-    expect(kept).toMatchObject({ bank: 5_853, books: 5_323 });
+    expect(kept).toMatchObject({ bank: 5_789, books: 5_259 });
     expect(kept?.list.reduce((sum, e) => sum + e.amount, 0)).toBe(usd(-530));
   });
   it("finds the cash box right, in its own money", async () => {
@@ -659,8 +761,8 @@ describe("FIN-28 and FIN-71 the bank and the cash box", () => {
       randomUUID(),
       cash,
       "2026-12-31",
-      usd(572_000),
-      usd(572_000),
+      usd(574_541.67),
+      usd(574_541.67),
       null,
     ]);
     expect(
@@ -706,9 +808,9 @@ describe("FIN-32 to FIN-36 the year is closed", () => {
        from {s}.month_reports r where r.month = '2026-12-01'`,
     );
     expect(report?.months).toBe(12);
-    // Bank 5,323, cash 2,860, equipment 4,200 and what Sinkor (1,430) and Buchanan (550) owe.
+    // Bank 5,259, cash 2,872.71, equipment 4,200, the advance 60 and what Sinkor (1,430) and Buchanan (550) owe.
     expect(report?.figures).toMatchObject({
-      assets: usd(5_323 + 2_860 + 4_200 + 1_430 + 550),
+      assets: usd(5_259 + 2_872.71 + 4_200 + 60 + 1_430 + 550),
       customers: usd(1_980),
       suppliers: usd(380),
       currency: "USD",
@@ -734,7 +836,7 @@ describe("FIN-32 to FIN-36 the year is closed", () => {
       ]);
     await expect(correct("2026-06-30")).rejects.toThrow("June 2026 is closed.");
     await correct("2027-01-15");
-    expect(await profitOf("2026-01-01", "2026-12-31")).toBe(893);
+    expect(await profitOf("2026-01-01", "2026-12-31")).toBe(811);
     expect(await figures("profit_and_loss('2027-01-01', '2027-01-31', 'billed')")).toMatchObject({
       Rent: -20,
     });
@@ -756,9 +858,9 @@ describe("FIN-32 to FIN-36 the year is closed", () => {
         ],
       },
     ]);
-    expect(await profitOf("2026-01-01", "2026-12-31")).toBe(893);
+    expect(await profitOf("2026-01-01", "2026-12-31")).toBe(811);
     await b.call("owner", "approve_entry", [id]);
-    expect(await profitOf("2026-01-01", "2026-12-31")).toBe(53);
+    expect(await profitOf("2026-01-01", "2026-12-31")).toBe(-29);
     const reports = await list<{ cause: string; assets: number }>(
       `select cause, (figures ->> 'assets')::bigint::int as assets from {s}.month_reports
        where month = '2026-12-01' order by version`,
@@ -767,7 +869,7 @@ describe("FIN-32 to FIN-36 the year is closed", () => {
     expect((reports[0]?.assets ?? 0) - (reports[1]?.assets ?? 0)).toBe(usd(840));
     // What was kept from 2026 is what 2027 begins with.
     const january = await figures("balances_on('2027-01-01')").catch(() => null);
-    expect(january?.["Profit kept from earlier years"]).toBe(-53);
+    expect(january?.["Profit kept from earlier years"]).toBe(29);
     await checkReports(b, "2026-01-01", "2027-01-15");
   });
 
@@ -795,7 +897,7 @@ describe("FIN-32 to FIN-36 the year is closed", () => {
     const late = await send(1, "2026-12-20");
     expect(late.state).toBe("waiting");
     expect(late.problem).toContain("December 2026 is closed");
-    expect(await profitOf("2026-01-01", "2026-12-31")).toBe(53);
+    expect(await profitOf("2026-01-01", "2026-12-31")).toBe(-29);
     expect(await send(2, "2027-01-15")).toMatchObject({ state: "booked" });
     // 20 back from the correction of June, 30 from the phone.
     expect(await figures("profit_and_loss('2027-01-01', '2027-01-31', 'billed')")).toMatchObject({

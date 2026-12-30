@@ -2232,13 +2232,16 @@ export type Database = {
           currency: string;
           department: string | null;
           employee_number: string;
+          end_date: string | null;
           first_name: string;
           id: string;
           last_name: string;
           payment_method: string;
           position: string | null;
+          social_number: string | null;
           start_date: string;
           status: string;
+          tax_number: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -2248,13 +2251,16 @@ export type Database = {
           currency: string;
           department?: string | null;
           employee_number: string;
+          end_date?: string | null;
           first_name: string;
           id?: string;
           last_name: string;
           payment_method?: string;
           position?: string | null;
+          social_number?: string | null;
           start_date: string;
           status?: string;
+          tax_number?: string | null;
         };
         Update: {
           bank_or_wallet_ref?: string | null;
@@ -2263,13 +2269,16 @@ export type Database = {
           currency?: string;
           department?: string | null;
           employee_number?: string;
+          end_date?: string | null;
           first_name?: string;
           id?: string;
           last_name?: string;
           payment_method?: string;
           position?: string | null;
+          social_number?: string | null;
           start_date?: string;
           status?: string;
+          tax_number?: string | null;
         };
         Relationships: [
           {
@@ -3671,34 +3680,91 @@ export type Database = {
         };
         Relationships: [];
       };
+      pay_changes: {
+        Row: {
+          amount_minor: number;
+          created_at: string;
+          created_by: string | null;
+          employee_id: string;
+          id: string;
+          kind: string;
+          month: string;
+          name: string;
+          taxable: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          created_at?: string;
+          created_by?: string | null;
+          employee_id: string;
+          id: string;
+          kind: string;
+          month: string;
+          name: string;
+          taxable?: boolean;
+        };
+        Update: {
+          amount_minor?: number;
+          created_at?: string;
+          created_by?: string | null;
+          employee_id?: string;
+          id?: string;
+          kind?: string;
+          month?: string;
+          name?: string;
+          taxable?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pay_changes_employee_id_fkey";
+            columns: ["employee_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       pay_components: {
         Row: {
           active: boolean;
+          before_tax: boolean;
           calc: string;
           created_at: string;
           default_value: number;
+          handed_over: boolean;
           id: string;
+          in_shares: boolean;
           kind: string;
           name: string;
+          taxable: boolean;
         };
         ComputedFields: never;
         Insert: {
           active?: boolean;
+          before_tax?: boolean;
           calc: string;
           created_at?: string;
           default_value?: number;
+          handed_over?: boolean;
           id?: string;
+          in_shares?: boolean;
           kind: string;
           name: string;
+          taxable?: boolean;
         };
         Update: {
           active?: boolean;
+          before_tax?: boolean;
           calc?: string;
           created_at?: string;
           default_value?: number;
+          handed_over?: boolean;
           id?: string;
+          in_shares?: boolean;
           kind?: string;
           name?: string;
+          taxable?: boolean;
         };
         Relationships: [];
       };
@@ -3758,6 +3824,202 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      pay_openings: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          employee_id: string;
+          pay_minor: number;
+          rule_id: string;
+          tax_minor: number;
+          year_start: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          employee_id: string;
+          pay_minor: number;
+          rule_id: string;
+          tax_minor: number;
+          year_start: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          employee_id?: string;
+          pay_minor?: number;
+          rule_id?: string;
+          tax_minor?: number;
+          year_start?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pay_openings_employee_id_fkey";
+            columns: ["employee_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pay_openings_rule_id_fkey";
+            columns: ["rule_id"];
+            isOneToOne: false;
+            referencedRelation: "pay_rules";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pay_rule_exceptions: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          employee_id: string;
+          rule_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          employee_id: string;
+          rule_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          employee_id?: string;
+          rule_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pay_rule_exceptions_employee_id_fkey";
+            columns: ["employee_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pay_rule_exceptions_rule_id_fkey";
+            columns: ["rule_id"];
+            isOneToOne: false;
+            referencedRelation: "pay_rules";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pay_rule_versions: {
+        Row: {
+          ceiling_minor: number | null;
+          counts_on: string;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          due_day: number | null;
+          employee_percent: number;
+          employer_percent: number;
+          id: string;
+          lowers_tax: boolean;
+          period: string;
+          rule_id: string;
+          settle_last: boolean;
+          source: string | null;
+          steps: Json | null;
+          valid_from: string;
+          way: string;
+          year_first_month: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          ceiling_minor?: number | null;
+          counts_on?: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency: string;
+          due_day?: number | null;
+          employee_percent?: number;
+          employer_percent?: number;
+          id?: string;
+          lowers_tax?: boolean;
+          period?: string;
+          rule_id: string;
+          settle_last?: boolean;
+          source?: string | null;
+          steps?: Json | null;
+          valid_from: string;
+          way?: string;
+          year_first_month?: number;
+        };
+        Update: {
+          ceiling_minor?: number | null;
+          counts_on?: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          due_day?: number | null;
+          employee_percent?: number;
+          employer_percent?: number;
+          id?: string;
+          lowers_tax?: boolean;
+          period?: string;
+          rule_id?: string;
+          settle_last?: boolean;
+          source?: string | null;
+          steps?: Json | null;
+          valid_from?: string;
+          way?: string;
+          year_first_month?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pay_rule_versions_currency_fkey";
+            columns: ["currency"];
+            isOneToOne: false;
+            referencedRelation: "currencies";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "pay_rule_versions_rule_id_fkey";
+            columns: ["rule_id"];
+            isOneToOne: false;
+            referencedRelation: "pay_rules";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pay_rules: {
+        Row: {
+          active: boolean;
+          authority: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          kind: string;
+          name: string;
+          owed_key: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          authority?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id: string;
+          kind: string;
+          name: string;
+          owed_key?: string;
+        };
+        Update: {
+          active?: boolean;
+          authority?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: string;
+          name?: string;
+          owed_key?: string;
+        };
+        Relationships: [];
       };
       payee_details: {
         Row: {
@@ -4317,36 +4579,204 @@ export type Database = {
           },
         ];
       };
+      payroll_due_payments: {
+        Row: {
+          amount_minor: number;
+          base_minor: number;
+          due_id: string;
+          entry_id: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          base_minor: number;
+          due_id: string;
+          entry_id: string;
+          status?: string;
+        };
+        Update: {
+          amount_minor?: number;
+          base_minor?: number;
+          due_id?: string;
+          entry_id?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payroll_due_payments_due_id_fkey";
+            columns: ["due_id"];
+            isOneToOne: false;
+            referencedRelation: "payroll_dues";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payroll_due_payments_entry_id_fkey";
+            columns: ["entry_id"];
+            isOneToOne: false;
+            referencedRelation: "money_entries";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      payroll_dues: {
+        Row: {
+          account_id: string;
+          amount_minor: number;
+          authority: string | null;
+          base_minor: number;
+          component_id: string | null;
+          created_at: string;
+          currency: string;
+          due_on: string | null;
+          employee_minor: number;
+          employer_minor: number;
+          entry_id: string | null;
+          id: string;
+          kind: string;
+          name: string;
+          paid_base: number;
+          paid_minor: number;
+          people: number;
+          rate: number;
+          rate_divides: boolean;
+          rule_id: string | null;
+          run_id: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          amount_minor: number;
+          authority?: string | null;
+          base_minor?: number;
+          component_id?: string | null;
+          created_at?: string;
+          currency: string;
+          due_on?: string | null;
+          employee_minor?: number;
+          employer_minor?: number;
+          entry_id?: string | null;
+          id?: string;
+          kind: string;
+          name: string;
+          paid_base?: number;
+          paid_minor?: number;
+          people: number;
+          rate: number;
+          rate_divides: boolean;
+          rule_id?: string | null;
+          run_id: string;
+          status?: string;
+        };
+        Update: {
+          account_id?: string;
+          amount_minor?: number;
+          authority?: string | null;
+          base_minor?: number;
+          component_id?: string | null;
+          created_at?: string;
+          currency?: string;
+          due_on?: string | null;
+          employee_minor?: number;
+          employer_minor?: number;
+          entry_id?: string | null;
+          id?: string;
+          kind?: string;
+          name?: string;
+          paid_base?: number;
+          paid_minor?: number;
+          people?: number;
+          rate?: number;
+          rate_divides?: boolean;
+          rule_id?: string | null;
+          run_id?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payroll_dues_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "chart_accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payroll_dues_component_id_fkey";
+            columns: ["component_id"];
+            isOneToOne: false;
+            referencedRelation: "pay_components";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payroll_dues_currency_fkey";
+            columns: ["currency"];
+            isOneToOne: false;
+            referencedRelation: "currencies";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "payroll_dues_entry_id_fkey";
+            columns: ["entry_id"];
+            isOneToOne: false;
+            referencedRelation: "journal_entries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payroll_dues_rule_id_fkey";
+            columns: ["rule_id"];
+            isOneToOne: false;
+            referencedRelation: "pay_rules";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payroll_dues_run_id_fkey";
+            columns: ["run_id"];
+            isOneToOne: false;
+            referencedRelation: "payroll_runs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       payroll_runs: {
         Row: {
           approved_at: string | null;
           approved_by: string | null;
+          booked_on: string | null;
+          booked_times: number;
           created_at: string;
           id: string;
           paid_at: string | null;
           period_month: string;
           prepared_by: string | null;
+          rates: NonNullable<Json>;
           status: string;
         };
         ComputedFields: never;
         Insert: {
           approved_at?: string | null;
           approved_by?: string | null;
+          booked_on?: string | null;
+          booked_times?: number;
           created_at?: string;
           id?: string;
           paid_at?: string | null;
           period_month: string;
           prepared_by?: string | null;
+          rates?: NonNullable<Json>;
           status?: string;
         };
         Update: {
           approved_at?: string | null;
           approved_by?: string | null;
+          booked_on?: string | null;
+          booked_times?: number;
           created_at?: string;
           id?: string;
           paid_at?: string | null;
           period_month?: string;
           prepared_by?: string | null;
+          rates?: NonNullable<Json>;
           status?: string;
         };
         Relationships: [];
@@ -4354,27 +4784,74 @@ export type Database = {
       payslip_lines: {
         Row: {
           amount_minor: number;
+          component_id: string | null;
+          counted_minor: number | null;
+          handed_over: boolean;
           id: string;
           kind: string;
+          line_no: number;
+          loan_id: string | null;
           name: string;
           payslip_id: string;
+          rule_id: string | null;
+          table_currency: string | null;
+          table_extra_minor: number | null;
+          table_pay_minor: number | null;
+          table_tax_minor: number | null;
+          version_id: string | null;
         };
         ComputedFields: never;
         Insert: {
           amount_minor: number;
+          component_id?: string | null;
+          counted_minor?: number | null;
+          handed_over?: boolean;
           id?: string;
           kind: string;
+          line_no?: number;
+          loan_id?: string | null;
           name: string;
           payslip_id: string;
+          rule_id?: string | null;
+          table_currency?: string | null;
+          table_extra_minor?: number | null;
+          table_pay_minor?: number | null;
+          table_tax_minor?: number | null;
+          version_id?: string | null;
         };
         Update: {
           amount_minor?: number;
+          component_id?: string | null;
+          counted_minor?: number | null;
+          handed_over?: boolean;
           id?: string;
           kind?: string;
+          line_no?: number;
+          loan_id?: string | null;
           name?: string;
           payslip_id?: string;
+          rule_id?: string | null;
+          table_currency?: string | null;
+          table_extra_minor?: number | null;
+          table_pay_minor?: number | null;
+          table_tax_minor?: number | null;
+          version_id?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "payslip_lines_component_id_fkey";
+            columns: ["component_id"];
+            isOneToOne: false;
+            referencedRelation: "pay_components";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payslip_lines_loan_id_fkey";
+            columns: ["loan_id"];
+            isOneToOne: false;
+            referencedRelation: "staff_loans";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "payslip_lines_payslip_id_fkey";
             columns: ["payslip_id"];
@@ -4389,39 +4866,65 @@ export type Database = {
             referencedRelation: "payslips";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "payslip_lines_rule_id_fkey";
+            columns: ["rule_id"];
+            isOneToOne: false;
+            referencedRelation: "pay_rules";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payslip_lines_version_id_fkey";
+            columns: ["version_id"];
+            isOneToOne: false;
+            referencedRelation: "pay_rule_versions";
+            referencedColumns: ["id"];
+          },
         ];
       };
       payslips: {
         Row: {
           currency: string;
           employee_id: string;
+          employer_minor: number;
           gross_minor: number;
           id: string;
+          is_last: boolean;
           net_minor: number;
           payroll_run_id: string;
+          rates: NonNullable<Json>;
           total_allowances_minor: number;
           total_deductions_minor: number;
+          year_note: Json | null;
         };
         ComputedFields: never;
         Insert: {
           currency: string;
           employee_id: string;
+          employer_minor?: number;
           gross_minor: number;
           id?: string;
+          is_last?: boolean;
           net_minor: number;
           payroll_run_id: string;
+          rates?: NonNullable<Json>;
           total_allowances_minor: number;
           total_deductions_minor: number;
+          year_note?: Json | null;
         };
         Update: {
           currency?: string;
           employee_id?: string;
+          employer_minor?: number;
           gross_minor?: number;
           id?: string;
+          is_last?: boolean;
           net_minor?: number;
           payroll_run_id?: string;
+          rates?: NonNullable<Json>;
           total_allowances_minor?: number;
           total_deductions_minor?: number;
+          year_note?: Json | null;
         };
         Relationships: [
           {
@@ -5234,6 +5737,144 @@ export type Database = {
           timezone?: string;
         };
         Relationships: [];
+      };
+      staff_loan_steps: {
+        Row: {
+          amount_minor: number;
+          base_minor: number;
+          created_at: string;
+          day: string;
+          entry_id: string | null;
+          id: string;
+          loan_id: string;
+          run_id: string | null;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          base_minor: number;
+          created_at?: string;
+          day: string;
+          entry_id?: string | null;
+          id?: string;
+          loan_id: string;
+          run_id?: string | null;
+          status?: string;
+        };
+        Update: {
+          amount_minor?: number;
+          base_minor?: number;
+          created_at?: string;
+          day?: string;
+          entry_id?: string | null;
+          id?: string;
+          loan_id?: string;
+          run_id?: string | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "staff_loan_steps_entry_id_fkey";
+            columns: ["entry_id"];
+            isOneToOne: false;
+            referencedRelation: "money_entries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "staff_loan_steps_loan_id_fkey";
+            columns: ["loan_id"];
+            isOneToOne: false;
+            referencedRelation: "staff_loans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "staff_loan_steps_run_id_fkey";
+            columns: ["run_id"];
+            isOneToOne: false;
+            referencedRelation: "payroll_runs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      staff_loans: {
+        Row: {
+          amount_minor: number;
+          back_base: number;
+          back_minor: number;
+          base_minor: number;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          employee_id: string;
+          first_month: string;
+          given_on: string;
+          id: string;
+          kind: string;
+          monthly_minor: number;
+          note: string | null;
+          rate: number;
+          rate_divides: boolean;
+          request: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          back_base?: number;
+          back_minor?: number;
+          base_minor: number;
+          created_at?: string;
+          created_by?: string | null;
+          currency: string;
+          employee_id: string;
+          first_month: string;
+          given_on: string;
+          id: string;
+          kind: string;
+          monthly_minor: number;
+          note?: string | null;
+          rate?: number;
+          rate_divides?: boolean;
+          request: string;
+          status?: string;
+        };
+        Update: {
+          amount_minor?: number;
+          back_base?: number;
+          back_minor?: number;
+          base_minor?: number;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          employee_id?: string;
+          first_month?: string;
+          given_on?: string;
+          id?: string;
+          kind?: string;
+          monthly_minor?: number;
+          note?: string | null;
+          rate?: number;
+          rate_divides?: boolean;
+          request?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "staff_loans_currency_fkey";
+            columns: ["currency"];
+            isOneToOne: false;
+            referencedRelation: "currencies";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "staff_loans_employee_id_fkey";
+            columns: ["employee_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       staff_rights: {
         Row: {
@@ -6774,7 +7415,7 @@ export type Database = {
         Args: { p_id: string; p_key: string; p_revision: number };
         Returns: undefined;
       };
-      approve_payroll_run: { Args: { p_run_id: string }; Returns: number };
+      approve_payroll_run: { Args: { p_print?: string; p_run_id: string }; Returns: number };
       ask_password: {
         Args: { p_action: string; p_user_id: string; p_what: string };
         Returns: string;
@@ -6871,6 +7512,8 @@ export type Database = {
           invoices_paid: number;
           paid: number;
           rates: number;
+          salaries_billed: number;
+          salaries_paid: number;
         }[];
       };
       bill_key: { Args: { p_number: string }; Returns: string };
@@ -6919,6 +7562,17 @@ export type Database = {
         Returns: undefined;
       };
       book_money: { Args: { p_id: string; p_kind?: string }; Returns: string };
+      book_net_pay: { Args: { p_category_id: string; p_entry_id: string }; Returns: undefined };
+      book_payroll: {
+        Args: {
+          p_day: string;
+          p_run: Omit<
+            Database["finance"]["Tables"]["payroll_runs"]["Row"],
+            Database["finance"]["Tables"]["payroll_runs"]["ComputedFields"]
+          >;
+        };
+        Returns: undefined;
+      };
       book_reversal: {
         Args: {
           p_created_by?: string;
@@ -6993,6 +7647,10 @@ export type Database = {
       change_record: {
         Args: { p_id: string; p_new: Json; p_record: string; p_was: Json };
         Returns: Json;
+      };
+      change_staff_loan: {
+        Args: { p_first_month: string; p_id: string; p_monthly: number };
+        Returns: undefined;
       };
       chart_template: {
         Args: { p_kind: string };
@@ -7221,6 +7879,7 @@ export type Database = {
           was: number;
         }[];
       };
+      drop_pay_change: { Args: { p_id: string }; Returns: undefined };
       due_reminders: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -7278,6 +7937,7 @@ export type Database = {
       };
       fill_currencies: { Args: Record<PropertyKey, never>; Returns: undefined };
       fill_features: { Args: Record<PropertyKey, never>; Returns: undefined };
+      fill_payroll_rates: { Args: { p_new: Json; p_run_id: string }; Returns: undefined };
       fill_quote_lines: {
         Args: { p_date: string; p_id: string; p_included: boolean; p_lines: Json };
         Returns: undefined;
@@ -7312,6 +7972,7 @@ export type Database = {
         Returns: undefined;
       };
       finish_paid_message: { Args: { p_id: string }; Returns: undefined };
+      finish_payroll: { Args: { p_run_id: string }; Returns: undefined };
       finish_photo: { Args: { p_file_id: string; p_id: string }; Returns: undefined };
       fits_line: { Args: { p_account_id: string; p_buying: boolean }; Returns: boolean };
       fits_money: { Args: { p_account_id: string; p_kind: string }; Returns: boolean };
@@ -7332,6 +7993,7 @@ export type Database = {
         };
         Returns: string;
       };
+      give_staff_loan: { Args: { p: Json; p_id: string }; Returns: string };
       hand_accounts: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -7366,6 +8028,7 @@ export type Database = {
         };
       };
       hold_month: { Args: { p_date: string }; Returns: undefined };
+      hold_pay_month: { Args: { p_month: string }; Returns: undefined };
       hold_payee: { Args: { p_contact_id: string; p_employee_id: string }; Returns: undefined };
       hold_run: {
         Args: { p_id: string; p_revision?: number };
@@ -7493,6 +8156,25 @@ export type Database = {
       let_go: { Args: { p_run_id: string }; Returns: undefined };
       link_seen: { Args: { p_token_hash: string }; Returns: undefined };
       linked_document: { Args: { p_token_hash: string }; Returns: Json };
+      loan_money: {
+        Args: {
+          p_account: Omit<
+            Database["finance"]["Tables"]["accounts"]["Row"],
+            Database["finance"]["Tables"]["accounts"]["ComputedFields"]
+          >;
+          p_amount: number;
+          p_base: number;
+          p_day: string;
+          p_divides: boolean;
+          p_id: string;
+          p_kind: string;
+          p_loan_id: string;
+          p_rate: number;
+          p_what: string;
+          p_worth: number;
+        };
+        Returns: undefined;
+      };
       log_login: { Args: Record<PropertyKey, never>; Returns: undefined };
       log_view: { Args: { p_record_id: string; p_table_name: string }; Returns: undefined };
       look: {
@@ -7661,6 +8343,27 @@ export type Database = {
       part_value: { Args: { p_part: number; p_rest: number; p_value: number }; Returns: number };
       pass_numbers_on: { Args: Record<PropertyKey, never>; Returns: undefined };
       password_was_right: { Args: { p_id: string; p_key: string }; Returns: undefined };
+      pay_change_money: {
+        Args: { p_from: string; p_minor: number; p_rates: Json; p_to: string };
+        Returns: number;
+      };
+      pay_line: {
+        Args: { p_amount: number; p_kind: string; p_more?: Json; p_name: string; p_slip: string };
+        Returns: undefined;
+      };
+      pay_payroll_dues: {
+        Args: {
+          p_account_id: string;
+          p_amount_minor: number;
+          p_date: string;
+          p_id: string;
+          p_rate?: number;
+          p_rate_divides?: boolean;
+          p_reference?: string;
+          p_uses: Json;
+        };
+        Returns: string;
+      };
       pay_payroll_run: {
         Args: {
           p_accounts: Json;
@@ -7671,6 +8374,8 @@ export type Database = {
         };
         Returns: number;
       };
+      pay_rate: { Args: { p_currency: string; p_rates: Json }; Returns: Json };
+      pay_side: { Args: { p_line: Json; p_minor: number; p_side: string }; Returns: Json };
       pay_supplier: {
         Args: {
           p_account_id: string;
@@ -7723,6 +8428,8 @@ export type Database = {
           reference: string;
         }[];
       };
+      payroll_day: { Args: { p_month: string }; Returns: string };
+      payroll_print: { Args: { p_run_id: string }; Returns: string };
       payroll_totals: {
         Args: { p_from: string; p_to: string };
         Returns: {
@@ -7785,7 +8492,7 @@ export type Database = {
         Args: { p: Json; p_id: string; p_revision?: number };
         Returns: string;
       };
-      prepare_payroll_run: { Args: { p_month: string }; Returns: string };
+      prepare_payroll_run: { Args: { p_month: string; p_rates?: Json }; Returns: string };
       price_lines: {
         Args: { p_buying?: boolean; p_date: string; p_included: boolean; p_lines: Json };
         Returns: {
@@ -7965,6 +8672,7 @@ export type Database = {
       remove_pay_detail: { Args: { p_id: string }; Returns: undefined };
       remove_payee_detail: { Args: { p_id: string }; Returns: undefined };
       rename_device: { Args: { p_id: string; p_name: string }; Returns: undefined };
+      reopen_payroll_run: { Args: { p_reason: string; p_run_id: string }; Returns: undefined };
       require_billing_role: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_buying: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_feature: { Args: { p_id: string }; Returns: undefined };
@@ -8077,6 +8785,18 @@ export type Database = {
         };
         Returns: string;
       };
+      save_pay_change: { Args: { p: Json; p_id: string }; Returns: string };
+      save_pay_opening: {
+        Args: {
+          p_employee_id: string;
+          p_pay: number;
+          p_rule_id: string;
+          p_tax: number;
+          p_year_start: string;
+        };
+        Returns: undefined;
+      };
+      save_pay_rule: { Args: { p: Json; p_id: string }; Returns: string };
       save_payment_connection: {
         Args: { p_account_id: string; p_actor: string; p_cipher: string; p_company: string };
         Returns: string;
@@ -8169,6 +8889,10 @@ export type Database = {
       set_next_number: { Args: { p_kind: string; p_next: number }; Returns: undefined };
       set_one_person: { Args: { p_one_person: boolean }; Returns: undefined };
       set_package: { Args: { p_devices?: number; p_name: string }; Returns: undefined };
+      set_pay_rule_for: {
+        Args: { p_counts: boolean; p_employee_id: string; p_rule_id: string };
+        Returns: undefined;
+      };
       set_reader: {
         Args: { p_sees_pay?: boolean; p_until: string; p_user_id: string };
         Returns: undefined;
@@ -8186,6 +8910,7 @@ export type Database = {
       };
       settle_conflict: { Args: { p_id: string; p_use: boolean }; Returns: undefined };
       settle_draft_version: { Args: { p_id: string }; Returns: undefined };
+      settle_dues: { Args: { p_entry_id: string; p_uses: Json }; Returns: undefined };
       settle_months: { Args: Record<PropertyKey, never>; Returns: number };
       settle_payment_run: {
         Args: {
@@ -8274,6 +8999,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      steps_tax: { Args: { p_pay: number; p_steps: Json }; Returns: number };
       stop_payment_run: { Args: { p_id: string; p_reason: string }; Returns: undefined };
       supplier_gives_back: {
         Args: {
@@ -8316,6 +9042,18 @@ export type Database = {
           p_way: string;
         };
         Returns: Json;
+      };
+      take_loan_back: {
+        Args: {
+          p_account_id: string;
+          p_amount_minor: number;
+          p_date: string;
+          p_id: string;
+          p_loan_id: string;
+          p_rate?: number;
+          p_rate_divides?: boolean;
+        };
+        Returns: string;
       };
       take_message: { Args: { p_id?: string }; Returns: Json };
       take_numbers: { Args: { p_last: number; p_secret: string }; Returns: Json };

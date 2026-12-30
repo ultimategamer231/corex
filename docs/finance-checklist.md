@@ -33,9 +33,11 @@ Use the demo, or a client's system before the first entry. Say yes or no, and wr
 
 **Payroll (15 minutes)**
 
-- [ ] The system keeps back what somebody set under "Allowances and deductions": a fixed amount or a percentage of the salary. It does not know income tax tables yet. They come with a later release.
-- [ ] Until then: work out the income tax of three employees by hand (low, middle and high salary) and compare with the payslips. If a percentage does not match, do not use payroll for filing.
-- [ ] What the employer pays on top, such as social security, is written down as a cost by hand.
+- [ ] Open Payroll, Rules. Compare every step, percentage, highest pay and last day with the law of this year. Nothing counts before somebody saved it there.
+- [ ] Look at "Pay that changes during the year". Is each month taxed alone, or the year so far? Does the last payslip settle the year? Choose what the tax office asks for.
+- [ ] Work out three employees by hand (low, middle and high salary), one of them with a bonus, and compare with the payslips. Press a name to see how each line was worked out. If something does not match, do not use payroll for filing.
+- [ ] Open Payroll, To hand over, and take out one list as Excel. Is everything on it that the office asks for?
+- [ ] Approve a payroll and look at it in the journal. The cost is the pay plus what the employer pays on top. Staff, the tax office and social security each have a debt until it is paid.
 
 **Reports (10 minutes)**
 

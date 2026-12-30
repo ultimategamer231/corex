@@ -1209,6 +1209,28 @@ To change it: this rule is in the Finance database only. School, Hospital, Churc
 
 **FINANCE-147. A run holds up to 500 payments.** A bigger list is split into two runs.
 
+**FINANCE-148. Approving a payroll books the cost and every debt, on the last day of its month.** Staff, the tax office, social security and pensions each have an open amount, and paying makes it smaller. If that month is closed already, it is booked today. Payrolls that were approved before this change stay as they were booked.
+
+**FINANCE-149. Taxes on salaries are settings, and nothing counts by itself.** For Liberia the figures we found are offered with their sources. Somebody has to tick that they looked at them, and an accountant has to confirm them.
+
+**FINANCE-150. The Liberian income tax starts as a twelfth of the yearly table for each month alone.** The other way, the year so far less what was kept back before, is one choice in the same form. The two differ when somebody starts in June, gets a bonus or leaves. This is a question for the accountant.
+
+**FINANCE-151. Social security of Liberia has no last day.** The sources say "at the end of every month" and name no day. A client can enter one. Income tax has day 10, as most sources say.
+
+**FINANCE-152. The rate of a payroll is the last saved one before payday, or one typed by hand.** The rate, its day and where it came from stay on the payslip.
+
+**FINANCE-153. The Owner approves exactly what was on the screen.** If a salary changed since then, the system works it out again and asks to look once more.
+
+**FINANCE-154. The Owner can take an approved payroll back while nothing of it is paid.** A reason is asked for, and what was booked is booked back. After the first payment, a mistake is corrected in the next month.
+
+**FINANCE-155. A rate that was used in an approved payroll never changes.** A new one starts in a later month, and the old payslips stay as they are.
+
+**FINANCE-156. An advance is given in the currency of the salary.** Each payslip takes back the agreed part, never more than is left of the advance or of the pay. When somebody leaves with an open advance, the system says so and does not take all of it from the last payslip.
+
+**FINANCE-157. A deduction belongs to somebody else until paid, unless you say the business keeps it.** So a pension shows up under "To hand over". A deduction for something broken can be marked as kept, and then salaries simply cost less.
+
+**FINANCE-158. The journal and the list of money never name who got an advance.** They say "advance or loan". Only people who may see salaries see the name.
+
 ## What Claude always leaves to you
 
 - Spending money

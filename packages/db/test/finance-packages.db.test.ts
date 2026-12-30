@@ -344,9 +344,12 @@ describe("FIN-44, who did what, for the Owner and an outside accountant", () => 
       "month_reports",
       "paid_messages",
       "payments",
+      "payroll_due_payments",
+      "payroll_dues",
       "payslip_lines",
       "receipts",
       "sales_lines",
+      "staff_loan_steps",
       "supplier_credits",
       "transactions",
     ]);

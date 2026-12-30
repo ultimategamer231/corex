@@ -633,7 +633,8 @@ describe("FIN-48, nothing is paid twice", () => {
     expect(won(two)).toBe(1);
     // Out of every run, the whole payroll can be paid by hand again.
     for (const { id: open } of await b.rows(
-      `select r.id from {s}.payment_runs r where r.state = 'waiting' and r.category_id is not null`,
+      `select distinct r.id from {s}.payment_runs r join {s}.payment_run_items i on i.run_id = r.id
+       where r.state = 'waiting' and i.employee_id is not null`,
     ))
       await b.call("accountant", "stop_payment_run", [open, "By hand"]);
     expect((await run(id)).state).toBe("stopped");

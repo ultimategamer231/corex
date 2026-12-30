@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { seedBank } from "./finance-bank.ts";
 import { seedClosing } from "./finance-closing.ts";
 import { seedPaying } from "./finance-paying.ts";
+import { seedPayroll } from "./finance-payroll.ts";
 import { seedBuying } from "./finance-buying.ts";
 import { person } from "./people.ts";
 import { addDays, asUser, day, insert, type Row, type SeedContext, userId } from "./seed.ts";
@@ -359,6 +360,9 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
       bank_or_wallet_ref: lrd
         ? `0886 ${random.int(100, 999)} ${random.int(100, 999)}`
         : `ACC-${random.int(100000, 999999)}`,
+      tax_number: String(500_012_340 + i * 137),
+      // One is still missing, as in a real business.
+      social_number: i === 11 ? null : `NS-${20_418 + i * 53}`,
     });
   }
   // The supervisor's name is fixed so the demo reads naturally.
@@ -410,20 +414,14 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
   );
 
   // Twelve monthly runs, approved and paid by the Owner at the end of each month.
-  await asUser(ctx, owner, async () => {
-    for (let back = 12; back >= 1; back--) {
-      const start = monthStart(back);
-      const [run] = await tx.unsafe<{ id: string }[]>(`select ${s}.prepare_payroll_run($1) as id`, [
-        start,
-      ]);
-      await tx.unsafe(`select ${s}.approve_payroll_run($1)`, [run?.id ?? ""]);
-      await tx.unsafe(`select ${s}.pay_payroll_run($1, $2, $3, $4::text::jsonb)`, [
-        run?.id ?? "",
-        monthEnd(start),
-        cat("Salaries"),
-        JSON.stringify({ USD: accounts.bank, LRD: accounts.mobile }),
-      ]);
-    }
+  await seedPayroll(ctx, {
+    owner,
+    employees: employees.map((e) => ({ id: String(e.id), currency: String(e.currency) })),
+    accounts: { USD: accounts.bank, LRD: accounts.mobile },
+    months: Array.from({ length: 12 }, (_v, n) => monthStart(12 - n)).map((from) => ({
+      from,
+      to: monthEnd(from),
+    })),
   });
 
   // Fifty invoices over a year. The older ones are paid; one customer always pays late.

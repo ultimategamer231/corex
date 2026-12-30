@@ -9,6 +9,7 @@ import { getBusiness } from "@/lib/business";
 import { requirePart } from "@/lib/parts";
 import { rateText } from "@/lib/rates";
 import type { FormState } from "@corex/product/form-state";
+import { refreshPages } from "@corex/product/refresh";
 import { MANAGER, OWNER } from "@/lib/roles";
 import { words } from "@/words";
 
@@ -26,15 +27,23 @@ const employeeSchema = z.object({
   position: optionalText,
   department: optionalText,
   start_date: isoDate("the first day of work"),
+  end_date: optionalText.pipe(z.iso.date({ error: words.money.errors.date }).nullable()),
+  tax_number: optionalText.pipe(z.string().max(40).nullable()),
+  social_number: optionalText.pipe(z.string().max(40).nullable()),
   currency: z.string({ error: E.currency }).refine(isAnyCurrency, E.currency),
   base_salary: typedAmount,
   payment_method: z.enum(["cash", "bank", "mobile_money"], { error: E.method }),
 });
 
+/** After the last day somebody has no payslips, so it cannot be before the first one. */
+const rightDays = (d: { start_date: string; end_date: string | null }) =>
+  d.end_date === null || d.end_date >= d.start_date;
+
 async function employeeRow({ base_salary, ...rest }: z.infer<typeof employeeSchema>) {
   const { country } = await getBusiness();
   const base_salary_minor = minorOf(base_salary, rest.currency, country);
   if (base_salary_minor === null) throw new ActionError(words.money.errors.amount);
+  if (!rightDays(rest)) throw new ActionError(E.lastDay);
   return { ...rest, base_salary_minor };
 }
 
@@ -88,6 +97,22 @@ async function stored(calc: string, typed: string): Promise<number> {
   return Number(percent);
 }
 
+const ticked = z
+  .string()
+  .optional()
+  .transform((v) => v !== undefined);
+/** What an allowance or deduction counts for. A question that was not asked stays as usual. */
+const ticks = z.object({
+  taxable: ticked,
+  in_shares: ticked,
+  before_tax: ticked,
+  handed_over: ticked,
+});
+const ticksOf = (kind: string, d: z.infer<typeof ticks>) =>
+  kind === "allowance"
+    ? { taxable: d.taxable, in_shares: d.in_shares }
+    : { before_tax: d.before_tax, handed_over: d.handed_over };
+
 const valueText = z.string({ error: E.value }).trim().min(1, E.value).max(30);
 const componentSchema = z.object({
   name: name(E.part, 80),
@@ -103,7 +128,7 @@ const componentSchema = z.object({
 export async function createComponent(_p: FormState, formData: FormData): Promise<FormState> {
   return runAction(
     formData,
-    manage(componentSchema.and(z.object({ assign_all: z.string().optional() }))),
+    manage(componentSchema.and(ticks.extend({ assign_all: z.string().optional() }))),
     async (d, { supabase }) => {
       await requirePart("payroll");
       const row = must(
@@ -114,6 +139,7 @@ export async function createComponent(_p: FormState, formData: FormData): Promis
             kind: d.kind,
             calc: d.calc,
             default_value: await stored(d.calc, d.default_value),
+            ...ticksOf(d.kind, d),
           })
           .select("id")
           .single(),
@@ -139,8 +165,9 @@ export async function updateComponent(_p: FormState, formData: FormData): Promis
   return runAction(
     formData,
     manage(
-      z.object({
+      ticks.extend({
         id: uuid(),
+        kind: z.enum(["allowance", "deduction"]),
         calc: z.enum(["fixed", "percent_of_base"]),
         default_value: valueText,
         active: z.enum(["true", "false"]),
@@ -153,6 +180,7 @@ export async function updateComponent(_p: FormState, formData: FormData): Promis
           .from("pay_components")
           .update({
             default_value: await stored(d.calc, d.default_value),
+            ...ticksOf(d.kind, d),
             active: d.active === "true",
           })
           .eq("id", d.id),
@@ -208,15 +236,37 @@ export async function unassignComponent(_p: FormState, formData: FormData): Prom
   );
 }
 
+type Rates = Record<string, { rate: number; divides: boolean }>;
+/** The rates a form asked for, by currency: rate_LRD, divides_LRD. Empty ones are left out. */
+function ratesIn(d: Record<string, unknown>): Rates {
+  const text = (key: string) => (typeof d[key] === "string" ? d[key] : "");
+  return Object.fromEntries(
+    Object.keys(d).flatMap((key) => {
+      const currency = /^rate_([A-Z]{3})$/.exec(key)?.[1];
+      if (!currency) return [];
+      const rate = rateText.safeParse(text(key));
+      if (!rate.success) throw new ActionError(rate.error.issues[0]?.message ?? E.value);
+      return rate.data
+        ? [[currency, { rate: Number(rate.data), divides: text(`divides_${currency}`) === "true" }]]
+        : [];
+    }),
+  );
+}
+
 /** Creates or recalculates the draft run for a month. */
 export async function prepareRun(_p: FormState, formData: FormData): Promise<FormState> {
   let id: string | null = null;
   const result = await runAction(
     formData,
-    manage(z.object({ month: z.string().regex(/^\d{4}-\d{2}$/, W.chooseMonth) })),
+    manage(z.looseObject({ month: z.string().regex(/^\d{4}-\d{2}$/, W.chooseMonth) })),
     async (d, { supabase }) => {
       await requirePart("payroll");
-      id = must(await supabase.rpc("prepare_payroll_run", { p_month: `${d.month}-01` }));
+      const made = await supabase.rpc("prepare_payroll_run", {
+        p_month: `${d.month}-01`,
+        p_rates: ratesIn(d),
+      });
+      if (made.error?.details === "rate_missing") throw new ActionError(E.rateMissing);
+      id = must(made);
     },
   );
   if (id && result.status === "success") redirect(`/payroll/runs/${id}`);
@@ -225,23 +275,70 @@ export async function prepareRun(_p: FormState, formData: FormData): Promise<For
 
 const runSchema = z.object({ id: uuid(), month: z.string() });
 
+/** Works a draft out again, perhaps with a rate somebody typed (FIN-97). */
 export async function recalculateRun(_p: FormState, formData: FormData): Promise<FormState> {
-  return runAction(formData, manage(runSchema), async (d, { supabase }) => {
-    await requirePart("payroll");
-    must(await supabase.rpc("prepare_payroll_run", { p_month: d.month }));
-    return W.againDone;
-  });
+  return runAction(
+    formData,
+    manage(z.looseObject({ month: z.iso.date() })),
+    async (d, { supabase }) => {
+      await requirePart("payroll");
+      must(await supabase.rpc("prepare_payroll_run", { p_month: d.month, p_rates: ratesIn(d) }));
+      return W.againDone;
+    },
+  );
 }
 
-/** Approves a run (Owner / Admin only, FIN-06); its payslips are then fixed. */
+/**
+ * Approves a run (Owner / Admin only, FIN-06): it books the cost and what is owed, and its payslips
+ * are then fixed. `print` stands for the figures the person looked at.
+ */
 export async function approveRun(_p: FormState, formData: FormData): Promise<FormState> {
   return runAction(
     formData,
-    { roles: OWNER, schema: runSchema, revalidate: ["/payroll"] },
+    {
+      roles: OWNER,
+      schema: runSchema.extend({ print: z.string().max(64) }),
+      revalidate: ["/payroll", "/"],
+    },
     async (d, { supabase }) => {
       await requirePart("payroll");
-      const count = must(await supabase.rpc("approve_payroll_run", { p_run_id: d.id }));
-      return W.approved(Number(count));
+      const done = await supabase.rpc("approve_payroll_run", {
+        p_run_id: d.id,
+        p_print: d.print,
+      });
+      if (done.error?.details === "changed") {
+        // Work it out again, so the page shows what counts now.
+        must(await supabase.rpc("prepare_payroll_run", { p_month: d.month }));
+        refreshPages("/payroll");
+        return { status: "error", message: W.changed };
+      }
+      return W.approved(Number(must(done)));
+    },
+  );
+}
+
+/** Back to a draft while nothing of it is paid; what was booked is booked back (FIN-51). */
+export async function reopenRun(_p: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    {
+      roles: OWNER,
+      schema: z.object({
+        id: uuid(),
+        reason: z
+          .string({ error: words.money.errors.reason })
+          .trim()
+          .min(1, words.money.errors.reason),
+      }),
+      revalidate: ["/payroll", "/"],
+    },
+    async (d, { supabase }) => {
+      const { error } = await supabase.rpc("reopen_payroll_run", {
+        p_run_id: d.id,
+        p_reason: d.reason,
+      });
+      must({ data: true, error });
+      return W.backDone;
     },
   );
 }
@@ -250,33 +347,29 @@ export async function approveRun(_p: FormState, formData: FormData): Promise<For
 const paySchema = z.looseObject({
   id: uuid(),
   date: isoDate("the date"),
-  category_id: z.uuid(E.category),
+  /** Only for a payroll that was approved before salaries were booked with the approval. */
+  category_id: z.uuid(E.category).optional(),
 });
 
-/** Marks an approved run paid; this books the salaries (FIN-06). */
+/** Marks an approved run paid; this makes the debt to the staff smaller (FIN-06). */
 export async function payRun(_p: FormState, formData: FormData): Promise<FormState> {
   return runAction(
     formData,
     { roles: OWNER, schema: paySchema, revalidate: ["/payroll", "/"] },
     async (d, { supabase }) => {
       // Also after a change to a smaller package: an approved salary is owed.
-      const text = (key: string) => (typeof d[key] === "string" ? d[key] : "");
-      const currencies = Object.keys(d).flatMap(
-        (key) => /^account_([A-Z]{3})$/.exec(key)?.[1] ?? [],
-      );
-      const rates = currencies.flatMap((c) => {
-        const rate = rateText.safeParse(text(`rate_${c}`));
-        if (!rate.success) throw new ActionError(rate.error.issues[0]?.message ?? E.value);
-        const divides = text(`divides_${c}`) === "true";
-        return rate.data ? [[c, { rate: Number(rate.data), divides }] as const] : [];
+      const accounts = Object.entries(d).flatMap(([key, value]) => {
+        const currency = /^account_([A-Z]{3})$/.exec(key)?.[1];
+        return currency ? [[currency, String(value)] as const] : [];
       });
       const count = must(
         await supabase.rpc("pay_payroll_run", {
           p_run_id: d.id,
           p_date: d.date,
-          p_category_id: d.category_id,
-          p_accounts: Object.fromEntries(currencies.map((c) => [c, text(`account_${c}`)])),
-          p_rates: Object.fromEntries(rates),
+          // A key without a value would be left out, and the database needs all of them.
+          p_category_id: (d.category_id ?? null) as string,
+          p_accounts: Object.fromEntries(accounts),
+          p_rates: ratesIn(d),
         }),
       );
       return W.paid(Number(count));

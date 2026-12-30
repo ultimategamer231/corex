@@ -85,6 +85,9 @@ export const home = {
   draftsAbout: "Customers have not received them yet.",
   lateBills: (n: number) => (n === 1 ? "1 bill is late" : `${n} bills are late`),
   lateBillsAbout: (amount: string) => `${amount} should be paid already.`,
+  lateDues: "Tax and social security of salaries is late",
+  soonDues: "Tax and social security of salaries is due within 7 days",
+  duesAbout: (amount: string) => `${amount} to pay.`,
   soonBills: (n: number) =>
     n === 1 ? "1 bill to pay in the next 7 days" : `${n} bills to pay in the next 7 days`,
   soonBillsAbout: (amount: string) => `${amount} together.`,

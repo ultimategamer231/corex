@@ -108,7 +108,12 @@ export type Payable = {
   ready: "yes" | "waits" | "no";
 };
 export type PayableBill = Payable & { name: string; due: string | null };
-export type PayableSalary = Payable & { month: string; payroll: string };
+export type PayableSalary = Payable & {
+  month: string;
+  payroll: string;
+  /** From before salaries were booked with the approval: its payment asks for a category. */
+  old: boolean;
+};
 
 /** What an account can pay: open bills and approved salaries in its currency that are in no other run. */
 export async function loadPayable(
@@ -120,7 +125,7 @@ export async function loadPayable(
   const cash = account.type === "cash";
   const ready = (r: { has_details: boolean | null; details_wait: boolean | null }) =>
     cash || r.has_details ? "yes" : r.details_wait ? "waits" : "no";
-  const [bills, salaries] = await Promise.all([
+  const [bills, salaries, unbooked] = await Promise.all([
     selectAll((from, to) =>
       db
         .from("payable_bills")
@@ -142,7 +147,15 @@ export async function loadPayable(
         .order("id")
         .range(from, to),
     ),
+    db
+      .from("payroll_runs")
+      .select("id")
+      .eq("status", "approved")
+      .is("booked_on", null)
+      .limit(500)
+      .then(rows),
   ]);
+  const old = new Set(unbooked.map((r) => r.id));
   const found = {
     bills: bills.map((b): PayableBill => ({
       id: b.id ?? "",
@@ -161,6 +174,7 @@ export async function loadPayable(
       payroll: s.payroll_run_id ?? "",
       open: Number(s.net_minor),
       ready: ready(s),
+      old: old.has(s.payroll_run_id ?? ""),
     })),
   };
   if (!run || run.currency !== account.currency) return found;
@@ -195,6 +209,7 @@ export async function loadPayable(
         month: l.payslips?.payroll_runs.period_month ?? "",
         payroll: "",
         open: l.amount_minor,
+        old: run.category_id !== null,
       });
   }
   return found;

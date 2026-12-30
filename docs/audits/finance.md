@@ -75,5 +75,5 @@ No critical defects. No way was found to change or delete an entry in the books,
 - **An accountant can still choose a wrong exchange rate on purpose** by ticking the question. The rate stands on the document and in the journal.
 - **A cash sale that nobody writes down** is invisible to every system. Counting the cash box shows it when something is missing.
 - **A changed bank account of an employee or supplier** is in the activity log, but no second person has to confirm it yet. That comes with paying in release 3 (block F14). Corex pays nobody until then.
-- **Income tax tables** are not there yet. Payroll keeps back fixed amounts and percentages, as before.
+- **Income tax tables** came with block F15. The figures for Liberia are from public sources and wait for a licensed accountant.
 - **One outside package has a new notice** (`minimatch`, moderate, 30 December 2026). It is used only while the apps are built, never with anything a visitor sends. It concerns all products and is left to the next general update.

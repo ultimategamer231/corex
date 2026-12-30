@@ -14,6 +14,7 @@ import { options } from "@/components/money/options";
 import { PageHeader } from "@/components/page-head";
 import { Pages } from "@/components/pages";
 import { PartNote } from "@/components/part-note";
+import { OnlyThisMonth, RunDues, RunRatesCard } from "@/components/payroll/run-parts";
 import { NothingYet } from "@/components/selling/list";
 import { State } from "@/components/state";
 import { Table, TableScroll, Td, Th } from "@/components/table";
@@ -23,6 +24,7 @@ import { getSettings } from "@/lib/org";
 import { pageFrom, pageOf } from "@/lib/pages";
 import { RUN_LOOK, type RunState, runTotals, totalsByCurrency } from "@/lib/payroll";
 import { RateField } from "@/components/money/rate-field";
+import { loadDues, openOfDue, type RunRates } from "@/lib/pay-rules";
 import { rateQuestion } from "@/lib/rates";
 import { pageHref } from "@/lib/read-page";
 import { partState } from "@/lib/parts";
@@ -31,7 +33,7 @@ import { requirePayroll } from "@/lib/payroll-access";
 import { MANAGER, OWNER } from "@/lib/roles";
 import { memberHas } from "@/lib/session";
 import { words } from "@/words";
-import { approveRun, payRun, recalculateRun } from "../../actions";
+import { approveRun, payRun, recalculateRun, reopenRun } from "../../actions";
 
 const W = words.payroll;
 export const metadata: Metadata = { title: W.title };
@@ -49,28 +51,40 @@ export default async function PayrollRunPage({ params, searchParams }: Props) {
   const owner = memberHas(member, OWNER);
   const run = await supabase
     .from("payroll_runs")
-    .select("id, period_month, status, approved_at, paid_at, money_entries(entry_date)")
+    .select(
+      "id, period_month, status, approved_at, paid_at, rates, booked_on, money_entries(entry_date, status)",
+    )
     .eq("id", id)
     .maybeSingle()
     .then(rows);
   if (!run) notFound();
-  const [settings, business, show, sums, slips, accounts, categories] = await Promise.all([
-    getSettings(),
-    getBusiness(),
-    getShow(),
-    runTotals(supabase, [run]),
-    supabase
-      .from("payslips")
-      .select(
-        "id, currency, gross_minor, total_allowances_minor, total_deductions_minor, net_minor, employees(first_name, last_name, employee_number)",
-      )
-      .eq("payroll_run_id", id)
-      .order("id")
-      .limit(1000)
-      .then(rows),
-    loadAccounts(supabase),
-    loadCategories(supabase),
-  ]);
+  const [settings, business, show, sums, slips, accounts, categories, dues, oneMonth] =
+    await Promise.all([
+      getSettings(),
+      getBusiness(),
+      getShow(),
+      runTotals(supabase, [run]),
+      supabase
+        .from("payslips")
+        .select(
+          "id, currency, gross_minor, total_allowances_minor, total_deductions_minor, net_minor, employer_minor, is_last, employees(id, first_name, last_name, employee_number)",
+        )
+        .eq("payroll_run_id", id)
+        .order("id")
+        .limit(1000)
+        .then(rows),
+      loadAccounts(supabase),
+      loadCategories(supabase),
+      loadDues(supabase, { run: id }),
+      supabase
+        .from("pay_changes")
+        .select("id, kind, name, amount_minor, taxable, employees(first_name, last_name, currency)")
+        .eq("month", run.period_month)
+        .order("created_at")
+        .order("id")
+        .limit(500)
+        .then(rows),
+    ]);
   slips.sort((a, b) => a.employees.employee_number.localeCompare(b.employees.employee_number));
   const state = run.status as RunState;
   const [held, runs] =
@@ -80,12 +94,33 @@ export default async function PayrollRunPage({ params, searchParams }: Props) {
           partState("paying").then((s) => s === "on" && memberHas(member, MANAGER)),
         ])
       : [null, false];
+  const draft = state === "draft";
+  const leaving = slips.filter((p) => p.is_last);
+  const [print, owing] = await Promise.all([
+    draft && owner ? supabase.rpc("payroll_print", { p_run_id: id }).then(rows) : "",
+    leaving.length > 0
+      ? supabase
+          .from("staff_loans")
+          .select("employee_id")
+          .eq("status", "open")
+          .in(
+            "employee_id",
+            leaving.map((p) => p.employees.id),
+          )
+          .then(rows)
+      : [],
+  ]);
+  const withLoan = new Set(owing.map((l) => l.employee_id));
+  const paidAny = dues.some((d) => Number(d.paid_minor) !== 0);
   const totals = totalsByCurrency(slips);
-  const currencies = totals.filter(([, v]) => v > 0).map(([c]) => c);
+  // One of two currencies can be paid already.
+  const currencies = run.booked_on
+    ? dues.flatMap((d) => (d.kind === "net" && openOfDue(d) > 0 ? [d.currency] : []))
+    : totals.filter(([, v]) => v > 0).map(([c]) => c);
   const costs = categories.filter((c) => c.type === "cost" && c.active);
   const main = business.main_currency;
   const month = show.month(run.period_month);
-  const paidOn = run.money_entries[0]?.entry_date;
+  const paidOn = run.money_entries.find((m) => m.status === "posted")?.entry_date;
   // The day it happened where the business is.
   const dayOf = (at: string | null) =>
     show.day(new Date(at ?? 0).toLocaleDateString("en-CA", { timeZone: settings.timezone }));
@@ -103,7 +138,17 @@ export default async function PayrollRunPage({ params, searchParams }: Props) {
               : W.runDraft
         }
         actions={
-          state !== "draft" || !change ? null : (
+          state === "approved" && owner && run.booked_on && !paidAny && !held ? (
+            <ConfirmAction
+              action={reopenRun}
+              fields={{ id }}
+              triggerLabel={W.back}
+              title={W.backAsk(month)}
+              description={W.backAbout}
+              confirmLabel={W.back}
+              reasonLabel={W.reason}
+            />
+          ) : !draft || !change ? null : (
             <>
               <ActionForm
                 action={recalculateRun}
@@ -111,7 +156,6 @@ export default async function PayrollRunPage({ params, searchParams }: Props) {
                 aria-label={W.again}
                 className="gap-2"
               >
-                <input type="hidden" name="id" value={id} />
                 <input type="hidden" name="month" value={run.period_month} />
                 <SubmitButton variant="secondary" pendingLabel={W.preparing}>
                   {W.again}
@@ -120,7 +164,7 @@ export default async function PayrollRunPage({ params, searchParams }: Props) {
               {owner && slips.length > 0 ? (
                 <ConfirmAction
                   action={approveRun}
-                  fields={{ id, month: run.period_month }}
+                  fields={{ id, month: run.period_month, print }}
                   triggerLabel={W.approve}
                   triggerVariant="accent"
                   title={W.approveAsk(month)}
@@ -135,6 +179,23 @@ export default async function PayrollRunPage({ params, searchParams }: Props) {
       />
       {only ? <PartNote part="payroll" /> : null}
       <div className="flex flex-col gap-5">
+        <RunRatesCard
+          month={run.period_month}
+          rates={run.rates as RunRates}
+          main={main}
+          change={change && draft}
+          show={show}
+        />
+        {leaving
+          .filter((p) => withLoan.has(p.employees.id))
+          .map((p) => (
+            <Alert key={p.id} tone="info">
+              {W.advanceLast(`${p.employees.first_name} ${p.employees.last_name}`)}{" "}
+              <Link className={link} href="/payroll/advances">
+                {W.advances}
+              </Link>
+            </Alert>
+          ))}
         {!pay ? (
           <>
             <TableScroll label={W.totals}>
@@ -199,7 +260,7 @@ export default async function PayrollRunPage({ params, searchParams }: Props) {
                     {W.taken}
                   </Th>
                   <Th numeric>{W.net}</Th>
-                  {state === "draft" ? null : (
+                  {draft ? null : (
                     <Th>
                       <span className="sr-only">{W.slip}</span>
                     </Th>
@@ -211,8 +272,13 @@ export default async function PayrollRunPage({ params, searchParams }: Props) {
                   const name = `${p.employees.first_name} ${p.employees.last_name}`;
                   return (
                     <tr key={p.id}>
-                      <Td>
-                        <span className="font-semibold">{name}</span>
+                      <Td className="py-1">
+                        <Link
+                          href={`/payroll/payslips/${p.id}`}
+                          className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline underline-offset-[3px] hover:decoration-2"
+                        >
+                          {name}
+                        </Link>
                         <span className="block text-sm text-muted">
                           {p.employees.employee_number}
                         </span>
@@ -229,7 +295,7 @@ export default async function PayrollRunPage({ params, searchParams }: Props) {
                       <Td numeric className="font-semibold">
                         {show.money(p.net_minor, p.currency)}
                       </Td>
-                      {state === "draft" ? null : (
+                      {draft ? null : (
                         <Td className="py-0 text-right">
                           <a
                             className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline underline-offset-[3px] hover:decoration-2"
@@ -252,17 +318,29 @@ export default async function PayrollRunPage({ params, searchParams }: Props) {
                     <Td className="@max-xl:hidden" />
                     <Td className="@max-xl:hidden" />
                     <Td numeric>{show.money(minor, c)}</Td>
-                    {state === "draft" ? null : <Td />}
+                    {draft ? null : <Td />}
                   </tr>
                 ))}
               </tfoot>
             </Table>
           </TableScroll>
         )}
-        {state === "draft" || !pay ? null : <p className="text-[15px] text-muted">{W.fixed}</p>}
-        {state === "draft" && change && !owner ? (
-          <p className="text-muted">{W.ownerApproves}</p>
+        {draft || !pay ? null : <p className="text-[15px] text-muted">{W.fixed}</p>}
+        {pay ? (
+          <OnlyThisMonth
+            month={run.period_month}
+            list={oneMonth}
+            people={slips.map((p) => ({
+              id: p.employees.id,
+              name: `${p.employees.first_name} ${p.employees.last_name}`,
+              currency: p.currency,
+            }))}
+            change={change && draft}
+            show={show}
+          />
         ) : null}
+        <RunDues dues={dues} today={todayIso(settings.timezone)} show={show} />
+        {draft && change && !owner ? <p className="text-muted">{W.ownerApproves}</p> : null}
         {held ? (
           <Alert tone="info">
             {words.paying.payrollIn}{" "}
@@ -289,19 +367,23 @@ export default async function PayrollRunPage({ params, searchParams }: Props) {
             <h2 id="pay" className="font-display text-[19px] font-bold">
               {W.pay}
             </h2>
-            <p className="mt-1 mb-4 text-[15px] text-muted">{W.payAbout}</p>
+            <p className="mt-1 mb-4 text-[15px] text-muted">
+              {run.booked_on ? W.payAbout : W.payAboutOld}
+            </p>
             <ActionForm action={payRun} resetOnSuccess={false} aria-label={W.pay}>
               <input type="hidden" name="id" value={id} />
               <div className="grid gap-4 sm:grid-cols-2">
                 <FormField name="date" label={W.payDate} required>
                   <Input type="date" defaultValue={todayIso(settings.timezone)} />
                 </FormField>
-                <FormField name="category_id" label={W.payCategory} required>
-                  <Select defaultValue={costs.find((c) => c.key === "salaries")?.id ?? ""}>
-                    <option value="">{W.errors.category}</option>
-                    {options(costs)}
-                  </Select>
-                </FormField>
+                {run.booked_on ? null : (
+                  <FormField name="category_id" label={W.payCategory} required>
+                    <Select defaultValue={costs.find((c) => c.key === "salaries")?.id ?? ""}>
+                      <option value="">{W.errors.category}</option>
+                      {options(costs)}
+                    </Select>
+                  </FormField>
+                )}
                 {currencies.map((c) => {
                   const places = accounts.filter((a) => a.active && a.currency === c);
                   return (

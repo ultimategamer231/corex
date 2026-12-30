@@ -35,6 +35,12 @@ Basic, Business or NGO, set by Corex: `pnpm finance:package --schema <name> --se
 - `lib/paying.ts` reads payment runs and payment details, `app/(app)/paying` has the pages, `packages/db/finance/migrations/0020_paying.sql` the rules (FIN-47 to 50).
 - `lib/pay/file.ts` makes the file for the bank from the columns in Settings; `lib/pay/company.ts` is the connection point for a payment company. Only a pretend one exists: `PAY_PRETEND_URL`, an address on the same computer, is for the browser tests and is ignored anywhere else.
 
+## Payroll
+
+- `packages/db/finance/migrations/0021_payroll.sql` has the rules (FIN-51, 97, 98): it works out payslips, books them when they are approved and keeps what is owed. `lib/pay-rules.ts` reads taxes, rates and debts, `lib/payroll.ts` payrolls and payslips.
+- A tax or percentage is a row in `pay_rules` with a rate for each time. The figures offered for a country are in `content/countries.ts`, the only place in the code with a rate. A new country needs its sources and the day it was looked up.
+- Pages that show one person ask `requirePayroll({ single: true })`: an auditor sees them only when the Owner allows it.
+
 ## Deploy (Vercel)
 
 Each client instance and each demo is its own Vercel project created from this monorepo:

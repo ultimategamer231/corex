@@ -19,7 +19,7 @@ export async function seedFinanceActivity({ tx, schema: s, users }: SeedContext)
       "money_entries",
       "t.entry_date",
       "coalesce(t.created_by, $1::uuid)",
-      "t.for_kind in ('direct', 'payroll', 'tax')",
+      "t.for_kind in ('direct', 'payroll', 'payroll_due', 'staff_loan', 'tax')",
     ],
     ["sales_invoices", "t.issue_date", "coalesce(t.created_by, $1::uuid)", "t.number is not null"],
     ["quotes", "t.issue_date", "coalesce(t.created_by, $1::uuid)", "t.number is not null"],

@@ -10,10 +10,27 @@ export type StartRate = {
   from: string;
   sources: Source[];
 };
+/** A tax on salaries, or a part paid by employee and employer. Amounts in the smallest unit. */
+export type StartPay = {
+  name: string;
+  authority: string;
+  kind: "steps" | "share";
+  owed: "staff_tax_due" | "social_security_due";
+  currency: string;
+  steps: { from: number; percent: number }[] | null;
+  employee: number;
+  employer: number;
+  /** Day of the next month by which it is paid, when it is known. */
+  due_day: number | null;
+  sources: Source[];
+};
 export type CountryStart = {
   /** The day everything here was looked up. */
   checked: string;
   tax: StartRate[];
+  pay: StartPay[];
+  /** What else somebody has to know before they pay salaries with it. */
+  payWatch: string[];
   /** FIN-92: a country is only here when each question has an answer, and where we looked. */
   answers: Record<"offline" | "number" | "software", { answer: string; source: Source }>;
   /** What else somebody has to know before they rely on it. */
@@ -60,6 +77,56 @@ export const COUNTRY_STARTS: Partial<Record<string, CountryStart>> = {
           },
         ],
       },
+    ],
+    pay: [
+      {
+        name: "Income tax",
+        authority: "Liberia Revenue Authority",
+        kind: "steps",
+        owed: "staff_tax_due",
+        currency: "LRD",
+        steps: [
+          { from: 0, percent: 0 },
+          { from: 7_000_000, percent: 5 },
+          { from: 20_000_000, percent: 15 },
+          { from: 80_000_000, percent: 25 },
+        ],
+        employee: 0,
+        employer: 0,
+        due_day: 10,
+        sources: [
+          {
+            name: "PwC Worldwide Tax Summaries, steps",
+            url: "https://taxsummaries.pwc.com/republic-of-liberia/individual/taxes-on-personal-income",
+          },
+          {
+            name: "PwC Worldwide Tax Summaries, day of payment",
+            url: "https://taxsummaries.pwc.com/republic-of-liberia/individual/tax-administration",
+          },
+        ],
+      },
+      {
+        name: "Social security",
+        authority: "NASSCORP",
+        kind: "share",
+        owed: "social_security_due",
+        currency: "LRD",
+        steps: null,
+        employee: 4,
+        employer: 6,
+        due_day: null,
+        sources: [
+          {
+            name: "PwC Worldwide Tax Summaries, social security",
+            url: "https://taxsummaries.pwc.com/republic-of-liberia/individual/other-taxes",
+          },
+        ],
+      },
+    ],
+    payWatch: [
+      "The tax of a month is one twelfth of the tax of a year. Ask how to count somebody who starts in the middle of a year.",
+      "Social security is paid at the end of every month. We found no exact last day, so ask NASSCORP.",
+      "We found no highest pay for social security. Ask whether all of it counts.",
     ],
     answers: {
       offline: {

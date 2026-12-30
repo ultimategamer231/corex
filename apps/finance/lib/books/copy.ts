@@ -16,8 +16,8 @@ export type PackedLine = [
 ];
 /** What the server made of an entry for the reports (0018_reading.sql). */
 type More<A> = {
-  /** Lines on paid basis: account, value, whether they belong to an invoice. */
-  p?: [A, number, 0 | 1][];
+  /** Lines on paid basis: account, value, what they belong to: a bill, an invoice or a payroll. */
+  p?: [A, number, 0 | 1 | 2][];
   /** Cash flow: part, account, amount. */
   c?: [string, A, number][];
   /** Sales: customer, product, quantity, amount; and the same on paid basis when it is another. */
@@ -81,7 +81,7 @@ export type Account = {
   currency: string | null;
 };
 /** Goes up when the copy is built in another way: then a device fetches all of it again. */
-export const COPY_VERSION = 4;
+export const COPY_VERSION = 5;
 export type Overview = {
   version: number;
   last: number;
@@ -214,7 +214,7 @@ export function readAnswer(old: Overview, answer: Answer): News {
         ...(given(contact) ? { contact } : {}),
         ...(given(text) ? { memo: text } : {}),
       })),
-      ...(more?.p ? { p: more.p.map(([n, base, sale]) => [idOf(n), base, sale]) } : {}),
+      ...(more?.p ? { p: more.p.map(([n, base, of]) => [idOf(n), base, of]) } : {}),
       ...(more?.c ? { c: more.c.map(([part, n, amount]) => [part, idOf(n), amount]) } : {}),
       ...(more?.s ? { s: more.s } : {}),
       ...(more?.q ? { q: more.q } : {}),

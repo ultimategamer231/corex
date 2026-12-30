@@ -414,6 +414,7 @@ A complete accounting system that also works without internet, for clients in an
 - [ ] **Decide about the Owner rule in the other products.** In Finance only an Owner can now make or stop an Owner. In School, Hospital, Hotel, Church and Loyalty an Admin still can. See FINANCE-93 in decisions.md
 - [ ] **Try the fingerprint on a real Android phone and a real iPhone,** when release 2 is online. A test here can only use a pretend one
 - [ ] **Ask the tax authority two things.** First: does VAT begin on 1 January 2027 or on 1 July 2027? Sources differ, and clients see this doubt in the product. Second: who must use electronic invoices or a device, from when, and what does a device give back?
+- [ ] **Let the accountant confirm the taxes on salaries of Liberia** before a client pays salaries with them: the steps of the income tax, 4% and 6% for social security, the last days, and what happens when somebody starts in June, gets a bonus or leaves. The questions are in [finance-accountant-hour.md](finance-accountant-hour.md), number 8. This comes with release 3
 - [ ] **Ask your bank and mobile money company** for a description of their file for many payments at once. Needed for release 3
 
 ---

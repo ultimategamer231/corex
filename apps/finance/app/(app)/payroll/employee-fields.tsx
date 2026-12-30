@@ -13,6 +13,9 @@ export type EmployeeValues = {
   position: string | null;
   department: string | null;
   start_date: string;
+  end_date: string | null;
+  tax_number: string | null;
+  social_number: string | null;
   currency: string;
   base_salary: string;
   payment_method: string;
@@ -30,6 +33,9 @@ export function EmployeeFacts({
     [W.position, e.position],
     [W.department, e.department],
     [W.started, show.day(e.start_date)],
+    [W.ended, e.end_date ? show.day(e.end_date) : null],
+    [W.taxNumber, e.tax_number],
+    [W.socialNumber, e.social_number],
     [W.salary, show.money(e.base_salary_minor, e.currency)],
     [W.method, W.methods[e.payment_method as keyof typeof W.methods]],
   ];
@@ -64,6 +70,15 @@ export function EmployeeFields({ e, currencies }: { e?: EmployeeValues; currenci
       </FormField>
       <FormField name="start_date" label={W.started} required>
         <Input type="date" defaultValue={e?.start_date} />
+      </FormField>
+      <FormField name="end_date" label={W.ended} hint={W.endedHint}>
+        <Input type="date" defaultValue={e?.end_date ?? ""} />
+      </FormField>
+      <FormField name="tax_number" label={W.taxNumber}>
+        <Input maxLength={40} autoComplete="off" defaultValue={e?.tax_number ?? ""} />
+      </FormField>
+      <FormField name="social_number" label={W.socialNumber}>
+        <Input maxLength={40} autoComplete="off" defaultValue={e?.social_number ?? ""} />
       </FormField>
       <FormField name="position" label={W.position}>
         <Input defaultValue={e?.position ?? ""} />

@@ -1,6 +1,6 @@
 import type { BusinessPaper } from "@corex/pdf/business-paper";
 import { currencyInfo } from "@corex/core/money-any";
-import { selectAll } from "@corex/product/queries";
+import { rows, selectAll } from "@corex/product/queries";
 import { forInput } from "./amounts";
 import type { Look } from "./document";
 import type { FinanceDb } from "./supabase";
@@ -51,6 +51,21 @@ export const partValue = (calc: string, value: number | string, currency: string
     ? show.amount(Math.round(Number(value)), currency)
     : W.percent(show.figure(value));
 
+/** What is not as usual about it: "Not taxed, the business keeps it". */
+export const partNote = (c: {
+  kind: string;
+  taxable: boolean;
+  in_shares: boolean;
+  before_tax: boolean;
+  handed_over: boolean;
+}) =>
+  (c.kind === "allowance"
+    ? [c.taxable ? "" : W.partNotTaxed, c.in_shares ? "" : W.partNotInShares]
+    : [c.before_tax ? W.partIsBefore : "", c.handed_over ? "" : W.partKept]
+  )
+    .filter(Boolean)
+    .join(". ");
+
 /** The same for the field somebody changes it in. */
 export const partInput = (
   calc: string,
@@ -60,22 +75,84 @@ export const partInput = (
 ) =>
   calc === "fixed" ? forInput(Math.round(Number(value)), currency, country) : String(Number(value));
 
+/** The names of the months, January first. */
+export const monthNames = (show: Show) =>
+  Array.from({ length: 12 }, (_v, i) =>
+    show.monthName(`2026-${String(i + 1).padStart(2, "0")}-01`),
+  );
+
+const LINE_ORDER = ["base", "allowance", "bonus", "share", "tax", "deduction", "loan", "employer"];
+
+/** A payslip with its lines in the order people read them; null when it is not there. */
+export async function loadSlip(db: FinanceDb, id: string) {
+  const [slip, lines] = await Promise.all([
+    db
+      .from("payslips")
+      .select(
+        "currency, net_minor, employer_minor, rates, year_note, payroll_runs(id, period_month, status), employees(first_name, last_name, employee_number, position, payment_method, bank_or_wallet_ref, tax_number, social_number)",
+      )
+      .eq("id", id)
+      .maybeSingle()
+      .then(rows),
+    db
+      .from("payslip_lines")
+      .select(
+        "id, name, kind, amount_minor, counted_minor, table_currency, table_pay_minor, table_extra_minor, table_tax_minor",
+      )
+      .eq("payslip_id", id)
+      .order("name")
+      .order("id")
+      .limit(1000)
+      .then(rows),
+  ]);
+  if (!slip) return null;
+  lines.sort((a, b) => LINE_ORDER.indexOf(a.kind) - LINE_ORDER.indexOf(b.kind));
+  return { slip, lines };
+}
+
+/** The usual salary and an advance have no name of their own. */
+export const lineName = (l: { kind: string; name: string }) =>
+  l.kind === "base" && l.name === "Base salary"
+    ? P.salary
+    : l.kind === "loan"
+      ? l.name.startsWith("Loan")
+        ? P.loanBack
+        : P.advanceBack
+      : l.name;
+
+/** What the last payslip says about the year (FIN-98), in the currency of the tax. */
+export type YearNote = {
+  rule: string;
+  currency: string;
+  pay: number;
+  due: number;
+  kept: number;
+  settled: boolean;
+};
+
 export type Slip = {
   currency: string;
   net: number;
   month: string;
   paid: boolean;
+  /** "1 USD = 190 LRD, 20 Jun 2026", when a tax is in another currency (FIN-97). */
+  rates: string[];
   employee: {
     name: string;
     number: string;
+    taxNumber: string | null;
+    socialNumber: string | null;
     position: string | null;
     method: string;
     reference: string | null;
   };
-  lines: { name: string; kind: "base" | "allowance" | "deduction"; amount: number }[];
+  /** `note`: how it was worked out, in small letters. */
+  lines: { name: string; kind: string; amount: number; note?: string | null }[];
+  /** The year of somebody who leaves, one line for each tax. */
+  year: string[];
 };
 
-/** A payslip on paper, from the lines saved when it was approved (FIN-06). */
+/** A payslip on paper, from the lines saved when it was approved (FIN-06, FIN-51). */
 export function slipPaper(
   slip: Slip,
   seller: { name: string; lines: string[]; logo: string | null; look: Look },
@@ -85,16 +162,24 @@ export function slipPaper(
   const { employee } = slip;
   const amount = (minor: number) => show.amount(minor, slip.currency);
   const table = (title: string, total: string, lines: Slip["lines"]) => ({
-    title,
     columns: [
       { label: title, width: 4 },
       { label: `${P.amount}, ${slip.currency}`, numeric: true, width: 1.5 },
     ],
-    rows: lines.map((l) => ({ cells: [l.kind === "base" ? P.salary : l.name, amount(l.amount)] })),
+    rows: lines.map((l) => ({ cells: [lineName(l), amount(l.amount)], note: l.note })),
     foot: [total, amount(lines.reduce((sum, l) => sum + l.amount, 0))],
   });
-  const taken = slip.lines.filter((l) => l.kind === "deduction");
+  const of = (...kinds: string[]) => slip.lines.filter((l) => kinds.includes(l.kind));
+  const taken = of("share", "tax", "deduction", "loan");
+  const onTop = of("employer");
   const method = W.methods[employee.method as keyof typeof W.methods];
+  const facts: [string, string | null][] = [
+    [P.number, employee.number],
+    [W.taxNumber, employee.taxNumber],
+    [W.socialNumber, employee.socialNumber],
+    [P.paidBy, method],
+    [P.paidTo, employee.reference],
+  ];
   return {
     size: "A4",
     title: P.title,
@@ -109,24 +194,17 @@ export function slipPaper(
       name: employee.name,
       lines: employee.position ? [employee.position] : [],
     },
-    facts: [
-      [P.number, employee.number],
-      [P.paidBy, method],
-      ...(employee.reference ? [[P.paidTo, employee.reference] as [string, string]] : []),
-    ],
+    facts: facts.flatMap(([label, value]) => (value ? [[label, value] as [string, string]] : [])),
     tables: [
-      table(
-        P.earned,
-        P.totalEarned,
-        slip.lines.filter((l) => l.kind !== "deduction"),
-      ),
+      table(P.earned, P.totalEarned, of("base", "allowance", "bonus")),
       ...(taken.length > 0 ? [table(P.taken, P.totalTaken, taken)] : []),
-    ].map(({ title: _title, ...t }) => t),
+      ...(onTop.length > 0 ? [table(P.onTop, P.totalOnTop, onTop)] : []),
+    ],
     totals: [],
     box: { label: P.net, value: show.money(slip.net, slip.currency) },
     pay: null,
     mark: null,
-    words: [],
+    words: [...slip.rates.map((r) => `${P.rateLabel}: ${r}`), ...slip.year],
     foot: `${seller.name}  ·  ${P.title}, ${month}, ${employee.name}`,
     page: words.papers.page,
   };

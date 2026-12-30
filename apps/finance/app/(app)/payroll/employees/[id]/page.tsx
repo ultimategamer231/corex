@@ -10,12 +10,17 @@ import { options } from "@/components/money/options";
 import { PageHeader } from "@/components/page-head";
 import { Pages } from "@/components/pages";
 import { PayeeCard } from "@/components/paying/payee";
+import { GiveLoan } from "@/components/payroll/loan-forms";
+import { LoanTable } from "@/components/payroll/loan-table";
+import { RulesFor, SoFar } from "@/components/payroll/rules-for";
 import { DialogForm } from "@/components/settings/dialog-form";
 import { State } from "@/components/state";
 import { Table, TableScroll, Td, Th } from "@/components/table";
 import { forInput } from "@/lib/amounts";
 import { getBusiness, getShow } from "@/lib/business";
+import { loadFormBasics, loadPlaces } from "@/lib/money-forms";
 import { pageFrom, pageOf } from "@/lib/pages";
+import { loadRules } from "@/lib/pay-rules";
 import { partValue, payCurrencies } from "@/lib/payroll";
 import { pageHref } from "@/lib/read-page";
 import { loadCurrencies } from "@/lib/sale-form";
@@ -41,31 +46,67 @@ export default async function EmployeePage({ params, searchParams }: Props) {
     .maybeSingle()
     .then(rows);
   if (!employee) notFound();
-  const [business, show, used, given, parts] = await Promise.all([
-    getBusiness(),
-    getShow(),
-    loadCurrencies(),
-    supabase
-      .from("employee_components")
-      .select("pay_component_id, value, pay_components(name, kind, calc, default_value, active)")
-      .eq("employee_id", id)
-      .order("pay_component_id")
-      .limit(1000)
-      .then(rows),
-    supabase
-      .from("pay_components")
-      .select("id, name, kind, calc, active")
-      .order("name")
-      .order("id")
-      .limit(1000)
-      .then(rows),
-  ]);
+  const [business, show, used, given, parts, rules, not, openings, loans, places, basics, runs] =
+    await Promise.all([
+      getBusiness(),
+      getShow(),
+      loadCurrencies(),
+      supabase
+        .from("employee_components")
+        .select("pay_component_id, value, pay_components(name, kind, calc, default_value, active)")
+        .eq("employee_id", id)
+        .order("pay_component_id")
+        .limit(1000)
+        .then(rows),
+      supabase
+        .from("pay_components")
+        .select("id, name, kind, calc, active")
+        .order("name")
+        .order("id")
+        .limit(1000)
+        .then(rows),
+      loadRules(supabase),
+      supabase
+        .from("pay_rule_exceptions")
+        .select("rule_id")
+        .eq("employee_id", id)
+        .limit(200)
+        .then(rows),
+      supabase
+        .from("pay_openings")
+        .select("rule_id, year_start, pay_minor, tax_minor")
+        .eq("employee_id", id)
+        .order("year_start", { ascending: false })
+        .limit(200)
+        .then(rows),
+      supabase
+        .from("staff_loans")
+        .select("id, kind, given_on, currency, amount_minor, back_minor, monthly_minor, status")
+        .eq("employee_id", id)
+        .order("status", { ascending: false })
+        .order("given_on", { ascending: false })
+        .order("id")
+        .limit(10)
+        .then(rows),
+      change ? loadPlaces(supabase, false) : [],
+      loadFormBasics(),
+      supabase
+        .from("payroll_runs")
+        .select("period_month")
+        .neq("status", "draft")
+        .order("period_month")
+        .limit(1)
+        .then(rows),
+    ]);
   const has = new Set(given.map((a) => a.pay_component_id));
   const free = parts.filter((c) => c.active && !has.has(c.id));
   const currencies = [
     ...new Set([...payCurrencies(used, business.main_currency), employee.currency]),
   ];
   const active = employee.status === "active";
+  const name = `${employee.first_name} ${employee.last_name}`;
+  const exempt = new Set(not.map((n) => n.rule_id));
+  const inUse = rules.filter((r) => r.active);
   return (
     <>
       <PageHeader
@@ -205,6 +246,43 @@ export default async function EmployeePage({ params, searchParams }: Props) {
               </Table>
             )}
           </TableScroll>
+          {inUse.length > 0 ? (
+            <RulesFor
+              employee={id}
+              rules={inUse.map((r) => ({ id: r.id, name: r.name, counts: !exempt.has(r.id) }))}
+              change={change}
+            />
+          ) : null}
+          <SoFar
+            employee={id}
+            rules={inUse}
+            first={runs[0]?.period_month ?? null}
+            openings={openings}
+            today={basics.today}
+            country={business.country}
+            change={change}
+            show={show}
+          />
+          {loans.length > 0 || (change && active) ? (
+            <LoanTable
+              label={W.advances}
+              loans={loans}
+              show={show}
+              head={
+                <CardHead id="advances" title={W.advances} line>
+                  {change && active ? (
+                    <GiveLoan
+                      who={id}
+                      people={[{ id, name, currency: employee.currency }]}
+                      places={places}
+                      main={basics.main}
+                      today={basics.today}
+                    />
+                  ) : null}
+                </CardHead>
+              }
+            />
+          ) : null}
         </div>
       </div>
     </>

@@ -11,7 +11,7 @@ import { words } from "@/words";
 const W = words.taxes.setup;
 const nameOf = (country: string) => countries().find((c) => c.code === country)?.name ?? country;
 
-function Sources({ sources }: { sources: readonly Source[] }) {
+export function Sources({ sources }: { sources: readonly Source[] }) {
   return (
     <ul className="flex flex-wrap gap-x-4 text-sm">
       {sources.map((s) => (

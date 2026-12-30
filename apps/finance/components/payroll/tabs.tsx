@@ -17,7 +17,13 @@ export function PayrollTabs({
       here={here}
       tabs={[
         { href: "/payroll", label: W.tabs.runs },
-        ...(access.pay ? [{ href: "/payroll/employees", label: W.tabs.employees }] : []),
+        { href: "/payroll/due", label: W.tabs.due },
+        ...(access.pay
+          ? [
+              { href: "/payroll/employees", label: W.tabs.employees },
+              { href: "/payroll/advances", label: W.tabs.advances },
+            ]
+          : []),
         { href: "/payroll/components", label: W.tabs.parts },
       ]}
     />

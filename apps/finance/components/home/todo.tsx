@@ -125,6 +125,18 @@ function thingsFor(
       icon: <Percent />,
       wrong: r.due !== null && r.due < today,
     });
+  const { payroll_dues: dues } = work;
+  if (dues.late > 0 || dues.soon > 0) {
+    const late = dues.late > 0;
+    things.push({
+      key: "payroll-dues",
+      href: "/payroll/due",
+      title: late ? W.lateDues : W.soonDues,
+      about: W.duesAbout(show.money(late ? dues.late_base : dues.soon_base, currency)),
+      icon: <WalletMinimal />,
+      wrong: late,
+    });
+  }
   if (work.tax && work.tax.changes > 0)
     things.push({
       key: "tax-changes",
