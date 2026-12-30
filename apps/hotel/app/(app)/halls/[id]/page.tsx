@@ -137,8 +137,8 @@ export default async function EventPage({
         {(await searchParams).saved ? <Alert tone="success">Saved.</Alert> : null}
         {state === "waiting" && event.hold_until ? (
           <Alert tone="warning">
-            Waits for the deposit until {momentWords(event.hold_until, timezone, new Date())}. Then the
-            hall is free for somebody else.
+            Waits for the deposit until {momentWords(event.hold_until, timezone, new Date())}. Then
+            the hall is free for somebody else.
           </Alert>
         ) : null}
         {state === "cancelled" ? (
