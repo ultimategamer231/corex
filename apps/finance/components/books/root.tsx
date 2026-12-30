@@ -215,6 +215,16 @@ function Back({ page }: { page: DeskPage }) {
   const work = desk?.count.work ?? 0;
   const form = page.form === true;
   const gone = useRef(false);
+  // Somebody opens another page in this moment: that comes from the server too, and loading this
+  // one again would cancel it.
+  useEffect(() => {
+    const leave = () => {
+      gone.current = true;
+      setTimeout(() => (gone.current = false), 10_000);
+    };
+    addEventListener("beforeunload", leave);
+    return () => removeEventListener("beforeunload", leave);
+  }, []);
   useEffect(() => {
     if (link !== "ok" || work > 0 || form || gone.current) return;
     if (document.querySelector('[role="dialog"]')) return;
