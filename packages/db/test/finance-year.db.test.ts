@@ -770,4 +770,60 @@ describe("FIN-32 to FIN-36 the year is closed", () => {
     expect(january?.["Profit kept from earlier years"]).toBe(-53);
     await checkReports(b, "2026-01-01", "2027-01-15");
   });
+
+  it("keeps an old receipt from a phone for a person, and 2026 stays as it was", async () => {
+    const [device, secret, sent] = [randomUUID(), "y".repeat(40), "2027-01-15 14:20+00"];
+    await b.call("owner", "add_device", [device, "Phone", secret]);
+    const send = (seq: number, date: string) =>
+      b.call<{ state: string; problem: string | null }>("accountant", "receive_device_work", [
+        secret,
+        randomUUID(),
+        seq,
+        "money",
+        {
+          kind: "out",
+          date,
+          account: bank,
+          amount: usd(30),
+          parts: [{ account: account.rent, amount: usd(30) }],
+        },
+        sent,
+        "0",
+        sent,
+        null,
+      ]);
+    const late = await send(1, "2026-12-20");
+    expect(late.state).toBe("waiting");
+    expect(late.problem).toContain("December 2026 is closed");
+    expect(await profitOf("2026-01-01", "2026-12-31")).toBe(53);
+    expect(await send(2, "2027-01-15")).toMatchObject({ state: "booked" });
+    // 20 back from the correction of June, 30 from the phone.
+    expect(await figures("profit_and_loss('2027-01-01', '2027-01-31', 'billed')")).toMatchObject({
+      Rent: 10,
+    });
+    await checkReports(b, "2026-01-01", "2027-01-15");
+  });
+
+  it("shows an outside accountant the same figures as the Owner, and takes nothing from them", async () => {
+    await b.call("owner", "set_reader", [b.users.auditor, "2027-01-31", false]);
+    for (const report of [
+      "profit_and_loss('2026-01-01', '2026-12-31', 'billed')",
+      "profit_and_loss('2026-01-01', '2026-12-31', 'paid')",
+      "balances_on('2026-12-31')",
+      "cash_flow('2026-01-01', '2026-12-31')",
+      "payroll_totals('2026-01-01', '2026-12-31')",
+    ]) {
+      const [owner, auditor] = await Promise.all(
+        (["owner", "auditor"] as const).map((who) =>
+          b.as(who, (tx) => tx.unsafe(`select * from ${b.s}.${report}`)),
+        ),
+      );
+      expect(owner?.length, report).toBeGreaterThan(0);
+      expect([...(auditor ?? [])], report).toEqual([...(owner ?? [])]);
+    }
+    const bankLine = { account: account.rent, amount: 100 };
+    await expect(
+      b.call("auditor", "record_money", [randomUUID(), "out", "2027-01-15", bank, 100, [bankLine]]),
+    ).rejects.toThrow(/role/);
+  });
 });

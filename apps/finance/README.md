@@ -11,7 +11,7 @@ node scripts/school-env.mjs --app finance --schema dev_finance
 pnpm --filter @corex/finance dev                         # http://localhost:3003
 ```
 
-Sign in as `owner@dev-finance.corex.test`, `accountant@…` or `staff@…` with `Test@2026pass`.
+Sign in as `owner@dev-finance.corex.test`, `accountant@…`, `staff@…` or `auditor@…` with `Test@2026pass`.
 
 ## Test
 
@@ -22,6 +22,13 @@ pnpm --filter @corex/finance test
 pnpm --filter @corex/finance build
 pnpm test:e2e --project=finance                          # from the repo root, after a build
 ```
+
+## Packages
+
+Basic, Business or NGO, set by Corex: `pnpm finance:package --schema <name> --set basic --devices 3 --project <label>`. Without `--set` it shows what the client has. A new or older client has Business. Nothing is deleted when a package gets smaller.
+
+- `lib/parts.ts` says which part is on, `require_feature(id)` closes it in the database. A new part goes into `feature_list()`, `words/package.ts` and `lib/parts.ts`.
+- An auditor (outside accountant) reads until a last day. Pages for them ask for `READERS`; a link to a form is a `WriteLink`, buttons go inside `Writes`, and `ActionForm` shows them nothing.
 
 ## Deploy (Vercel)
 

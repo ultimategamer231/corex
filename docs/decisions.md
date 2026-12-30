@@ -1161,6 +1161,26 @@ To change it: this rule is in the Finance database only. School, Hospital, Churc
 
 **FINANCE-125. When two people change the same draft, both versions stay.** The first is the draft, the other one stands beside it. Whoever opens the other one and saves it replaces the draft.
 
+### Finance: packages, the outside accountant, the history
+
+**FINANCE-126. A client has the Business package until Corex sets another one.** So nobody loses a part they use today. Payroll belongs to Business and NGO. Everything else that is there today is in every package.
+
+**FINANCE-127. A smaller package takes nothing away.** What belongs to the larger one can be read and exported, but not added to. A payroll that was approved before can still be paid, because people wait for that money.
+
+**FINANCE-128. The Owner can hide a part nobody uses.** It leaves the menu for everybody and comes back with one press. Payroll cannot be hidden while a salary is still owed.
+
+**FINANCE-129. An outside accountant reads until a last day.** The Owner or an Admin chooses it, at most two years ahead. Without a choice it is 30 days. After that day they cannot open anything. They have no second role, change nothing, and cannot keep the books on a device.
+
+**FINANCE-130. An outside accountant does not see what single people earn, unless the Owner shows it.** They see what each payroll comes to. In a month with only one employee that total is the salary of this person.
+
+**FINANCE-131. Files that leave are written down:** every report, statement of a customer, payslip and the whole journal, with the person, the time and the days in it. A single invoice or receipt is not, because staff print them all day.
+
+**FINANCE-132. The Owner, an Admin and the outside accountant see "Who did what".** The accountant and staff do not, because the list is there to check them too. Steps that only follow from another one are left out, for example the new balance of an invoice after a payment. Signing in is behind its own choice.
+
+**FINANCE-133. In the demo a visitor can look at another package on their own screen.** NGO appears there when its own part is built (release 4).
+
+**FINANCE-134. The whole journal can be taken out as an Excel file,** with every line, its account, the person and the time of saving. An outside accountant asks for it first.
+
 ## What Claude always leaves to you
 
 - Spending money
