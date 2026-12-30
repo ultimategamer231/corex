@@ -9,6 +9,7 @@ import { Card, CardHead } from "@/components/card";
 import { options } from "@/components/money/options";
 import { PageHeader } from "@/components/page-head";
 import { Pages } from "@/components/pages";
+import { PayeeCard } from "@/components/paying/payee";
 import { DialogForm } from "@/components/settings/dialog-form";
 import { State } from "@/components/state";
 import { Table, TableScroll, Td, Th } from "@/components/table";
@@ -106,102 +107,105 @@ export default async function EmployeePage({ params, searchParams }: Props) {
             <EmployeeFacts e={employee} show={show} />
           )}
         </Card>
-        <TableScroll
-          label={W.parts}
-          head={
-            <CardHead id="parts" title={W.employeeParts} line>
-              {change && free.length > 0 ? (
-                <DialogForm
-                  action={assignComponent}
-                  button={W.addPart}
-                  small
-                  title={W.employeeParts}
-                >
-                  <input type="hidden" name="employee_id" value={id} />
-                  <FormField name="pay_component_id" label={W.part} required>
-                    <Select defaultValue="">
-                      <option value="">{W.errors.choose}</option>
-                      {options(
-                        free.map((c) => ({
-                          ...c,
-                          group: W.kindsLong[c.kind as keyof typeof W.kindsLong],
-                        })),
-                      )}
-                    </Select>
-                  </FormField>
-                  <FormField name="value" label={W.own} hint={W.ownHint}>
-                    <Input inputMode="decimal" autoComplete="off" />
-                  </FormField>
-                </DialogForm>
-              ) : null}
-            </CardHead>
-          }
-          foot={
-            <Pages
-              label={W.parts}
-              page={page}
-              total={given.length}
-              hrefFor={pageHref(`/payroll/employees/${id}`, {})}
-            />
-          }
-        >
-          {given.length === 0 ? (
-            <p className="px-4 py-5 text-muted sm:px-6">{W.employeeNoParts}</p>
-          ) : (
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{W.part}</Th>
-                  <Th numeric>{W.amount}</Th>
-                  {change ? (
-                    <Th>
-                      <span className="sr-only">{W.remove}</span>
-                    </Th>
-                  ) : null}
-                </tr>
-              </thead>
-              <tbody>
-                {pageOf(given, page).map((a) => {
-                  const c = a.pay_components;
-                  return (
-                    <tr key={a.pay_component_id}>
-                      <Td>
-                        <span className="font-semibold">{c.name}</span>
-                        <span className="block text-sm text-muted">
-                          {W.kinds[c.kind as keyof typeof W.kinds]}
-                          {c.active ? null : `, ${W.notUsed}`}
-                        </span>
-                      </Td>
-                      <Td numeric>
-                        {partValue(c.calc, a.value ?? c.default_value, employee.currency, show)}
-                        {a.value === null ? (
-                          <span className="block text-sm text-muted">{W.isUsual}</span>
-                        ) : null}
-                      </Td>
-                      {change ? (
-                        <Td className="text-right">
-                          <ConfirmAction
-                            action={unassignComponent}
-                            fields={{ employee_id: id, pay_component_id: a.pay_component_id }}
-                            triggerLabel={
-                              <>
-                                {W.remove}
-                                <span className="sr-only">: {c.name}</span>
-                              </>
-                            }
-                            title={W.removeAsk(c.name)}
-                            description={W.removeAbout}
-                            confirmLabel={W.remove}
-                          />
+        <div className="flex min-w-0 flex-col gap-5">
+          <PayeeCard who={{ employee: id }} name={`${employee.first_name} ${employee.last_name}`} />
+          <TableScroll
+            label={W.parts}
+            head={
+              <CardHead id="parts" title={W.employeeParts} line>
+                {change && free.length > 0 ? (
+                  <DialogForm
+                    action={assignComponent}
+                    button={W.addPart}
+                    small
+                    title={W.employeeParts}
+                  >
+                    <input type="hidden" name="employee_id" value={id} />
+                    <FormField name="pay_component_id" label={W.part} required>
+                      <Select defaultValue="">
+                        <option value="">{W.errors.choose}</option>
+                        {options(
+                          free.map((c) => ({
+                            ...c,
+                            group: W.kindsLong[c.kind as keyof typeof W.kindsLong],
+                          })),
+                        )}
+                      </Select>
+                    </FormField>
+                    <FormField name="value" label={W.own} hint={W.ownHint}>
+                      <Input inputMode="decimal" autoComplete="off" />
+                    </FormField>
+                  </DialogForm>
+                ) : null}
+              </CardHead>
+            }
+            foot={
+              <Pages
+                label={W.parts}
+                page={page}
+                total={given.length}
+                hrefFor={pageHref(`/payroll/employees/${id}`, {})}
+              />
+            }
+          >
+            {given.length === 0 ? (
+              <p className="px-4 py-5 text-muted sm:px-6">{W.employeeNoParts}</p>
+            ) : (
+              <Table>
+                <thead>
+                  <tr>
+                    <Th>{W.part}</Th>
+                    <Th numeric>{W.amount}</Th>
+                    {change ? (
+                      <Th>
+                        <span className="sr-only">{W.remove}</span>
+                      </Th>
+                    ) : null}
+                  </tr>
+                </thead>
+                <tbody>
+                  {pageOf(given, page).map((a) => {
+                    const c = a.pay_components;
+                    return (
+                      <tr key={a.pay_component_id}>
+                        <Td>
+                          <span className="font-semibold">{c.name}</span>
+                          <span className="block text-sm text-muted">
+                            {W.kinds[c.kind as keyof typeof W.kinds]}
+                            {c.active ? null : `, ${W.notUsed}`}
+                          </span>
                         </Td>
-                      ) : null}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </Table>
-          )}
-        </TableScroll>
+                        <Td numeric>
+                          {partValue(c.calc, a.value ?? c.default_value, employee.currency, show)}
+                          {a.value === null ? (
+                            <span className="block text-sm text-muted">{W.isUsual}</span>
+                          ) : null}
+                        </Td>
+                        {change ? (
+                          <Td className="text-right">
+                            <ConfirmAction
+                              action={unassignComponent}
+                              fields={{ employee_id: id, pay_component_id: a.pay_component_id }}
+                              triggerLabel={
+                                <>
+                                  {W.remove}
+                                  <span className="sr-only">: {c.name}</span>
+                                </>
+                              }
+                              title={W.removeAsk(c.name)}
+                              description={W.removeAbout}
+                              confirmLabel={W.remove}
+                            />
+                          </Td>
+                        ) : null}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </Table>
+            )}
+          </TableScroll>
+        </div>
       </div>
     </>
   );

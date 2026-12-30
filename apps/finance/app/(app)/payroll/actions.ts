@@ -29,7 +29,6 @@ const employeeSchema = z.object({
   currency: z.string({ error: E.currency }).refine(isAnyCurrency, E.currency),
   base_salary: typedAmount,
   payment_method: z.enum(["cash", "bank", "mobile_money"], { error: E.method }),
-  bank_or_wallet_ref: optionalText,
 });
 
 async function employeeRow({ base_salary, ...rest }: z.infer<typeof employeeSchema>) {

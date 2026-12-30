@@ -564,7 +564,7 @@ describe("finance demo seed", () => {
            join ${f}.chart_accounts c on c.id = l.account_id where c.key = 'suppliers') as same`,
     );
     expect(owe?.same).toBe(true);
-    expect(await count(`${f}.bills`)).toBe(12);
+    expect(await count(`${f}.bills`)).toBe(18);
     expect(await count(`${f}.open_bills where due_date = ${f}.business_today() + 1`)).toBe(1);
     expect(await count(`${f}.open_bills where due_date < ${f}.business_today()`)).toBe(2);
     expect(await count(`${f}.repeating`)).toBe(3);

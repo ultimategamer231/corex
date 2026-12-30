@@ -502,10 +502,10 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "Send an invoice with your logo, take part of a payment, and remind the customer who is late.",
       ),
       stop(
-        "/bills",
-        "Bills",
-        "Know what you have to pay",
-        "Bills are sorted by the day they are due. Rent and other fixed bills come back by themselves.",
+        "/paying",
+        "Paying bills",
+        "One prepares, another approves",
+        "The accountant has a list of payments ready for you. Look at who gets what, then approve it or send it back.",
       ),
       stop(
         "/payroll",

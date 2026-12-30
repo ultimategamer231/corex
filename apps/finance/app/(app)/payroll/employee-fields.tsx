@@ -16,7 +16,6 @@ export type EmployeeValues = {
   currency: string;
   base_salary: string;
   payment_method: string;
-  bank_or_wallet_ref: string | null;
 };
 
 /** The same for somebody who only reads. */
@@ -33,7 +32,6 @@ export function EmployeeFacts({
     [W.started, show.day(e.start_date)],
     [W.salary, show.money(e.base_salary_minor, e.currency)],
     [W.method, W.methods[e.payment_method as keyof typeof W.methods]],
-    [W.reference, e.bank_or_wallet_ref],
   ];
   return (
     <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
@@ -93,9 +91,6 @@ export function EmployeeFields({ e, currencies }: { e?: EmployeeValues; currenci
             </option>
           ))}
         </Select>
-      </FormField>
-      <FormField name="bank_or_wallet_ref" label={W.reference}>
-        <Input defaultValue={e?.bank_or_wallet_ref ?? ""} />
       </FormField>
     </div>
   );

@@ -18,6 +18,7 @@ export const setup = {
     pay: ["How customers pay you", "Bank accounts and mobile money on your invoices"],
     taxes: ["Taxes", "Your taxes, when they count, and your tax return"],
     reminders: ["Reminders", "Whom to remind of an open invoice, when, and with which words"],
+    paying: ["Payment runs", "Who approves, and the file for your bank"],
     selling: ["Small rules", "Days to pay, rounding, and what the staff may do"],
     devices: ["Devices", "Phones and computers that work without internet"],
     days: ["Days from other systems", "Totals of your other Corex systems, booked every day"],
@@ -227,10 +228,10 @@ export const setup = {
     removed: "Removed.",
     onePerson: "I work alone",
     onePersonAbout:
-      "Without a second person you can confirm your own details. Everybody can see later that nobody else looked at them.",
+      "Without a second person you can confirm payment details you wrote and approve payment runs you prepared. A false bank account or a wrong amount is then found by nobody. Everybody can see later that one person did both.",
     onePersonOn: "Work alone",
     onePersonOff: "Ask a second person again",
-    onePersonAsk: "Confirm your own payment details from now on?",
+    onePersonAsk: "Work without a second person from now on?",
     errors: {
       kind: "Choose what it is",
       company: "Enter the bank or the company",

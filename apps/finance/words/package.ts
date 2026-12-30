@@ -22,6 +22,10 @@ export const packages = {
   more: "Parts",
   from: (name: string) => `From ${name}`,
   parts: {
+    paying: {
+      name: "Payment runs",
+      about: "Paying many bills and salaries at once, approved by a second person",
+    },
     payroll: { name: "Payroll", about: "Salaries, payslips, and approving before paying" },
   },
   on: "In use",

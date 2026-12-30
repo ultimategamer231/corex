@@ -7,7 +7,7 @@ const W = words.setup;
 type Page = keyof typeof W.pages;
 const GROUPS: Record<keyof typeof W.groups, Page[]> = {
   business: ["business", "people", "categories", "currencies"],
-  selling: ["documents", "pay", "taxes", "reminders", "selling"],
+  selling: ["documents", "pay", "taxes", "reminders", "paying", "selling"],
   more: ["devices", "days", "package", "history"],
 };
 /** Only the Owner and an Admin may open these; the others are for the accountant too. */
@@ -24,7 +24,7 @@ const MANAGERS_ONLY: Page[] = [
 const ELSEWHERE: Partial<Record<Page, string>> = { days: "/day-totals", history: "/history" };
 
 /** Every settings page, by what it is about. */
-export function SettingsLinks({ manager }: { manager: boolean }) {
+export function SettingsLinks({ manager, paying }: { manager: boolean; paying: boolean }) {
   return (
     <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-2">
       {(Object.keys(GROUPS) as (keyof typeof GROUPS)[]).map((group) => (
@@ -32,7 +32,10 @@ export function SettingsLinks({ manager }: { manager: boolean }) {
           <CardHead id={`settings-${group}`} title={W.groups[group]} line />
           <ul className="divide-y divide-border">
             {GROUPS[group]
-              .filter((page) => manager || !MANAGERS_ONLY.includes(page))
+              .filter(
+                (page) =>
+                  (manager || !MANAGERS_ONLY.includes(page)) && (paying || page !== "paying"),
+              )
               .map((page) => {
                 const [title, about] = W.pages[page];
                 return (

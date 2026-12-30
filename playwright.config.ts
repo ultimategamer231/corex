@@ -95,6 +95,8 @@ const apps: App[] = [
       EMAIL_TEST_SERVER: "http://127.0.0.1:4795",
       // A bank that only exists in the test (e2e/finance/bank.spec.ts).
       BANK_PRETEND_URL: "http://127.0.0.1:4796",
+      // A payment company that only exists in the test (e2e/finance/paying.spec.ts).
+      PAY_PRETEND_URL: "http://127.0.0.1:4797",
       BANK_KEYS_SECRET: "only-for-the-browser-tests-0123456789",
       CRON_SECRET: "only-for-the-browser-tests",
       DAY_TOTALS_SECRET: "only-for-the-browser-tests",

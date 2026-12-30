@@ -64,6 +64,19 @@ export async function seedFinanceActivity({ tx, schema: s, users }: SeedContext)
      from ${s}.money_entries t where t.status = 'void'`,
     [accountant],
   );
+  // Payment runs: prepared by the accountant, approved by the Owner. The database has the time of each step.
+  await tx.unsafe(
+    `insert into ${s}.audit_events (actor_id, action, table_name, record_id, before, after, created_at)
+     select st.person_id, case when st.step = 'prepared' then 'create' else 'update' end, 'payment_runs', t.id::text,
+       case when st.step = 'approved' then to_jsonb(t) || '{"state": "waiting"}' end,
+       to_jsonb(t) || case when st.step = 'prepared' then '{"state": "waiting"}' else '{"state": "approved"}' end::jsonb, st.at
+     from ${s}.payment_runs t join ${s}.payment_run_steps st on st.run_id = t.id and st.step in ('prepared', 'approved')`,
+  );
+  await tx.unsafe(
+    `insert into ${s}.audit_events (actor_id, action, table_name, record_id, after, created_at)
+     select t.created_by, 'create', 'payee_details', t.id::text, to_jsonb(t), t.created_at
+     from ${s}.payee_details t where t.state = 'waiting'`,
+  );
   // Files somebody took out.
   const files: [by: string, days: number, what: string, format: string][] = [
     [accountant, 3, "Profit and loss", "pdf"],

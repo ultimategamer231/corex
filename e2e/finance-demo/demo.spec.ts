@@ -192,10 +192,49 @@ test("a month is ready to close, and an entry of last year waits for the Owner",
   await expect(page.getByRole("link", { name: "Open it in the journal" })).toBeVisible();
 });
 
+test("the Owner approves the payments that wait, and the accountant marks one as paid", async ({
+  page,
+}) => {
+  await logInAs(page, "Owner");
+  await open(page, "/paying");
+  await page.getByRole("link", { name: "Payment run 2" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Payment run 2" })).toBeVisible();
+  const approve = page.getByRole("button", { name: "Approve", exact: true });
+  await page.waitForLoadState("networkidle");
+  // On a second try it is approved already.
+  if (await approve.isVisible()) {
+    await approve.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByLabel("Your password")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Approve" }).click();
+    await expect(dialog).toBeHidden();
+  }
+  await expect(page.getByText(/Approved by /).first()).toBeVisible();
+  const at = new URL(page.url()).pathname;
+
+  await logInAs(page, "Accountant");
+  await open(page, at);
+  const row = page.getByRole("row", { name: /^Bomi Transport Union/ });
+  const paid = row.getByRole("button", { name: /^Paid/ });
+  if (await paid.isVisible()) {
+    await paid.click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Reference of the bank").fill("BT-1");
+    await dialog.locator('button[type="submit"]').click();
+    await expect(dialog).toBeHidden();
+  }
+  await expect(row).toContainText("Reference BT-1");
+  await open(page, "/paying/details");
+  await expect(page.getByRole("row", { name: /^Ganta Building Supplies/ })).toContainText(
+    "You wrote these",
+  );
+});
+
 const screens: { role: string; path: string; heading: string | RegExp }[] = [
   { role: "Owner", path: "/", heading: /^Good / },
   { role: "Owner", path: "/invoices", heading: "Invoices" },
   { role: "Owner", path: "/payroll", heading: "Payroll" },
+  { role: "Owner", path: "/paying", heading: "Payment runs" },
   { role: "Accountant", path: "/reports", heading: "Reports" },
   { role: "Owner", path: "/reports/profit?compare=before", heading: "Profit and loss" },
   { role: "Accountant", path: "/day-totals", heading: "Days from other systems" },
@@ -259,7 +298,8 @@ test("a visitor tries another package on their own screen only", async ({ page, 
   await logInAs(page, "Owner");
   await open(page, "/settings/package");
   await page.getByRole("button", { name: "Show Basic" }).click();
-  await expect(page.getByText("Not in your package")).toBeVisible();
+  // Payroll and paying.
+  await expect(page.getByText("Not in your package")).toHaveCount(2);
   // What is there stays readable, and nothing can be added.
   await open(page, "/payroll");
   await expect(page.getByText(/^Payroll is not in your package/)).toBeVisible();
@@ -276,5 +316,5 @@ test("a visitor tries another package on their own screen only", async ({ page, 
 
   await open(page, "/settings/package");
   await page.getByRole("button", { name: "Show Business" }).click();
-  await expect(page.getByText("In use", { exact: true })).toBeVisible();
+  await expect(page.getByText("In use", { exact: true })).toHaveCount(2);
 });

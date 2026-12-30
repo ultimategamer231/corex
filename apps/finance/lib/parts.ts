@@ -49,6 +49,10 @@ export const partState = cache(async (id: PartId): Promise<PartState> => {
   return (await hasRecords[id]()) ? "read" : "off";
 });
 const hasRecords: Record<PartId, () => Promise<boolean>> = {
+  paying: async () => {
+    const { supabase } = await getSession();
+    return rows(await supabase.from("payment_runs").select("id").limit(1)).length > 0;
+  },
   payroll: async () => {
     const { supabase } = await getSession();
     return rows(await supabase.from("payroll_runs").select("id").limit(1)).length > 0;

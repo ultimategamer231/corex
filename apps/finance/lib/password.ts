@@ -19,7 +19,7 @@ const E = words.closing.errors;
 export async function passwordKey(
   db: FinanceDb,
   user: { id: string; password: string },
-  action: "open_month" | "close_year",
+  action: "open_month" | "close_year" | "approve_run",
   what: string,
 ): Promise<string> {
   const admin = getAdminSupabase();

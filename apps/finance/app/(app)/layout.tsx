@@ -60,6 +60,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             : 0,
         label: isOwner ? words.menu.waiting.answers : words.menu.waiting.closing,
       },
+      paying: work.approves
+        ? { count: work.runs.waiting, label: words.menu.waiting.payrolls }
+        : { count: work.runs.returned, label: words.menu.waiting.returned },
       payroll: {
         count: hasAnyRole(roles, OWNER) ? drafts : 0,
         label: words.menu.waiting.payrolls,

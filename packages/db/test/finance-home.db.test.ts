@@ -202,6 +202,8 @@ describe("what waits", () => {
         stuck: 0,
         messages: 0,
         pay_details: 0,
+        payees: 0,
+        runs: { waiting: 0, returned: 0, approved: 0 },
         payrolls: [],
         values: [],
         staff: { people: 0, base: 0, since: null },

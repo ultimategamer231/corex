@@ -8,7 +8,7 @@ import { FormField, useFormResult } from "@/components/action-form";
 import { rateQuestion } from "@/lib/rates";
 import { words } from "@/words";
 import { RateField } from "./rate-field";
-import { type Choice, options } from "./options";
+import { type Choice, options, withCurrency } from "./options";
 
 const W = words.money;
 export type MoneyPlace = Choice & {
@@ -27,7 +27,7 @@ export function PlaceOptions({ places }: { places: readonly MoneyPlace[] }) {
     options(
       some.map((p) => ({
         id: p.id,
-        name: p.name.includes(p.currency) ? p.name : `${p.name} (${p.currency})`,
+        name: withCurrency(p),
       })),
     );
   return (

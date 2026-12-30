@@ -1,9 +1,12 @@
 import { todayIso } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
 import { rows } from "@corex/product/queries";
+import { Alert } from "@corex/ui/components/alert";
+import { buttonVariants } from "@corex/ui/components/button";
 import { Input } from "@corex/ui/components/input";
 import { Select } from "@corex/ui/components/select";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, ConfirmAction, FormField, SubmitButton } from "@/components/action-form";
 import { Card } from "@/components/card";
@@ -22,6 +25,8 @@ import { RUN_LOOK, type RunState, runTotals, totalsByCurrency } from "@/lib/payr
 import { RateField } from "@/components/money/rate-field";
 import { rateQuestion } from "@/lib/rates";
 import { pageHref } from "@/lib/read-page";
+import { partState } from "@/lib/parts";
+import { runHolding } from "@/lib/paying";
 import { requirePayroll } from "@/lib/payroll-access";
 import { MANAGER, OWNER } from "@/lib/roles";
 import { memberHas } from "@/lib/session";
@@ -31,6 +36,8 @@ import { approveRun, payRun, recalculateRun } from "../../actions";
 const W = words.payroll;
 export const metadata: Metadata = { title: W.title };
 
+const link =
+  "inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-[3px]";
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string }> };
 
 /** One month: its payslips, then approving it, then paying it. */
@@ -66,6 +73,13 @@ export default async function PayrollRunPage({ params, searchParams }: Props) {
   ]);
   slips.sort((a, b) => a.employees.employee_number.localeCompare(b.employees.employee_number));
   const state = run.status as RunState;
+  const [held, runs] =
+    state === "approved"
+      ? await Promise.all([
+          runHolding(supabase, { payroll: id }),
+          partState("paying").then((s) => s === "on" && memberHas(member, MANAGER)),
+        ])
+      : [null, false];
   const totals = totalsByCurrency(slips);
   const currencies = totals.filter(([, v]) => v > 0).map(([c]) => c);
   const costs = categories.filter((c) => c.type === "cost" && c.active);
@@ -249,10 +263,28 @@ export default async function PayrollRunPage({ params, searchParams }: Props) {
         {state === "draft" && change && !owner ? (
           <p className="text-muted">{W.ownerApproves}</p>
         ) : null}
-        {state === "approved" && !owner && memberHas(member, MANAGER) ? (
+        {held ? (
+          <Alert tone="info">
+            {words.paying.payrollIn}{" "}
+            <Link className={link} href={`/paying/${held.id}`}>
+              {words.paying.openRun}
+            </Link>
+          </Alert>
+        ) : state === "approved" && runs ? (
+          <Card className="max-w-3xl p-4 sm:p-6">
+            <Link
+              href={`/paying/new?payroll=${id}`}
+              className={buttonVariants({ variant: "accent" })}
+            >
+              {words.paying.payWithRun}
+            </Link>
+            <p className="mt-2 text-[15px] text-muted">{words.paying.payWithRunAbout}</p>
+          </Card>
+        ) : null}
+        {state === "approved" && !owner && !runs && memberHas(member, MANAGER) ? (
           <p className="text-muted">{W.ownerPays}</p>
         ) : null}
-        {state === "approved" && owner ? (
+        {state === "approved" && owner && !held ? (
           <Card className="max-w-3xl p-4 sm:p-6" aria-labelledby="pay">
             <h2 id="pay" className="font-display text-[19px] font-bold">
               {W.pay}

@@ -30,6 +30,11 @@ Basic, Business or NGO, set by Corex: `pnpm finance:package --schema <name> --se
 - `lib/parts.ts` says which part is on, `require_feature(id)` closes it in the database. A new part goes into `feature_list()`, `words/package.ts` and `lib/parts.ts`.
 - An auditor (outside accountant) reads until a last day. Pages for them ask for `READERS`; a link to a form is a `WriteLink`, buttons go inside `Writes`, and `ActionForm` shows them nothing.
 
+## Paying
+
+- `lib/paying.ts` reads payment runs and payment details, `app/(app)/paying` has the pages, `packages/db/finance/migrations/0020_paying.sql` the rules (FIN-47 to 50).
+- `lib/pay/file.ts` makes the file for the bank from the columns in Settings; `lib/pay/company.ts` is the connection point for a payment company. Only a pretend one exists: `PAY_PRETEND_URL`, an address on the same computer, is for the browser tests and is ignored anywhere else.
+
 ## Deploy (Vercel)
 
 Each client instance and each demo is its own Vercel project created from this monorepo:

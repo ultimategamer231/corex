@@ -186,7 +186,7 @@ function subject(table: string, r: Kept, show: Show, id: string): [string, strin
     case "month_openings":
       return [S.request(show.month(text(r, "month"))), `/closing/${text(r, "month").slice(0, 7)}`];
     case "exports": {
-      const format = text(r, "format") === "pdf" ? "PDF" : "Excel";
+      const format = { pdf: "PDF", csv: "CSV" }[text(r, "format")] ?? "Excel";
       return [
         r.from_date && r.to_date && r.from_date !== r.to_date
           ? S.fileDays(text(r, "what"), format, day("from_date"), day("to_date"))
@@ -212,6 +212,21 @@ function subject(table: string, r: Kept, show: Show, id: string): [string, strin
       return [S.feature(feature(id)), null];
     case "document_look":
       return [S.look, null];
+    case "payment_runs":
+      return [S.paymentRun(text(r, "number")), at("/paying")];
+    case "payee_details": {
+      const contact = text(r, "contact_id");
+      return [
+        S.payee(text(r, "holder")),
+        isUuid(contact)
+          ? `/counterparties/${contact}?side=supplier`
+          : `/payroll/employees/${text(r, "employee_id")}`,
+      ];
+    }
+    case "payment_formats":
+      return [S.payFormat, "/settings/paying"];
+    case "payment_connections":
+      return [S.payConnection, null];
     case "pay_details":
       return [S.payDetail(text(r, "company") || text(r, "holder")), null];
     case "reminder_steps":
@@ -256,6 +271,13 @@ function stepOf(row: HistoryRow, before: Kept | null, after: Kept | null): keyof
   if (became("state", "booked")) return "booked";
   if (became("state", "confirmed")) return "confirmed";
   if (became("state", "cancelled")) return "void";
+  if (t === "payee_details" && became("state", "removed")) return "delete";
+  if (t === "payment_runs") {
+    if (became("state", "approved")) return "approve";
+    if (became("state", "returned")) return "returned";
+    if (became("state", "done")) return "finished";
+    if (became("state", "stopped")) return "stopped";
+  }
   if (!before.taken_back_at && after.taken_back_at) return "takenBack";
   if (t === "document_links" && !before.closed_at && after.closed_at) return "closed";
   if (t === "devices" && !before.blocked_at && after.blocked_at) return "closed";

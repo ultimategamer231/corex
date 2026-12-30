@@ -31,8 +31,9 @@ import {
 import { signedFiles } from "@/lib/files";
 import { getSettings } from "@/lib/org";
 import { pageFrom, pageOf } from "@/lib/pages";
+import { runHolding } from "@/lib/paying";
 import { pageHref } from "@/lib/read-page";
-import { MANAGER } from "@/lib/roles";
+import { MANAGER, READERS } from "@/lib/roles";
 import { memberHas } from "@/lib/session";
 import type { Show } from "@/lib/show";
 import { loadVersions } from "@/lib/versions";
@@ -56,6 +57,7 @@ export default async function BillPage({ params, searchParams }: Props) {
   const bill = isUuid(id) ? await loadBill(supabase, id) : null;
   if (!bill) notFound();
   const office = memberHas(member, MANAGER);
+  const isStaff = !memberHas(member, READERS);
   const draft = bill.status === "draft";
   const waits = waitsForMoney(bill.status);
   const [show, settings, files, allocations, credits, extras, goods] = await Promise.all([
@@ -91,6 +93,7 @@ export default async function BillPage({ params, searchParams }: Props) {
           .then(rows)
       : null,
   ]);
+  const held = waits && !isStaff ? await runHolding(supabase, { bill: id }) : null;
   const versions = draft ? await loadVersions(supabase, id, show) : [];
   const today = todayIso(settings.timezone);
   const money = (minor: number) => show.money(minor, bill.currency);
@@ -148,7 +151,7 @@ export default async function BillPage({ params, searchParams }: Props) {
                 confirmLabel={W.deleteDraft}
               />
             </>
-          ) : waits && office ? (
+          ) : waits && office && !held ? (
             <WriteLink
               href={`/bills/pay?supplier=${bill.contact_id}&bill=${id}`}
               className={buttonVariants({ variant: "accent" })}
@@ -161,6 +164,14 @@ export default async function BillPage({ params, searchParams }: Props) {
       {said ? (
         <Alert tone={query.done === "both" ? "warning" : "success"} className="mb-5">
           {said}
+        </Alert>
+      ) : null}
+      {held ? (
+        <Alert tone="info" className="mb-5">
+          {words.paying.billIn(String(held.number))}{" "}
+          <Link className={link} href={`/paying/${held.id}`}>
+            {words.paying.openRun}
+          </Link>
         </Alert>
       ) : null}
       {twin ? (
@@ -217,7 +228,7 @@ export default async function BillPage({ params, searchParams }: Props) {
         </div>
         <div className="flex flex-col gap-4">
           <Versions list={versions} edit={`/bills/${id}/edit`} />
-          {fits.map((c) => (
+          {(held ? [] : fits).map((c) => (
             <SideCard key={c.id}>
               <p className="mb-3">{W.creditOf(money(c.left))}</p>
               <OnePress

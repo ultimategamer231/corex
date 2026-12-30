@@ -16,6 +16,7 @@ import { ContactCard } from "@/components/contacts-view";
 import { Filters } from "@/components/filters";
 import { KeptNote } from "@/components/attention/kept";
 import { PageHeader } from "@/components/page-head";
+import { PayeeCard } from "@/components/paying/payee";
 import { ReportSheet } from "@/components/report-view";
 import { SendDialog } from "@/components/selling/send-dialog";
 import { State } from "@/components/state";
@@ -27,7 +28,7 @@ import { loadDocument } from "@/lib/documents";
 import { getSettings } from "@/lib/org";
 import { pageFrom } from "@/lib/pages";
 import { pageHref } from "@/lib/read-page";
-import { MANAGER, RECORDERS } from "@/lib/roles";
+import { MANAGER, READERS, RECORDERS } from "@/lib/roles";
 import { loadCredits, maySell } from "@/lib/selling";
 import { sendingFor } from "@/lib/send";
 import { memberHas, requireRoles } from "@/lib/session";
@@ -50,6 +51,7 @@ const DONE: Record<string, string> = { added: W.added, saved: W.saved };
 export default async function ContactPage({ params, searchParams }: Props) {
   const { supabase, member } = await requireRoles([...RECORDERS, "auditor"]);
   const office = memberHas(member, MANAGER);
+  const isStaff = !memberHas(member, READERS);
   const [{ id }, query, settings, show] = await Promise.all([
     params,
     searchParams,
@@ -149,6 +151,11 @@ export default async function ContactPage({ params, searchParams }: Props) {
           <Alert tone="success">{DONE[query.done]}</Alert>
         ) : null}
         <ContactCard customer={customer} owes={owes} facts={facts} show={show} />
+        {!customer && !isStaff ? (
+          <div className="max-w-3xl">
+            <PayeeCard who={{ contact: id }} name={contact.name} />
+          </div>
+        ) : null}
         {credits.length > 0 ? (
           <Card className="px-4 py-4 sm:px-6">
             <h2 className="text-[15px] font-semibold">{customer ? S.creditCard : B.creditCard}</h2>

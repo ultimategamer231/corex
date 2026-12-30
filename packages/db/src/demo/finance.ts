@@ -6,6 +6,7 @@ import { DEMOS } from "@corex/core/demo";
 import { randomUUID } from "node:crypto";
 import { seedBank } from "./finance-bank.ts";
 import { seedClosing } from "./finance-closing.ts";
+import { seedPaying } from "./finance-paying.ts";
 import { seedBuying } from "./finance-buying.ts";
 import { person } from "./people.ts";
 import { addDays, asUser, day, insert, type Row, type SeedContext, userId } from "./seed.ts";
@@ -505,6 +506,19 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
       await tx.unsafe(`select ${s}.value_month($1)`, [month]);
   });
   await seedReturns(ctx, { accountant, bank: accounts.bank });
+  await seedPaying(ctx, {
+    owner,
+    accountant,
+    vendors,
+    employees: employees.map((e) => ({
+      id: String(e.id),
+      name: `${String(e.first_name)} ${String(e.last_name)}`,
+      kind: String(e.payment_method),
+      number: String(e.bank_or_wallet_ref),
+    })),
+    bank: accounts.bank,
+    cat,
+  });
   const month = (back: number) => ({ from: monthStart(back), to: monthEnd(monthStart(back)) });
   await seedBank(ctx, {
     accountant,

@@ -1183,6 +1183,32 @@ To change it: this rule is in the Finance database only. School, Hospital, Churc
 
 **FINANCE-135. A PDF of a report holds up to 2,000 lines, an Excel file up to 100,000.** A longer one says so and offers Excel or fewer days. Nobody reads 60 pages of lines, and a slow server would give up before the file is ready.
 
+### Finance: paying suppliers and salaries
+
+**FINANCE-136. A payment run pays from one account and only in its currency.** A dollar bill is not paid from a Liberian dollar account in a run, because nobody knows the rate before the bank has paid. That payment is written down by hand, as before.
+
+**FINANCE-137. The Owner and Admins approve payments.** An accountant may approve only when the Owner allows it, and never a run they prepared or changed themselves. The approval asks for the password again and counts for exactly the list that was seen.
+
+**FINANCE-138. A business with one person can switch the second person off.** It is the same switch as for the payment details that customers see. The run then says that one person approved it, and new payment details still show a warning.
+
+**FINANCE-139. New payment details of a supplier or an employee wait for a second person.** Until then the old ones stay in use. Removing details needs nobody else, because nothing can be stolen that way. The history shows every number that was ever used.
+
+**FINANCE-140. The account numbers of employees that are in the system today wait for one look.** After the update the Owner confirms them once, in one list. Payslips and paying by hand work as before.
+
+**FINANCE-141. A salary is paid as a whole, a bill can be paid in part.** The salaries of one step are one entry in the books without names, so that nobody reads single salaries in the journal.
+
+**FINANCE-142. A bill or salary that is in a run can only be paid there.** Anywhere else the system says in which run it is. When the run is stopped or the payment failed, it is open again.
+
+**FINANCE-143. The client chooses the columns of the file for their bank,** as Excel or CSV. Every bank asks for something else, and no bank in Liberia publishes its columns. Account numbers are written as text, so that no zero is lost.
+
+**FINANCE-144. The system warns before a file is downloaded a second time, and before a run is stopped or changed after a download.** The bank does not know that it has seen the file already.
+
+**FINANCE-145. Cash can be paid with a run too.** It needs no payment details and no reference.
+
+**FINANCE-146. No payment company is connected.** The place for one is built and tested with a pretend company. While a payment is on its way there, nobody can mark it by hand; only the answer of the company counts. A real company needs a contract, costs money and needs your yes.
+
+**FINANCE-147. A run holds up to 500 payments.** A bigger list is split into two runs.
+
 ## What Claude always leaves to you
 
 - Spending money

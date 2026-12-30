@@ -86,7 +86,8 @@ test("a part the Owner hides leaves the menu for everybody, and comes back", asy
   await expect(accountant.getByRole("link", { name: "Payroll", exact: true })).toHaveCount(0);
   expect((await accountant.goto("/payroll"))?.status()).toBe(404);
   await press("Use again");
-  await expect(page.getByText("In use", { exact: true })).toBeVisible();
+  // Payroll and paying.
+  await expect(page.getByText("In use", { exact: true })).toHaveCount(2);
   expect((await accountant.goto("/payroll"))?.status()).toBe(200);
   await other.close();
 });

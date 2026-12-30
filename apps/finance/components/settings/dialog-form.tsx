@@ -19,6 +19,7 @@ import { words } from "@/words";
 export function DialogForm({
   action,
   button,
+  named,
   look = "secondary",
   small = false,
   title,
@@ -29,6 +30,8 @@ export function DialogForm({
 }: {
   action: React.ComponentProps<typeof ActionForm>["action"];
   button: string;
+  /** What it is about, for screen readers, when the same button stands in every row. */
+  named?: string;
   look?: React.ComponentProps<typeof Button>["variant"];
   small?: boolean;
   title: string;
@@ -45,6 +48,7 @@ export function DialogForm({
       <DialogTrigger asChild>
         <Button variant={look} size={small ? "sm" : "md"}>
           {button}
+          {named ? <span className="sr-only">: {named}</span> : null}
         </Button>
       </DialogTrigger>
       <DialogContent {...(about ? {} : { "aria-describedby": undefined })}>

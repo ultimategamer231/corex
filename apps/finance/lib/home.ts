@@ -37,6 +37,10 @@ export type WaitingWork = {
   /** Customers who wrote "I have paid", and payment details to confirm. */
   messages: number;
   pay_details: number;
+  /** The same for suppliers and employees, and payment runs in each state (F14). */
+  payees: number;
+  runs: { waiting: number; returned: number; approved: number };
+  approves: boolean;
   payrolls: { id: string; month: string; status: "draft" | "approved"; people: number }[];
   /** Months that are over and still need a rate for foreign money (FIN-63). */
   values: string[];
@@ -67,7 +71,7 @@ export async function loadOwnerHome(): Promise<OwnerHome> {
 /** Asked once for each page: the signs in the menu and the lists on the home pages. */
 export const loadWaitingWork = cache(async (): Promise<WaitingWork> => {
   const { supabase, member } = await getSession();
-  const [work, tax, days, accounts, closing, devices, attention] = await Promise.all([
+  const [work, tax, days, accounts, closing, devices, attention, approves] = await Promise.all([
     supabase.rpc("waiting_work").then(rows),
     loadTaxWork(supabase),
     supabase
@@ -79,14 +83,16 @@ export const loadWaitingWork = cache(async (): Promise<WaitingWork> => {
     loadClosingWork(),
     member.roles.includes("owner") ? supabase.rpc("device_list").then(rows) : [],
     supabase.rpc("attention_count").then(rows),
+    supabase.rpc("may_approve").then(rows),
   ]);
   const due = new Date(Date.now() - COUNT_AFTER * 86_400_000).toISOString().slice(0, 10);
   return {
     ...(work as Omit<
       WaitingWork,
-      "tax" | "days" | "bank" | "count" | "closing" | "devices" | "attention"
+      "tax" | "days" | "bank" | "count" | "closing" | "devices" | "attention" | "approves"
     >),
     attention,
+    approves,
     closing,
     devices: devices
       .filter((d) => d.state === "asked")

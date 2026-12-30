@@ -6,6 +6,7 @@ import {
   House,
   Landmark,
   Percent,
+  Send,
   ReceiptText,
   ListTree,
   Lock,
@@ -58,6 +59,7 @@ const PAGES = {
     right: "sell",
   },
   bills: { href: "/bills", label: P.bills, icon: <ReceiptText />, roles: READERS, right: "buy" },
+  paying: { href: "/paying", label: P.paying, icon: <Send />, roles: READERS },
   payroll: { href: "/payroll", label: P.payroll, icon: <WalletMinimal />, roles: READERS },
   taxes: { href: "/taxes", label: P.taxes, icon: <Percent />, roles: READERS },
   reports: { href: "/reports", label: P.reports, icon: <ChartColumn />, roles: READERS },
@@ -73,7 +75,7 @@ type Layout = [label: string | null, pages: PageName[]][];
 const OWNER_MENU: Layout = [
   [null, ["home"]],
   [G.money, ["money", "accounts"]],
-  [G.people, ["contacts", "invoices", "bills", "payroll"]],
+  [G.people, ["contacts", "invoices", "bills", "paying", "payroll"]],
   [G.business, ["taxes", "reports", "closing"]],
   [null, ["settings"]],
 ];
@@ -82,7 +84,10 @@ const MENUS: Record<View, Layout> = {
   staff: OWNER_MENU,
   accountant: [
     [null, ["home"]],
-    [G.daily, ["journal", "money", "invoices", "bills", "accounts", "contacts", "payroll"]],
+    [
+      G.daily,
+      ["journal", "money", "invoices", "bills", "paying", "accounts", "contacts", "payroll"],
+    ],
     [G.books, ["chart", "taxes", "reports", "closing", "history"]],
     [null, ["settings"]],
   ],

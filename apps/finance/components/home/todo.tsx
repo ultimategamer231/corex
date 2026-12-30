@@ -15,6 +15,7 @@ import {
   Percent,
   ReceiptText,
   Repeat,
+  Send,
   ShieldCheck,
   Smartphone,
   Store,
@@ -31,6 +32,7 @@ import { words } from "@/words";
 import { Ten } from "./ten";
 
 const W = words.home;
+const P = words.paying.home;
 
 type Thing = {
   key: string;
@@ -51,6 +53,7 @@ function thingsFor(
   currency: string,
   show: Show,
   today: string,
+  approves: boolean,
 ): Thing[] {
   const things: Thing[] = [];
   const weekAgo = new Date(Date.parse(today) - 7 * 86_400_000).toISOString().slice(0, 10);
@@ -177,6 +180,40 @@ function thingsFor(
       title: W.saidPaid(work.messages),
       about: W.saidPaidAbout,
       icon: <MessageSquareText />,
+    });
+  const { waiting, returned, approved } = work.runs;
+  // Whoever may approve sees what waits for them; the others see what comes back.
+  if (waiting > 0 && approves)
+    things.unshift({
+      key: "runs-waiting",
+      href: "/paying?state=waiting",
+      title: P.approve(waiting),
+      about: P.approveAbout,
+      icon: <Send />,
+    });
+  if (returned > 0)
+    things.push({
+      key: "runs-returned",
+      href: "/paying?state=returned",
+      title: P.returned(returned),
+      about: P.returnedAbout,
+      icon: <Send />,
+    });
+  if (approved > 0)
+    things.push({
+      key: "runs-approved",
+      href: "/paying?state=approved",
+      title: P.pay(approved),
+      about: P.payAbout,
+      icon: <Send />,
+    });
+  if (work.payees > 0)
+    things.push({
+      key: "payees",
+      href: "/paying/details",
+      title: P.payees(work.payees),
+      about: P.payeesAbout,
+      icon: <ShieldCheck />,
     });
   if (work.pay_details > 0)
     things.push({
@@ -311,6 +348,7 @@ export async function Todo({
     currency,
     show,
     today,
+    work.approves,
   );
   return (
     <Card aria-labelledby="todo-title">

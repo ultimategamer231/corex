@@ -18,6 +18,7 @@ import { menu } from "./menu";
 import { money } from "./money";
 import { packages } from "./package";
 import { papers } from "./papers";
+import { paying } from "./paying";
 import { payroll } from "./payroll";
 import { pretend } from "./pretend";
 import { reports } from "./reports";
@@ -50,6 +51,7 @@ const english = {
   offlinePage,
   package: packages,
   papers,
+  paying,
   payroll,
   reports,
   repeating,

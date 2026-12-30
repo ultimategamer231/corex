@@ -8,7 +8,7 @@ import type { FinanceDb } from "./supabase";
 export async function noteExport(
   db: FinanceDb,
   what: string,
-  format: "pdf" | "xlsx",
+  format: "pdf" | "xlsx" | "csv",
   [from, to]: readonly (string | undefined)[] = [],
 ): Promise<void> {
   const { error } = await db.rpc("note_export", {

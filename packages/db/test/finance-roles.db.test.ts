@@ -33,7 +33,9 @@ const READERS: Sees = ["all", "all", "all", "none"];
 const NOBODY: Sees = ["closed", "closed", "closed", "closed"];
 const EXPECTED: [Sees, string][] = [
   [NOBODY, "_migrations connection_keys demo_rate_limits device_people device_photo_parts"],
-  [NOBODY, "document_sequences link_keys password_checks"],
+  [NOBODY, "document_sequences link_keys password_checks payment_connection_keys"],
+  // Where suppliers get their money, without where employees get theirs.
+  [["all", "all", "some", "none"], "payee_details"],
   // An account shows staff no balance; that is tested in finance.db.test.ts.
   [EVERYBODY, "account_balances accounts business counterparties currencies device_rules"],
   [EVERYBODY, "exchange_rates features items package settings tax_rates taxes"],
@@ -50,7 +52,10 @@ const EXPECTED: [Sees, string][] = [
 
 /** What the rule of a table says that is empty in the demo. */
 const EMPTY: [rule: RegExp, string][] = [
-  [/can_read_books/, "bank_columns connections device_entries devices field_conflicts"],
+  [
+    /can_read_books/,
+    "bank_columns connections device_entries devices field_conflicts payment_connections",
+  ],
   [/can_read_books/, "month_openings month_requests moved_figures"],
   [/can_read_books/, "staff_rights starting_balances tax_due_rules"],
   [/may_read_sales/, "document_links paid_messages refunds tax_office_marks"],
@@ -63,7 +68,7 @@ const EMPTY: [rule: RegExp, string][] = [
   // From before the ledger, or shared with the other products. Finance does not use them.
   [/is_admin|can_bill|is_finance_manager/, "invoice_lines invoices payments receipts transactions"],
 ];
-const VIEWS = ["invoice_balances", "tax_changes"];
+const VIEWS = ["invoice_balances", "payable_salaries", "tax_changes"];
 
 /** Every function that changes something and lets a person of this role past its first check. */
 const MAY_DO = {
