@@ -918,6 +918,8 @@ The plan with the open decisions, each with my suggestion, is in [finance-plan.m
 
 **FINANCE-6. Starting settings for taxes are a data file with a source and a date,** and they do nothing until the client confirmed them. A test searches the code for rates.
 
+**FINANCE-7. The side menu is light and belongs to Finance alone.** You asked for a menu on the side. School, Clinic and Hotel have a dark one, so this one stays light, with its own look, and the shared menu of the other products does not change.
+
 ## What Claude always leaves to you
 
 - Spending money

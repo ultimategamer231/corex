@@ -382,7 +382,7 @@ The next new product, built by the session that made the hotel, on its own branc
 
 The upgrade of Corex Financial Management, on the branch `claude/finance`.
 
-- [ ] **Look at the mock-up and the plan** ([finance-plan.md](finance-plan.md)) and approve them, with the look and the 14 open decisions
+- [ ] **Look at the mock-up and the plan** ([finance-plan.md](finance-plan.md)) and approve them, with the 14 open decisions. You chose the look and the menu on the side
 - [ ] **Choose the product name and the prices** of the three packages. They were suggested in the chat and are not in any file
 - [ ] **Say which extra skills may be installed**
 - [ ] **Show the mock-up to a Liberian accountant** for one hour, if you know one, before invoices are built (block F5)

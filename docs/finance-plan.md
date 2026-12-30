@@ -20,6 +20,8 @@ Status: waiting for the owner's approval. Work happens on the branch `claude/fin
 
 **A look of its own.** Three sheets of a receipt book: white is booked, yellow waits, pink needs attention. The colors always come with a word and a sign.
 
+**A light menu on the side.** The owner chose this on 30 December 2026. It can be folded to small icons, and the open page looks like the index tab of a binder. The owner and the accountant each get their own list of pages. On a phone there is a bar at the bottom, and "More" opens the whole menu.
+
 **Three releases, 22 blocks.** The live demo keeps working after each release, and nothing it can do today disappears.
 
 ## How the work goes
