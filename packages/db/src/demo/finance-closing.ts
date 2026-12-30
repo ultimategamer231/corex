@@ -16,8 +16,11 @@ export async function seedClosing(
 ): Promise<void> {
   const { tx, schema: s } = ctx;
   const [last, ready] = use.months;
-  const at = (day: string | null) =>
-    tx.unsafe("select set_config('corex.clock', $1, true)", [day ? `${day} 16:20:00+00` : ""]);
+  // The clock the seed runs with: a test builds the demo on other days.
+  const [now] = await tx.unsafe<{ clock: string }[]>(
+    "select coalesce(current_setting('corex.clock', true), '') as clock",
+  );
+  const at = (time: string) => tx.unsafe("select set_config('corex.clock', $1, true)", [time]);
   const [found] = await tx.unsafe<{ first: string; year_end: string | null; owed: string }[]>(
     `select date_trunc('month', b.books_start)::date::text as first,
        (select max(y.ends_on)::text from ${s}.business_years y where y.ends_on < $1) as year_end,
@@ -49,7 +52,7 @@ export async function seedClosing(
       [found.first, last.from],
     );
     for (const { month, closing } of months) {
-      await at(closing);
+      await at(`${closing} 16:20:00+00`);
       const open = await tx.unsafe<{ key: string }[]>(
         `select what || coalesce(':' || id, '') as key from ${s}.closing_check($1) where state = 'open'`,
         [month],
@@ -59,7 +62,7 @@ export async function seedClosing(
         [month, JSON.stringify(Object.fromEntries(open.map((c) => [c.key, "Compared on paper"])))],
       );
     }
-    await at(null);
+    await at(now?.clock ?? "");
     await write(
       "normal",
       ready.to,
