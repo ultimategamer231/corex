@@ -45,8 +45,11 @@ function Day({ name, label, value }: { name: string; label: string; value: strin
 export function ReportChoices({
   request,
   accounts,
+  yearEnd,
 }: {
   request: ReportRequest;
+  /** Whether there are any year-end entries to leave out. */
+  yearEnd: boolean;
   accounts: { id: string; name: string }[];
 }) {
   const { of, basis, compare, by, account } = CHOICES[request.kind];
@@ -92,6 +95,17 @@ export function ReportChoices({
           <option value="">{compares.none}</option>
           <option value="before">{compares.before}</option>
           <option value="year">{compares.year}</option>
+        </Choice>
+      ) : null}
+      {yearEnd ? (
+        <Choice
+          name="yearend"
+          label={words.closing.without}
+          value={request.withoutYearEnd ? "without" : ""}
+          width="w-44"
+        >
+          <option value="">{words.closing.withThem}</option>
+          <option value="without">{words.closing.withoutThem}</option>
         </Choice>
       ) : null}
       {by ? (

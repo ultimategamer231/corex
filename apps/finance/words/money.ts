@@ -137,6 +137,8 @@ export const money = {
   saveCorrection: "Save the correction",
   cancel: "Cancel entry",
   cancelAsk: "Cancel this entry?",
+  correctClosed: (month: string) =>
+    `${month} is closed, so the old entry stays there. The opposite entry and the right one go into an open month, with the date of today.`,
   cancelAbout:
     "The same amount is booked back, so the balance is right again. Both stay in the history.",
   reason: "Reason",

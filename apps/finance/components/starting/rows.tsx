@@ -58,7 +58,14 @@ export function Rows<T extends { key: string }>({
         className="flex gap-2 border-b border-border bg-surface px-4 py-2.5 text-sm font-semibold text-ink-soft max-lg:hidden"
       >
         {used.map((f) => (
-          <span key={f.name} className={cn(f.width, f.type === "amount" && "text-right")}>
+          <span
+            key={f.name}
+            className={cn(
+              f.width,
+              f.type === "amount" && "pr-3 text-right",
+              f.type !== "amount" && "pl-3",
+            )}
+          >
             {f.label}
           </span>
         ))}

@@ -7,6 +7,7 @@ import {
   Percent,
   ReceiptText,
   ListTree,
+  Lock,
   ArrowLeftRight,
   SlidersHorizontal,
   Users,
@@ -61,6 +62,7 @@ const PAGES = {
   settings: { href: "/settings", label: P.settings, icon: <SlidersHorizontal />, roles: MANAGER },
   journal: { href: "/journal", label: P.journal, icon: <BookOpenText />, roles: MANAGER },
   chart: { href: "/chart", label: P.chart, icon: <ListTree />, roles: MANAGER },
+  closing: { href: "/closing", label: P.closing, icon: <Lock />, roles: MANAGER },
 } satisfies Record<string, MenuPage & Rights>;
 type PageName = keyof typeof PAGES;
 
@@ -69,7 +71,7 @@ const OWNER_MENU: Layout = [
   [null, ["home"]],
   [G.money, ["money", "accounts"]],
   [G.people, ["contacts", "invoices", "bills", "payroll"]],
-  [G.business, ["taxes", "reports"]],
+  [G.business, ["taxes", "reports", "closing"]],
   [null, ["settings"]],
 ];
 const MENUS: Record<View, Layout> = {
@@ -78,7 +80,7 @@ const MENUS: Record<View, Layout> = {
   accountant: [
     [null, ["home"]],
     [G.daily, ["journal", "money", "invoices", "bills", "accounts", "contacts", "payroll"]],
-    [G.books, ["chart", "taxes", "reports"]],
+    [G.books, ["chart", "taxes", "reports", "closing"]],
     [null, ["settings"]],
   ],
 };

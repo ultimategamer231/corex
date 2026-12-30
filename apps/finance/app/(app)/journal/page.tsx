@@ -1,6 +1,9 @@
+import { buttonVariants } from "@corex/ui/components/button";
 import { Input } from "@corex/ui/components/input";
 import { Label } from "@corex/ui/components/label";
+import { Plus } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Card } from "@/components/card";
 import { Filters } from "@/components/filters";
 import { JournalTable } from "@/components/journal-table";
@@ -32,7 +35,16 @@ export default async function JournalPage({ searchParams }: Props) {
   });
   return (
     <>
-      <PageHeader title={W.journal} description={W.journalAbout} />
+      <PageHeader
+        title={W.journal}
+        description={W.journalAbout}
+        actions={
+          <Link href="/journal/new" className={buttonVariants({ variant: "accent" })}>
+            <Plus className="size-[18px]" aria-hidden="true" />
+            {words.closing.hand.new}
+          </Link>
+        }
+      />
       <Filters label={W.show}>
         <div className="flex w-52 flex-col gap-1.5">
           <Label htmlFor="month">{W.month}</Label>

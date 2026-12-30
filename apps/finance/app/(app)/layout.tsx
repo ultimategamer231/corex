@@ -36,6 +36,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const demo = demoInstance();
   const account = demo?.accounts.find((a) => roles.includes(a.role));
 
+  const isOwner = roles.includes("owner");
   let waiting: Waiting = {};
   if (canSwitch(roles)) {
     const work = await loadWaitingWork();
@@ -49,6 +50,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       taxes: {
         count: (work.tax?.over ? 1 : 0) + (work.tax?.unpaid.length ?? 0),
         label: words.menu.waiting.taxes,
+      },
+      closing: {
+        count: isOwner
+          ? (work.closing?.requests.length ?? 0) + (work.closing?.entries ?? 0)
+          : work.closing?.next
+            ? 1
+            : 0,
+        label: isOwner ? words.menu.waiting.answers : words.menu.waiting.closing,
       },
       payroll: {
         count: hasAnyRole(roles, OWNER) ? drafts : 0,

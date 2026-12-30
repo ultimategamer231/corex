@@ -13,7 +13,7 @@ export const maxDuration = 60;
 const hash = (text: string) => createHash("sha256").update(text).digest();
 
 /**
- * Once a day (vercel.json): makes what repeats, then sends what waits and today's reminders.
+ * Once a day (vercel.json): makes what repeats, compares the closed months, then sends what waits and today's reminders.
  * Vercel calls it with `Authorization: Bearer <CRON_SECRET>`; without that secret it does
  * nothing. Called twice it makes and sends nothing twice: the database sees to that (FIN-22).
  */
@@ -28,9 +28,17 @@ export async function GET(request: Request): Promise<Response> {
   const made = await makeRepeating(admin, 15_000);
   // New lines of connected banks (none until a company is behind lib/bank/connect.ts).
   await fetchLines(admin, { until: Date.now() + 5000 });
+  // FIN-32: a month that is over closes by itself, and nobody changed a closed one around the app.
+  const changed = await admin.rpc("check_closed_months");
+  if (changed.error) throw new Error(changed.error.message);
   if (canEmail()) {
     const { error } = await admin.rpc("plan_reminders");
     if (error) throw new Error(error.message);
   }
-  return Response.json({ ok: true, made, sent: await deliverAll(await appAddress(), 35_000) });
+  return Response.json({
+    ok: true,
+    made,
+    changed: changed.data,
+    sent: await deliverAll(await appAddress(), 35_000),
+  });
 }

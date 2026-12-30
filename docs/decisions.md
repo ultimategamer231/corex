@@ -1111,6 +1111,24 @@ To change it: this rule is in the Finance database only. School, Hospital, Churc
 
 **FINANCE-100. No real bank is connected yet.** The place for it is built and tested with a bank that only exists on the test computer. Corex could only read lines there, never pay. Tell Claude when a client has a bank or a mobile money company that offers this.
 
+**FINANCE-101. Closing a month closes all open months before it.** Each gets its own report. Who never closed a month starts with the last one that is over.
+
+**FINANCE-102. A month can close with something open, but only with a reason.** The reason is kept with the figures. One thing has no exception: the exchange rate of the last day, because without it the figures are wrong. For older months that close with it, a reason is enough.
+
+**FINANCE-103. Only the Owner opens a closed month, with the password once more.** It can only be the month closed last. It stays open to the end of the third day, then it closes by itself. After five wrong passwords you wait 15 minutes. The demo asks for no password.
+
+**FINANCE-104. The figures before and after are both kept.** When a closed month changes, there is a new report beside the old one, with the difference of each account. Nobody can change or delete a report.
+
+**FINANCE-105. A mistake in a closed month is corrected with the date of today.** Reports that were sent out stay true.
+
+**FINANCE-106. Entries by hand are in the main currency only.** They cannot use bank, customers, suppliers or tax, because those have their own lists that would no longer agree. An entry for a bill that comes later can book itself back on the first of the next month.
+
+**FINANCE-107. Entries for the end of a year wait for the Owner.** They are accepted until the following year is closed. A booked one is corrected only with another one. The Owner may approve an entry they wrote themselves, because many businesses have nobody else. Reports can be shown with and without these entries.
+
+**FINANCE-108. The table "What would change" of the picture is left out.** Before a month is opened, nobody knows what will be changed. The report afterwards shows it exactly.
+
+**FINANCE-109. The system checks every night that closed months are still the same.** If somebody changed them from outside the app, a red warning tells the Owner and the accountant to call Corex.
+
 ## What Claude always leaves to you
 
 - Spending money

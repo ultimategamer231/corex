@@ -31,11 +31,11 @@ export function yearStart(day: string, firstMonth: number): string {
 }
 
 /** The last day of the month that starts `months` after the month of this day. */
-const monthEnd = (day: string, months = 0) => {
+export const monthEnd = (day: string, months = 0) => {
   const [year, month] = split(day);
   return iso(year, month + months + 1, 0);
 };
-const monthStart = (day: string, months = 0) => {
+export const monthStart = (day: string, months = 0) => {
   const [year, month] = split(day);
   return iso(year, month + months, 1);
 };

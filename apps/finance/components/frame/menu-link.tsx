@@ -39,7 +39,12 @@ export function MenuLink({
   const link = useRef<HTMLAnchorElement>(null);
   // On a low screen the open page can be outside the part of the menu that shows.
   useEffect(() => {
-    if (active && !sheet) link.current?.scrollIntoView({ block: "nearest" });
+    const menu = link.current?.closest("nav");
+    if (!active || sheet || !menu) return;
+    // Also when the menu gets lower: the line of the demo above it comes a moment later.
+    const size = new ResizeObserver(() => link.current?.scrollIntoView({ block: "nearest" }));
+    size.observe(menu);
+    return () => size.disconnect();
   }, [active, sheet]);
   return (
     <Link
@@ -49,7 +54,7 @@ export function MenuLink({
       title={folded ? page.label : undefined}
       onClick={onOpen}
       className={cn(
-        "relative flex min-h-11 items-center gap-3 text-[15px] [&_svg]:size-[21px] [&_svg]:shrink-0 [&_svg]:stroke-[1.8]",
+        "relative flex min-h-11 scroll-my-4 items-center gap-3 text-[15px] [&_svg]:size-[21px] [&_svg]:shrink-0 [&_svg]:stroke-[1.8]",
         sheet ? "rounded-[10px] px-3.5" : "rounded-l-[11px]",
         !sheet && (folded ? "px-3" : "px-3.5"),
         active ? "font-semibold text-primary" : "text-menu-text font-medium",

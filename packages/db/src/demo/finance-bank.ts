@@ -33,14 +33,15 @@ export async function seedBank(
   use: {
     accountant: string;
     bank: string;
+    mobile: string;
     cash: string;
     cat: (name: string) => string;
     months: [Month, Month, Month];
   },
 ): Promise<void> {
   const { tx, schema: s, random } = ctx;
-  const { months, bank, cash, cat } = use;
-  const [oldest, , last] = months;
+  const { months, bank, mobile, cash, cat } = use;
+  const [oldest, middle, last] = months;
   const isJson = (a: unknown) => typeof a === "object" && a !== null;
   const call = async <T>(fn: string, args: unknown[]) => {
     const places = args.map((a, i) => `$${i + 1}${isJson(a) ? "::text::jsonb" : ""}`);
@@ -62,14 +63,8 @@ export async function seedBank(
       memo,
     ]);
 
-  await asUser(ctx, use.accountant, async () => {
-    // The mistakes of the last month.
-    const middle = addDays(last.from, 13);
-    await money(middle, -18_500, "Transport and travel", TWICE);
-    await money(addDays(middle, 1), -18_500, "Transport and travel", TWICE);
-    await money(addDays(middle, 3), 54_000, "Delivery fees", WRONG);
-
-    const booked = await tx.unsafe<Booked[]>(
+  const bookedOn = (account: string, to: string) =>
+    tx.unsafe<Booked[]>(
       `select l.entry_id, l.line_no, l.entry_date::text as day,
         (l.debit_minor - l.credit_minor)::text as amount, coalesce(e.memo, '') as memo,
         (select min(c.name) from ${s}.journal_lines z
@@ -78,9 +73,57 @@ export async function seedBank(
        where l.account_id = $1 and l.entry_date between $2 and $3
          and l.debit_minor + l.credit_minor > 0
        order by l.entry_date, e.entry_no, l.line_no`,
-      [bank, oldest.from, last.to],
+      [account, oldest.from, to],
     );
-    let balance = Number(await call<string>("balance_of", [bank, addDays(oldest.from, -1)]));
+  /** One statement for each month; all but the last month are matched and finished. */
+  const bringIn = async (
+    account: string,
+    which: Month[],
+    lines: { day: string; amount: number; text: string; ref: string }[],
+  ) => {
+    let balance = Number(await call<string>("balance_of", [account, addDays(oldest.from, -1)]));
+    for (const month of which) {
+      const { from, to } = month;
+      const own = lines.filter((l) => l.day >= from && l.day <= to);
+      if (own.length === 0) continue;
+      const opening = balance;
+      balance += own.reduce((sum, l) => sum + l.amount, 0);
+      const statement = {
+        source: "file:list:demo",
+        file_name: `statement-${from.slice(0, 7)}.csv`,
+        from,
+        to,
+        opening,
+        closing: balance,
+        lines: own,
+      };
+      await call("take_statement", [randomUUID(), account, statement]);
+      if (month === last) continue;
+      const known = await tx.unsafe<{ id: string; ref: string }[]>(
+        `select l.id, a.bank_ref as ref from ${s}.statement_lines l
+         join ${s}.statement_seen a on a.line_id = l.id
+         where l.account_id = $1 and l.day between $2 and $3 order by l.n`,
+        [account, from, to],
+      );
+      for (const { id, ref } of known) {
+        const [entry, line] = ref.split(" ");
+        await tx.unsafe(
+          `select ${s}.match_lines($1, $2, array[$3::uuid], $4::text::jsonb, 'suggested')`,
+          [randomUUID(), account, id, JSON.stringify([{ entry, line: Number(line) }])],
+        );
+      }
+      await call("finish_matching", [randomUUID(), account, to, balance]);
+    }
+  };
+
+  await asUser(ctx, use.accountant, async () => {
+    // The mistakes of the last month.
+    const market = addDays(last.from, 13);
+    await money(market, -18_500, "Transport and travel", TWICE);
+    await money(addDays(market, 1), -18_500, "Transport and travel", TWICE);
+    await money(addDays(market, 3), 54_000, "Delivery fees", WRONG);
+
+    const booked = await bookedOn(bank, last.to);
     let paid = false;
     const lines = booked.flatMap((e, i) => {
       const line = {
@@ -110,38 +153,18 @@ export async function seedBank(
     });
     lines.sort((a, b) => a.day.localeCompare(b.day));
 
-    for (const month of months) {
-      const { from, to } = month;
-      const own = lines.filter((l) => l.day >= from && l.day <= to);
-      if (own.length === 0) continue;
-      const opening = balance;
-      balance += own.reduce((sum, l) => sum + l.amount, 0);
-      const statement = {
-        source: "file:list:demo",
-        file_name: `statement-${from.slice(0, 7)}.csv`,
-        from,
-        to,
-        opening,
-        closing: balance,
-        lines: own,
-      };
-      await call("take_statement", [randomUUID(), bank, statement]);
-      if (month === last) continue;
-      const known = await tx.unsafe<{ id: string; ref: string }[]>(
-        `select l.id, a.bank_ref as ref from ${s}.statement_lines l
-         join ${s}.statement_seen a on a.line_id = l.id
-         where l.account_id = $1 and l.day between $2 and $3 order by l.n`,
-        [bank, from, to],
-      );
-      for (const { id, ref } of known) {
-        const [entry, line] = ref.split(" ");
-        await tx.unsafe(
-          `select ${s}.match_lines($1, $2, array[$3::uuid], $4::text::jsonb, 'suggested')`,
-          [randomUUID(), bank, id, JSON.stringify([{ entry, line: Number(line) }])],
-        );
-      }
-      await call("finish_matching", [randomUUID(), bank, to, balance]);
-    }
+    await bringIn(bank, months, lines);
+    // Mobile money agrees to the cent. Its last statement was not brought in yet.
+    await bringIn(
+      mobile,
+      [oldest, middle],
+      (await bookedOn(mobile, middle.to)).map((e, i) => ({
+        day: e.day,
+        amount: Number(e.amount),
+        text: `MOMO ${730_200 + i} ${(e.contact ?? "WALLET").toUpperCase().slice(0, 28)}`,
+        ref: `${e.entry_id} ${e.line_no}`,
+      })),
+    );
     await call("save_bank_rule", [
       randomUUID(),
       {

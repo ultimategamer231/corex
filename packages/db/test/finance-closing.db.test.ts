@@ -830,6 +830,25 @@ describe("entries by hand, and the end of the year (FIN-36, FIN-85)", () => {
       [lost]: 9_000,
       [vehicles]: -9_000,
     });
+    // The list behind a figure leaves out the same entries as the figure does.
+    const behind = async (report: string, part: string | null, from: string, to: string) =>
+      (
+        await b.as("accountant", (tx) =>
+          tx.unsafe<{ memo: string }[]>(
+            `select memo from ${b.s}.entries_behind($1, $2, $3, $4, 'billed', $5)`,
+            [report, report === "profit" ? lost : vehicles, from, to, part],
+          ),
+        )
+      ).map((e) => e.memo);
+    const [truck, year] = ["The truck lost value", ["2026-01-01", "2026-12-31"] as const];
+    expect(await behind("profit", null, ...year)).toEqual([truck]);
+    expect(await behind("profit", "without_year_end", ...year)).toEqual([]);
+    expect(await behind("balance", null, ...year)).toEqual([truck]);
+    expect(await behind("balance", "without_year_end", ...year)).toEqual([]);
+    // In the year after it, the entry is a part of what the business starts with.
+    expect(await behind("balance", "without_year_end", "2026-01-01", "2027-03-31")).toEqual([
+      truck,
+    ]);
   });
 
   it("closes the year for good", async () => {

@@ -5,7 +5,10 @@ import { notFound, redirect } from "next/navigation";
 import { MoneyForm } from "@/components/money/money-form";
 import { MoveForm } from "@/components/money/move-forms";
 import { PageHeader } from "@/components/page-head";
+import { getShow } from "@/lib/business";
+import { isClosed, loadMonths } from "@/lib/closing";
 import { loadEntry, loadFormBasics, loadMoneyChoices, loadPlaces, typed } from "@/lib/money-forms";
+import { monthStart } from "@/lib/report/period";
 import { MANAGER } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { words } from "@/words";
@@ -25,7 +28,14 @@ export default async function CorrectPage({ params }: { params: Promise<{ id: st
     loadFormBasics(),
     loadPlaces(supabase, entry.kind !== "in"),
   ]);
+  // In a closed month the old entry stays, and the right one goes into an open month (FIN-35).
+  const [show, [month]] = await Promise.all([
+    getShow(),
+    loadMonths(supabase, monthStart(entry.entry_date), entry.entry_date),
+  ]);
+  const closed = isClosed(month);
   const { country, main } = basics;
+  const date = closed ? basics.today : entry.entry_date;
   const shared = { ...basics, places, id: crypto.randomUUID() };
   const rate =
     entry.currency === main
@@ -34,7 +44,7 @@ export default async function CorrectPage({ params }: { params: Promise<{ id: st
   const head = (
     <PageHeader
       title={W.forms.correct}
-      description={W.cancelAbout}
+      description={closed ? W.correctClosed(show.month(entry.entry_date)) : W.cancelAbout}
       back={{ href: `/transactions/${id}`, label: W.entry }}
     />
   );
@@ -51,7 +61,7 @@ export default async function CorrectPage({ params }: { params: Promise<{ id: st
             amount: typed(entry.amount_minor, entry.currency, country),
             arrived: typed(entry.to_amount_minor, entry.to_currency, country),
             fee: typed(entry.fee_minor, entry.currency, country),
-            date: entry.entry_date,
+            date,
             memo: entry.memo ?? "",
             rate,
           }}
@@ -85,7 +95,7 @@ export default async function CorrectPage({ params }: { params: Promise<{ id: st
                 : "",
           })),
           person: entry.contact_id ?? "",
-          date: entry.entry_date,
+          date,
           memo: entry.memo ?? "",
           reference: entry.reference ?? "",
           rate,

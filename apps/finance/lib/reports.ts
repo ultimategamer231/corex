@@ -58,6 +58,7 @@ export function behind(
   const query = new URLSearchParams({ id: id ?? "none", from: period.from, to: period.to });
   if (CHOICES[request.kind].basis) query.set("basis", request.basis);
   if (part) query.set("part", part);
+  if (request.withoutYearEnd) query.set("yearend", "without");
   return `/reports/${request.kind}/entries?${query.toString()}`;
 }
 
@@ -145,6 +146,7 @@ function aboutOf({ request, business, show }: Context, basis = false): Pick<Shee
     how: [
       W.inCurrency(business.main_currency),
       ...(basis ? [W.basisAbout[request.basis]] : []),
+      ...(request.withoutYearEnd ? [words.closing.withoutAbout] : []),
     ].join(", "),
   };
 }
@@ -157,6 +159,25 @@ const base = (c: Context, about: Pick<Sheet, "when" | "how">) => ({
   foot: [] as Row[],
   list: false,
 });
+
+/** Takes the year-end entries between two days out of a list of balances (FIN-85). */
+async function takeOut(
+  { db, request }: Context,
+  figures: Map<string, number>,
+  p: Period,
+  sign: (account: string) => 1 | -1 = () => 1,
+): Promise<Map<string, number>> {
+  if (!request.withoutYearEnd) return figures;
+  const entries = await selectAll((from, to) =>
+    db.rpc("year_end_amounts", { p_from: p.from, p_to: p.to }).order("account_id").range(from, to),
+  );
+  for (const e of entries) {
+    const left = (figures.get(e.account_id) ?? 0) - sign(e.account_id) * Number(e.amount);
+    if (left === 0) figures.delete(e.account_id);
+    else figures.set(e.account_id, left);
+  }
+  return figures;
+}
 
 // Profit and loss --------------------------------------------------------------------------
 
@@ -175,9 +196,18 @@ const profitOf = async (db: FinanceDb, p: Period, basis: Basis) =>
 async function profit(c: Context): Promise<Sheet> {
   const { db, request, show } = c;
   const beside = new Beside(request, show, W.amount);
-  const [chart, [now, before], difference] = await Promise.all([
-    loadChart(db),
-    twice(request, (p) => profitOf(db, p, request.basis)),
+  const chart = await loadChart(db);
+  const types = new Map(chart.map((a) => [a.id, a.type]));
+  // Income is counted as earned, so its entries stand the other way round.
+  const read = async (p: Period) => {
+    const figures = await takeOut(c, await profitOf(db, p, request.basis), p, (id) =>
+      types.get(id) === "income" ? -1 : 1,
+    );
+    // An entry also moves accounts that are not in this report.
+    return new Map([...figures].filter(([id]) => /^(income|cost)$/.test(types.get(id) ?? "")));
+  };
+  const [[now, before], difference] = await Promise.all([
+    twice(request, read),
     request.basis === "paid"
       ? db
           .rpc("basis_difference", { p_from: request.period.from, p_to: request.period.to })
@@ -186,6 +216,22 @@ async function profit(c: Context): Promise<Sheet> {
       : null,
   ]);
   const columns = beside.columns(W.accountName);
+  // The two ways to count both have the year-end entries, or both have not.
+  const leftOut =
+    difference && request.withoutYearEnd
+      ? (
+          await selectAll((from, to) =>
+            db
+              .rpc("year_end_amounts", { p_from: request.period.from, p_to: request.period.to })
+              .order("account_id")
+              .range(from, to),
+          )
+        ).reduce(
+          (sum, e) =>
+            /^(income|cost)$/.test(types.get(e.account_id) ?? "") ? sum + Number(e.amount) : sum,
+          0,
+        )
+      : 0;
   const list: Row[] = [];
   let left: [number, number] = [0, 0];
   const part = (name: keyof typeof W.profitParts, type: string, sections: string[]) => {
@@ -228,7 +274,7 @@ async function profit(c: Context): Promise<Sheet> {
           extra: {
             title: W.why.title,
             rows: [
-              [W.why.billed, Number(difference.billed), true],
+              [W.why.billed, Number(difference.billed) + leftOut, true],
               [W.why.invoicesBilled, -Number(difference.invoices_billed)],
               [W.why.invoicesPaid, Number(difference.invoices_paid)],
               [W.why.billsBilled, Number(difference.bills_billed)],
@@ -236,7 +282,7 @@ async function profit(c: Context): Promise<Sheet> {
               ...(Number(difference.rates)
                 ? [[W.why.rates, -Number(difference.rates)] as [string, number]]
                 : []),
-              [W.why.paid, Number(difference.paid), true],
+              [W.why.paid, Number(difference.paid) + leftOut, true],
             ] as [string, number, boolean?][],
           },
         }
@@ -255,12 +301,19 @@ const balancesOn = async (db: FinanceDb, day: string) =>
     ).map((r) => [r.account_id, Number(r.balance)]),
   );
 
+/** The balances of a day, with or without the year-end entries of the year it is in. */
+const balancesAt = async (c: Context, day: string) =>
+  takeOut(c, await balancesOn(c.db, day), {
+    from: yearStart(day, c.business.year_first_month),
+    to: day,
+  });
+
 async function balance(c: Context): Promise<Sheet> {
   const { db, request, show, business } = c;
   const beside = new Beside(request, show, W.amount);
   const [chart, [now, before]] = await Promise.all([
     loadChart(db),
-    twice(request, (p) => balancesOn(db, p.to)),
+    twice(request, (p) => balancesAt(c, p.to)),
   ]);
   const columns = beside.columns(W.accountName);
   const list: Row[] = [];
@@ -322,7 +375,8 @@ async function balance(c: Context): Promise<Sheet> {
         "line",
         W.profitOfYear(show.day(first(request.period))),
         ...year,
-        (p) => `/reports/profit?period=own&from=${first(p)}&to=${p.to}&basis=billed`,
+        (p) =>
+          `/reports/profit?period=own&from=${first(p)}&to=${p.to}&basis=billed${request.withoutYearEnd ? "&yearend=without" : ""}`,
       ),
     );
     const own = add(owner, year);
@@ -845,7 +899,7 @@ async function payroll(c: Context): Promise<Sheet> {
 async function trial(c: Context): Promise<Sheet> {
   const { db, request } = c;
   const day = request.period.to;
-  const [chart, balances] = await Promise.all([loadChart(db), balancesOn(db, day)]);
+  const [chart, balances] = await Promise.all([loadChart(db), balancesAt(c, day)]);
   const own = chart.filter((a) => balances.has(a.id));
   const side = (minor: number): Value[] =>
     minor > 0 ? [money(minor), null] : [null, money(-minor)];

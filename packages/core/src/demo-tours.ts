@@ -546,16 +546,16 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "The system adds up what was collected and what was paid. You file the return and record the payment.",
       ),
       stop(
+        "/closing",
+        "Month end",
+        "Close the month",
+        "A list shows what is still to do. Then the month is locked and its figures are kept. Only the Owner can open it again.",
+      ),
+      stop(
         "/reports",
         "Reports",
         "Two ways to count, two periods side by side",
         "Count invoices when they are sent or when they are paid. Compare with last month or last year, and open every number.",
-      ),
-      stop(
-        "/settings",
-        "Settings",
-        "Set up for each business",
-        "Taxes, categories, currencies, exchange rates and your documents. Your logo and colors are on every invoice.",
       ),
     ],
     staff: [

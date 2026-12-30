@@ -25,7 +25,7 @@ create table {{schema}}.month_reports (
   entry_id uuid references {{schema}}.journal_entries (id),
   made_by uuid default auth.uid(),
   made_name text not null default '',
-  made_at timestamptz not null default now(),
+  made_at timestamptz not null default {{schema}}.clock(),
   unique (month, version),
   check ((cause = 'year_end') = (entry_id is not null))
 );
@@ -503,7 +503,7 @@ create table {{schema}}.hand_entries (
   request text not null,
   made_by uuid default auth.uid(),
   made_name text not null default '',
-  made_at timestamptz not null default now(),
+  made_at timestamptz not null default {{schema}}.clock(),
   -- Approved or declined by the Owner, or taken back.
   decided_by uuid,
   decided_name text,
@@ -775,6 +775,47 @@ language sql stable security invoker set search_path = '' as $$
   from {{schema}}.journal_entries e join {{schema}}.journal_lines l on l.entry_id = e.id
   where e.kind = 'year_end' and e.entry_date between p_from and p_to
   group by l.account_id having sum(l.base_debit_minor - l.base_credit_minor) <> 0;
+$$;
+
+-- What is behind a figure (0013), now also of a report without the year-end entries.
+create or replace function {{schema}}.entries_behind(
+  p_report text, p_id uuid, p_from date, p_to date, p_basis text default 'billed', p_part text default null
+)
+returns table (
+  entry_no bigint, entry_id uuid, entry_date date, source_kind text, source_id uuid, memo text, contact text, amount bigint,
+  -- All of them together, on every row: the figure somebody opened.
+  total bigint
+)
+language sql stable security invoker set search_path = '' as $$
+  with behind as (
+    select l.entry_id, l.contact_id, l.amount from {{schema}}.profit_lines(p_from, p_to, p_basis) l
+    where p_report = 'profit' and l.account_id = p_id
+    union all
+    select l.entry_id, l.contact_id, l.amount * case when c.type in ('asset', 'cost') then 1 else -1 end
+    from {{schema}}.balance_lines(p_to) l join {{schema}}.chart_accounts c on c.id = l.account_id
+    where p_report = 'balance' and l.account_id = p_id
+    union all
+    select l.entry_id, l.contact_id, l.amount from {{schema}}.cash_lines(p_from, p_to) l
+    where p_report = 'cash' and l.account_id = p_id and l.part = p_part
+    union all
+    select l.entry_id, l.contact_id, (l.base_debit_minor - l.base_credit_minor) * case p_report when 'suppliers' then -1 else 1 end
+    from {{schema}}.journal_lines l
+    where p_report in ('customers', 'suppliers') and l.entry_date <= p_to and l.document_id is not distinct from p_id
+      and l.account_id = (select c.id from {{schema}}.chart_accounts c where c.key = p_report)
+    union all
+    select l.entry_id, l.contact_id, l.amount from {{schema}}.sales_parts(p_from, p_to, p_basis) l
+    where (p_report = 'sales_customer' and l.contact_id is not distinct from p_id)
+      or (p_report = 'sales_item' and l.item_id is not distinct from p_id)
+  )
+  select e.entry_no, e.id, e.entry_date, e.source_kind, e.source_id, e.memo, min(x.name), sum(b.amount)::bigint,
+    (sum(sum(b.amount)) over ())::bigint
+  from behind b
+  join {{schema}}.journal_entries e on e.id = b.entry_id
+  left join {{schema}}.counterparties x on x.id = b.contact_id
+  -- Without the entries at the end of the year the figure is about.
+  where p_part is distinct from 'without_year_end' or e.kind <> 'year_end'
+    or e.entry_date < case when p_report = 'profit' then p_from else {{schema}}.year_start(p_to) end
+  group by e.id having sum(b.amount) <> 0;
 $$;
 
 -- Closing a year (FIN-36) -------------------------------------------------------------------------------

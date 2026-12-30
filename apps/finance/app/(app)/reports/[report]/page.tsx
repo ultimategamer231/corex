@@ -1,3 +1,4 @@
+import { rows } from "@corex/product/queries";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Card } from "@/components/card";
@@ -26,8 +27,8 @@ export default async function ReportPage({ params, searchParams }: Props) {
   const { supabase } = await requireRoles(MANAGER);
   const [{ report }, query] = await Promise.all([params, searchParams]);
   if (!isReport(report)) notFound();
-  const { account, of } = CHOICES[report];
-  const [{ request, sheet }, accounts] = await Promise.all([
+  const { account, of, yearEnd } = CHOICES[report];
+  const [{ request, sheet }, accounts, hasYearEnd] = await Promise.all([
     loadReport(supabase, report, query),
     account === "own"
       ? loadAccounts(supabase)
@@ -36,6 +37,14 @@ export default async function ReportPage({ params, searchParams }: Props) {
             all.map((a) => ({ id: a.id, name: W.ledgerOf(a.code, a.name) })),
           )
         : [],
+    yearEnd
+      ? supabase
+          .from("journal_entries")
+          .select("id")
+          .eq("kind", "year_end")
+          .limit(1)
+          .then((found) => rows(found).length > 0)
+      : false,
   ]);
   const choices = choicesOf(request);
   return (
@@ -45,7 +54,7 @@ export default async function ReportPage({ params, searchParams }: Props) {
         back={{ href: "/reports", label: W.title }}
         description={W.hints[report]}
       />
-      <ReportChoices request={request} accounts={accounts} />
+      <ReportChoices request={request} accounts={accounts} yearEnd={hasYearEnd} />
       {sheet ? (
         <ReportSheet
           sheet={sheet}

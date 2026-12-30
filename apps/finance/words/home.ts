@@ -111,6 +111,17 @@ export const home = {
     `${amount} together, and nothing came back since ${day}.`,
   people: (n: number) => (n === 1 ? "1 person" : `${n} people`),
 
+  closeMonth: (month: string) => `Close ${month}`,
+  closeMonthAbout: "The month is over. See what is still open.",
+  monthOpened: (month: string) => `${month} is open again`,
+  monthOpenedAbout: (moment: string) => `Until ${moment}, then it closes by itself.`,
+  askedToOpen: (who: string, month: string) => `${who} asks to open ${month} again`,
+  yearEntries: (n: number) =>
+    n === 1 ? "1 year-end entry to approve" : `${n} year-end entries to approve`,
+  yearEntriesAbout: "It is not in the books before you approve it.",
+  monthChanged: (months: string) => `Closed figures changed: ${months}`,
+  monthChangedAbout: "This cannot be done in the app. Call Corex.",
+
   // Staff
   holding: "Money you hold",
   holdingAbout: "Add a receipt for everything you buy with it.",

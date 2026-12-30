@@ -54,6 +54,8 @@ export const books = {
     money_account: "Starting balance",
     tax_return: "Tax return",
     tax_due: "Tax of what was paid",
+    cash_count: "Counted cash",
+    by_hand: "Entry by hand",
     other: "Entry",
   },
   several: (n: number) => `${n} accounts`,

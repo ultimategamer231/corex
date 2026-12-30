@@ -186,6 +186,7 @@ export async function OwnerHomePage({
             title={W.todo}
             work={work}
             owner={hasAnyRole(member.roles, OWNER)}
+            head={member.roles.includes("owner")}
             currency={currency}
             show={show}
             today={home.today}

@@ -158,6 +158,40 @@ test("a statement is ready to match, with a mistake to find", async ({ page }) =
   await expect(page.getByRole("table").getByRole("link")).toHaveCount(2);
 });
 
+test("a month is ready to close, and an entry of last year waits for the Owner", async ({
+  page,
+}) => {
+  await logInAs(page, "Accountant");
+  await open(page, "/closing");
+  const close = page.getByRole("link", { name: /^Close / });
+  await expect(page.getByRole("heading", { name: / can be closed$/ })).toBeVisible();
+  await close.click();
+  await expect(page.getByRole("heading", { level: 1, name: /^Close / })).toBeVisible();
+  // On a second try this month is closed, and the next one still has work.
+  if (await page.getByRole("heading", { name: "Everything is ready" }).isVisible()) {
+    await page.getByRole("checkbox", { name: /^I have looked at/ }).check();
+    await page.getByRole("button", { name: /^Close / }).click();
+    await expect(page.getByText(/ is closed\.$/)).toBeVisible();
+  }
+  await open(page, "/closing");
+  await close.click();
+  await expect(page.getByRole("heading", { name: "What has to be done" })).toBeVisible();
+
+  await logInAs(page, "Owner");
+  await open(page, "/closing");
+  const years = page.getByRole("navigation", { name: "Business years" }).getByRole("link");
+  const memo = page.getByRole("link", { name: /^Checking the books of / });
+  for (let i = 0; i < (await years.count()) && !(await memo.isVisible()); i++) {
+    await years.nth(i).click();
+    await expect(years.nth(i)).toHaveAttribute("aria-current", "page");
+  }
+  await memo.click();
+  await expect(page.getByRole("heading", { level: 1, name: /^Checking the books/ })).toBeVisible();
+  const approve = page.getByRole("button", { name: "Approve and book" });
+  if (await approve.isVisible()) await confirm(page, "Approve and book", "Approve and book");
+  await expect(page.getByRole("link", { name: "Open it in the journal" })).toBeVisible();
+});
+
 const screens: { role: string; path: string; heading: string | RegExp }[] = [
   { role: "Owner", path: "/", heading: /^Good / },
   { role: "Owner", path: "/invoices", heading: "Invoices" },
@@ -165,6 +199,7 @@ const screens: { role: string; path: string; heading: string | RegExp }[] = [
   { role: "Accountant", path: "/reports", heading: "Reports" },
   { role: "Owner", path: "/reports/profit?compare=before", heading: "Profit and loss" },
   { role: "Accountant", path: "/day-totals", heading: "Days from other systems" },
+  { role: "Accountant", path: "/closing", heading: "Month end" },
   { role: "Accountant", path: "/accounts", heading: "Cash and bank" },
   { role: "Staff", path: "/transactions", heading: "Money in and out" },
 ];

@@ -8,6 +8,8 @@ import {
   FileText,
   HandCoins,
   Landmark,
+  Lock,
+  LockOpen,
   MailWarning,
   MessageSquareText,
   Percent,
@@ -20,10 +22,12 @@ import {
 import Link from "next/link";
 import type * as React from "react";
 import { Card, CardHead } from "@/components/card";
+import { momentText, monthHref } from "@/lib/closing";
 import type { WaitingWork } from "@/lib/home";
 import type { Show } from "@/lib/show";
 import { periodName } from "@/lib/taxes";
 import { words } from "@/words";
+import { Ten } from "./ten";
 
 const W = words.home;
 
@@ -40,6 +44,9 @@ type Thing = {
 function thingsFor(
   work: WaitingWork,
   owner: boolean,
+  /** The Owner in person: an Admin does not open a month. */
+  head: boolean,
+  openUntil: string,
   currency: string,
   show: Show,
   today: string,
@@ -198,6 +205,14 @@ function thingsFor(
       ),
       icon: <HandCoins />,
     });
+  if (work.closing?.next)
+    things.push({
+      key: "close",
+      href: monthHref(work.closing.next),
+      title: W.closeMonth(show.month(work.closing.next)),
+      about: W.closeMonthAbout,
+      icon: <Lock />,
+    });
   if (work.drafts > 0)
     things.push({
       key: "drafts",
@@ -214,13 +229,50 @@ function thingsFor(
       about: W.billDraftsAbout,
       icon: <ReceiptText />,
     });
+  const { closing } = work;
+  if (closing?.opened)
+    things.unshift({
+      key: "opened",
+      href: monthHref(closing.opened.month),
+      title: W.monthOpened(show.month(closing.opened.month)),
+      about: W.monthOpenedAbout(openUntil),
+      icon: <LockOpen />,
+    });
+  if (head && closing) {
+    if (closing.entries > 0)
+      things.unshift({
+        key: "year-entries",
+        href: "/closing",
+        title: W.yearEntries(closing.entries),
+        about: W.yearEntriesAbout,
+        icon: <ShieldCheck />,
+      });
+    for (const r of closing.requests)
+      things.unshift({
+        key: r.id,
+        href: `${monthHref(r.month)}/open`,
+        title: W.askedToOpen(r.name, show.month(r.month)),
+        about: r.reason,
+        icon: <LockOpen />,
+      });
+  }
+  if (closing && closing.changed.length > 0)
+    things.unshift({
+      key: "changed",
+      href: "/closing",
+      title: W.monthChanged(closing.changed.map((m) => show.month(m)).join(", ")),
+      about: W.monthChangedAbout,
+      icon: <CircleAlert />,
+      wrong: true,
+    });
   return things;
 }
 
-export function Todo({
+export async function Todo({
   title,
   work,
   owner,
+  head,
   currency,
   show,
   today,
@@ -228,23 +280,30 @@ export function Todo({
   title: string;
   work: WaitingWork;
   owner: boolean;
+  head: boolean;
   currency: string;
   show: Show;
   today: string;
 }) {
-  const things = thingsFor(work, owner, currency, show, today);
+  const things = thingsFor(
+    work,
+    owner,
+    head,
+    work.closing?.opened ? await momentText(work.closing.opened.until, show, true) : "",
+    currency,
+    show,
+    today,
+  );
   return (
     <Card aria-labelledby="todo-title">
       <CardHead id="todo-title" title={title} line />
       {things.length === 0 ? (
         <p className="px-4 py-5 text-muted sm:px-6">{W.todoNone}</p>
       ) : (
-        <ul>
-          {things.map((thing) => (
-            <li
-              key={thing.key}
-              className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0 sm:px-6"
-            >
+        <Ten
+          label={title}
+          items={things.map((thing) => (
+            <li key={thing.key} className="flex items-center gap-3 px-4 py-3 sm:px-6">
               <span
                 aria-hidden="true"
                 className={cn(
@@ -267,7 +326,7 @@ export function Todo({
               </Link>
             </li>
           ))}
-        </ul>
+        />
       )}
     </Card>
   );

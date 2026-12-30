@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { rows } from "@corex/product/queries";
 import type { BankWork } from "./bank/data";
+import { type ClosingWork, loadClosingWork } from "./closing";
 import { getSession } from "./session";
 import { loadTaxWork, type TaxWork } from "./taxes";
 
@@ -48,6 +49,8 @@ export type WaitingWork = {
   /** Lines of a bank to match, and cash boxes nobody counted for a while. */
   bank: { id: string; name: string; lines: number }[];
   count: { id: string; name: string; since: string | null }[];
+  /** The month to close, what was opened again, and what waits for the Owner (F10). */
+  closing: ClosingWork | null;
 };
 /** So many days after the last count, a cash box with new entries is due again. */
 const COUNT_AFTER = 7;
@@ -60,7 +63,7 @@ export async function loadOwnerHome(): Promise<OwnerHome> {
 /** Asked once for each page: the signs in the menu and the lists on the home pages. */
 export const loadWaitingWork = cache(async (): Promise<WaitingWork> => {
   const { supabase } = await getSession();
-  const [work, tax, days, accounts] = await Promise.all([
+  const [work, tax, days, accounts, closing] = await Promise.all([
     supabase.rpc("waiting_work").then(rows),
     loadTaxWork(supabase),
     supabase
@@ -69,10 +72,12 @@ export const loadWaitingWork = cache(async (): Promise<WaitingWork> => {
       .eq("status", "waiting")
       .then(({ count }) => count ?? 0),
     supabase.rpc("bank_work").order("name").order("account_id").then(rows) as Promise<BankWork[]>,
+    loadClosingWork(),
   ]);
   const due = new Date(Date.now() - COUNT_AFTER * 86_400_000).toISOString().slice(0, 10);
   return {
-    ...(work as Omit<WaitingWork, "tax" | "days" | "bank" | "count">),
+    ...(work as Omit<WaitingWork, "tax" | "days" | "bank" | "count" | "closing">),
+    closing,
     tax,
     days,
     bank: accounts.flatMap((a) =>

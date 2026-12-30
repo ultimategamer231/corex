@@ -28,10 +28,18 @@ export type Compare = "before" | "year";
 /** Which choices a report has. */
 export const CHOICES: Record<
   ReportKind,
-  { of: "period" | "day"; basis?: true; compare?: true; account?: "own" | "any"; by?: true }
+  {
+    of: "period" | "day";
+    basis?: true;
+    compare?: true;
+    account?: "own" | "any";
+    by?: true;
+    /** With or without the entries of the outside accountant (FIN-85). */
+    yearEnd?: true;
+  }
 > = {
-  profit: { of: "period", basis: true, compare: true },
-  balance: { of: "day", compare: true },
+  profit: { of: "period", basis: true, compare: true, yearEnd: true },
+  balance: { of: "day", compare: true, yearEnd: true },
   cash: { of: "period", compare: true },
   months: { of: "period", basis: true },
   owed: { of: "day", by: true },
@@ -40,7 +48,7 @@ export const CHOICES: Record<
   products: { of: "period", basis: true, compare: true },
   tax: { of: "period" },
   payroll: { of: "period" },
-  trial: { of: "day" },
+  trial: { of: "day", yearEnd: true },
   ledger: { of: "period", account: "any" },
   account: { of: "period", account: "own" },
 };
@@ -65,6 +73,7 @@ export type ReportParams = Partial<
     | "contact"
     | "id"
     | "part"
+    | "yearend"
     | "page"
     | "format",
     string
@@ -81,6 +90,8 @@ export type ReportRequest = {
   /** The time or day it is compared with. */
   other: Period | null;
   by: "contact" | "document";
+  /** Left out: what the outside accountant booked at the end of a year. */
+  withoutYearEnd: boolean;
   account: string | undefined;
   contact: string | undefined;
 };
@@ -127,6 +138,7 @@ export function readRequest(
     basis: params.basis === "paid" || params.basis === "billed" ? params.basis : report_basis,
     compare,
     other,
+    withoutYearEnd: choices.yearEnd === true && params.yearend === "without",
     by: params.by === "document" ? "document" : "contact",
     account: isUuid(params.account) ? params.account : undefined,
     contact: isUuid(params.contact) ? params.contact : undefined,
@@ -144,6 +156,7 @@ export function choicesOf(r: ReportRequest): Record<string, string | undefined> 
         : { period: r.periodName }),
     basis: basis ? r.basis : undefined,
     compare: r.compare ?? undefined,
+    yearend: r.withoutYearEnd ? "without" : undefined,
     by: by && r.by === "document" ? "document" : undefined,
     account: account ? r.account : undefined,
     contact: by ? r.contact : undefined,

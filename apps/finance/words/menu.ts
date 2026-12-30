@@ -35,6 +35,7 @@ export const menu = {
     settings: "Settings",
     journal: "Journal",
     chart: "Chart of accounts",
+    closing: "Month end",
   },
   found: {
     party: "Customers and suppliers",
@@ -57,6 +58,8 @@ export const menu = {
     contact: "Customer or supplier",
   },
   waiting: {
+    closing: "to close",
+    answers: "to answer",
     taxes: "to hand in or pay",
     payrolls: "to approve",
     overdue: "late",

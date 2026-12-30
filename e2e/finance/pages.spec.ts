@@ -14,6 +14,8 @@ import { type Role, signInAs } from "./helpers";
 const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "owner", path: "/", heading: /^Good / },
   { role: "owner", path: "/journal", heading: "Journal" },
+  { role: "accountant", path: "/journal/new", heading: "New entry by hand" },
+  { role: "owner", path: "/closing", heading: "Month end" },
   { role: "owner", path: "/chart", heading: "Chart of accounts" },
   { role: "accountant", path: "/", heading: "The books" },
   { role: "owner", path: "/transactions", heading: "Money in and out" },

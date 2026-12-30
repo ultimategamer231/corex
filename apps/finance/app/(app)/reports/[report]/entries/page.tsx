@@ -35,7 +35,12 @@ export default async function BehindPage({ params, searchParams }: Props) {
   if (!isReport(report) || !from || !to || id === undefined || (id !== null && !isUuid(id)))
     notFound();
   const basis = query.basis === "paid" ? "paid" : "billed";
-  const part = query.part && /^[a-z]+$/.test(query.part) ? query.part : null;
+  const without = query.yearend === "without" && Boolean(CHOICES[report].yearEnd);
+  const part = without
+    ? "without_year_end"
+    : query.part && /^[a-z]+$/.test(query.part)
+      ? query.part
+      : null;
   const [found, name] = await Promise.all([
     entriesBehind(
       supabase,
@@ -58,12 +63,13 @@ export default async function BehindPage({ params, searchParams }: Props) {
         back={{
           href:
             of === "day"
-              ? `/reports/${report}?day=${to}`
+              ? `/reports/${report}?day=${to}${without ? "&yearend=without" : ""}`
               : pageHref(`/reports/${report}`, {
                   period: "own",
                   from,
                   to,
                   basis: hasBasis ? basis : undefined,
+                  yearend: without ? "without" : undefined,
                 })(1),
           label: W.names[report],
         }}
@@ -71,6 +77,7 @@ export default async function BehindPage({ params, searchParams }: Props) {
           of === "day" ? W.on(show.day(to)) : W.between(show.day(from), show.day(to)),
           W.inCurrency(currency),
           ...(hasBasis ? [W.basisAbout[basis]] : []),
+          ...(without ? [words.closing.withoutAbout] : []),
         ].join(", ")}
       />
       {list.length === 0 ? (
