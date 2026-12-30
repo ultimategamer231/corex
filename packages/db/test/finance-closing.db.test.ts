@@ -222,12 +222,7 @@ describe("the checklist and closing", () => {
 
     // A device last seen on the last day of the month, and one second after it.
     await b.setClock("2026-10-02 09:00+00");
-    const device = await b.call<string>("owner", "allow_device", [
-      randomUUID(),
-      "Tablet",
-      "a".repeat(40),
-    ]);
-    expect(device).toBeTruthy();
+    await b.call("owner", "add_device", [randomUUID(), "Tablet", "a".repeat(40)]);
     await b.rows(
       `update {s}.devices set created_at = '2026-10-02', seen_at = '2026-10-31 23:59:59+00'`,
     );
@@ -921,7 +916,7 @@ describe("work from a device for a month that was closed (FIN-37)", () => {
   const secret = "c".repeat(40);
   beforeAll(async () => {
     b = await business("fin_close");
-    await b.call("owner", "allow_device", [randomUUID(), "Phone", secret]);
+    await b.call("owner", "add_device", [randomUUID(), "Phone", secret]);
   });
   afterAll(() => b.close());
 
@@ -930,7 +925,7 @@ describe("work from a device for a month that was closed (FIN-37)", () => {
       b
         .meanwhile("accountant", (tx) =>
           tx.unsafe<{ v: { state: string; problem: string | null } }[]>(
-            `select ${b.s}.receive_device_work($1, $2, $3, 'money', $4::text::jsonb, $5, $5) as v`,
+            `select ${b.s}.receive_device_work($1, $2, $3, 'money', $4::text::jsonb, $5, '0', $5) as v`,
             [
               secret,
               id,

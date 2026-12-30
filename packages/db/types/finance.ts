@@ -1673,44 +1673,65 @@ export type Database = {
       };
       device_entries: {
         Row: {
+          after_closing: boolean;
+          cause: string | null;
           clock_off: string;
+          clock_wrong: boolean;
           created_at: string;
           created_by: string | null;
           device_id: string;
+          happened_at: string;
           id: string;
           kind: string;
           made_at: string;
+          made_by: string;
+          made_name: string;
           payload: NonNullable<Json>;
           problem: string | null;
           seq: number;
           state: string;
+          way: string;
         };
         ComputedFields: never;
         Insert: {
+          after_closing?: boolean;
+          cause?: string | null;
           clock_off: string;
+          clock_wrong?: boolean;
           created_at?: string;
           created_by?: string | null;
           device_id: string;
+          happened_at: string;
           id: string;
           kind: string;
           made_at: string;
+          made_by: string;
+          made_name?: string;
           payload: NonNullable<Json>;
           problem?: string | null;
           seq: number;
           state: string;
+          way?: string;
         };
         Update: {
+          after_closing?: boolean;
+          cause?: string | null;
           clock_off?: string;
+          clock_wrong?: boolean;
           created_at?: string;
           created_by?: string | null;
           device_id?: string;
+          happened_at?: string;
           id?: string;
           kind?: string;
           made_at?: string;
+          made_by?: string;
+          made_name?: string;
           payload?: NonNullable<Json>;
           problem?: string | null;
           seq?: number;
           state?: string;
+          way?: string;
         };
         Relationships: [
           {
@@ -1722,12 +1743,195 @@ export type Database = {
           },
         ];
       };
+      device_people: {
+        Row: {
+          copy_key: string;
+          device_id: string;
+          heard_at: string | null;
+          last_happened: string | null;
+          last_seq: number;
+          name: string;
+          oldest: string | null;
+          opens_with: string | null;
+          user_id: string;
+          waiting: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          copy_key: string;
+          device_id: string;
+          heard_at?: string | null;
+          last_happened?: string | null;
+          last_seq?: number;
+          name?: string;
+          oldest?: string | null;
+          opens_with?: string | null;
+          user_id: string;
+          waiting?: number;
+        };
+        Update: {
+          copy_key?: string;
+          device_id?: string;
+          heard_at?: string | null;
+          last_happened?: string | null;
+          last_seq?: number;
+          name?: string;
+          oldest?: string | null;
+          opens_with?: string | null;
+          user_id?: string;
+          waiting?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "device_people_device_id_fkey";
+            columns: ["device_id"];
+            isOneToOne: false;
+            referencedRelation: "devices";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      device_photo_parts: {
+        Row: {
+          data: string;
+          part: number;
+          photo_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          data: string;
+          part: number;
+          photo_id: string;
+        };
+        Update: {
+          data?: string;
+          part?: number;
+          photo_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "device_photo_parts_photo_id_fkey";
+            columns: ["photo_id"];
+            isOneToOne: false;
+            referencedRelation: "device_photos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      device_photos: {
+        Row: {
+          created_at: string;
+          device_id: string;
+          file_id: string | null;
+          id: string;
+          parts: number;
+          type: string;
+          work_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          device_id: string;
+          file_id?: string | null;
+          id: string;
+          parts: number;
+          type: string;
+          work_id: string;
+        };
+        Update: {
+          created_at?: string;
+          device_id?: string;
+          file_id?: string | null;
+          id?: string;
+          parts?: number;
+          type?: string;
+          work_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "device_photos_device_id_fkey";
+            columns: ["device_id"];
+            isOneToOne: false;
+            referencedRelation: "devices";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "device_photos_file_id_fkey";
+            columns: ["file_id"];
+            isOneToOne: false;
+            referencedRelation: "files";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "device_photos_work_id_fkey";
+            columns: ["work_id"];
+            isOneToOne: false;
+            referencedRelation: "device_entries";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      device_rules: {
+        Row: {
+          asked_back: boolean;
+          holder_id: string | null;
+          id: boolean;
+          keep_days: number;
+          most: number;
+          next_holder_id: string | null;
+          next_numbers: string | null;
+          numbers: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          asked_back?: boolean;
+          holder_id?: string | null;
+          id?: boolean;
+          keep_days?: number;
+          most?: number;
+          next_holder_id?: string | null;
+          next_numbers?: string | null;
+          numbers?: string;
+        };
+        Update: {
+          asked_back?: boolean;
+          holder_id?: string | null;
+          id?: boolean;
+          keep_days?: number;
+          most?: number;
+          next_holder_id?: string | null;
+          next_numbers?: string | null;
+          numbers?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "device_rules_holder_id_fkey";
+            columns: ["holder_id"];
+            isOneToOne: false;
+            referencedRelation: "devices";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "device_rules_next_holder_id_fkey";
+            columns: ["next_holder_id"];
+            isOneToOne: false;
+            referencedRelation: "devices";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       devices: {
         Row: {
+          answered_at: string | null;
+          answered_by: string | null;
+          asked_name: string;
           blocked_at: string | null;
           blocked_by: string | null;
+          closed_invoice: number | null;
+          closed_reason: string | null;
           created_at: string;
           created_by: string | null;
+          heard_at: string | null;
           id: string;
           last_invoice: number;
           last_seq: number;
@@ -1735,13 +1939,20 @@ export type Database = {
           secret_hash: string;
           seen_at: string | null;
           series: string;
+          state: string;
         };
         ComputedFields: never;
         Insert: {
+          answered_at?: string | null;
+          answered_by?: string | null;
+          asked_name?: string;
           blocked_at?: string | null;
           blocked_by?: string | null;
+          closed_invoice?: number | null;
+          closed_reason?: string | null;
           created_at?: string;
           created_by?: string | null;
+          heard_at?: string | null;
           id?: string;
           last_invoice?: number;
           last_seq?: number;
@@ -1749,12 +1960,19 @@ export type Database = {
           secret_hash: string;
           seen_at?: string | null;
           series: string;
+          state?: string;
         };
         Update: {
+          answered_at?: string | null;
+          answered_by?: string | null;
+          asked_name?: string;
           blocked_at?: string | null;
           blocked_by?: string | null;
+          closed_invoice?: number | null;
+          closed_reason?: string | null;
           created_at?: string;
           created_by?: string | null;
+          heard_at?: string | null;
           id?: string;
           last_invoice?: number;
           last_seq?: number;
@@ -1762,6 +1980,7 @@ export type Database = {
           secret_hash?: string;
           seen_at?: string | null;
           series?: string;
+          state?: string;
         };
         Relationships: [];
       };
@@ -5408,6 +5627,52 @@ export type Database = {
           },
         ];
       };
+      waiting_numbers: {
+        Row: {
+          asked_at: string;
+          asked_by: string | null;
+          invoice_id: string;
+          issue_date: string | null;
+          problem: string | null;
+          rate: number | null;
+          rate_divides: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          asked_at?: string;
+          asked_by?: string | null;
+          invoice_id: string;
+          issue_date?: string | null;
+          problem?: string | null;
+          rate?: number | null;
+          rate_divides?: boolean;
+        };
+        Update: {
+          asked_at?: string;
+          asked_by?: string | null;
+          invoice_id?: string;
+          issue_date?: string | null;
+          problem?: string | null;
+          rate?: number | null;
+          rate_divides?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "waiting_numbers_invoice_id_fkey";
+            columns: ["invoice_id"];
+            isOneToOne: true;
+            referencedRelation: "open_invoices";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "waiting_numbers_invoice_id_fkey";
+            columns: ["invoice_id"];
+            isOneToOne: true;
+            referencedRelation: "sales_invoices";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       account_balances: {
@@ -5619,6 +5884,7 @@ export type Database = {
         }[];
       };
       add_category: { Args: { p_name: string; p_type: string }; Returns: string };
+      add_device: { Args: { p_id: string; p_name: string; p_secret: string }; Returns: Json };
       add_money_account: {
         Args: {
           p_currency: string;
@@ -5650,7 +5916,7 @@ export type Database = {
       };
       after_booking: { Args: { p_entry_id: string }; Returns: undefined };
       after_count: { Args: { p_id: string }; Returns: Json };
-      allow_device: { Args: { p_id: string; p_name: string; p_secret: string }; Returns: string };
+      answer_device: { Args: { p_id: string; p_yes: boolean }; Returns: undefined };
       answer_quote: { Args: { p_accepted: boolean; p_id: string }; Returns: undefined };
       approve_entry: { Args: { p_id: string }; Returns: string };
       approve_payroll_run: { Args: { p_run_id: string }; Returns: number };
@@ -5762,7 +6028,6 @@ export type Database = {
         Returns: string;
       };
       billing_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
-      block_device: { Args: { p_id: string }; Returns: undefined };
       book: {
         Args: {
           p_corrects?: string;
@@ -5785,6 +6050,18 @@ export type Database = {
         Returns: undefined;
       };
       book_day: { Args: { p_id: string; p_today?: boolean }; Returns: string };
+      book_device_work: {
+        Args: {
+          d: Omit<
+            Database["finance"]["Tables"]["devices"]["Row"],
+            Database["finance"]["Tables"]["devices"]["ComputedFields"]
+          >;
+          p: Json;
+          p_id: string;
+          p_kind: string;
+        };
+        Returns: undefined;
+      };
       book_money: { Args: { p_id: string; p_kind?: string }; Returns: string };
       book_reversal: {
         Args: {
@@ -5888,6 +6165,7 @@ export type Database = {
         Returns: undefined;
       };
       clock: { Args: Record<PropertyKey, never>; Returns: string };
+      close_device: { Args: { p_id: string; p_reason: string }; Returns: undefined };
       close_links: { Args: { p_document_id: string }; Returns: number };
       close_month: { Args: { p_month: string; p_reasons?: Json; p_seen: number }; Returns: string };
       close_year: { Args: { p_key: string; p_year_id: string }; Returns: undefined };
@@ -5989,13 +6267,64 @@ export type Database = {
       delete_bill_draft: { Args: { p_id: string }; Returns: undefined };
       delete_quote_draft: { Args: { p_id: string }; Returns: undefined };
       delete_sales_draft: { Args: { p_id: string }; Returns: undefined };
+      device_contact: { Args: { p?: Json; p_secret: string }; Returns: Json };
+      device_copy_key: { Args: { p_device_id: string; p_user_id: string }; Returns: string };
+      device_line: {
+        Args: { p_device_id: string; p_user_id: string };
+        Returns: {
+          copy_key: string;
+          device_id: string;
+          heard_at: string | null;
+          last_happened: string | null;
+          last_seq: number;
+          name: string;
+          oldest: string | null;
+          opens_with: string | null;
+          user_id: string;
+          waiting: number;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "device_people";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      device_list: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          asked_name: string;
+          closed_at: string;
+          closed_reason: string;
+          created_at: string;
+          heard_at: string;
+          holds: boolean;
+          id: string;
+          last_invoice: number;
+          missing: number[];
+          missing_count: number;
+          name: string;
+          people: Json;
+          seen_at: string;
+          series: string;
+          state: string;
+          waiting_here: number;
+        }[];
+      };
+      device_of_secret: { Args: { p_secret: string }; Returns: string };
       device_with: {
         Args: { p_secret: string };
         Returns: {
+          answered_at: string | null;
+          answered_by: string | null;
+          asked_name: string;
           blocked_at: string | null;
           blocked_by: string | null;
+          closed_invoice: number | null;
+          closed_reason: string | null;
           created_at: string;
           created_by: string | null;
+          heard_at: string | null;
           id: string;
           last_invoice: number;
           last_seq: number;
@@ -6003,6 +6332,7 @@ export type Database = {
           secret_hash: string;
           seen_at: string | null;
           series: string;
+          state: string;
         };
         SetofOptions: {
           from: "*";
@@ -6097,9 +6427,11 @@ export type Database = {
         Returns: undefined;
       };
       finish_paid_message: { Args: { p_id: string }; Returns: undefined };
+      finish_photo: { Args: { p_file_id: string; p_id: string }; Returns: undefined };
       fits_line: { Args: { p_account_id: string; p_buying: boolean }; Returns: boolean };
       fits_money: { Args: { p_account_id: string; p_kind: string }; Returns: boolean };
       forget_message: { Args: { p_id: string }; Returns: undefined };
+      free_series: { Args: Record<PropertyKey, never>; Returns: string };
       full_number: { Args: { p_number: number; p_prefix: string }; Returns: string };
       give_money: {
         Args: {
@@ -6182,6 +6514,17 @@ export type Database = {
       keep_month: {
         Args: { p_cause: string; p_entry_id?: string; p_exceptions?: Json; p_month: string };
         Returns: string;
+      };
+      keep_photo_part: {
+        Args: {
+          p_data?: string;
+          p_id: string;
+          p_part?: number;
+          p_parts: number;
+          p_type: string;
+          p_work_id: string;
+        };
+        Returns: Json;
       };
       last_entry_up_to: { Args: { p_day: string }; Returns: number };
       latest_rates: {
@@ -6379,6 +6722,7 @@ export type Database = {
       owner_home: { Args: { p_months?: number }; Returns: Json };
       paper_of: { Args: { p_contact_id: string }; Returns: Json };
       part_value: { Args: { p_part: number; p_rest: number; p_value: number }; Returns: number };
+      pass_numbers_on: { Args: Record<PropertyKey, never>; Returns: undefined };
       password_was_right: { Args: { p_id: string; p_key: string }; Returns: undefined };
       pay_payroll_run: {
         Args: {
@@ -6422,6 +6766,36 @@ export type Database = {
       period_day: {
         Args: { p_count: number; p_every: string; p_n: number; p_start: string };
         Returns: string;
+      };
+      photo_content: { Args: { p_id: string }; Returns: string };
+      photo_work: {
+        Args: { p_work_id: string };
+        Returns: {
+          after_closing: boolean;
+          cause: string | null;
+          clock_off: string;
+          clock_wrong: boolean;
+          created_at: string;
+          created_by: string | null;
+          device_id: string;
+          happened_at: string;
+          id: string;
+          kind: string;
+          made_at: string;
+          made_by: string;
+          made_name: string;
+          payload: NonNullable<Json>;
+          problem: string | null;
+          seq: number;
+          state: string;
+          way: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "device_entries";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       place_day_names: {
         Args: { p_book_goods?: boolean; p_places: Json; p_shop_id: string };
@@ -6508,13 +6882,29 @@ export type Database = {
       receive_day: { Args: { p: Json }; Returns: Json };
       receive_device_work: {
         Args: {
+          p_clock_off: string;
           p_id: string;
           p_kind: string;
           p_made_at: string;
           p_payload: Json;
+          p_problem?: string;
           p_secret: string;
           p_sent_at: string;
           p_seq: number;
+        };
+        Returns: Json;
+      };
+      receive_kept_work: {
+        Args: {
+          p_clock_off: string;
+          p_device_id: string;
+          p_id: string;
+          p_kind: string;
+          p_made_at: string;
+          p_payload: Json;
+          p_problem?: string;
+          p_seq: number;
+          p_user_id: string;
         };
         Returns: Json;
       };
@@ -6588,8 +6978,10 @@ export type Database = {
         Returns: undefined;
       };
       remove_pay_detail: { Args: { p_id: string }; Returns: undefined };
+      rename_device: { Args: { p_id: string; p_name: string }; Returns: undefined };
       require_billing_role: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_buying: { Args: Record<PropertyKey, never>; Returns: undefined };
+      require_free_device: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_manager: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_office: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_owner: { Args: Record<PropertyKey, never>; Returns: undefined };
@@ -6713,6 +7105,10 @@ export type Database = {
       };
       secret_hash: { Args: { p_secret: string }; Returns: string };
       send_quote: { Args: { p_date?: string; p_id: string }; Returns: number };
+      set_device_rules: {
+        Args: { p_holder_id?: string; p_keep_days: number; p_numbers: string };
+        Returns: undefined;
+      };
       set_next_number: { Args: { p_kind: string; p_next: number }; Returns: undefined };
       set_one_person: { Args: { p_one_person: boolean }; Returns: undefined };
       set_repeating: { Args: { p_id: string; p_state: string }; Returns: undefined };
@@ -6823,7 +7219,27 @@ export type Database = {
         Args: { p_amount_minor: number; p_credit_id: string; p_date: string };
         Returns: number;
       };
+      take_device_work: {
+        Args: {
+          d: Omit<
+            Database["finance"]["Tables"]["devices"]["Row"],
+            Database["finance"]["Tables"]["devices"]["ComputedFields"]
+          >;
+          p_clock_off: string;
+          p_id: string;
+          p_kind: string;
+          p_made_at: string;
+          p_payload: Json;
+          p_problem: string;
+          p_sent_at: string;
+          p_seq: number;
+          p_user_id: string;
+          p_way: string;
+        };
+        Returns: Json;
+      };
       take_message: { Args: { p_id?: string }; Returns: Json };
+      take_numbers: { Args: { p_last: number; p_secret: string }; Returns: Json };
       take_statement: { Args: { p: Json; p_account_id: string; p_id: string }; Returns: Json };
       take_supplier_credit: {
         Args: { p_amount_minor: number; p_credit_id: string; p_date: string };
