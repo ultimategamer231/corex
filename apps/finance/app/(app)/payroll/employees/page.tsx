@@ -67,8 +67,8 @@ export default async function EmployeesPage({ searchParams }: Props) {
             <thead>
               <tr>
                 <Th>{W.employee}</Th>
-                <Th className="max-md:hidden">{W.position}</Th>
-                <Th className="max-sm:hidden">{W.state}</Th>
+                <Th className="@max-2xl:hidden">{W.position}</Th>
+                <Th className="@max-xl:hidden">{W.state}</Th>
                 <Th numeric>{W.salary}</Th>
               </tr>
             </thead>
@@ -86,8 +86,8 @@ export default async function EmployeesPage({ searchParams }: Props) {
                       </Link>
                       <span className="block text-sm text-muted">{e.employee_number}</span>
                     </Td>
-                    <Td className="max-md:hidden">{e.position}</Td>
-                    <Td className="max-sm:hidden">
+                    <Td className="@max-2xl:hidden">{e.position}</Td>
+                    <Td className="@max-xl:hidden">
                       <State look={active ? "done" : "quiet"}>
                         {active ? W.active : W.inactive}
                       </State>

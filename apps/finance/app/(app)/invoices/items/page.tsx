@@ -84,8 +84,8 @@ export default async function ItemsPage({ searchParams }: Props) {
             <thead>
               <tr>
                 <Th>{I.name}</Th>
-                <Th className="max-md:hidden">{I.code}</Th>
-                <Th className="max-sm:hidden">{I.tax}</Th>
+                <Th className="@max-2xl:hidden">{I.code}</Th>
+                <Th className="@max-xl:hidden">{I.tax}</Th>
                 <Th numeric>{I.price}</Th>
               </tr>
             </thead>
@@ -111,8 +111,8 @@ export default async function ItemsPage({ searchParams }: Props) {
                       </State>
                     )}
                   </Td>
-                  <Td className="text-ink-soft max-md:hidden">{i.code}</Td>
-                  <Td className="max-sm:hidden">{taxes.find((t) => t.id === i.tax_id)?.name}</Td>
+                  <Td className="text-ink-soft @max-2xl:hidden">{i.code}</Td>
+                  <Td className="@max-xl:hidden">{taxes.find((t) => t.id === i.tax_id)?.name}</Td>
                   <Td numeric className="whitespace-nowrap">
                     {show.money(i.price_minor, i.currency)}
                   </Td>

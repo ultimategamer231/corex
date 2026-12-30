@@ -46,18 +46,18 @@ export function SalesList({
         <thead>
           <tr>
             <Th>{first}</Th>
-            <Th className="max-md:hidden">{who}</Th>
-            <Th className="max-lg:hidden">{dayLabel}</Th>
+            <Th className="@max-2xl:hidden">{who}</Th>
+            <Th className="@max-4xl:hidden">{dayLabel}</Th>
             {amountLabels.map((a, i) => (
               <Th
                 key={a}
                 numeric
-                className={i < amountLabels.length - 1 ? "max-md:hidden" : "max-sm:pr-4"}
+                className={i < amountLabels.length - 1 ? "@max-2xl:hidden" : "@max-xl:pr-4"}
               >
                 {a}
               </Th>
             ))}
-            <Th className="max-sm:hidden">{W.stateColumn}</Th>
+            <Th className="@max-xl:hidden">{W.stateColumn}</Th>
           </tr>
         </thead>
         <tbody>
@@ -70,24 +70,24 @@ export function SalesList({
                 >
                   {r.name}
                 </Link>
-                <span className="block text-sm text-ink-soft md:hidden">{r.customer}</span>
+                <span className="block text-sm text-ink-soft @2xl:hidden">{r.customer}</span>
                 <span className="block pb-1 text-sm text-muted lg:hidden">{r.dayShort}</span>
-                <State look={r.state.look} className="mb-1.5 sm:hidden">
+                <State look={r.state.look} className="mb-1.5 @xl:hidden">
                   {r.state.label}
                 </State>
               </Td>
-              <Td className="max-md:hidden">{r.customer}</Td>
-              <Td className="whitespace-nowrap max-lg:hidden">{r.day}</Td>
+              <Td className="@max-2xl:hidden">{r.customer}</Td>
+              <Td className="whitespace-nowrap @max-4xl:hidden">{r.day}</Td>
               {r.amounts.map((a, i) => (
                 <Td
                   key={i}
                   numeric
-                  className={i < r.amounts.length - 1 ? "max-md:hidden" : "max-sm:pr-4"}
+                  className={i < r.amounts.length - 1 ? "@max-2xl:hidden" : "@max-xl:pr-4"}
                 >
                   {a}
                 </Td>
               ))}
-              <Td className="max-sm:hidden">
+              <Td className="@max-xl:hidden">
                 <State look={r.state.look}>{r.state.label}</State>
               </Td>
             </tr>

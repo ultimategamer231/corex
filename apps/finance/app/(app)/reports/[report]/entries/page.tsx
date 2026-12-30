@@ -92,8 +92,8 @@ export default async function BehindPage({ params, searchParams }: Props) {
               <tr>
                 <Th>{W.date}</Th>
                 <Th>{W.what}</Th>
-                <Th className="max-md:hidden">{W.who}</Th>
-                <Th className="max-sm:hidden">{W.entry}</Th>
+                <Th className="@max-2xl:hidden">{W.who}</Th>
+                <Th className="@max-xl:hidden">{W.entry}</Th>
                 <Th numeric>{W.amount}</Th>
               </tr>
             </thead>
@@ -112,8 +112,8 @@ export default async function BehindPage({ params, searchParams }: Props) {
                         {e.memo ?? e.contact ?? kind}
                       </Link>
                     </Td>
-                    <Td className="max-md:hidden">{e.contact}</Td>
-                    <Td className="py-0 max-sm:hidden">
+                    <Td className="@max-2xl:hidden">{e.contact}</Td>
+                    <Td className="py-0 @max-xl:hidden">
                       <Link
                         href={`/journal/${e.entry_id}`}
                         className="inline-flex min-h-11 min-w-11 items-center text-ink-soft underline decoration-border-strong underline-offset-4 hover:text-primary"
@@ -129,8 +129,8 @@ export default async function BehindPage({ params, searchParams }: Props) {
             <tfoot>
               <tr>
                 <Td colSpan={2}>{W.behindTotal}</Td>
-                <Td className="max-md:hidden" />
-                <Td className="max-sm:hidden" />
+                <Td className="@max-2xl:hidden" />
+                <Td className="@max-xl:hidden" />
                 <Td numeric>{show.amount(sum, currency)}</Td>
               </tr>
             </tfoot>

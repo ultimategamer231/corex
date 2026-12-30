@@ -79,12 +79,12 @@ export default async function AccountsPage({ searchParams }: Props) {
               <thead>
                 <tr>
                   <Th>{W.account}</Th>
-                  <Th className="max-sm:hidden">{W.kind}</Th>
-                  <Th numeric className="max-sm:pr-4">
+                  <Th className="@max-xl:hidden">{W.kind}</Th>
+                  <Th numeric className="@max-xl:pr-4">
                     {W.balance}
                   </Th>
                   {foreign ? (
-                    <Th numeric className="max-sm:hidden">
+                    <Th numeric className="@max-xl:hidden">
                       {W.inMain(main)}
                     </Th>
                   ) : null}
@@ -106,12 +106,12 @@ export default async function AccountsPage({ searchParams }: Props) {
                         </State>
                       )}
                     </Td>
-                    <Td className="max-sm:hidden">{W.kinds[a.type]}</Td>
-                    <Td numeric className="whitespace-nowrap max-sm:pr-4">
+                    <Td className="@max-xl:hidden">{W.kinds[a.type]}</Td>
+                    <Td numeric className="whitespace-nowrap @max-xl:pr-4">
                       {show.money(a.balance_minor, a.currency)}
                     </Td>
                     {foreign ? (
-                      <Td numeric className="whitespace-nowrap text-muted max-sm:hidden">
+                      <Td numeric className="whitespace-nowrap text-muted @max-xl:hidden">
                         {show.money(a.base_minor, main)}
                       </Td>
                     ) : null}
@@ -121,8 +121,8 @@ export default async function AccountsPage({ searchParams }: Props) {
               <tfoot>
                 <tr>
                   <Td>{W.total}</Td>
-                  <Td className="max-sm:hidden" />
-                  {foreign ? <Td className="max-sm:hidden" /> : null}
+                  <Td className="@max-xl:hidden" />
+                  {foreign ? <Td className="@max-xl:hidden" /> : null}
                   <Td numeric className="whitespace-nowrap">
                     {show.money(
                       accounts.reduce((sum, a) => sum + (a.base_minor ?? 0), 0),

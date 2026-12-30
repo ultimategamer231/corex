@@ -55,6 +55,7 @@ export const contacts = {
   statement: "Statement",
   statementOf: (name: string, currency: string) => `Statement of ${name}, ${currency}`,
   statementAbout: (from: string, to: string) => `${from} to ${to}`,
+  payment: (what: string | null) => (what ? `Payment, ${what}` : "Payment"),
   statementNone: "Nothing was bought or paid yet.",
   day: "Day",
   what: "What",

@@ -94,8 +94,8 @@ export default async function ContactsPage({ searchParams }: Props) {
             <thead>
               <tr>
                 <Th>{W.name}</Th>
-                <Th className="max-md:hidden">{W.kind}</Th>
-                <Th className="max-sm:hidden">{W.contact}</Th>
+                <Th className="@max-2xl:hidden">{W.kind}</Th>
+                <Th className="@max-xl:hidden">{W.contact}</Th>
                 {office ? <Th numeric>{W.owesYou}</Th> : null}
                 {office ? <Th numeric>{W.youOwe}</Th> : null}
               </tr>
@@ -116,8 +116,8 @@ export default async function ContactsPage({ searchParams }: Props) {
                       </State>
                     )}
                   </Td>
-                  <Td className="max-md:hidden">{W.kinds[c.type as ContactKind]}</Td>
-                  <Td className="text-ink-soft max-sm:hidden">
+                  <Td className="@max-2xl:hidden">{W.kinds[c.type as ContactKind]}</Td>
+                  <Td className="text-ink-soft @max-xl:hidden">
                     {[c.phone, c.email].filter(Boolean).join(", ")}
                   </Td>
                   {sides.map((open, i) => (

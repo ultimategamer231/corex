@@ -80,6 +80,7 @@ export async function contactStatements(
         { label: W.paid, kind: "money", wide: true },
         { label: W.open, kind: "money" },
       ],
+      oneOnPhone: [2, 3],
       rows: all.map((l) =>
         l.line === 0
           ? {
@@ -90,7 +91,7 @@ export async function contactStatements(
               look: "line",
               cells: [
                 { day: l.entry_date },
-                l.what,
+                l.source_kind === "money" ? W.payment(l.what) : l.what,
                 some(Number(l.charged)),
                 some(Number(l.paid)),
                 money(Number(l.open)),

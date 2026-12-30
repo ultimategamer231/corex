@@ -45,11 +45,11 @@ export async function TaxFigures({
           <tr key={i}>
             <Td>
               {nameOf(f)}
-              <span className="block text-sm text-muted sm:hidden">
+              <span className="block text-sm text-muted @xl:hidden">
                 {`${W.net}: ${amount(f.net)}`}
               </span>
             </Td>
-            <Td numeric className="max-sm:hidden">
+            <Td numeric className="@max-xl:hidden">
               {amount(f.net)}
             </Td>
             {costs ? <Td numeric>{f.cost ? amount(f.cost) : ""}</Td> : null}
@@ -72,12 +72,12 @@ export async function TaxFigures({
     ...(brought ? [[W.brought, amount(-brought)] as [string, string]] : []),
   ];
   return (
-    <>
+    <div className="@container">
       <Table>
         <thead>
           <tr>
             <Th>{W.tax}</Th>
-            <Th numeric className="max-sm:hidden">
+            <Th numeric className="@max-xl:hidden">
               {W.net}
             </Th>
             {costs ? <Th numeric>{W.notBack}</Th> : null}
@@ -103,6 +103,6 @@ export async function TaxFigures({
           </div>
         </dl>
       </div>
-    </>
+    </div>
   );
 }

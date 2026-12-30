@@ -70,10 +70,10 @@ export async function TaxEntries({
           <Table>
             <thead>
               <tr>
-                <Th className="max-sm:hidden">{W.day}</Th>
+                <Th className="@max-xl:hidden">{W.day}</Th>
                 <Th>{W.what}</Th>
-                <Th className="max-md:hidden">{W.who}</Th>
-                <Th numeric className="max-md:hidden">
+                <Th className="@max-2xl:hidden">{W.who}</Th>
+                <Th numeric className="@max-2xl:hidden">
                   {W.net}
                 </Th>
                 <Th numeric>{W.collected}</Th>
@@ -83,7 +83,7 @@ export async function TaxEntries({
             <tbody>
               {list.map((l) => (
                 <tr key={l.id}>
-                  <Td className="whitespace-nowrap max-sm:hidden">{show.day(l.entry_date)}</Td>
+                  <Td className="whitespace-nowrap @max-xl:hidden">{show.day(l.entry_date)}</Td>
                   <Td className="py-1.5">
                     <Link className={link} href={hrefOf(l)}>
                       {
@@ -94,15 +94,15 @@ export async function TaxEntries({
                         ]
                       }
                     </Link>
-                    <span className="block text-sm text-ink-soft md:hidden">
+                    <span className="block text-sm text-ink-soft @2xl:hidden">
                       {l.counterparties?.name}
                     </span>
-                    <span className="block pb-1 text-sm text-muted sm:hidden">
+                    <span className="block pb-1 text-sm text-muted @xl:hidden">
                       {show.shortDay(l.entry_date)}
                     </span>
                   </Td>
-                  <Td className="max-md:hidden">{l.counterparties?.name}</Td>
-                  <Td numeric className="max-md:hidden">
+                  <Td className="@max-2xl:hidden">{l.counterparties?.name}</Td>
+                  <Td numeric className="@max-2xl:hidden">
                     {show.amount(l.net_minor, main)}
                   </Td>
                   <Td numeric>{l.side === "sold" ? tax(l.tax_minor) : ""}</Td>

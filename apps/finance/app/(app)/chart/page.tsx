@@ -96,7 +96,7 @@ export default async function ChartPage({ searchParams }: Props) {
             <tr>
               <Th>{W.code}</Th>
               <Th>{W.name}</Th>
-              <Th className="max-sm:hidden">{W.type}</Th>
+              <Th className="@max-xl:hidden">{W.type}</Th>
               <Th numeric>{W.balanceIn(currency)}</Th>
             </tr>
           </thead>
@@ -112,7 +112,7 @@ export default async function ChartPage({ searchParams }: Props) {
                     </State>
                   )}
                 </Td>
-                <Td className="min-w-40 text-muted max-sm:hidden">{W.types[a.type as Type]}</Td>
+                <Td className="min-w-40 text-muted @max-xl:hidden">{W.types[a.type as Type]}</Td>
                 <Td numeric>{show.amount(balanceOf(a.id, a.type), currency)}</Td>
               </tr>
             ))}

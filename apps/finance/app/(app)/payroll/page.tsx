@@ -59,7 +59,7 @@ export default async function PayrollPage({ searchParams }: Props) {
                 <tr>
                   <Th>{W.month}</Th>
                   <Th>{W.state}</Th>
-                  <Th numeric className="max-sm:hidden">
+                  <Th numeric className="@max-xl:hidden">
                     {W.people}
                   </Th>
                   <Th numeric>{W.net}</Th>
@@ -81,7 +81,7 @@ export default async function PayrollPage({ searchParams }: Props) {
                       <Td>
                         <State look={RUN_LOOK[state]}>{W.states[state]}</State>
                       </Td>
-                      <Td numeric className="max-sm:hidden">
+                      <Td numeric className="@max-xl:hidden">
                         {r.payslips.length}
                       </Td>
                       <Td numeric>

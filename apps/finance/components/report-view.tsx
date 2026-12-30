@@ -3,6 +3,7 @@ import { DEMO_EXPORT_ROWS } from "@corex/product/demo";
 import { buttonVariants } from "@corex/ui/components/button";
 import { Download } from "lucide-react";
 import Link from "next/link";
+import { Fragment } from "react";
 import { getShow } from "@/lib/business";
 import { demoInstance } from "@/lib/demo";
 import { pageOf } from "@/lib/pages";
@@ -73,6 +74,15 @@ export async function ReportSheet({
   day?: boolean;
 }) {
   const show = await getShow();
+  const [plus = -1, minus = -1] = sheet.oneOnPhone ?? [];
+  const minorOf = (cell: Row["cells"][number] | undefined) =>
+    typeof cell === "object" && cell !== null && "minor" in cell ? cell.minor : null;
+  /** Both columns as one, for a phone. */
+  const both = (row: Row) => {
+    const [more, less] = [minorOf(row.cells[plus]), minorOf(row.cells[minus])];
+    if (more === null && less === null) return null;
+    return written({ minor: (more ?? 0) - (less ?? 0) }, sheet, show);
+  };
   const drawn = (row: Row, key: string | number) => {
     if (row.look === "head")
       return (
@@ -96,12 +106,12 @@ export async function ReportSheet({
           const empty = typeof cell === "object" && cell !== null && "minor" in cell && !cell.minor;
           const href = empty ? null : row.links?.[i];
           const figure = c.kind !== "text" && c.kind !== "day";
-          return (
+          const field = (
             <Td
               key={i}
               numeric={figure}
               className={cn(
-                c.wide && "max-sm:hidden",
+                c.wide && "@max-xl:hidden",
                 c.kind === "day" && "whitespace-nowrap",
                 href && "py-0",
               )}
@@ -123,10 +133,21 @@ export async function ReportSheet({
               )}
             </Td>
           );
+          return i === minus ? (
+            <Fragment key={i}>
+              {field}
+              <Td numeric className="@xl:hidden">
+                {both(row)}
+              </Td>
+            </Fragment>
+          ) : (
+            field
+          );
         })}
       </tr>
     );
   };
+  const narrow = sheet.columns.filter((c) => !c.wide).length + (sheet.oneOnPhone ? 1 : 0) > 3;
   const head = (
     // The page has the name of the report as its heading; the sheet then starts with the time.
     <CardHead id="report-title" title={sheet.title === heading ? sheet.when : sheet.title}>
@@ -144,7 +165,7 @@ export async function ReportSheet({
       </Card>
     );
   return (
-    <section aria-labelledby="report-title" className="flex flex-col gap-5">
+    <section aria-labelledby="report-title" className="@container flex flex-col gap-5">
       <TableScroll
         label={sheet.title}
         head={head}
@@ -156,22 +177,28 @@ export async function ReportSheet({
       >
         <Table
           className={
-            // Four columns fit on a phone with less room around them.
-            sheet.columns.filter((c) => !c.wide).length > 3
-              ? "max-sm:text-[13px] max-sm:[&_:is(td,th)]:px-1.5!"
+            // Four columns fit on a phone, or beside the menu on a tablet, with less room around them.
+            narrow
+              ? "@max-xl:text-[13px] @max-xl:[&_:is(td,th)]:px-1.5! @max-xl:[&_:is(td,th):first-child]:pl-4! @max-xl:[&_:is(td,th):last-child]:pr-4! @max-xl:[&_td]:text-[13px]!"
               : undefined
           }
         >
           <thead>
             <tr>
-              {sheet.columns.map((c) => (
-                <Th
-                  key={c.label}
-                  numeric={c.kind !== "text" && c.kind !== "day"}
-                  className={cn(c.wide && "max-sm:hidden", "min-w-20")}
-                >
-                  {c.label}
-                </Th>
+              {sheet.columns.map((c, i) => (
+                <Fragment key={c.label}>
+                  <Th
+                    numeric={c.kind !== "text" && c.kind !== "day"}
+                    className={cn(c.wide && "@max-xl:hidden", narrow ? "@xl:min-w-20" : "min-w-20")}
+                  >
+                    {c.label}
+                  </Th>
+                  {i === minus ? (
+                    <Th numeric className="@xl:hidden">
+                      {W.amount}
+                    </Th>
+                  ) : null}
+                </Fragment>
               ))}
             </tr>
           </thead>

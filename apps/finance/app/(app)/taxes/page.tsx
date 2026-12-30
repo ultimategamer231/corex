@@ -229,9 +229,9 @@ async function Returns({ db, page: asked, at }: { db: FinanceDb; page: number; a
             <thead>
               <tr>
                 <Th>{W.returnOf}</Th>
-                <Th className="max-md:hidden">{W.handedIn}</Th>
+                <Th className="@max-2xl:hidden">{W.handedIn}</Th>
                 <Th numeric>{W.result}</Th>
-                <Th className="max-sm:hidden">{W.stateColumn}</Th>
+                <Th className="@max-xl:hidden">{W.stateColumn}</Th>
               </tr>
             </thead>
             <tbody>
@@ -246,18 +246,18 @@ async function Returns({ db, page: asked, at }: { db: FinanceDb; page: number; a
                       {r.kind === "correction" ? (
                         <span className="block text-sm text-muted">{W.correction}</span>
                       ) : null}
-                      <span className="block pb-1.5 sm:hidden">
+                      <span className="block pb-1.5 @xl:hidden">
                         <State look={state.look}>{state.label}</State>
                       </span>
                     </Td>
-                    <Td className="whitespace-nowrap max-md:hidden">{show.day(r.filed_on)}</Td>
+                    <Td className="whitespace-nowrap @max-2xl:hidden">{show.day(r.filed_on)}</Td>
                     <Td numeric>
                       {show.money(r.due_minor || r.left_minor, r.currency)}
                       <span className="block text-sm text-muted">
                         {r.due_minor > 0 ? W.toPay : r.left_minor > 0 ? W.over : null}
                       </span>
                     </Td>
-                    <Td className="max-sm:hidden">
+                    <Td className="@max-xl:hidden">
                       <State look={state.look}>{state.label}</State>
                     </Td>
                   </tr>

@@ -14,7 +14,7 @@ export type Column = {
   label: string;
   /** "text" stands on the left, everything else on the right; days on the left. */
   kind: "text" | "money" | "count" | "share" | "day";
-  /** Left out on a phone. */
+  /** Left out where there is little room, as on a phone. */
   wide?: boolean;
 };
 
@@ -39,6 +39,11 @@ export type Sheet = {
   how: string;
   currency: string;
   columns: Column[];
+  /**
+   * Money in and money out, or what was billed and paid: on a phone these two columns (by their
+   * place) are one, with a minus for the second.
+   */
+  oneOnPhone?: [plus: number, minus: number];
   rows: Row[];
   /** Under the list, on every page of it. */
   foot: Row[];

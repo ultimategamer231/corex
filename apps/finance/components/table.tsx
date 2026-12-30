@@ -5,7 +5,9 @@ import { CARD } from "./card";
 /**
  * A table on its own sheet: quiet headings above one dark line, thin lines between the rows
  * and figures that line up. It scrolls sideways by itself, also with the keyboard. `label`
- * names it for screen readers; `head` and `foot` stand still while it scrolls.
+ * names it for screen readers; `head` and `foot` stand still while it scrolls. Which columns
+ * show depends on the room of the sheet (`@max-xl:hidden`), which is as small beside the menu
+ * on a tablet as on a phone.
  */
 export function TableScroll({
   label,
@@ -21,7 +23,7 @@ export function TableScroll({
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn(CARD, "overflow-hidden print:shadow-none", className)}>
+    <div className={cn(CARD, "@container overflow-hidden print:shadow-none", className)}>
       {head}
       <div
         className="relative overflow-x-auto -outline-offset-2"

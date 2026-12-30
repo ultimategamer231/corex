@@ -213,14 +213,14 @@ export default async function MoneyPage({ searchParams }: Props) {
               <tr>
                 <Th>{W.day}</Th>
                 <Th>{W.what}</Th>
-                <Th className="max-md:hidden">{W.account}</Th>
-                <Th numeric className="max-sm:hidden">
+                <Th className="@max-2xl:hidden">{W.account}</Th>
+                <Th numeric className="@max-xl:hidden">
                   {W.columnIn}
                 </Th>
-                <Th numeric className="max-sm:hidden">
+                <Th numeric className="@max-xl:hidden">
                   {W.columnOut}
                 </Th>
-                <Th numeric className="sm:hidden">
+                <Th numeric className="@xl:hidden">
                   {W.amount}
                 </Th>
               </tr>
@@ -252,8 +252,8 @@ export default async function MoneyPage({ searchParams }: Props) {
                 return (
                   <tr key={t.id}>
                     <Td className="pt-4 align-top whitespace-nowrap">
-                      <span className="max-sm:hidden">{show.day(t.entry_date)}</span>
-                      <span className="sm:hidden">{show.shortDay(t.entry_date)}</span>
+                      <span className="@max-xl:hidden">{show.day(t.entry_date)}</span>
+                      <span className="@xl:hidden">{show.shortDay(t.entry_date)}</span>
                     </Td>
                     <Td className="py-1 align-top">
                       <Link
@@ -280,15 +280,15 @@ export default async function MoneyPage({ searchParams }: Props) {
                           .join(". ")}
                       </span>
                     </Td>
-                    <Td className="pt-4 align-top max-md:hidden">{moved ? "" : place}</Td>
-                    <Td numeric className="pt-4 align-top whitespace-nowrap max-sm:hidden">
+                    <Td className="pt-4 align-top @max-2xl:hidden">{moved ? "" : place}</Td>
+                    <Td numeric className="pt-4 align-top whitespace-nowrap @max-xl:hidden">
                       {kind === "in" ? amount : null}
                     </Td>
-                    <Td numeric className="pt-4 align-top whitespace-nowrap max-sm:hidden">
+                    <Td numeric className="pt-4 align-top whitespace-nowrap @max-xl:hidden">
                       {kind === "out" ? amount : null}
                       {moved ? <span className="text-muted">{amount}</span> : null}
                     </Td>
-                    <Td numeric className="pt-4 align-top whitespace-nowrap sm:hidden">
+                    <Td numeric className="pt-4 align-top whitespace-nowrap @xl:hidden">
                       {amount}
                       <span className="block text-sm text-muted">{W.kinds[kind]}</span>
                     </Td>

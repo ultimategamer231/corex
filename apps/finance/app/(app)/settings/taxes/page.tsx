@@ -118,9 +118,9 @@ export default async function TaxesPage() {
               <thead>
                 <tr>
                   <Th>{T.name}</Th>
-                  <Th className="max-sm:hidden">{T.rates}</Th>
-                  <Th className="max-md:hidden">{X.claimColumn}</Th>
-                  <Th className="max-sm:hidden">{T.state}</Th>
+                  <Th className="@max-xl:hidden">{T.rates}</Th>
+                  <Th className="@max-2xl:hidden">{X.claimColumn}</Th>
+                  <Th className="@max-xl:hidden">{T.state}</Th>
                   <Th>
                     <span className="sr-only">{words.menu.more}</span>
                   </Th>
@@ -131,11 +131,11 @@ export default async function TaxesPage() {
                   <tr key={t.id}>
                     <Td>
                       <span className="font-semibold">{t.name}</span>
-                      <span className="text-sm text-muted sm:hidden">{since(t)}</span>
+                      <span className="text-sm text-muted @xl:hidden">{since(t)}</span>
                     </Td>
-                    <Td className="max-sm:hidden">{since(t)}</Td>
-                    <Td className="max-md:hidden">{`${show.figure(t.claim)}%`}</Td>
-                    <Td className="max-sm:hidden">
+                    <Td className="@max-xl:hidden">{since(t)}</Td>
+                    <Td className="@max-2xl:hidden">{`${show.figure(t.claim)}%`}</Td>
+                    <Td className="@max-xl:hidden">
                       <State look={t.active ? "done" : "quiet"}>
                         {t.active ? T.offered : T.notOffered}
                       </State>

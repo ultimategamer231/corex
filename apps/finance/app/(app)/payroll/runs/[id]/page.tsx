@@ -135,13 +135,13 @@ export default async function PayrollRunPage({ params, searchParams }: Props) {
               <thead>
                 <tr>
                   <Th>{W.employee}</Th>
-                  <Th numeric className="max-md:hidden">
+                  <Th numeric className="@max-2xl:hidden">
                     {W.added}
                   </Th>
-                  <Th numeric className="max-sm:hidden">
+                  <Th numeric className="@max-xl:hidden">
                     {W.gross}
                   </Th>
-                  <Th numeric className="max-sm:hidden">
+                  <Th numeric className="@max-xl:hidden">
                     {W.taken}
                   </Th>
                   <Th numeric>{W.net}</Th>
@@ -163,13 +163,13 @@ export default async function PayrollRunPage({ params, searchParams }: Props) {
                           {p.employees.employee_number}
                         </span>
                       </Td>
-                      <Td numeric className="max-md:hidden">
+                      <Td numeric className="@max-2xl:hidden">
                         {show.money(p.total_allowances_minor, p.currency)}
                       </Td>
-                      <Td numeric className="max-sm:hidden">
+                      <Td numeric className="@max-xl:hidden">
                         {show.money(p.gross_minor, p.currency)}
                       </Td>
-                      <Td numeric className="max-sm:hidden">
+                      <Td numeric className="@max-xl:hidden">
                         {show.money(p.total_deductions_minor, p.currency)}
                       </Td>
                       <Td numeric className="font-semibold">
@@ -194,9 +194,9 @@ export default async function PayrollRunPage({ params, searchParams }: Props) {
                 {totals.map(([c, minor]) => (
                   <tr key={c}>
                     <Td>{W.total(c)}</Td>
-                    <Td className="max-md:hidden" />
-                    <Td className="max-sm:hidden" />
-                    <Td className="max-sm:hidden" />
+                    <Td className="@max-2xl:hidden" />
+                    <Td className="@max-xl:hidden" />
+                    <Td className="@max-xl:hidden" />
                     <Td numeric>{show.money(minor, c)}</Td>
                     {state === "draft" ? null : <Td />}
                   </tr>

@@ -28,51 +28,53 @@ export function JournalTable({
   year?: boolean;
 }) {
   return (
-    <Table>
-      <thead>
-        <tr>
-          <Th>{W.date}</Th>
-          <Th>{W.number}</Th>
-          <Th>{W.what}</Th>
-          <Th className="max-sm:hidden">{W.debit}</Th>
-          <Th className="max-sm:hidden">{W.credit}</Th>
-          <Th numeric>{W.amount(currency)}</Th>
-        </tr>
-      </thead>
-      <tbody>
-        {entries.map((e) => (
-          <tr key={e.id}>
-            <Td className="whitespace-nowrap">
-              {year ? (
-                <>
-                  <span className="max-sm:hidden">{show.day(e.date)}</span>
-                  <span className="sm:hidden">{show.shortDay(e.date)}</span>
-                </>
-              ) : (
-                show.shortDay(e.date)
-              )}
-            </Td>
-            <Td className="py-0">
-              <Link
-                href={`/journal/${e.id}`}
-                aria-label={W.entry(String(e.number))}
-                className={numberLink}
-              >
-                {e.number}
-              </Link>
-            </Td>
-            <Td className={cn("sm:min-w-44", e.corrects && "text-danger")}>
-              {e.corrects ? W.corrects(String(e.corrects.number)) : e.what}
-              <span className="block text-sm text-muted sm:hidden">
-                {W.both(side(e.lines, "debit"), side(e.lines, "credit"))}
-              </span>
-            </Td>
-            <Td className="min-w-32 max-sm:hidden">{side(e.lines, "debit")}</Td>
-            <Td className="min-w-32 max-sm:hidden">{side(e.lines, "credit")}</Td>
-            <Td numeric>{show.amount(e.amount, currency)}</Td>
+    <div className="@container">
+      <Table>
+        <thead>
+          <tr>
+            <Th>{W.date}</Th>
+            <Th>{W.number}</Th>
+            <Th>{W.what}</Th>
+            <Th className="@max-xl:hidden">{W.debit}</Th>
+            <Th className="@max-xl:hidden">{W.credit}</Th>
+            <Th numeric>{W.amount(currency)}</Th>
           </tr>
-        ))}
-      </tbody>
-    </Table>
+        </thead>
+        <tbody>
+          {entries.map((e) => (
+            <tr key={e.id}>
+              <Td className="whitespace-nowrap">
+                {year ? (
+                  <>
+                    <span className="@max-xl:hidden">{show.day(e.date)}</span>
+                    <span className="@xl:hidden">{show.shortDay(e.date)}</span>
+                  </>
+                ) : (
+                  show.shortDay(e.date)
+                )}
+              </Td>
+              <Td className="py-0">
+                <Link
+                  href={`/journal/${e.id}`}
+                  aria-label={W.entry(String(e.number))}
+                  className={numberLink}
+                >
+                  {e.number}
+                </Link>
+              </Td>
+              <Td className={cn("sm:min-w-44", e.corrects && "text-danger")}>
+                {e.corrects ? W.corrects(String(e.corrects.number)) : e.what}
+                <span className="block text-sm text-muted @xl:hidden">
+                  {W.both(side(e.lines, "debit"), side(e.lines, "credit"))}
+                </span>
+              </Td>
+              <Td className="min-w-32 @max-xl:hidden">{side(e.lines, "debit")}</Td>
+              <Td className="min-w-32 @max-xl:hidden">{side(e.lines, "credit")}</Td>
+              <Td numeric>{show.amount(e.amount, currency)}</Td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </div>
   );
 }

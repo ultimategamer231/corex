@@ -99,7 +99,7 @@ export default async function PartsPage({ searchParams }: Props) {
             <thead>
               <tr>
                 <Th>{W.part}</Th>
-                <Th className="max-sm:hidden">{W.kind}</Th>
+                <Th className="@max-xl:hidden">{W.kind}</Th>
                 <Th>{W.usual}</Th>
                 <Th>
                   <span className="sr-only">{W.change}</span>
@@ -114,11 +114,11 @@ export default async function PartsPage({ searchParams }: Props) {
                     <Td className="font-semibold">
                       <span className="mr-2">{c.name}</span>
                       {c.active ? null : <State look="quiet">{W.notUsed}</State>}
-                      <span className="block text-sm font-normal text-muted sm:hidden">
+                      <span className="block text-sm font-normal text-muted @xl:hidden">
                         {W.kinds[kind]}
                       </span>
                     </Td>
-                    <Td className="max-sm:hidden">{W.kinds[kind]}</Td>
+                    <Td className="@max-xl:hidden">{W.kinds[kind]}</Td>
                     <Td>{partValue(c.calc, c.default_value, main, show)}</Td>
                     <Td className="text-right">
                       <DialogForm

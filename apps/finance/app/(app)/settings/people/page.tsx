@@ -61,7 +61,7 @@ export default async function PeoplePage({ searchParams }: Props) {
             <thead>
               <tr>
                 <Th>{P.name}</Th>
-                <Th className="max-sm:hidden">{P.role}</Th>
+                <Th className="@max-xl:hidden">{P.role}</Th>
                 <Th>{P.state}</Th>
                 <Th>
                   <span className="sr-only">{words.menu.more}</span>
@@ -77,9 +77,11 @@ export default async function PeoplePage({ searchParams }: Props) {
                   <tr key={`${m.user_id}-${m.role}`}>
                     <Td className="font-semibold">
                       {name}
-                      <span className="block text-sm font-normal text-muted sm:hidden">{role}</span>
+                      <span className="block text-sm font-normal text-muted @xl:hidden">
+                        {role}
+                      </span>
                     </Td>
-                    <Td className="max-sm:hidden">{role}</Td>
+                    <Td className="@max-xl:hidden">{role}</Td>
                     <Td>
                       <State look={active ? "done" : "wrong"}>
                         {active ? P.active : P.stopped}

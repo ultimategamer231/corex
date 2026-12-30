@@ -370,15 +370,15 @@ function Lines({ bill, show, page }: { bill: Bill; show: Show; page: number }) {
         <thead>
           <tr>
             <Th>{S.item}</Th>
-            <Th className="max-md:hidden">{S.category}</Th>
-            <Th numeric className="max-md:hidden">
+            <Th className="@max-2xl:hidden">{S.category}</Th>
+            <Th numeric className="@max-2xl:hidden">
               {S.quantity}
             </Th>
-            <Th numeric className="max-md:hidden">
+            <Th numeric className="@max-2xl:hidden">
               {S.price}
             </Th>
             {withTax ? (
-              <Th numeric className="max-sm:hidden">
+              <Th numeric className="@max-xl:hidden">
                 {W.tax}
               </Th>
             ) : null}
@@ -402,19 +402,19 @@ function Lines({ bill, show, page }: { bill: Bill; show: Show; page: number }) {
                         {text}
                       </span>
                     ))}
-                  <span className="block text-sm text-muted md:hidden">
+                  <span className="block text-sm text-muted @2xl:hidden">
                     {l.chart_accounts?.name}
                   </span>
                 </Td>
-                <Td className="max-md:hidden">{l.chart_accounts?.name}</Td>
-                <Td numeric className="max-md:hidden">
+                <Td className="@max-2xl:hidden">{l.chart_accounts?.name}</Td>
+                <Td numeric className="@max-2xl:hidden">
                   {onlyTax ? "" : show.figure(l.quantity)}
                 </Td>
-                <Td numeric className="max-md:hidden">
+                <Td numeric className="@max-2xl:hidden">
                   {onlyTax ? W.onlyTax : show.amount(l.unit_price_minor, currency)}
                 </Td>
                 {withTax ? (
-                  <Td numeric className="max-sm:hidden">
+                  <Td numeric className="@max-xl:hidden">
                     {l.tax_minor > 0 ? show.amount(l.tax_minor, currency) : ""}
                   </Td>
                 ) : null}

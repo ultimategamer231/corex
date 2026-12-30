@@ -105,8 +105,8 @@ export default async function RemindersPage({ searchParams }: Props) {
               <thead>
                 <tr>
                   <Th>{W.customer}</Th>
-                  <Th className="max-md:hidden">{W.due}</Th>
-                  <Th numeric className="max-sm:hidden">
+                  <Th className="@max-2xl:hidden">{W.due}</Th>
+                  <Th numeric className="@max-xl:hidden">
                     {W.open}
                   </Th>
                   <Th>
@@ -132,16 +132,16 @@ export default async function RemindersPage({ searchParams }: Props) {
                             {W.invoice(doc.number ?? "")}
                           </Link>
                         </span>
-                        <span className="block text-sm text-ink-soft sm:hidden">
+                        <span className="block text-sm text-ink-soft @xl:hidden">
                           {show.money(doc.open, doc.currency)}
                         </span>
-                        <span className={`block text-sm md:hidden ${look}`}>{late}</span>
+                        <span className={`block text-sm @2xl:hidden ${look}`}>{late}</span>
                       </Td>
-                      <Td className="max-md:hidden">
+                      <Td className="@max-2xl:hidden">
                         {doc.due ? show.day(doc.due) : ""}
                         <span className={`block text-sm ${look}`}>{late}</span>
                       </Td>
-                      <Td numeric className="max-sm:hidden">
+                      <Td numeric className="@max-xl:hidden">
                         {show.money(doc.open, doc.currency)}
                       </Td>
                       <Td>
@@ -179,7 +179,7 @@ export default async function RemindersPage({ searchParams }: Props) {
                 <tr>
                   <Th>{R.day}</Th>
                   <Th>{W.customer}</Th>
-                  <Th className="max-md:hidden">{R.how}</Th>
+                  <Th className="@max-2xl:hidden">{R.how}</Th>
                   <Th>{R.state}</Th>
                 </tr>
               </thead>
@@ -193,7 +193,7 @@ export default async function RemindersPage({ searchParams }: Props) {
                         {m.reminder ? R.kinds.reminder : R.kinds.other}
                       </span>
                     </Td>
-                    <Td className="align-top max-md:hidden">
+                    <Td className="align-top @max-2xl:hidden">
                       {R.ways[m.channel as keyof typeof R.ways]}
                       <span className="block text-sm break-words text-muted">{m.to_address}</span>
                     </Td>

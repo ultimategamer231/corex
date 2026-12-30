@@ -1021,17 +1021,19 @@ export async function accountStatement(
     columns: [
       { label: W.date, kind: "day" },
       { label: W.what, kind: "text" },
-      { label: W.moneyIn, kind: "money" },
-      { label: W.moneyOut, kind: "money" },
-      { label: W.balance, kind: "money", wide: true },
+      { label: W.moneyIn, kind: "money", wide: true },
+      { label: W.moneyOut, kind: "money", wide: true },
+      { label: W.balance, kind: "money" },
     ],
+    oneOnPhone: [2, 3],
     rows: lines.map((l, i): Row => {
       if (i === 0)
         return {
           look: "sum",
           cells: [{ day: period.from }, W.startBalance, null, null, money(Number(l.balance))],
         };
-      const other = (l.other_side as string | null) ?? "";
+      // What somebody wrote says more than the accounts on the other side.
+      const other = [l.memo ?? l.other_side, l.contact].filter(Boolean).join(", ");
       const what =
         l.source_kind === "money_account"
           ? W.startingBalance
@@ -1041,7 +1043,7 @@ export async function accountStatement(
       return line(
         [
           { day: l.entry_date },
-          [[what, l.contact].filter(Boolean).join(", "), l.memo].filter(Boolean).join(": "),
+          what,
           some(Number(l.money_in)),
           some(Number(l.money_out)),
           money(Number(l.balance)),

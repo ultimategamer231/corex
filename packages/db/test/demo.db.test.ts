@@ -530,7 +530,7 @@ describe("finance demo seed", () => {
     expect(await count(`${f}.accounts`)).toBe(3);
     expect(await count(`(select distinct currency from ${f}.accounts) c`)).toBe(2);
     expect(await count(`${f}.counterparties`)).toBe(25);
-    expect(await count(`${f}.sales_invoices`)).toBe(36);
+    expect(await count(`${f}.sales_invoices`)).toBe(56);
     expect(await count(`${f}.quotes`)).toBe(5);
     expect(await count(`${f}.credit_notes`)).toBe(1);
     expect(await count(`${f}.customer_credits where amount_minor > used_minor`)).toBe(2);
@@ -571,6 +571,11 @@ describe("finance demo seed", () => {
     expect(await count(`${f}.repeating where problem is not null`)).toBe(0);
     expect(await count(`${f}.due_reminders()`)).toBeGreaterThan(0);
     expect(await count(`${f}.messages where state in ('waiting', 'sending')`)).toBe(0);
+    // A connected shop: yesterday waits for an account, everything before is booked.
+    expect(await count(`${f}.day_totals where status = 'booked'`)).toBeGreaterThan(15);
+    expect(await count(`${f}.day_totals where status = 'waiting' and waits_for = 'accounts'`)).toBe(
+      1,
+    );
   }, 120_000);
 
   // The demo is rebuilt every night: first days, last days, weekends and a leap day.
