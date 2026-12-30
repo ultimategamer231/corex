@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { isoDate, must, optionalText, requiredText, runAction, uuid } from "@/lib/action";
-import { amountText, rateText, toMinor } from "@/lib/finance";
+import { amountText, toMinor } from "@/lib/finance";
+import { rateDivides, rateText } from "@/lib/rates";
 import type { FormState } from "@corex/product/form-state";
 import { MANAGER, OWNER } from "@/lib/roles";
 
@@ -224,6 +225,7 @@ const paySchema = z.object({
   account_USD: z.string().optional(),
   account_LRD: z.string().optional(),
   fx_rate: rateText,
+  fx_divides: rateDivides,
 });
 
 /** Marks an approved run paid; this records the salary expenses (FIN-06). */
@@ -241,7 +243,15 @@ export async function payRun(_p: FormState, formData: FormData): Promise<FormSta
           p_date: d.date,
           p_category_id: d.category_id,
           p_accounts: accounts,
-          p_fx_rate: d.fx_rate ? Number(d.fx_rate) : undefined,
+          // One rate for every currency that is not the main one.
+          p_rates: d.fx_rate
+            ? Object.fromEntries(
+                Object.keys(accounts).map((c) => [
+                  c,
+                  { rate: Number(d.fx_rate), divides: d.fx_divides },
+                ]),
+              )
+            : {},
         }),
       );
       return `Payroll marked paid. ${count} expense ${count === 1 ? "entry" : "entries"} recorded.`;

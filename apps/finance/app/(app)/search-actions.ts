@@ -44,15 +44,15 @@ export async function searchAll(text: string): Promise<SearchHit[]> {
   if (memberHas(member, MANAGER)) {
     const number = /^\d+$/.test(term) ? Number(term) : null;
     let query = supabase
-      .from("invoices")
-      .select("id, number, party_id, status")
+      .from("sales_invoices")
+      .select("id, number, contact_id, status")
       .not("number", "is", null)
       .order("number", { ascending: false })
       .limit(6);
     if (number !== null) query = query.eq("number", number);
     else if (parties.length > 0)
       query = query.in(
-        "party_id",
+        "contact_id",
         parties.map((c) => c.id),
       );
     const invoices = number !== null || parties.length > 0 ? rows(await query) : [];
@@ -62,9 +62,7 @@ export async function searchAll(text: string): Promise<SearchHit[]> {
         kind: "invoice",
         id: i.id,
         title: `Invoice No. ${i.number}`,
-        detail: [name.get(i.party_id ?? ""), i.status.replace("_", " ")]
-          .filter(Boolean)
-          .join(" · "),
+        detail: [name.get(i.contact_id), i.status.replace("_", " ")].filter(Boolean).join(" · "),
         href: `/invoices/${i.id}`,
       })),
     );

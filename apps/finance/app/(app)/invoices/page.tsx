@@ -29,8 +29,10 @@ export default async function InvoicesPage({ searchParams }: Props) {
   const status = (Object.keys(INVOICE_STATUS) as InvoiceStatus[]).find((s) => s === params.status);
   const page = pageFrom(params.page);
   let query = supabase
-    .from("invoices")
-    .select("id, number, party_id, currency, status, issue_date, due_date", { count: "exact" })
+    .from("sales_invoices")
+    .select("id, number, contact_id, currency, status, due_date, total_minor, paid_minor", {
+      count: "exact",
+    })
     .order("number", { ascending: false, nullsFirst: true })
     .order("created_at", { ascending: false })
     .order("id")
@@ -38,18 +40,6 @@ export default async function InvoicesPage({ searchParams }: Props) {
   if (status) query = query.eq("status", status);
   const [result, counterparties] = await Promise.all([query, loadCounterparties(supabase)]);
   const invoices = rows(result);
-  const balances = invoices.length
-    ? rows(
-        await supabase
-          .from("invoice_balances")
-          .select("invoice_id, total_minor, paid_minor")
-          .in(
-            "invoice_id",
-            invoices.map((i) => i.id),
-          ),
-      )
-    : [];
-  const byId = new Map(balances.map((b) => [b.invoice_id, b]));
   const names = new Map(counterparties.map((c) => [c.id, c.name]));
   return (
     <>
@@ -88,8 +78,7 @@ export default async function InvoicesPage({ searchParams }: Props) {
         <>
           <CardList label="Invoices">
             {invoices.map((i) => {
-              const b = byId.get(i.id);
-              const total = Number(b?.total_minor ?? 0);
+              const total = Number(i.total_minor);
               const s = invoiceStatus(i.status);
               return (
                 <CardListItem
@@ -104,12 +93,12 @@ export default async function InvoicesPage({ searchParams }: Props) {
                   }
                   badge={<Badge variant={s.variant}>{s.label}</Badge>}
                 >
-                  <span className="font-semibold text-ink">{names.get(i.party_id)}</span>
+                  <span className="font-semibold text-ink">{names.get(i.contact_id)}</span>
                   <span>Due {date(i.due_date, settings.timezone)}</span>
                   <span>
                     {i.status === "void"
                       ? money(total, i.currency)
-                      : `Balance ${money(total - Number(b?.paid_minor ?? 0), i.currency)}`}
+                      : `Balance ${money(total - Number(i.paid_minor), i.currency)}`}
                   </span>
                 </CardListItem>
               );
@@ -129,8 +118,7 @@ export default async function InvoicesPage({ searchParams }: Props) {
               </thead>
               <tbody>
                 {invoices.map((i) => {
-                  const b = byId.get(i.id);
-                  const total = Number(b?.total_minor ?? 0);
+                  const total = Number(i.total_minor);
                   const s = invoiceStatus(i.status);
                   return (
                     <tr key={i.id}>
@@ -142,13 +130,13 @@ export default async function InvoicesPage({ searchParams }: Props) {
                           {i.number ? `No. ${i.number}` : "Draft"}
                         </Link>
                       </Td>
-                      <Td>{names.get(i.party_id)}</Td>
+                      <Td>{names.get(i.contact_id)}</Td>
                       <Td className="whitespace-nowrap">{date(i.due_date, settings.timezone)}</Td>
                       <Td className="text-right whitespace-nowrap">{money(total, i.currency)}</Td>
                       <Td className="text-right whitespace-nowrap">
                         {i.status === "void"
                           ? "-"
-                          : money(total - Number(b?.paid_minor ?? 0), i.currency)}
+                          : money(total - Number(i.paid_minor), i.currency)}
                       </Td>
                       <Td>
                         <Badge variant={s.variant}>{s.label}</Badge>

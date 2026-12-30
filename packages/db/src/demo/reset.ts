@@ -59,7 +59,7 @@ const MAIN_TABLE: Record<DemoName, string> = {
   college: "students",
   highschool: "students",
   clinic: "patients",
-  finance: "transactions",
+  finance: "money_entries",
   loyalty: "guests",
   church: "members",
   hotel: "bookings",

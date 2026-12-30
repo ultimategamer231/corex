@@ -1,8 +1,8 @@
 // Reports (SPEC.md 9.4). Each builds one table that the screen, the PDF and the Excel
 // export all render, so exports match on-screen totals for the same filters (FIN-08).
 import type { Currency } from "@corex/core/money";
-import { loadAccounts, loadCategories, loadCounterparties } from "./finance";
-import { baseIncomeExpense, effectOn, type Entry, monthOf, monthsBetween } from "./ledger";
+import { loadAccounts, loadCategories } from "./finance";
+import { monthOf, monthsBetween } from "./ledger";
 import { rows, selectAll } from "@corex/product/queries";
 import type { Cell, MoneyCell, Period, ReportTable } from "@corex/product/report-table";
 import type { FinanceDb } from "./supabase";
@@ -15,25 +15,37 @@ export const REPORTS = {
 } as const;
 export type ReportKind = keyof typeof REPORTS;
 
-const ENTRY_COLUMNS =
-  "id, type, date, account_id, to_account_id, category_id, counterparty_id, amount_minor, base_amount_minor, currency, reversal_of_id, memo";
+export type ProfitLine = {
+  month: string | null;
+  account_id: string | null;
+  contact_id: string | null;
+  type: "income" | "cost";
+  amount: number;
+};
 
-type EntryRow = Entry & { memo: string | null };
-
-/** Every entry dated in the period, oldest first. */
-export async function entriesIn(db: FinanceDb, period: Period): Promise<EntryRow[]> {
-  return selectAll<EntryRow>(
-    (a, b) =>
-      db
-        .from("transactions")
-        .select(ENTRY_COLUMNS)
-        .gte("date", period.from)
-        .lte("date", period.to)
-        .order("date")
-        .order("created_at")
-        .order("id")
-        .range(a, b) as unknown as PromiseLike<{ data: EntryRow[]; error: null }>,
+/**
+ * Income and costs of a period in the main currency, added up in the database by month,
+ * category or customer. An invoice counts when its money came in ("paid", FIN-31).
+ */
+export async function profitBy(
+  db: FinanceDb,
+  period: Period,
+  by: ("month" | "account" | "contact")[],
+): Promise<ProfitLine[]> {
+  const data = await selectAll((from, to) =>
+    db
+      .rpc("profit_by", { p_from: period.from, p_to: period.to, p_basis: "paid", p_by: by })
+      .order("month")
+      .order("type")
+      .order("account_id")
+      .order("contact_id")
+      .range(from, to),
   );
+  return data.map(({ amount_minor, ...line }) => ({
+    ...line,
+    type: line.type as ProfitLine["type"],
+    amount: Number(amount_minor),
+  }));
 }
 
 const money = (minor: number, currency: string): MoneyCell => ({ minor, currency });
@@ -53,16 +65,13 @@ export async function summaryReport(
   period: Period,
   base: Currency,
 ): Promise<ReportTable> {
-  const entries = await entriesIn(db, period);
+  const lines = await profitBy(db, period, ["month"]);
   const months = new Map(
     monthsBetween(period.from, period.to).map((m) => [m, { income: 0, expense: 0 }]),
   );
-  for (const e of entries) {
-    const m = months.get(monthOf(e.date));
-    if (!m) continue;
-    const { income, expense } = baseIncomeExpense(e);
-    m.income += income;
-    m.expense += expense;
+  for (const l of lines) {
+    const m = months.get(monthOf(l.month ?? ""));
+    if (m) m[l.type === "income" ? "income" : "expense"] += l.amount;
   }
   let income = 0;
   let expense = 0;
@@ -97,16 +106,14 @@ export async function categoryReport(
   period: Period,
   base: Currency,
 ): Promise<ReportTable> {
-  const [entries, categories] = await Promise.all([entriesIn(db, period), loadCategories(db)]);
-  const totals = new Map<string, number>();
-  for (const e of entries) {
-    if (!e.category_id) continue;
-    const { income, expense } = baseIncomeExpense(e);
-    totals.set(e.category_id, (totals.get(e.category_id) ?? 0) + income + expense);
-  }
+  const [profit, categories] = await Promise.all([
+    profitBy(db, period, ["account"]),
+    loadCategories(db),
+  ]);
+  const totals = new Map(profit.map((l) => [l.account_id, l.amount]));
   const lines = categories
     .filter((c) => totals.has(c.id))
-    .sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name))
+    .sort((a, b) => b.type.localeCompare(a.type) || a.name.localeCompare(b.name))
     .map((c) => ({ c, total: totals.get(c.id) ?? 0 }));
   const sum = (type: string) =>
     lines.filter((l) => l.c.type === type).reduce((s, l) => s + l.total, 0);
@@ -120,7 +127,7 @@ export async function categoryReport(
       l.c.type === "income" ? "Income" : "Expense",
       money(l.total, base),
     ]),
-    total: ["Net (income less expenses)", "", money(sum("income") - sum("expense"), base)],
+    total: ["Net (income less expenses)", "", money(sum("income") - sum("cost"), base)],
   };
 }
 
@@ -201,49 +208,33 @@ export async function statementReport(
   accountId: string,
   period: Period,
 ): Promise<ReportTable | null> {
-  const [accounts, categories, counterparties] = await Promise.all([
-    loadAccounts(db),
-    loadCategories(db),
-    loadCounterparties(db),
-  ]);
-  const account = accounts.find((a) => a.id === accountId);
+  const account = (await loadAccounts(db)).find((a) => a.id === accountId);
   if (!account) return null;
-  const touches = (e: EntryRow) => e.account_id === accountId || e.to_account_id === accountId;
-  const before = await selectAll<EntryRow>(
-    (a, b) =>
-      db
-        .from("transactions")
-        .select(ENTRY_COLUMNS)
-        .or(`account_id.eq.${accountId},to_account_id.eq.${accountId}`)
-        .lt("date", period.from)
-        .order("id")
-        .range(a, b) as unknown as PromiseLike<{ data: EntryRow[]; error: null }>,
+  // The balance runs on in the database; line 0 is what was there before the first day.
+  const lines = await selectAll((a, b) =>
+    db
+      .rpc("account_statement", { p_account_id: accountId, p_from: period.from, p_to: period.to })
+      .order("line")
+      .range(a, b),
   );
-  const opening =
-    account.opening_balance_minor + before.reduce((s, e) => s + effectOn(e, accountId), 0);
-  const names = new Map([...categories, ...counterparties].map((x) => [x.id, x.name]));
-  const accountNames = new Map(accounts.map((a) => [a.id, a.name]));
-  let balance = opening;
-  const body: Cell[][] = [];
-  for (const e of (await entriesIn(db, period)).filter(touches)) {
-    const effect = effectOn(e, accountId);
-    balance += effect;
-    const what =
-      e.type === "transfer"
-        ? e.account_id === accountId
-          ? `Transfer to ${accountNames.get(e.to_account_id ?? "") ?? ""}`
-          : `Transfer from ${accountNames.get(e.account_id) ?? ""}`
-        : [names.get(e.category_id ?? ""), names.get(e.counterparty_id ?? "")]
-            .filter(Boolean)
-            .join(", ");
-    body.push([
-      e.date,
-      [what, e.memo].filter(Boolean).join(": ") + (e.reversal_of_id ? " (reversal)" : ""),
-      effect > 0 ? money(effect, account.currency) : "",
-      effect < 0 ? money(-effect, account.currency) : "",
-      money(balance, account.currency),
-    ]);
-  }
+  const opening = Number(lines[0]?.balance ?? 0);
+  const balance = Number(lines.at(-1)?.balance ?? 0);
+  const amount = (minor: number): Cell => (minor ? money(minor, account.currency) : "");
+  const body: Cell[][] = lines.slice(1).map((l) => {
+    const side =
+      l.source_kind === "money_account"
+        ? "Starting balance"
+        : l.kind === "correction"
+          ? `Cancelled: ${l.other_side ?? ""}`
+          : l.other_side;
+    return [
+      l.entry_date,
+      [[side, l.contact].filter(Boolean).join(", "), l.memo].filter(Boolean).join(": "),
+      amount(Number(l.money_in)),
+      amount(Number(l.money_out)),
+      money(Number(l.balance), account.currency),
+    ];
+  });
   return {
     slug: `statement-${account.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
     title: `${REPORTS.statement}: ${account.name}`,

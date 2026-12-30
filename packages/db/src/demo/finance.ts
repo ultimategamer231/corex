@@ -35,18 +35,6 @@ const COUNTERPARTIES: [name: string, type: "customer" | "vendor" | "both"][] = [
   ["Paynesville Print Shop", "customer"],
 ];
 
-const INCOME = ["Sales", "Services", "Other income"] as const;
-const EXPENSE = [
-  "Rent",
-  "Salaries",
-  "Utilities",
-  "Transport",
-  "Supplies",
-  "Stock purchases",
-  "Marketing",
-  "Bank charges",
-] as const;
-
 const ITEMS = [
   ["Rice, 25 kg bag", 3_200],
   ["Cooking oil, 20 litre", 4_500],
@@ -97,51 +85,28 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
   ]);
 
   const opened = monthStart(17);
+  // The nightly rebuild empties every table, so the currencies and the chart come back first.
+  await tx.unsafe(`select ${s}.fill_currencies()`);
+  await tx.unsafe(`select ${s}.start_books('shop', 'LR', 'USD', 'Africa/Monrovia', 1, $1)`, [
+    opened,
+  ]);
   const accounts = {
     cash: randomUUID(),
     bank: randomUUID(),
     mobile: randomUUID(),
   };
-  await insert(ctx, "accounts", [
-    {
-      id: accounts.cash,
-      name: "Cash box",
-      type: "cash",
-      currency: "USD",
-      opening_balance_minor: 200_000,
-      opened_on: opened,
-    },
-    {
-      id: accounts.bank,
-      name: "Bank account (USD)",
-      type: "bank",
-      currency: "USD",
-      opening_balance_minor: 1_500_000,
-      opened_on: opened,
-    },
-    {
-      id: accounts.mobile,
-      name: "Mobile money (LRD)",
-      type: "mobile_money",
-      currency: "LRD",
-      opening_balance_minor: 35_000_000,
-      opened_on: opened,
-    },
-  ]);
-
-  const categories = new Map<string, string>();
-  await insert(
-    ctx,
-    "categories",
-    [...INCOME.map((n) => [n, "income"]), ...EXPENSE.map((n) => [n, "expense"])].map(
-      ([name, type]) => {
-        const id = randomUUID();
-        categories.set(name ?? "", id);
-        return { id, name: name ?? "", type: type ?? "" };
-      },
-    ),
+  const chart = new Map(
+    (
+      await tx.unsafe<{ id: string; name: string }[]>(
+        `select id, name from ${s}.chart_accounts where everyday`,
+      )
+    ).map((c) => [c.name, c.id]),
   );
-  const cat = (name: string) => categories.get(name) ?? "";
+  const cat = (name: string) => {
+    const id = chart.get(name);
+    if (!id) throw new Error(`The demo needs the category "${name}".`);
+    return id;
+  };
 
   const parties = COUNTERPARTIES.map(([name, type]) => ({ id: randomUUID(), name, type }));
   await insert(
@@ -174,10 +139,25 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
     })),
   );
 
-  // Income, expenses and transfers, entered directly with the month's rate saved.
-  const entries: Row[] = [];
+  for (const [key, name, type, currency, opening] of [
+    ["cash", "Cash box", "cash", "USD", 200_000],
+    ["bank", "Bank account (USD)", "bank", "USD", 1_500_000],
+    ["mobile", "Mobile money (LRD)", "mobile_money", "LRD", 35_000_000],
+  ] as const)
+    await tx.unsafe(`select ${s}.add_money_account($1, $2, $3, $4, $5, $6)`, [
+      accounts[key],
+      name,
+      type,
+      currency,
+      opening,
+      opened,
+    ]);
+
+  // Money in, money out and transfers, each entered by one of the three people.
+  type Entry = { id: string; kind: "in" | "out" | "transfer"; by: string; values: unknown[] };
+  const entries: Entry[] = [];
   const entry = (
-    type: "income" | "expense" | "transfer",
+    kind: Entry["kind"],
     date: string,
     account: keyof typeof accounts,
     amountMinor: number,
@@ -190,31 +170,30 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
     } = {},
   ) => {
     if (date > today) return;
-    const currency = account === "mobile" ? "LRD" : "USD";
-    const rate =
-      currency === "USD"
-        ? 1
-        : Math.round((1 / (lrdPerUsd.get(`${date.slice(0, 7)}-01`) ?? 190)) * 1e6) / 1e6;
+    const id = randomUUID();
+    const by =
+      extra.by ??
+      random.weighted([
+        [accountant, 5],
+        [staff, 3],
+        [owner, 1],
+      ] as const);
     entries.push({
-      id: randomUUID(),
-      type,
-      date,
-      account_id: accounts[account],
-      to_account_id: extra.to ? accounts[extra.to] : null,
-      category_id: extra.category ? cat(extra.category) : null,
-      counterparty_id: extra.counterparty ?? null,
-      amount_minor: amountMinor,
-      currency,
-      fx_rate_to_base: rate,
-      base_amount_minor: Math.round(amountMinor * rate),
-      memo: extra.memo ?? null,
-      created_by:
-        extra.by ??
-        random.weighted([
-          [accountant, 5],
-          [staff, 3],
-          [owner, 1],
-        ] as const),
+      id,
+      kind,
+      by,
+      values: extra.to
+        ? [id, date, accounts[account], accounts[extra.to], amountMinor, extra.memo ?? null]
+        : [
+            id,
+            kind,
+            date,
+            accounts[account],
+            amountMinor,
+            JSON.stringify([{ account: cat(extra.category ?? ""), amount: amountMinor }]),
+            extra.counterparty ?? null,
+            extra.memo ?? null,
+          ],
     });
   };
   for (const start of months) {
@@ -226,7 +205,7 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
     for (let i = 0; i < sales; i++) {
       const lrd = random.chance(0.3);
       entry(
-        "income",
+        "in",
         dateIn(),
         lrd ? "mobile" : random.chance(0.6) ? "cash" : "bank",
         lrd ? random.int(60, 700) * 10_000 : random.int(8, 90) * 1_000,
@@ -243,57 +222,57 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
       );
     }
     for (let i = 0; i < random.int(1, 3); i++) {
-      entry("income", dateIn(), "bank", random.int(15, 60) * 1_000, {
-        category: "Services",
+      entry("in", dateIn(), "bank", random.int(15, 60) * 1_000, {
+        category: "Delivery fees",
         counterparty: random.pick(customers).id,
         memo: "Delivery service",
       });
     }
-    entry("expense", addDays(start, random.int(0, 2)), "bank", 120_000, {
+    entry("out", addDays(start, random.int(0, 2)), "bank", 120_000, {
       category: "Rent",
       memo: "Shop and store rent",
       by: accountant,
     });
-    entry("expense", addDays(start, random.int(8, 14)), "mobile", random.int(25, 45) * 100_000, {
-      category: "Utilities",
+    entry("out", addDays(start, random.int(8, 14)), "mobile", random.int(25, 45) * 100_000, {
+      category: "Electricity and water",
       memo: "Electricity and water",
     });
     for (let i = 0; i < random.int(5, 9); i++) {
       const lrd = random.chance(0.5);
       entry(
-        "expense",
+        "out",
         dateIn(),
         lrd ? "mobile" : "cash",
         lrd ? random.int(10, 60) * 10_000 : random.int(10, 60) * 100,
         {
-          category: "Transport",
+          category: "Transport and travel",
           memo: random.pick(["Fuel", "Taxi to market", "Truck hire", "Motorbike delivery"]),
         },
       );
     }
     for (let i = 0; i < random.int(2, 4); i++) {
-      entry("expense", dateIn(), "cash", random.int(20, 150) * 100, {
-        category: "Supplies",
+      entry("out", dateIn(), "cash", random.int(20, 150) * 100, {
+        category: "Office supplies",
         counterparty: random.chance(0.5) ? random.pick(vendors).id : undefined,
         memo: random.pick(["Packaging", "Cleaning materials", "Stationery"]),
       });
     }
     for (let i = 0; i < random.int(2, 4); i++) {
-      entry("expense", dateIn(), "bank", Math.round(random.int(40, 150) * 1_000 * factor), {
-        category: "Stock purchases",
+      entry("out", dateIn(), "bank", Math.round(random.int(40, 150) * 1_000 * factor), {
+        category: "Cost of goods sold",
         counterparty: random.pick(vendors).id,
         memo: "Stock for resale",
         by: accountant,
       });
     }
     if (random.chance(0.4)) {
-      entry("expense", dateIn(), "mobile", random.int(5, 25) * 100_000, {
+      entry("out", dateIn(), "mobile", random.int(5, 25) * 100_000, {
         category: "Marketing",
         memo: random.pick(["Radio advert", "Flyers", "Banner printing"]),
       });
     }
-    entry("expense", end, "bank", random.int(5, 15) * 100, {
-      category: "Bank charges",
+    entry("out", end, "bank", random.int(5, 15) * 100, {
+      category: "Bank and mobile money fees",
       memo: "Monthly charges",
       by: accountant,
     });
@@ -311,12 +290,29 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
       );
     }
   }
-  await insert(ctx, "transactions", entries);
+  // In the order of the days, a hundred at a time.
+  const dayOf = (e: Entry) => String(e.kind === "transfer" ? e.values[1] : e.values[2]);
+  entries.sort((a, b) => dayOf(a).localeCompare(dayOf(b)) || (a.id < b.id ? -1 : 1));
+  for (let i = 0; i < entries.length; i += 100)
+    await Promise.all(
+      entries
+        .slice(i, i + 100)
+        .map((e) =>
+          tx.unsafe(
+            `select set_config('request.jwt.claims', $1, true), ${
+              e.kind === "transfer"
+                ? `${s}.move_money($2, $3, $4, $5, $6, $7)`
+                : `${s}.record_money($2, $3, $4, $5, $6, $7::text::jsonb, $8, $9)`
+            }`,
+            [JSON.stringify({ sub: e.by, role: "authenticated" }), ...e.values] as never[],
+          ),
+        ),
+    );
+  await tx`select set_config('request.jwt.claims', '', true)`;
 
-  // Two mistakes voided, so visitors see how a reversal looks.
-  for (const e of entries.filter((x) => x.type === "expense" && x.created_by === staff).slice(-2)) {
-    await tx.unsafe(`select ${s}.void_transaction($1, 'Entered twice')`, [String(e.id)]);
-  }
+  // Two mistakes cancelled, so visitors see how that looks.
+  for (const e of entries.filter((x) => x.kind === "out" && x.by === staff).slice(-2))
+    await tx.unsafe(`select ${s}.cancel_money($1, 'Entered twice')`, [e.id]);
 
   // Employees and pay components.
   const employees: Row[] = [];
@@ -408,50 +404,45 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
     }
   });
 
-  // Thirty invoices over the last six months: paid, part paid, unpaid (some overdue), void.
-  for (let i = 0; i < 30; i++) {
-    const issued = addDays(today, -random.int(3, 180));
-    const due = addDays(issued, 30);
-    const customer = random.pick(customers);
-    const [invoice] = await tx.unsafe<{ id: string }[]>(
-      `insert into ${s}.invoices (party_type, party_id, currency, notes)
-       values ('counterparty', $1, 'USD', 'Payment by bank transfer or mobile money.') returning id`,
-      [customer.id],
+  // Thirty invoices over the last six months: paid, part paid, unpaid (some overdue), cancelled.
+  const states = random.shuffle(
+    Array.from({ length: 30 }, (_v, i) =>
+      i < 15 ? "paid" : i < 22 ? "partial" : i < 28 ? "unpaid" : "void",
+    ),
+  );
+  const issueDays = states.map(() => addDays(today, -random.int(3, 180))).sort();
+  for (const [i, state] of states.entries()) {
+    const issued = issueDays[i] ?? today;
+    const id = randomUUID();
+    const lines = random
+      .shuffle(ITEMS)
+      .slice(0, random.int(1, 3))
+      .map(([description, price]) => ({ description, price, quantity: random.int(1, 12) }));
+    const total = lines.reduce((sum, l) => sum + l.price * l.quantity, 0);
+    await tx.unsafe(
+      `select ${s}.save_sales_invoice($1, $2, 'USD', $3, 'Payment by bank transfer or mobile money.', $4::text::jsonb)`,
+      [id, random.pick(customers).id, addDays(issued, 30), JSON.stringify(lines)],
     );
-    const id = invoice?.id ?? "";
-    let total = 0;
-    for (const [item, unit] of random.shuffle(ITEMS).slice(0, random.int(1, 3))) {
-      const quantity = random.int(1, 12);
-      total += quantity * unit;
-      await tx.unsafe(
-        `insert into ${s}.invoice_lines (invoice_id, description, quantity, unit_amount_minor, amount_minor) values ($1, $2, $3, $4, $5)`,
-        [id, item, quantity, unit, quantity * unit],
-      );
-    }
-    await tx.unsafe(`select ${s}.issue_invoice($1)`, [id]);
-    await tx.unsafe(`update ${s}.invoices set issue_date = $2, due_date = $3 where id = $1`, [
-      id,
-      issued,
-      due,
-    ]);
-    const state = i < 15 ? "paid" : i < 22 ? "partial" : i < 28 ? "unpaid" : "void";
+    await tx.unsafe(`select ${s}.issue_sales_invoice($1, $2)`, [id, issued]);
     if (state === "void") {
-      await tx.unsafe(`select ${s}.void_invoice($1, 'Issued to the wrong customer')`, [id]);
+      await tx.unsafe(`select ${s}.cancel_sales_invoice($1, 'Issued to the wrong customer')`, [id]);
       continue;
     }
     if (state === "unpaid") continue;
     const paidOn = addDays(issued, random.int(2, 25));
     const amount =
       state === "paid" ? total : Math.round((total * random.int(30, 70)) / 100 / 100) * 100;
-    await tx.unsafe(`select * from ${s}.record_invoice_payment($1, $2, $3, $4, $5, $6, $7, $8)`, [
+    await tx.unsafe(`select * from ${s}.record_sales_payment($1, $2, $3, $4, $5, $6, $7)`, [
       randomUUID(),
       id,
       amount,
       random.pick(["bank", "mobile_money", "cash"]),
       accounts.bank,
-      cat("Sales"),
       paidOn > today ? today : paidOn,
       random.chance(0.5) ? `TRX${random.int(100_000, 999_999)}` : null,
     ]);
   }
+  // Both sides of every entry are checked now, so the rebuild can go on changing tables.
+  await tx.unsafe("set constraints all immediate");
+  await tx.unsafe("set constraints all deferred");
 }

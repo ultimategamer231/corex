@@ -528,15 +528,28 @@ describe("finance demo seed", () => {
     expect(await count(`${f}.accounts`)).toBe(3);
     expect(await count(`(select distinct currency from ${f}.accounts) c`)).toBe(2);
     expect(await count(`${f}.counterparties`)).toBe(25);
-    expect(await count(`${f}.invoices`)).toBe(30);
+    expect(await count(`${f}.sales_invoices`)).toBe(30);
     expect(await count(`${f}.employees`)).toBe(12);
     expect(await count(`${f}.payroll_runs where status = 'paid'`)).toBe(12);
     expect(
-      await count(`(select distinct date_trunc('month', date) from ${f}.transactions) m`),
+      await count(`(select distinct date_trunc('month', entry_date) from ${f}.money_entries) m`),
     ).toBe(18);
-    expect(await count(`${f}.transactions where not is_seed`)).toBe(0);
+    expect(await count(`${f}.money_entries where not is_seed`)).toBe(0);
     const negative = await count(`${f}.account_balances where balance_minor < 0`);
     expect(negative).toBe(0);
+    // Both sides are equal on every day, and customers owe what the open invoices say.
+    expect(
+      await count(
+        `(select entry_date from ${f}.journal_lines group by entry_date
+          having sum(base_debit_minor) <> sum(base_credit_minor)) x`,
+      ),
+    ).toBe(0);
+    const [owed] = await sql.unsafe<{ same: boolean }[]>(
+      `select (select sum(total_minor - paid_minor) from ${f}.sales_invoices where status <> 'void')
+        = (select sum(debit_minor - credit_minor) from ${f}.journal_lines l
+           join ${f}.chart_accounts c on c.id = l.account_id where c.key = 'customers') as same`,
+    );
+    expect(owed?.same).toBe(true);
   }, 120_000);
 
   it("keeps sample entries from being voided by visitors", async () => {
@@ -546,11 +559,11 @@ describe("finance demo seed", () => {
       ])
     ).id;
     const entry = await one<{ id: string }>(
-      `select id from ${f}.transactions where status = 'posted' and invoice_payment_id is null limit 1`,
+      `select id from ${f}.money_entries where status = 'posted' and for_kind = 'direct' limit 1`,
     );
     await expect(
       asUser(sql, accountant, (tx) =>
-        tx.unsafe(`select ${f}.void_transaction($1, 'Mistake')`, [entry.id]),
+        tx.unsafe(`select ${f}.cancel_money($1, 'Mistake')`, [entry.id]),
       ),
     ).rejects.toThrow(/sample records/);
   });

@@ -13,36 +13,20 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const invoice = await supabase
-    .from("invoices")
-    .select("number, party_id, currency, status, issue_date, due_date, notes")
+    .from("sales_invoices")
+    .select(
+      "number, currency, status, issue_date, due_date, notes, total_minor, paid_minor, counterparties(name, phone, email), sales_lines(line_no, description, quantity, unit_price_minor, amount_minor)",
+    )
     .eq("id", id)
     .maybeSingle()
     .then(rows);
   if (!invoice?.number || invoice.status === "draft") notFound();
-  const [lines, balance, customer, settings] = await Promise.all([
-    supabase
-      .from("invoice_lines")
-      .select("description, quantity, unit_amount_minor, amount_minor")
-      .eq("invoice_id", id)
-      .order("created_at")
-      .then(rows),
-    supabase
-      .from("invoice_balances")
-      .select("total_minor, paid_minor")
-      .eq("invoice_id", id)
-      .maybeSingle()
-      .then(rows),
-    supabase
-      .from("counterparties")
-      .select("name, phone, email")
-      .eq("id", invoice.party_id)
-      .maybeSingle()
-      .then(rows),
-    getSettings(),
-  ]);
+  const settings = await getSettings();
+  const lines = invoice.sales_lines.sort((a, b) => a.line_no - b.line_no);
+  const customer = invoice.counterparties;
   const c = invoice.currency;
-  const total = Number(balance?.total_minor ?? 0);
-  const paid = Number(balance?.paid_minor ?? 0);
+  const total = Number(invoice.total_minor);
+  const paid = Number(invoice.paid_minor);
   const pdf = await renderInvoicePdf({
     org: await letterhead(),
     timezone: settings.timezone,
@@ -57,7 +41,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     lines: lines.map((l) => ({
       description: l.description,
       quantity: String(Number(l.quantity)),
-      unit: toMoney(l.unit_amount_minor, c),
+      unit: toMoney(l.unit_price_minor, c),
       amount: toMoney(l.amount_minor, c),
     })),
     total: toMoney(total, c),

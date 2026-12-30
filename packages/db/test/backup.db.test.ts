@@ -133,12 +133,17 @@ describe("db:backup (SPEC.md 4.5)", () => {
     const target = uniqueSchema("restore");
     await migrateSchema(sql, target, "finance");
     await sql.unsafe(`insert into ${target}.settings (org_name) values ('Before Ltd')`);
+    // Books with an entry, so rows that can never change are restored too.
     await sql.unsafe(
-      `insert into ${target}.categories (name, type) values ('Rent', 'expense'), ('Sales', 'income')`,
+      `select ${target}.start_books('shop', 'LR', 'USD', 'Africa/Monrovia', 1, '2026-01-01')`,
     );
-    await sql.unsafe(
-      `insert into ${neighbour}.categories (name, type) values ('Neighbour', 'income')`,
+    const [box] = await sql.unsafe<{ id: string }[]>(
+      `select ${target}.add_money_account(null, 'Cash box', 'cash', 'USD', 12345, '2026-01-01') as id`,
     );
+    await sql.unsafe(`insert into ${target}.pay_components (name, kind, calc) values
+      ('Rent', 'allowance', 'fixed'), ('Sales', 'allowance', 'fixed')`);
+    await sql.unsafe(`insert into ${neighbour}.pay_components (name, kind, calc) values
+      ('Neighbour', 'allowance', 'fixed')`);
     try {
       const backup = await backupSchema({
         databaseUrl: url,
@@ -148,8 +153,15 @@ describe("db:backup (SPEC.md 4.5)", () => {
         now: new Date("2026-10-24T01:30:00Z"),
       });
       // Changes after the backup: a wrong edit and a new record.
-      await sql.unsafe(`update ${target}.categories set name = 'Renamed' where name = 'Rent'`);
-      await sql.unsafe(`insert into ${target}.categories (name, type) values ('Later', 'income')`);
+      await sql.unsafe(`update ${target}.pay_components set name = 'Renamed' where name = 'Rent'`);
+      await sql.unsafe(
+        `insert into ${target}.pay_components (name, kind, calc) values ('Later', 'allowance', 'fixed')`,
+      );
+      await sql.unsafe(
+        `select ${target}.record_money(gen_random_uuid(), 'in', '2026-02-01', $1, 500,
+          jsonb_build_array(jsonb_build_object('account', ${target}.account_for('sales'), 'amount', 500)))`,
+        [box?.id ?? ""],
+      );
       await sql.unsafe(`update ${target}.settings set org_name = 'Wrong Ltd'`);
 
       const result = await restoreSchema({
@@ -165,20 +177,29 @@ describe("db:backup (SPEC.md 4.5)", () => {
       );
       expect(org?.org_name).toBe("Before Ltd");
       const names = await sql.unsafe<{ name: string }[]>(
-        `select name from ${target}.categories order by name`,
+        `select name from ${target}.pay_components order by name`,
       );
       expect(names.map((n) => n.name)).toEqual(["Rent", "Sales"]);
+      const [books] = await sql.unsafe<{ balance: string; entries: string }[]>(
+        `select balance_minor::text as balance,
+           (select count(*) from ${target}.journal_entries)::text as entries
+         from ${target}.account_balances`,
+      );
+      expect(books).toEqual({ balance: "12345", entries: "1" });
+      await expect(
+        sql.unsafe(`update ${target}.journal_lines set debit_minor = 1 where debit_minor > 0`),
+      ).rejects.toThrow(/never/);
       // Migrations, row-level security and the other schema are as they were.
       const [migrations] = await sql.unsafe<{ n: string }[]>(
         `select count(*)::text as n from ${target}._migrations`,
       );
       expect(Number(migrations?.n)).toBeGreaterThan(3);
       const [rls] = await sql.unsafe<{ on: boolean }[]>(
-        `select relrowsecurity as on from pg_class where oid = '${target}.categories'::regclass`,
+        `select relrowsecurity as on from pg_class where oid = '${target}.journal_lines'::regclass`,
       );
       expect(rls?.on).toBe(true);
       const [kept] = await sql.unsafe<{ n: string }[]>(
-        `select count(*)::text as n from ${neighbour}.categories where name = 'Neighbour'`,
+        `select count(*)::text as n from ${neighbour}.pay_components where name = 'Neighbour'`,
       );
       expect(kept?.n).toBe("1");
       // The replaced state was backed up first and is now the newest backup.

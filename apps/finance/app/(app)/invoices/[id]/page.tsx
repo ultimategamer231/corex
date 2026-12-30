@@ -7,6 +7,7 @@ import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
+import { RateField } from "@/components/rate-field";
 import { ConfirmAction } from "@corex/product/components/confirm-action";
 import { Section } from "@corex/product/components/section";
 import { loadAccounts, loadCategories, METHODS } from "@/lib/finance";
@@ -36,45 +37,34 @@ export default async function InvoicePage({ params }: Props) {
   if (!isUuid(id)) notFound();
   const settings = await getSettings();
   const invoice = await supabase
-    .from("invoices")
-    .select("id, number, party_id, currency, status, issue_date, due_date, notes")
+    .from("sales_invoices")
+    .select(
+      "id, number, currency, status, due_date, total_minor, paid_minor, counterparties(name), sales_lines(id, line_no, description, quantity, unit_price_minor, amount_minor)",
+    )
     .eq("id", id)
     .maybeSingle()
     .then(rows);
   if (!invoice) notFound();
-  const [lines, balance, customer, payments, accounts, categories] = await Promise.all([
+  const lines = invoice.sales_lines.sort((a, b) => a.line_no - b.line_no);
+  const [payments, accounts, categories] = await Promise.all([
     supabase
-      .from("invoice_lines")
-      .select("id, description, quantity, unit_amount_minor, amount_minor")
-      .eq("invoice_id", id)
-      .order("created_at")
-      .then(rows),
-    supabase
-      .from("invoice_balances")
-      .select("total_minor, paid_minor")
-      .eq("invoice_id", id)
-      .maybeSingle()
-      .then(rows),
-    supabase
-      .from("counterparties")
-      .select("name")
-      .eq("id", invoice.party_id)
-      .maybeSingle()
-      .then(rows),
-    supabase
-      .from("payments")
+      .from("allocations")
       .select(
-        "id, amount_minor, method, reference, received_at, status, void_reason, receipts(id, number)",
+        "amount_minor, sales_payments!inner(id, method, status, receipt_id, receipt_number, created_at, money_entries!inner(entry_date, reference))",
       )
       .eq("invoice_id", id)
-      .order("received_at")
       .then(rows),
     loadAccounts(supabase),
     loadCategories(supabase),
   ]);
+  payments.sort((a, b) =>
+    `${a.sales_payments.money_entries.entry_date} ${a.sales_payments.created_at}`.localeCompare(
+      `${b.sales_payments.money_entries.entry_date} ${b.sales_payments.created_at}`,
+    ),
+  );
   const c = invoice.currency;
-  const total = Number(balance?.total_minor ?? 0);
-  const paid = Number(balance?.paid_minor ?? 0);
+  const total = Number(invoice.total_minor);
+  const paid = Number(invoice.paid_minor);
   const due = total - paid;
   const draft = invoice.status === "draft";
   const s = invoiceStatus(invoice.status);
@@ -86,7 +76,7 @@ export default async function InvoicePage({ params }: Props) {
     <>
       <PageHeader
         title={invoice.number ? `Invoice No. ${invoice.number}` : "Draft invoice"}
-        description={`${customer?.name ?? ""} · ${c} · due ${date(invoice.due_date, settings.timezone)}`}
+        description={`${invoice.counterparties?.name ?? ""} · ${c} · due ${date(invoice.due_date, settings.timezone)}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={s.variant}>{s.label}</Badge>
@@ -127,14 +117,14 @@ export default async function InvoicePage({ params }: Props) {
                       <Td>{l.description}</Td>
                       <Td className="text-right">{Number(l.quantity)}</Td>
                       <Td className="text-right whitespace-nowrap">
-                        {money(l.unit_amount_minor, c)}
+                        {money(l.unit_price_minor, c)}
                       </Td>
                       <Td className="text-right whitespace-nowrap">{money(l.amount_minor, c)}</Td>
                       {draft ? (
                         <Td className="text-right">
                           <ConfirmAction
                             action={removeLine}
-                            fields={{ id: l.id }}
+                            fields={{ id, line: String(l.line_no) }}
                             triggerLabel={`Remove ${l.description}`}
                             title="Remove this line?"
                             description={l.description}
@@ -182,7 +172,7 @@ export default async function InvoicePage({ params }: Props) {
               >
                 <input type="hidden" name="invoice_id" value={id} />
                 <input type="hidden" name="currency" value={c} />
-                <div className="grid gap-4 sm:grid-cols-[2fr_1fr_1fr]">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <FormField name="description" label="Description" required>
                     <Input />
                   </FormField>
@@ -191,6 +181,16 @@ export default async function InvoicePage({ params }: Props) {
                   </FormField>
                   <FormField name="unit_price" label={`Unit price (${c})`} required>
                     <Input inputMode="decimal" />
+                  </FormField>
+                  <FormField name="account_id" label="Income category" required>
+                    <Select defaultValue={income.find((x) => x.key === "sales")?.id ?? ""}>
+                      <option value="">Choose a category</option>
+                      {income.map((x) => (
+                        <option key={x.id} value={x.id}>
+                          {x.name}
+                        </option>
+                      ))}
+                    </Select>
                   </FormField>
                 </div>
                 <div>
@@ -234,25 +234,25 @@ export default async function InvoicePage({ params }: Props) {
                     </tr>
                   </thead>
                   <tbody>
-                    {payments.map((p) => (
+                    {payments.map(({ amount_minor, sales_payments: p }) => (
                       <tr key={p.id}>
                         <Td className="whitespace-nowrap">
-                          {date(p.received_at, settings.timezone)}
+                          {date(p.money_entries.entry_date, settings.timezone)}
                         </Td>
                         <Td>
                           {METHODS[p.method as keyof typeof METHODS] ?? p.method}
-                          {p.reference ? <p className="text-sm text-muted">{p.reference}</p> : null}
-                        </Td>
-                        <Td className="text-right whitespace-nowrap">{money(p.amount_minor, c)}</Td>
-                        <Td>
-                          {p.receipts ? (
-                            <a
-                              className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline"
-                              href={`/invoices/receipts/${p.receipts.id}/pdf`}
-                            >
-                              RCT-{String(p.receipts.number).padStart(6, "0")}
-                            </a>
+                          {p.money_entries.reference ? (
+                            <p className="text-sm text-muted">{p.money_entries.reference}</p>
                           ) : null}
+                        </Td>
+                        <Td className="text-right whitespace-nowrap">{money(amount_minor, c)}</Td>
+                        <Td>
+                          <a
+                            className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline"
+                            href={`/invoices/receipts/${p.receipt_id}/pdf`}
+                          >
+                            RCT-{String(p.receipt_number).padStart(6, "0")}
+                          </a>
                           {p.status === "void" ? (
                             <Badge variant="danger" className="ml-2">
                               Void
@@ -266,7 +266,7 @@ export default async function InvoicePage({ params }: Props) {
                               fields={{ id: p.id }}
                               triggerLabel="Void payment"
                               title="Void this payment?"
-                              description="The receipt stays on record marked void, the invoice balance goes back up and the income entry is reversed."
+                              description="The receipt stays on record marked void, the invoice balance goes back up and the money is booked back."
                               confirmLabel="Void payment"
                               reasonLabel="Reason"
                             />
@@ -327,16 +327,6 @@ export default async function InvoicePage({ params }: Props) {
                         ))}
                       </Select>
                     </FormField>
-                    <FormField name="category_id" label="Income category" required>
-                      <Select defaultValue={income.find((x) => x.name === "Sales")?.id ?? ""}>
-                        <option value="">Choose a category</option>
-                        {income.map((x) => (
-                          <option key={x.id} value={x.id}>
-                            {x.name}
-                          </option>
-                        ))}
-                      </Select>
-                    </FormField>
                     <FormField
                       name="reference"
                       label="Reference"
@@ -345,13 +335,11 @@ export default async function InvoicePage({ params }: Props) {
                       <Input />
                     </FormField>
                     {c === settings.baseCurrency ? null : (
-                      <FormField
-                        name="fx_rate"
-                        label={`Rate to ${settings.baseCurrency}`}
+                      <RateField
+                        main={settings.baseCurrency}
+                        other={c}
                         hint="Leave empty to use the latest rate in Settings."
-                      >
-                        <Input inputMode="decimal" />
-                      </FormField>
+                      />
                     )}
                   </div>
                   <div>
@@ -362,7 +350,8 @@ export default async function InvoicePage({ params }: Props) {
                 </ActionForm>
               )
             ) : null}
-            {invoice.status !== "void" && !payments.some((p) => p.status === "posted") ? (
+            {invoice.status !== "void" &&
+            !payments.some((p) => p.sales_payments.status === "posted") ? (
               <div>
                 <ConfirmAction
                   action={voidInvoice}

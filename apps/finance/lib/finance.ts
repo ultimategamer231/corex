@@ -34,7 +34,9 @@ export async function loadAccounts(db: FinanceDb): Promise<AccountRow[]> {
       .then(rows),
     db.from("account_balances").select("account_id, balance_minor").then(rows),
   ]);
-  const byId = new Map(balances.map((b) => [b.account_id, Number(b.balance_minor)]));
+  const byId = new Map(
+    balances.map((b) => [b.account_id, b.balance_minor === null ? null : Number(b.balance_minor)]),
+  );
   return accounts.map((a) => ({
     ...a,
     type: a.type as AccountRow["type"],
@@ -44,11 +46,30 @@ export async function loadAccounts(db: FinanceDb): Promise<AccountRow[]> {
   }));
 }
 
-export type CategoryRow = { id: string; name: string; type: "income" | "expense"; active: boolean };
+export type CategoryRow = {
+  id: string;
+  name: string;
+  type: "income" | "cost";
+  /** The accounts the system itself needs, such as "sales" and "salaries". */
+  key: string | null;
+  /** Offered in the everyday forms. */
+  active: boolean;
+};
 
+/** The income and cost accounts of the chart: what people call categories. */
 export async function loadCategories(db: FinanceDb): Promise<CategoryRow[]> {
-  const data = rows(await db.from("categories").select("id, name, type, active").order("name"));
-  return data.map((c) => ({ ...c, type: c.type as CategoryRow["type"] }));
+  const data = rows(
+    await db
+      .from("chart_accounts")
+      .select("id, name, type, key, everyday, active")
+      .in("type", ["income", "cost"])
+      .order("name"),
+  );
+  return data.map(({ everyday, ...c }) => ({
+    ...c,
+    type: c.type as CategoryRow["type"],
+    active: c.active && everyday,
+  }));
 }
 
 export type CounterpartyRow = {
@@ -83,12 +104,3 @@ export const amountText = z
   .trim()
   .regex(/^\d{1,3}(,?\d{3})*(\.\d{1,2})?$/, "Enter an amount like 1250.50")
   .refine((v) => Number(v.replace(/,/g, "")) > 0, "The amount must be greater than zero");
-
-/** Form field: an optional exchange rate to the base currency. */
-export const rateText = z
-  .string()
-  .optional()
-  .transform((v) => (v && v.trim() ? v.trim() : null))
-  .refine((v) => v === null || (/^\d+(\.\d{1,6})?$/.test(v) && Number(v) > 0), {
-    message: "Enter a rate like 0.005263",
-  });

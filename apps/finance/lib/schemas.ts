@@ -2,7 +2,8 @@
 // saved on the device is checked with the same rules before and after sync.
 import { z } from "zod";
 import { isoDate, optionalText, uuid } from "@corex/product/fields";
-import { amountText, rateText } from "./finance";
+import { amountText } from "./finance";
+import { rateDivides, rateText } from "./rates";
 
 export const entrySchema = z
   .object({
@@ -15,6 +16,7 @@ export const entrySchema = z
     counterparty_id: z.string().optional(),
     amount: amountText,
     fx_rate: rateText,
+    fx_divides: rateDivides,
     memo: optionalText,
   })
   .superRefine((v, ctx) => {

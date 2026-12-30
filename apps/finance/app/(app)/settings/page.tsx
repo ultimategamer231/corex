@@ -84,7 +84,7 @@ export default async function SettingsPage() {
                 <FormField
                   name="base_currency"
                   label="Base currency"
-                  hint="Reports are in this currency. It can change only before the first entry."
+                  hint="Reports are in this currency. It can change only before the books start."
                 >
                   <Select defaultValue={settings.baseCurrency}>
                     <option value="USD">USD</option>

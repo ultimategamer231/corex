@@ -692,6 +692,31 @@ create index journal_lines_contact_idx on {{schema}}.journal_lines (contact_id, 
 create index journal_lines_grant_idx on {{schema}}.journal_lines (grant_id, entry_date)
   where grant_id is not null;
 
+-- Reports on paid basis (FIN-31): what an invoice or bill earned or cost counts here, line by
+-- line, on the day its money moved and at that day's rate. Everything else is taken from the
+-- ledger itself, without the lines marked `only_billed`.
+create table {{schema}}.paid_lines (
+  entry_id uuid not null,
+  line_no int not null check (line_no > 0),
+  entry_date date not null,
+  account_id uuid not null references {{schema}}.chart_accounts (id),
+  -- The line of the invoice or bill, and how much of it was paid, in the currency of the document.
+  source_line_id uuid not null,
+  amount_minor bigint not null,
+  base_debit_minor bigint not null default 0 check (base_debit_minor between 0 and 9007199254740991),
+  base_credit_minor bigint not null default 0 check (base_credit_minor between 0 and 9007199254740991),
+  contact_id uuid references {{schema}}.counterparties (id),
+  tax_rate_id uuid,
+  project_id uuid,
+  branch_id uuid,
+  grant_id uuid,
+  primary key (entry_id, line_no),
+  foreign key (entry_id, entry_date) references {{schema}}.journal_entries (id, entry_date),
+  check (base_debit_minor = 0 or base_credit_minor = 0)
+);
+create index paid_lines_date_idx on {{schema}}.paid_lines (entry_date);
+create index paid_lines_source_idx on {{schema}}.paid_lines (source_line_id);
+
 -- FIN-09 and FIN-64: both sides are equal, for the whole entry and for each grant in it. The
 -- database looks when the step ends, whoever wrote the rows.
 create function {{schema}}.check_entry()
@@ -792,6 +817,10 @@ create trigger journal_entries_kept before truncate on {{schema}}.journal_entrie
 create trigger journal_lines_fixed before update or delete on {{schema}}.journal_lines
   for each row execute function {{schema}}.never_change();
 create trigger journal_lines_kept before truncate on {{schema}}.journal_lines
+  for each statement execute function {{schema}}.never_change();
+create trigger paid_lines_fixed before update or delete on {{schema}}.paid_lines
+  for each row execute function {{schema}}.never_change();
+create trigger paid_lines_kept before truncate on {{schema}}.paid_lines
   for each statement execute function {{schema}}.never_change();
 
 -- Booking -----------------------------------------------------------------------------------
@@ -929,13 +958,15 @@ $$;
 -- Internal: the same entry with the sides changed, pointing to the first one (FIN-12). It keeps
 -- the day of the first one while that month is open, and goes into today otherwise.
 create function {{schema}}.book_reversal(
-  p_entry_id uuid, p_reason text, p_date date default null, p_purpose text default null
+  p_entry_id uuid, p_reason text, p_date date default null, p_purpose text default null,
+  p_happened_at timestamptz default null, p_created_by uuid default auth.uid()
 )
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare
   v_entry {{schema}}.journal_entries;
   v_lines jsonb;
   v_date date;
+  v_id uuid;
 begin
   if length(trim(coalesce(p_reason, ''))) = 0 then
     raise exception 'Write down why' using errcode = '23514';
@@ -955,10 +986,20 @@ begin
       'branch', l.branch_id, 'grant', l.grant_id, 'only_billed', l.only_billed, 'memo', l.memo) order by l.line_no)
     into v_lines
   from {{schema}}.journal_lines l where l.entry_id = p_entry_id;
-  return {{schema}}.book(
+  v_id := {{schema}}.book(
     v_date, v_entry.source_kind, v_entry.source_id, v_lines, v_entry.memo, 'correction',
-    coalesce(p_purpose, 'reversal:' || v_entry.entry_no), null, v_entry.id, p_reason
+    coalesce(p_purpose, 'reversal:' || v_entry.entry_no), p_happened_at, v_entry.id, p_reason,
+    null, p_created_by
   );
+  insert into {{schema}}.paid_lines (
+    entry_id, line_no, entry_date, account_id, source_line_id, amount_minor, base_debit_minor,
+    base_credit_minor, contact_id, tax_rate_id, project_id, branch_id, grant_id
+  )
+  select v_id, l.line_no, v_date, l.account_id, l.source_line_id, -l.amount_minor,
+    l.base_credit_minor, l.base_debit_minor, l.contact_id, l.tax_rate_id, l.project_id,
+    l.branch_id, l.grant_id
+  from {{schema}}.paid_lines l where l.entry_id = p_entry_id;
+  return v_id;
 end;
 $$;
 
@@ -985,9 +1026,9 @@ begin
     or p_books_start < date '1990-01-01' then
     raise exception 'Choose the first day of the books' using errcode = '23514';
   end if;
-  update {{schema}}.settings set timezone = p_time_zone;
-  delete from {{schema}}.months;
-  delete from {{schema}}.business_years;
+  update {{schema}}.settings set timezone = p_time_zone where id;
+  delete from {{schema}}.months where month is not null;
+  delete from {{schema}}.business_years where id is not null;
   insert into {{schema}}.business as b (kind, country, main_currency, year_first_month, books_start)
   values (p_kind, upper(p_country), p_currency, p_year_first_month, p_books_start)
   on conflict (id) do update set kind = excluded.kind, country = excluded.country,
@@ -1021,9 +1062,9 @@ begin
       using errcode = 'P0001';
   end if;
   select array_agg(month) into v_months from {{schema}}.months;
-  delete from {{schema}}.months;
-  delete from {{schema}}.business_years;
-  update {{schema}}.business set year_first_month = p_month;
+  delete from {{schema}}.months where month is not null;
+  delete from {{schema}}.business_years where id is not null;
+  update {{schema}}.business set year_first_month = p_month where id;
   perform {{schema}}.ensure_month(m) from unnest(v_months) m;
 end;
 $$;
@@ -1107,7 +1148,7 @@ declare
   t text;
 begin
   foreach t in array array['currencies', 'business', 'business_years', 'months', 'chart_accounts',
-    'number_sequences', 'journal_entries', 'journal_lines']
+    'number_sequences', 'journal_entries', 'journal_lines', 'paid_lines']
   loop
     execute format('alter table {{schema}}.%I enable row level security', t);
     -- Nobody writes directly, not even the server with its own key.
@@ -1132,6 +1173,8 @@ create policy chart_accounts_read on {{schema}}.chart_accounts
 create policy journal_entries_read on {{schema}}.journal_entries
   for select to authenticated using ((select {{schema}}.can_read_books()));
 create policy journal_lines_read on {{schema}}.journal_lines
+  for select to authenticated using ((select {{schema}}.can_read_books()));
+create policy paid_lines_read on {{schema}}.paid_lines
   for select to authenticated using ((select {{schema}}.can_read_books()));
 
 grant execute on function {{schema}}.business_today() to authenticated, service_role;

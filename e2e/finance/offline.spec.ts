@@ -26,7 +26,7 @@ test("an expense with a receipt photo recorded offline syncs once (OFF-01)", asy
     .selectOption({ label: "Cash box (USD)" });
   await form
     .getByRole("combobox", { name: "Category", exact: true })
-    .selectOption({ label: "Transport" });
+    .selectOption({ label: "Transport and travel" });
   await form.getByRole("textbox", { name: "Note" }).fill(memo);
 
   // Offline, photos are kept on the device only up to 2 MB.

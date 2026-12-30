@@ -1,5 +1,6 @@
 import { renderReceiptPdf } from "@corex/pdf";
 import { notFound } from "next/navigation";
+import { todayIso } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
 import { getSettings, letterhead } from "@/lib/org";
 import { pdfResponse, toMoney } from "@corex/product/pdf";
@@ -9,67 +10,59 @@ import { requireRoles } from "@/lib/session";
 
 const METHODS = ["cash", "mobile_money", "bank", "other"] as const;
 
+/** When the money came: the moment it was entered, or noon of an earlier day it was entered for. */
+function receivedAt(day: string, enteredAt: string, timezone: string): string {
+  return todayIso(timezone, new Date(enteredAt)) === day ? enteredAt : `${day}T12:00:00Z`;
+}
+
 /** Receipt PDF; a voided payment's receipt stays printable, marked void (CORE-07). */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { supabase } = await requireRoles(MANAGER);
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const receipt = await supabase
-    .from("receipts")
+  const payment = await supabase
+    .from("sales_payments")
     .select(
-      "number, payments(id, invoice_id, amount_minor, currency, method, reference, received_at, status, void_reason)",
+      "receipt_number, method, status, void_reason, created_at, money_entries!inner(entry_date, amount_minor, currency, reference), allocations(invoice_id)",
     )
-    .eq("id", id)
+    .eq("receipt_id", id)
     .maybeSingle()
     .then(rows);
-  const payment = receipt?.payments;
-  if (!receipt || !payment) notFound();
-  const [invoice, balance, earlier, settings] = await Promise.all([
+  const invoiceId = payment?.allocations[0]?.invoice_id;
+  if (!payment || !invoiceId) notFound();
+  const [invoice, settled, settings] = await Promise.all([
     supabase
-      .from("invoices")
-      .select("number, party_id")
-      .eq("id", payment.invoice_id)
+      .from("sales_invoices")
+      .select("number, total_minor, counterparties(name)")
+      .eq("id", invoiceId)
       .maybeSingle()
       .then(rows),
     supabase
-      .from("invoice_balances")
-      .select("total_minor")
-      .eq("invoice_id", payment.invoice_id)
-      .maybeSingle()
-      .then(rows),
-    supabase
-      .from("payments")
-      .select("amount_minor")
-      .eq("invoice_id", payment.invoice_id)
+      .from("allocations")
+      .select("amount_minor, sales_payments!inner(created_at)")
+      .eq("invoice_id", invoiceId)
       .eq("status", "posted")
-      .lte("received_at", payment.received_at)
       .then(rows),
     getSettings(),
   ]);
   if (!invoice?.number) notFound();
-  const customer = await supabase
-    .from("counterparties")
-    .select("name")
-    .eq("id", invoice.party_id)
-    .maybeSingle()
-    .then(rows);
-  const paidSoFar = earlier.reduce((sum, p) => sum + Number(p.amount_minor), 0);
+  const money = payment.money_entries;
+  const paidSoFar = settled
+    .filter((a) => a.sales_payments.created_at <= payment.created_at)
+    .reduce((sum, a) => sum + Number(a.amount_minor), 0);
   const pdf = await renderReceiptPdf({
     org: await letterhead(),
     timezone: settings.timezone,
-    number: receipt.number,
+    number: payment.receipt_number,
     invoiceNumber: invoice.number,
-    receivedFrom: customer?.name ?? "Customer",
-    amount: toMoney(payment.amount_minor, payment.currency),
+    receivedFrom: invoice.counterparties?.name ?? "Customer",
+    amount: toMoney(money.amount_minor, money.currency),
     method: METHODS.find((m) => m === payment.method) ?? "other",
-    reference: payment.reference,
-    receivedAt: payment.received_at,
-    balanceAfter: toMoney(
-      Math.max(0, Number(balance?.total_minor ?? 0) - paidSoFar),
-      payment.currency,
-    ),
+    reference: money.reference,
+    receivedAt: receivedAt(money.entry_date, payment.created_at, settings.timezone),
+    balanceAfter: toMoney(Math.max(0, Number(invoice.total_minor) - paidSoFar), money.currency),
     voidReason: payment.status === "void" ? (payment.void_reason ?? "Voided") : null,
     generatedAt: new Date(),
   });
-  return pdfResponse(pdf, `RCT-${String(receipt.number).padStart(6, "0")}.pdf`);
+  return pdfResponse(pdf, `RCT-${String(payment.receipt_number).padStart(6, "0")}.pdf`);
 }

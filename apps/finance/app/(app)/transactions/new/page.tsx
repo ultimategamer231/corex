@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { PendingEntries } from "@/components/pending";
+import { RateField } from "@/components/rate-field";
 import { loadAccounts, loadCategories, loadCounterparties } from "@/lib/finance";
 import { todayIso } from "@corex/product/format";
 import { maxReceiptBytes } from "@/lib/files";
@@ -36,7 +37,7 @@ export default async function NewEntryPage({ searchParams }: Props) {
     loadCounterparties(supabase),
   ]);
   const open = accounts.filter((a) => a.active);
-  const foreign = open.some((a) => a.currency !== settings.baseCurrency);
+  const foreign = open.find((a) => a.currency !== settings.baseCurrency)?.currency;
   const people = counterparties.filter((c) =>
     kind === "income" ? c.type !== "vendor" : c.type !== "customer",
   );
@@ -110,7 +111,7 @@ export default async function NewEntryPage({ searchParams }: Props) {
                 <Select defaultValue="">
                   <option value="">Choose a category</option>
                   {categories
-                    .filter((c) => c.type === kind && c.active)
+                    .filter((c) => c.type === (kind === "income" ? "income" : "cost") && c.active)
                     .map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
@@ -131,13 +132,11 @@ export default async function NewEntryPage({ searchParams }: Props) {
             </>
           )}
           {foreign ? (
-            <FormField
-              name="fx_rate"
-              label={`Rate to ${settings.baseCurrency}`}
-              hint={`Only for accounts not in ${settings.baseCurrency}: the ${settings.baseCurrency} value of 1 unit. Leave empty to use the latest rate in Settings.`}
-            >
-              <Input inputMode="decimal" autoComplete="off" />
-            </FormField>
+            <RateField
+              main={settings.baseCurrency}
+              other={foreign}
+              hint={`Only for accounts in ${foreign}. Leave empty to use the latest rate in Settings.`}
+            />
           ) : null}
         </div>
         <FormField name="memo" label="Note">

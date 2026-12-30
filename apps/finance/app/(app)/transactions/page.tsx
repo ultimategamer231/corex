@@ -22,6 +22,7 @@ import { memberHas, requireRoles } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Transactions" };
 
+const KINDS = { income: "in", expense: "out", transfer: "transfer" } as const;
 const TYPES = { income: "Income", expense: "Expense", transfer: "Transfer" } as const;
 
 type Props = {
@@ -47,20 +48,20 @@ export default async function TransactionsPage({ searchParams }: Props) {
   const page = pageFrom(params.page);
 
   let query = supabase
-    .from("transactions")
+    .from("money_entries")
     .select(
-      "id, type, date, amount_minor, currency, memo, status, reversal_of_id, account_id, to_account_id, categories(name), counterparties(name)",
+      `id, kind, for_kind, entry_date, amount_minor, currency, memo, status, account_id, to_account_id, money_entry_parts${category ? "!inner" : ""}(account_id), counterparties(name)`,
       { count: "exact" },
     )
-    .gte("date", period.from)
-    .lte("date", period.to)
-    .order("date", { ascending: false })
+    .gte("entry_date", period.from)
+    .lte("entry_date", period.to)
+    .order("entry_date", { ascending: false })
     .order("created_at", { ascending: false })
     .order("id")
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
-  if (type) query = query.eq("type", type);
+  if (type) query = query.eq("kind", KINDS[type]);
   if (account) query = query.or(`account_id.eq.${account},to_account_id.eq.${account}`);
-  if (category) query = query.eq("category_id", category);
+  if (category) query = query.eq("money_entry_parts.account_id", category);
   const [result, accounts, categories] = await Promise.all([
     query,
     loadAccounts(supabase),
@@ -68,6 +69,7 @@ export default async function TransactionsPage({ searchParams }: Props) {
   ]);
   const entries = rows(result);
   const accountName = new Map(accounts.map((a) => [a.id, a.name]));
+  const categoryName = new Map(categories.map((c) => [c.id, c.name]));
   const filters = {
     ...(type ? { type } : {}),
     ...(account ? { account } : {}),
@@ -140,7 +142,7 @@ export default async function TransactionsPage({ searchParams }: Props) {
             <option value="">All categories</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name} ({c.type})
+                {c.name} ({c.type === "income" ? "income" : "expense"})
               </option>
             ))}
           </Select>
@@ -178,26 +180,34 @@ export default async function TransactionsPage({ searchParams }: Props) {
               </thead>
               <tbody>
                 {entries.map((t) => {
+                  const kind =
+                    t.kind === "in" ? "income" : t.kind === "out" ? "expense" : "transfer";
                   const what =
-                    t.type === "transfer"
+                    kind === "transfer"
                       ? `Transfer to ${accountName.get(t.to_account_id ?? "") ?? ""}`
-                      : [t.categories?.name, t.counterparties?.name].filter(Boolean).join(", ");
-                  const sign = t.type === "income" ? "" : t.type === "expense" ? "−" : "";
+                      : [
+                          t.for_kind === "sales_payment"
+                            ? "Payment of an invoice"
+                            : t.money_entry_parts
+                                .map((p) => categoryName.get(p.account_id))
+                                .filter(Boolean)
+                                .join(", "),
+                          t.counterparties?.name,
+                        ]
+                          .filter(Boolean)
+                          .join(", ");
+                  const sign = kind === "expense" ? "−" : "";
                   return (
                     <tr key={t.id}>
-                      <Td className="whitespace-nowrap">{date(t.date, settings.timezone)}</Td>
+                      <Td className="whitespace-nowrap">{date(t.entry_date, settings.timezone)}</Td>
                       <Td>
                         <Link
                           className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline"
                           href={`/transactions/${t.id}`}
                         >
-                          {what || TYPES[t.type as keyof typeof TYPES]}
+                          {what || TYPES[kind]}
                         </Link>
-                        {t.reversal_of_id ? (
-                          <Badge variant="warning" className="ml-2">
-                            Reversal
-                          </Badge>
-                        ) : t.status === "void" ? (
+                        {t.status === "void" ? (
                           <Badge variant="danger" className="ml-2">
                             Void
                           </Badge>
@@ -206,7 +216,7 @@ export default async function TransactionsPage({ searchParams }: Props) {
                       </Td>
                       <Td>{accountName.get(t.account_id)}</Td>
                       <Td className="text-right whitespace-nowrap">
-                        <span className="sr-only">{TYPES[t.type as keyof typeof TYPES]} </span>
+                        <span className="sr-only">{TYPES[kind]} </span>
                         {sign}
                         {money(t.amount_minor, t.currency)}
                       </Td>

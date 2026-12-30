@@ -87,10 +87,16 @@ beforeAll(async () => {
     `insert into ${schemaB}.memberships (user_id, role, display_name) values ($1, 'owner', 'B')`,
     [userB],
   );
+  // Client B's books, with a sent invoice in them.
+  await sql.unsafe(
+    `select ${schemaB}.start_books('shop', 'LR', 'USD', 'Africa/Monrovia', 1, '2026-01-01')`,
+  );
   await sql.unsafe(
     `with c as (insert into ${schemaB}.counterparties (name, type) values ('Test customer', 'customer') returning id)
-     insert into ${schemaB}.invoices (party_type, party_id, currency) select 'counterparty', c.id, 'LRD' from c`,
+     select ${schemaB}.save_sales_invoice(gen_random_uuid(), c.id, 'USD', null, null, jsonb_build_array(
+       jsonb_build_object('description', 'Rice', 'quantity', '1', 'price', 2500))) from c`,
   );
+  await sql.unsafe(`select ${schemaB}.issue_sales_invoice(id) from ${schemaB}.sales_invoices`);
   clientA = await signedIn(emails.a);
   anon = anonClient();
   await waitForExposure(clientA);
@@ -116,14 +122,22 @@ describe("a signed-in user of client A", () => {
     expect(data).toEqual([{ org_name: "Client A College" }]);
   });
 
-  it.each(["settings", "memberships", "invoices", "audit_events", "announcements", "files"])(
-    "receives no rows from client B's %s",
-    async (table) => {
-      const { data, error } = await clientA.schema(schemaB).from(table).select("*");
-      expect(error).toBeNull();
-      expect(data).toEqual([]);
-    },
-  );
+  it.each([
+    "settings",
+    "memberships",
+    "counterparties",
+    "sales_invoices",
+    "sales_lines",
+    "journal_entries",
+    "journal_lines",
+    "audit_events",
+    "announcements",
+    "files",
+  ])("receives no rows from client B's %s", async (table) => {
+    const { data, error } = await clientA.schema(schemaB).from(table).select("*");
+    expect(error).toBeNull();
+    expect(data).toEqual([]);
+  });
 
   it("cannot change client B's settings", async () => {
     const { data, error } = await clientA

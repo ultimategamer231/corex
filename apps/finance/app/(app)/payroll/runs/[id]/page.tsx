@@ -7,6 +7,7 @@ import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
+import { RateField } from "@/components/rate-field";
 import { ConfirmAction } from "@corex/product/components/confirm-action";
 import { Section } from "@corex/product/components/section";
 import { loadAccounts, loadCategories } from "@/lib/finance";
@@ -53,7 +54,8 @@ export default async function PayrollRunPage({ params }: Props) {
   const s = runStatus(run.status);
   const totals = totalsByCurrency(slips);
   const currencies = totals.filter(([, v]) => v > 0).map(([c]) => c);
-  const expense = categories.filter((c) => c.type === "expense" && c.active);
+  const expense = categories.filter((c) => c.type === "cost" && c.active);
+  const foreign = currencies.find((c) => c !== settings.baseCurrency);
   const title = monthLabel(run.period_month);
 
   return (
@@ -190,7 +192,7 @@ export default async function PayrollRunPage({ params }: Props) {
                     <Input type="date" defaultValue={todayIso(settings.timezone)} />
                   </FormField>
                   <FormField name="category_id" label="Expense category" required>
-                    <Select defaultValue={expense.find((c) => c.name === "Salaries")?.id ?? ""}>
+                    <Select defaultValue={expense.find((c) => c.key === "salaries")?.id ?? ""}>
                       <option value="">Choose a category</option>
                       {expense.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -219,14 +221,12 @@ export default async function PayrollRunPage({ params }: Props) {
                       </FormField>
                     );
                   })}
-                  {currencies.some((c) => c !== settings.baseCurrency) ? (
-                    <FormField
-                      name="fx_rate"
-                      label={`Rate to ${settings.baseCurrency}`}
-                      hint="For salaries not in the base currency. Leave empty to use the latest rate in Settings."
-                    >
-                      <Input inputMode="decimal" />
-                    </FormField>
+                  {foreign ? (
+                    <RateField
+                      main={settings.baseCurrency}
+                      other={foreign}
+                      hint={`For salaries in ${foreign}. Leave empty to use the latest rate in Settings.`}
+                    />
                   ) : null}
                 </div>
                 <div>

@@ -934,6 +934,22 @@ The plan with the open decisions, each with my suggestion, is in [finance-plan.m
 
 **FINANCE-14. The lines of an entry are not in the activity log.** An entry can never be changed or deleted, and it names the person, the time and the device. Copying every line into the log would double the size of the books for nothing.
 
+**FINANCE-15. Every movement of money is one entry.** Money in, money out, transfers, payments of invoices and paid salaries are kept in one list. So a cash box can never show something else than the entries under it.
+
+**FINANCE-16. A cancelled entry is one line, no longer two.** Before, cancelling added a second line called "reversal". Now the entry is marked as cancelled with the reason, and the books hold both sides. Old links to a reversal open the original.
+
+**FINANCE-17. The income category belongs to the line of an invoice.** Before, it was chosen when the money came. Now an invoice counts under the right category from the day it is sent, and one invoice can have several categories.
+
+**FINANCE-18. The reports of today stay as they are: money counts when it came in.** When an invoice is paid in parts, each part is spread over its lines, and the last part takes the rest, so every line ends at exactly its amount. The other way, counting an invoice when it is sent, comes with the new reports.
+
+**FINANCE-19. A payment cannot be dated before its invoice.** Otherwise a customer would owe less than nothing for some days. Money that comes before the invoice is a deposit, which comes with the block for selling.
+
+**FINANCE-20. Moving over checks itself and stops when one figure differs.** It compares each account for each day, each category for each month, each invoice, each receipt, the salaries and the photos. The result stays in the database.
+
+**FINANCE-21. The rate for old figures that never had one.** Starting balances and unpaid invoices in another currency had no saved rate. They take the last rate saved before that day, else the first one after it, else the rate of the first entry. Without any rate the move stops and asks for one.
+
+**FINANCE-22. A rate is asked the way people say it:** "How many LRD for 1 USD?". Entries that wait on a phone since before the change still go through with their old way.
+
 ## What Claude always leaves to you
 
 - Spending money

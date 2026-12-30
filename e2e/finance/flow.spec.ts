@@ -82,12 +82,17 @@ test("income, an expense with a receipt photo and a transfer update the balances
   await expect(page.getByRole("row", { name: /E2E Bank/ })).toContainText("US$200.00");
 });
 
-test("voiding an entry adds a reversal and restores the balance", async ({ page }) => {
+test("voiding an entry books it back and restores the balance", async ({ page }) => {
   await signInAs(page, "owner");
-  await record(page, "expense", { amount: "35", account: "E2E Cash", category: "Transport" });
+  await record(page, "expense", {
+    amount: "35",
+    account: "E2E Cash",
+    category: "Transport and travel",
+  });
   await confirm(page, "Void entry", "Void entry", "Entered by mistake");
   await expect(page.getByText("Void: Entered by mistake")).toBeVisible();
-  await expect(page.getByRole("link", { name: "See the reversal" })).toBeVisible();
+  await expect(page.getByText(/^Booked back on \d/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Void entry" })).toHaveCount(0);
   await open(page, "/accounts");
   await expect(page.getByRole("row", { name: /E2E Cash/ })).toContainText("US$280.00");
 });
@@ -106,8 +111,17 @@ test("an invoice is issued and partly paid into an account", async ({ page }) =>
   await line.getByLabel("Description").fill("Rice, 25 kg bags");
   await line.getByLabel("Quantity").fill("2");
   await line.getByLabel("Unit price (USD)").fill("150");
+  await expect(line.getByLabel("Income category").locator("option:checked")).toHaveText("Sales");
   await line.getByRole("button", { name: "Add line" }).click();
   await expect(page.getByRole("row", { name: /Rice, 25 kg bags/ })).toContainText("US$300.00");
+  // A second line under another category, added by mistake and taken out again.
+  await line.getByLabel("Description").fill("Delivery");
+  await line.getByLabel("Unit price (USD)").fill("25");
+  await line.getByLabel("Income category").selectOption({ label: "Delivery fees" });
+  await line.getByRole("button", { name: "Add line" }).click();
+  await expect(page.getByRole("row", { name: /^Total/ })).toContainText("US$325.00");
+  await confirm(page, "Remove Delivery", "Remove");
+  await expect(page.getByRole("row", { name: /^Total/ })).toContainText("US$300.00");
   await confirm(page, "Issue invoice", "Issue invoice");
   await expect(page.getByRole("heading", { level: 1, name: /Invoice No\. \d+/ })).toBeVisible();
 
@@ -115,7 +129,6 @@ test("an invoice is issued and partly paid into an account", async ({ page }) =>
   await pay.getByLabel("Amount (USD)").fill("100");
   await pay.getByLabel("Method").selectOption({ label: "Mobile money" });
   await pay.getByLabel("Paid into").selectOption({ label: "E2E Bank" });
-  await pay.getByLabel("Income category").selectOption({ label: "Sales" });
   await pay.getByRole("button", { name: "Record payment" }).click();
   await expect(pay.getByText(/Payment recorded\. Receipt RCT-\d{6} issued\./)).toBeVisible();
   await expect(page.getByText("Part paid")).toBeVisible();
@@ -124,6 +137,10 @@ test("an invoice is issued and partly paid into an account", async ({ page }) =>
     (await page.getByRole("link", { name: "Invoice PDF" }).getAttribute("href")) ?? "",
   );
   expect(pdf.headers()["content-type"]).toBe("application/pdf");
+  const receipt = await page.request.get(
+    (await page.getByRole("link", { name: /^RCT-/ }).getAttribute("href")) ?? "",
+  );
+  expect(receipt.headers()["content-type"]).toBe("application/pdf");
 
   // Phones show the invoice list as cards instead of the table.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -183,11 +200,15 @@ test("Staff record entries but cannot reach payroll, reports or exports (FIN-07)
   const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
   await expect(nav.getByRole("link", { name: "Payroll" })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: "Reports" })).toHaveCount(0);
-  await record(page, "expense", { amount: "12.50", account: "Cash box", category: "Supplies" });
+  await record(page, "expense", {
+    amount: "12.50",
+    account: "Cash box",
+    category: "Office supplies",
+  });
   for (const path of ["/payroll", "/reports", "/reports/export?format=xlsx", "/settings"]) {
     expect((await page.request.get(path)).status(), path).toBe(404);
   }
   await open(page, "/transactions");
-  await expect(page.getByRole("link", { name: "Supplies" })).toHaveCount(1);
+  await expect(page.getByRole("link", { name: "Office supplies" })).toHaveCount(1);
   await expect(page.getByRole("link", { name: "Rent" })).toHaveCount(0);
 });

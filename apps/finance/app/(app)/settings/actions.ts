@@ -25,8 +25,8 @@ const settingsSchema = z.object({
 });
 
 /**
- * Organization details (CORE-01). The base currency can change only before the first
- * entry, since every entry keeps its rate to the base currency (FIN-03).
+ * Organization details (CORE-01). The base currency can change only before the
+ * books start, since every entry keeps its value in it (FIN-03).
  */
 export async function saveSettings(_p: FormState, formData: FormData): Promise<FormState> {
   return runAction(
@@ -35,14 +35,9 @@ export async function saveSettings(_p: FormState, formData: FormData): Promise<F
     async (d, { supabase }) => {
       const current = await getSettings();
       if (d.base_currency !== current.baseCurrency) {
-        const { count } = await supabase
-          .from("transactions")
-          .select("id", { count: "exact", head: true });
-        if ((count ?? 0) > 0) {
-          throw new ActionError(
-            "The base currency cannot change after entries have been recorded.",
-          );
-        }
+        const { data: started } = await supabase.from("business").select("main_currency");
+        if (started?.length)
+          throw new ActionError("The base currency cannot change once the books have started.");
       }
       must(
         await supabase
@@ -73,7 +68,12 @@ export async function addCategory(_p: FormState, formData: FormData): Promise<Fo
     formData,
     { roles: MANAGER, schema: categorySchema, revalidate: ["/settings"] },
     async (d, { supabase }) => {
-      must(await supabase.from("categories").insert(d));
+      must(
+        await supabase.rpc("add_category", {
+          p_name: d.name,
+          p_type: d.type === "income" ? "income" : "cost",
+        }),
+      );
       return `Category ${d.name} added.`;
     },
   );
@@ -88,12 +88,7 @@ export async function setCategoryActive(_p: FormState, formData: FormData): Prom
       revalidate: ["/settings"],
     },
     async (d, { supabase }) => {
-      must(
-        await supabase
-          .from("categories")
-          .update({ active: d.active === "true" })
-          .eq("id", d.id),
-      );
+      must(await supabase.rpc("show_category", { p_id: d.id, p_shown: d.active === "true" }));
       return d.active === "true" ? "Category back in use." : "Category hidden from new entries.";
     },
   );

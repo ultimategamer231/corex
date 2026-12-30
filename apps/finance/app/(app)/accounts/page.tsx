@@ -7,6 +7,7 @@ import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
+import { RateField } from "@/components/rate-field";
 import { ConfirmAction } from "@corex/product/components/confirm-action";
 import { Section } from "@corex/product/components/section";
 import { ACCOUNT_TYPES, loadAccounts } from "@/lib/finance";
@@ -22,6 +23,7 @@ export default async function AccountsPage() {
   const { supabase } = await requireRoles(MANAGER);
   const settings = await getSettings();
   const accounts = await loadAccounts(supabase);
+  const foreign = settings.enabledCurrencies.find((c) => c !== settings.baseCurrency);
   return (
     <>
       <PageHeader
@@ -68,7 +70,7 @@ export default async function AccountsPage() {
                       </Link>
                       <ConfirmAction
                         action={setAccountActive}
-                        fields={{ id: a.id, active: a.active ? "false" : "true" }}
+                        fields={{ id: a.id, name: a.name, active: a.active ? "false" : "true" }}
                         triggerLabel={a.active ? `Close ${a.name}` : `Reopen ${a.name}`}
                         title={a.active ? `Close ${a.name}?` : `Reopen ${a.name}?`}
                         description={
@@ -93,6 +95,7 @@ export default async function AccountsPage() {
             aria-label="Add an account"
             className="max-w-3xl rounded-xl border border-border bg-background p-5"
           >
+            <input type="hidden" name="id" value={crypto.randomUUID()} />
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField name="name" label="Name" required>
                 <Input />
@@ -126,6 +129,13 @@ export default async function AccountsPage() {
               <FormField name="opened_on" label="Opening date" required>
                 <Input type="date" defaultValue={todayIso(settings.timezone)} />
               </FormField>
+              {foreign ? (
+                <RateField
+                  main={settings.baseCurrency}
+                  other={foreign}
+                  hint={`Only for accounts in ${foreign}. Leave empty to use the latest rate in Settings.`}
+                />
+              ) : null}
             </div>
             <div>
               <SubmitButton>Add account</SubmitButton>

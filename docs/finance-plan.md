@@ -574,7 +574,7 @@ Each block ends with tests, a check for faults and a push. The database rules co
 **Release 1: Basic, the books and everyday work**
 
 - [x] **F1. The ledger:** any currency, rounding, business year and time zone, chart of accounts for five kinds of business, entries, months, the place for grants. FIN-09, 10, 14 to 16, 64, 65
-- [ ] **F2. Moving over:** today's entries, invoices and payroll into the ledger, the check before and after, all screens of today working on the new books. FIN-11
+- [x] **F2. Moving over:** today's entries, invoices and payroll into the ledger, the check before and after, all screens of today working on the new books. FIN-11
 - [ ] **F3. The new look:** colors, fonts, page frame, side menu, phone menu, tables with pages, buttons that show their work, all words in one place, the owner's and the accountant's home, contrast test. FIN-93 to 95
 - [ ] **F4. Everyday money, and one thin line without internet.** First: an allowed device, one expense and one invoice made without internet, the number series, sending, booking, and one report on the device; and the speed with 50,000 entries. Then: money in and out, split, photos, transfers between currencies, cash in a foreign currency, money given to staff, customers and suppliers with statements, starting balances. FIN-12, 13, 17, 29, 63, 72, 83
 - [ ] **F5. Selling:** items, quotes, invoices, tax lines, discounts, deposits, credit notes, refunds, PDF with the client's look, private link, how to pay, "I have paid", WhatsApp, the place for a tax office number. FIN-18 to 21, 87 to 89, 91, 96. An accountant sees the mock-up before this block; F1 to F4 do not wait for it

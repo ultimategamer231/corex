@@ -37,7 +37,7 @@ test("sample entries cannot be voided, the visitor's own can", async ({ page }) 
     .selectOption({ label: "Cash box (USD)" });
   await form
     .getByRole("combobox", { name: "Category", exact: true })
-    .selectOption({ label: "Transport" });
+    .selectOption({ label: "Transport and travel" });
   await form.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Entry saved.")).toBeVisible();
   await confirm(page, "Void entry", "Void entry", "Visitor test");

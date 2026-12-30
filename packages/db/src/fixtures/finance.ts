@@ -66,16 +66,7 @@ export async function seedFinanceFixture(
   }
 
   await sql.unsafe(
-    `insert into ${s}.accounts (name, type, currency, opening_balance_minor, opened_on) values
-     ('Cash box', 'cash', 'USD', 50000, current_date - 90),
-     ('Bank account (USD)', 'bank', 'USD', 1250000, current_date - 90),
-     ('Mobile money (LRD)', 'mobile_money', 'LRD', 7500000, current_date - 90)`,
-  );
-  await sql.unsafe(
-    `insert into ${s}.categories (name, type) values
-     ('Sales', 'income'), ('Services', 'income'), ('Other income', 'income'),
-     ('Rent', 'expense'), ('Salaries', 'expense'), ('Utilities', 'expense'),
-     ('Transport', 'expense'), ('Supplies', 'expense')`,
+    `select ${s}.start_books('shop', 'LR', 'USD', 'Africa/Monrovia', 1, date_trunc('year', current_date - 400)::date)`,
   );
   await sql.unsafe(
     `insert into ${s}.counterparties (name, type, phone, email) values
@@ -96,21 +87,38 @@ export async function seedFinanceFixture(
     if (!row) throw new Error(`no ${table} ${name}`);
     return row.id;
   };
+  for (const [name, type, currency, opening] of [
+    ["Cash box", "cash", "USD", 50_000],
+    ["Bank account (USD)", "bank", "USD", 1_250_000],
+    ["Mobile money (LRD)", "mobile_money", "LRD", 7_500_000],
+  ] as const)
+    await sql.unsafe(
+      `select ${s}.add_money_account(null, $1, $2, $3, $4, current_date - 90, $5, $6)`,
+      [name, type, currency, opening, currency === "LRD" ? 190 : null, currency === "LRD"],
+    );
   const cash = await id("accounts", "Cash box");
   const bank = await id("accounts", "Bank account (USD)");
   const mobile = await id("accounts", "Mobile money (LRD)");
   const entries: [string, number, string, number, string, string][] = [
-    ["income", -40, bank, 320000, "Sales", "Wholesale rice order"],
-    ["income", -20, cash, 85000, "Sales", "Shop sales"],
-    ["income", -15, mobile, 9500000, "Services", "Delivery service"],
-    ["expense", -30, bank, 150000, "Rent", "Warehouse rent"],
-    ["expense", -10, mobile, 1200000, "Utilities", "Electricity"],
-    ["expense", -5, cash, 25000, "Transport", "Fuel"],
+    ["in", -40, bank, 320000, "Sales", "Wholesale rice order"],
+    ["in", -20, cash, 85000, "Sales", "Shop sales"],
+    ["in", -15, mobile, 9500000, "Delivery fees", "Delivery service"],
+    ["out", -30, bank, 150000, "Rent", "Warehouse rent"],
+    ["out", -10, mobile, 1200000, "Electricity and water", "Electricity"],
+    ["out", -5, cash, 25000, "Transport and travel", "Fuel"],
   ];
   for (const [type, days, account, amount, category, memo] of entries) {
     await sql.unsafe(
-      `select ${s}.record_transaction($1, $2, current_date + $3::int, $4, $5, $6, null, null, null, $7)`,
-      [randomUUID(), type, days, account, amount, await id("categories", category), memo],
+      `select ${s}.record_money($1, $2, current_date + $3::int, $4, $5, $6::text::jsonb, null, $7)`,
+      [
+        randomUUID(),
+        type,
+        days,
+        account,
+        amount,
+        JSON.stringify([{ account: await id("chart_accounts", category), amount }]),
+        memo,
+      ],
     );
   }
 

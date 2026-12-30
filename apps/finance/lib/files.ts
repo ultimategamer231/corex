@@ -36,7 +36,7 @@ export async function uploadReceipt(file: File, ownerId: string, userId: string)
     .from("files")
     .insert({
       bucket_path: path,
-      owner_table: "transactions",
+      owner_table: "money_entries",
       owner_id: ownerId,
       mime_type: file.type,
       size_bytes: file.size,

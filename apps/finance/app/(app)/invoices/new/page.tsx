@@ -39,6 +39,7 @@ export default async function NewInvoicePage() {
           aria-label="New invoice"
           className="max-w-2xl rounded-xl border border-border bg-background p-5"
         >
+          <input type="hidden" name="id" value={crypto.randomUUID()} />
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField name="party_id" label="Customer" required>
               <Select defaultValue="">
