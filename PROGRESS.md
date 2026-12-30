@@ -19,7 +19,7 @@ Updated 29 December 2026. The release with the School demo upgrade, Corex Loyalt
 | Corex Tools (free tools)                               | Built and audited; merged 26 December 2026. Waits for its Vercel project (owner-todo part 12)                                                            | `docs/tools-plan.md`, `apps/tools/README.md`               |
 | Corex Admin for Android                                | Blocks M1 to M4 built and merged; **not yet run on a real phone**; M5 remains                                                                            | `docs/admin-android-plan.md` (status at the top)           |
 
-**What is next:** the owner puts Corex Tools online (owner-todo part 12), and starts the review session (part 11). Next products: Susu & Savings, then Shop & Stock. Then the College upgrade, when the owner has chosen from the ideas.
+**What is next:** the Point of sale and the new Finance system, each built by its own session on its own branch, and checked and released from here. Then Susu & Savings, the review session (owner-todo part 11), and the College upgrade when the owner has chosen from the ideas.
 
 **Paused: the Android app, in order**
 
@@ -270,6 +270,7 @@ Updated 29 December 2026. The release with the School demo upgrade, Corex Loyalt
 - **New Finance system** (2026-12-29, owner) Finance becomes a complete accounting system (`claude/finance`, built by another session), which lifts the Finance lines of SPEC.md 9 and 13: a ledger behind simple screens, any currency and tax, working without internet first, statement upload with a place for bank syncing, paying bills and salaries, three packages (Basic, Business, NGO). A closed month is corrected in the open month; only the Owner can reopen it, for three days, with a reason.
 - **Corex Tools online** (2026-12-30) tools.corexlr.com answers. The tools were checked live with 60 browser tests, and nothing typed is sent. The owner repaired the database settings of the Vercel project; the email with the code is still refused, and `mail.ts` now logs why (number and short name only). The owner repaired the email settings too: since 04:58 UTC the code is sent. On the way the hotel's message times were corrected: at night, before the hotel's day begins, a message sent a minute ago said "Tomorrow" (`momentWords` now uses the clock).
 - **A save leaves the service worker alone** (2026-12-30) A page of the Church app stood still in GitHub's browser tests, as one of the Hotel app did on 28 December. Both times a save had thrown away the prerendered service worker (`revalidatePath("/", "layout")`), and a new one took over in the middle of the visit. Fixed for all six systems with `refreshPages` (`packages/product/src/refresh.ts`), a lint rule and a check in `e2e/church/giving.spec.ts`. The standing still itself did not come back in about 270 local tries, so its last step inside the browser is not proven.
+- **Released** (2026-12-30, PR #74, `9f7d1e3`) The website's footer and the hub link to Corex Tools (checked live on a phone and a computer), and Corex Admin's status check watches it. With it: the hotel's message times and the service worker fix.
 
 ## Owner answers (2026-10-23, 2026-10-24)
 
