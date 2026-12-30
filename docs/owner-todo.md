@@ -19,7 +19,7 @@ Only the things that need you. Claude updates this list after every block of wor
 | 9. Monthly billing        | Today                                    | Ready for you |
 | 10. New designs and rules | Today                                    | Ready for you |
 | 11. The review session    | Now: Hotel and Tools are finished        | Ready for you |
-| 12. Corex Tools           | Online. Repair the accounts (step 2)     | Ready for you |
+| 12. Corex Tools           | Online. Try it yourself, 15 minutes      | Ready for you |
 | 13. Susu & Savings        | Waits until the point of sale is shown   | On hold       |
 | 14. Point of sale         | First now, for a client's demo           | Ready for you |
 | 15. New Finance system    | Beside the point of sale                 | Ready for you |
@@ -344,7 +344,7 @@ About 20 minutes. The live database is ready for it.
   - **Add New**, **Project**, and choose the `corex` repository.
   - Name: `corex-tools`
   - Root Directory: `apps/tools`
-- [ ] **Step 2. Add its settings**
+- [x] **Step 2. Add its settings** (checked on 30 December: the accounts work and the code is sent)
   - In Vercel: the project, **Settings**, **Environment Variables**, **Add**. Tick **Production**.
   - Copy and paste these four, exactly as they are:
     - `NEXT_PUBLIC_SITE_URL` = `https://tools.corexlr.com`
@@ -356,16 +356,15 @@ About 20 minutes. The live database is ready for it.
     - `SUPABASE_SERVICE_ROLE_KEY`: **API Keys**, the **secret** key. Not the publishable one
     - `RESEND_API_KEY`: make a new key in Resend, only for sending. Name it `corex-tools`
   - Then **Deployments**, the three dots next to the newest one, **Redeploy**. Settings work only after that.
-  - **30 December: the database settings are right now. The email with the code is still refused.** Check `RESEND_API_KEY` (starts with `re_`) and `EMAIL_FROM` (exactly as above, without quotes), both ticked for **Production**. Then **Redeploy** and wait until it says **Ready**
 - [x] **Step 3. Give it its address**
   - In Vercel: the project, **Settings**, **Domains**, add `tools.corexlr.com`.
   - In Cloudflare: add a **CNAME** named `tools` to the address Vercel shows, with a grey cloud.
   - Supabase needs no address for Tools: it has a sign-in of its own, with a code by email
-- [ ] **Step 4. Tell Claude that the accounts are repaired.** Then the website and the Business Hub show their links to the tools
+- [x] **Step 4. The links.** The website and the Business Hub show the tools
 
 ### When it is online
 
-- [ ] **Add one record in Cloudflare,** so that fewer emails land in Spam: type **TXT**, name `_dmarc`, content `v=DMARC1; p=none;`. It is missing today, and it helps the emails of all systems
+- [x] **Add one record in Cloudflare,** so that fewer emails land in Spam: type **TXT**, name `_dmarc`, content `v=DMARC1; p=none;` (seen on 30 December)
 - [ ] **Send a link to a tool to yourself on WhatsApp** and look at the picture that comes with it
 - [ ] **Try the account:** make one with your own email, look whether the code lands in the inbox or in Spam, and tell Claude
 - [ ] **Read the privacy page** (tools.corexlr.com/privacy) once and say whether anything in it should be different

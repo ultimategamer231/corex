@@ -8,7 +8,6 @@ import type { MessageKind } from "@/lib/messages";
 import { getChannels, getRoomNumbers, writeMessages } from "@/lib/messages-data";
 import { getSettings } from "@/lib/org";
 import { getSession } from "@/lib/session";
-import { getToday } from "@/lib/today";
 import { MessageDialog } from "./message-dialog";
 
 /**
@@ -30,7 +29,7 @@ export async function MessageButton({
   const channels = await getChannels();
   if (!channels.whatsapp && !channels.sms) return null;
   const { supabase } = await getSession();
-  const [[message], last, rooms, { timezone }, today] = await Promise.all([
+  const [[message], last, rooms, { timezone }] = await Promise.all([
     writeMessages([{ kind, ref: about }]),
     supabase
       .from("messages")
@@ -44,7 +43,6 @@ export async function MessageButton({
       .then(rows),
     getRoomNumbers(),
     getSettings(),
-    getToday(),
   ]);
   if (!message?.number) return null;
   const { ref, name, guest, number, text, phone } = message;
@@ -52,7 +50,7 @@ export async function MessageButton({
     <MessageDialog
       label={children}
       size={size}
-      detail={`${formatPhone(phone)}. ${last ? `Last sent: ${momentWords(last.sent_at, timezone, today)}.` : "Not sent yet."}`}
+      detail={`${formatPhone(phone)}. ${last ? `Last sent: ${momentWords(last.sent_at, timezone, new Date())}.` : "Not sent yet."}`}
       message={{ kind, ref, name, guest, number, text }}
       channels={{ whatsapp: channels.whatsapp, sms: channels.sms }}
       rooms={rooms}

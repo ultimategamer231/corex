@@ -61,10 +61,14 @@ const dayWords = (day: string, today?: string) =>
         ? fullDay(day)
         : shortDay(day);
 
-/** "Today, 14:20" */
-export function momentWords(at: string, timezone: string, today?: string): string {
+/**
+ * "Today, 14:20", for a moment next to its time. Today is the day on the clock here: the
+ * hotel's own day (`getToday`) is still yesterday at 04:00, and a message sent a minute ago
+ * would be from "Tomorrow, 04:00". Without `now` the day is always written out.
+ */
+export function momentWords(at: string, timezone: string, now?: Date): string {
   const { day, time } = localTime(at, timezone);
-  return `${dayWords(day, today)}, ${time}`;
+  return `${dayWords(day, now && localTime(now, timezone).day)}, ${time}`;
 }
 
 /** "Sat 16 Jan, 12:00 to 24:00", "Tue 26 Jan, 09:00 to Wed 27 Jan, 17:00", "Today, ...". */
