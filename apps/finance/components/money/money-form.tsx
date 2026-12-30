@@ -9,6 +9,7 @@ import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { CARD } from "@/components/card";
 import { minorOf } from "@/lib/amounts";
 import { showFor } from "@/lib/show";
+import type { Tax } from "@/lib/tax-rates";
 import { words } from "@/words";
 import { AmountField, type MoneyPlace, PersonField, PlaceOptions, RateInput } from "./fields";
 import { type Choice } from "./options";
@@ -21,7 +22,7 @@ const W = words.money;
 export type EntryValues = {
   account: string;
   amount: string;
-  parts: { account: string; amount: string }[];
+  parts: { account: string; amount: string; tax: string; taxAmount: string }[];
   person: string;
   date: string;
   memo: string;
@@ -35,6 +36,7 @@ export function MoneyForm({
   id,
   places,
   categories,
+  taxes,
   people,
   main,
   country,
@@ -47,6 +49,7 @@ export function MoneyForm({
   id: string;
   places: MoneyPlace[];
   categories: Choice[];
+  taxes: Tax[];
   people: Choice[];
   main: string;
   country: string;
@@ -58,6 +61,7 @@ export function MoneyForm({
   const top = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState(start.account);
   const [amount, setAmount] = useState(start.amount);
+  const [date, setDate] = useState(start.date);
   const [person, setPerson] = useState(start.person);
   const first = () => start.parts.map((p, key): Part => ({ key, ...p }));
   const [parts, setParts] = useState<Part[]>(first);
@@ -65,7 +69,7 @@ export function MoneyForm({
     // The account and the day stay: the next receipt is often from the same box.
     setAmount("");
     setPerson("");
-    setParts([{ key: 0, account: "", amount: "" }]);
+    setParts([{ key: 0, account: "", amount: "", tax: "", taxAmount: "" }]);
   });
 
   const show = useMemo(() => showFor(country), [country]);
@@ -95,11 +99,14 @@ export function MoneyForm({
             </Select>
           </FormField>
           <FormField name="date" label={W.date} required>
-            <Input type="date" defaultValue={start.date} max={today} />
+            <Input type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} />
           </FormField>
           <div className="sm:col-span-2">
             <Parts
               categories={categories}
+              taxes={taxes}
+              date={date}
+              asWritten={kind === "out"}
               parts={parts}
               onChange={setParts}
               total={amount}

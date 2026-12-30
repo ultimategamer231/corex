@@ -42,10 +42,27 @@ const line = (page: Page, label: string, n = 1) => page.getByLabel(`${label}, li
 /** The page of the newest document of this customer. */
 let invoice = "";
 
-test("the settings of selling: a tax, a look and what is sold", async ({ page }) => {
+test("the settings of selling: a tax, a look and what is sold", async ({ page }, testInfo) => {
   await signInAs(page, "owner");
   await open(page, "/settings/taxes");
-  await page.getByRole("button", { name: "Add a tax" }).click();
+  // The taxes found for the country count only after somebody said yes (FIN-25). A second
+  // try finds them saved already.
+  const found = page.getByRole("form", { name: "Start with the taxes of Liberia" });
+  if (await found.isVisible()) {
+    await fits(page, [testInfo, "finance-taxes-start"]);
+    const use = found.getByRole("button", { name: "Use these taxes" });
+    await use.click();
+    await expect(found.getByRole("alert")).toBeVisible();
+    await found.getByRole("checkbox").last().check();
+    await use.click();
+    const row = page.getByRole("row", { name: /GST/ });
+    await expect(row).toContainText("VAT 15% since 1 Jan 2027");
+    await expect(row).toContainText("Ministry of Finance");
+    await row.getByRole("button", { name: "Stop using it" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Stop using it" }).click();
+    await expect(row).toContainText("Not used");
+  }
+  await page.getByRole("button", { name: "Add a tax" }).first().click();
   const tax = page.getByRole("form", { name: "Add a tax" });
   await tax.getByLabel("Name").fill(VAT);
   await tax.getByLabel("Percent").fill("16");

@@ -12,7 +12,7 @@ Nothing has to be prepared. The company and the people in the pictures are made 
 4. **Bank and mobile money** (picture: matching the bank). How do your clients get their statement today: paper, PDF or Excel? What goes wrong most?
 5. **Cash** (picture: owner's dashboard). How often does a cash box have to be counted? How do you book money that was given to somebody to buy something?
 6. **Two currencies** (picture: owner's dashboard). Which exchange rate do you use, of which bank, and on which day? In which currency is the tax return?
-7. **Sales tax** (picture: tax summary). By which day must it be handed in and paid? Is the tax due when the invoice is sent or when it is paid? What happens if more was paid than collected?
+7. **Sales tax** (picture: tax summary). By which day must it be handed in and paid? Is the tax due when the invoice is sent or when it is paid? What happens if more was paid than collected? Does VAT really begin on 1 January 2027, or on 1 July 2027? Is there tax on a deposit before the invoice is written?
 8. **Salaries** (picture: payroll). When a salary is in US dollars, which rate is used for the income tax? How do you work it out for somebody who starts in June, gets a bonus or leaves? By which day must the lists be handed in?
 9. **Closing a month** (pictures: closing a month, opening it again). Do your clients close their months? Is it right that only the latest month can be opened again?
 10. **Reports** (pictures: profit and loss, balance sheet). Would the tax office, a bank and an auditor accept these? For how many years must papers be kept, and must they be on paper?

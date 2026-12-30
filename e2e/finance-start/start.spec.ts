@@ -44,6 +44,12 @@ test("the owner starts the books, and nobody gets in before", async ({ browser }
     .getByLabel("What kind of business is it?")
     .selectOption({ label: "Restaurant or food" });
   await owner.getByLabel("Country").selectOption({ label: "Kenya" });
+  // Nobody checked the rules of this country, and the page says so (FIN-92).
+  const unchecked = owner.getByText(/^Corex has not checked the rules of this country/);
+  await expect(unchecked).toBeVisible();
+  await owner.getByLabel("Country").selectOption({ label: "Liberia" });
+  await expect(unchecked).toBeHidden();
+  await owner.getByLabel("Country").selectOption({ label: "Kenya" });
   await owner.getByLabel("Time zone").selectOption("Africa/Nairobi");
   await owner.getByLabel("Main currency").selectOption("KES");
   await owner.getByLabel("First month of your business year").selectOption({ label: "July" });
@@ -57,6 +63,11 @@ test("the owner starts the books, and nobody gets in before", async ({ browser }
   await title(owner, /^Good /);
   await staff.goto("/");
   await title(staff, /^Good /);
+
+  // No tax is offered for a country nobody looked up.
+  await owner.goto("/settings/taxes");
+  await expect(unchecked).toBeVisible();
+  await expect(owner.getByRole("button", { name: "Use these taxes" })).toHaveCount(0);
 
   // Starting balances from two files (FIN-13): the difference is seen, then nothing is left open.
   const first = `${new Date().getUTCFullYear() - 1}-01-15`;

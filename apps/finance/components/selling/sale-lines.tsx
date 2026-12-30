@@ -15,7 +15,7 @@ import { PAGE_ROWS } from "@/lib/pages";
 import type { TypedLine } from "@/lib/sale-schema";
 import type { Item } from "@/lib/selling";
 import type { Show } from "@/lib/show";
-import { rateOn, type Tax } from "@/lib/tax-rates";
+import { type Tax, taxName } from "@/lib/tax-rates";
 import { words } from "@/words";
 
 const W = words.selling;
@@ -202,7 +202,7 @@ export function SaleLines({
                         .filter((t) => t.active || t.id === line.tax)
                         .map((t) => (
                           <option key={t.id} value={t.id}>
-                            {W.taxOf(t.name, show.figure(rateOn(t, date)?.percent ?? 0))}
+                            {taxName(t, date, show)}
                           </option>
                         ))}
                     </Select>
@@ -267,7 +267,9 @@ export function SaleLines({
                         <Figure
                           label={W.inLine(B.claim, n)}
                           value={line.claim ?? ""}
-                          placeholder="100"
+                          placeholder={show.figure(
+                            taxes.find((t) => t.id === line.tax)?.claim ?? 100,
+                          )}
                           onChange={(claim) => put(line.key, { claim })}
                         />
                       </Always>

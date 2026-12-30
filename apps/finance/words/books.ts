@@ -48,6 +48,8 @@ export const books = {
     credit_note: "Credit note",
     credit_use: "Credit used",
     money_account: "Starting balance",
+    tax_return: "Tax return",
+    tax_due: "Tax of what was paid",
     other: "Entry",
   },
   several: (n: number) => `${n} accounts`,

@@ -541,6 +541,7 @@ One message is one shop on one day:
 
 - The tax authority says it "is rolling out electronic fiscal devices to capture real-time transaction data, particularly in the merchandising sector". Source, December 2024: https://www.lra.gov.lr/lra-cg-jallah-outlines-liberias-path-to-automated-tax-system/
 - A newspaper wrote on 24 December 2026 that the authority brings free electronic invoicing and devices for shops with the new VAT. Source: https://allafrica.com/stories/202612240412.html
+- A company that sells invoicing software writes that devices are being given to selected taxpayers, and names "EFD Regulations 2021". Those regulations could not be read. Source: https://dddinvoices.com/learn/liberia-e-invoicing-in-2026-current-rules-and-what-to-prepare-for
 - No law, date or technical description was found on the pages of the authority. So nobody can say yet what such a device gives back.
 - **What we build:** a place on each invoice for a number, a code and a time that arrive later (FIN-91). No connection.
 - **For the sales talk:** a shop that must use such a device cannot leave it out because it uses Corex. This has to be said to the client.
@@ -551,6 +552,7 @@ These are starting settings with their source. A real accountant must confirm th
 
 - **VAT: 15% from 1 January 2027.** The signed Act of December 2024 lowers the rate from 18% to 15%. That explains the sources with 18%: they quote the older law of July 2024. Source: https://www.lra.gov.lr/wp-content/uploads/2025/02/ANACTT1.pdf
 - **The start date.** That Act says 1 July 2026 at the latest, but the tax authority and the Ministry of Finance both say 1 January 2027. No published law for the later date was found. Sources: https://www.lra.gov.lr/lra-commits-to-deepening-partnership-with-civil-society-on-revenue-mobilization/ and https://mfdp.gov.lr/uploads/documents/2026/11/draft-revenue-forecast-fy2027.pdf
+- **A doubt about the start:** one newer page speaks of a flyer of the tax authority with 1 July 2027. The flyer itself was not found. The product shows this doubt before anybody takes the rate. Source: https://www.lookuptax.com/docs/tax-identification-number/liberia-tax-id-guide
 - **Until then: GST 13%,** according to the same forecast of the Ministry. A newspaper adds that it was 12% before 1 May 2026, and that VAT is for businesses that sell for 20,000 US dollars a year or more. Both must be confirmed. Source: https://allafrica.com/stories/202612240412.html
 - **Income tax on salaries,** a year in Liberian dollars: nothing up to 70,000; 5% up to 200,000; 6,500 plus 15% up to 800,000; 96,500 plus 25% above. Source: PwC Worldwide Tax Summaries, reviewed 24 September 2026.
 - **Social security (NASSCORP):** 10% together, 4% from the employee and 6% from the employer.
@@ -579,7 +581,7 @@ Each block ends with tests, a check for faults and a push. The database rules co
 - [x] **F4. Everyday money, and one thin line without internet.** First: an allowed device, one expense and one invoice made without internet, the number series, sending, booking, and one report on the device; and the speed with 50,000 entries. Then: money in and out, split, photos, transfers between currencies, cash in a foreign currency, money given to staff, customers and suppliers with statements, starting balances. FIN-12, 13, 17, 29, 63, 72, 83. Measured with 50,000 entries on a slowed phone: first copy 8.6 s, page without internet 0.37 s, saving 0.2 s
 - [x] **F5. Selling:** items, quotes, invoices, tax lines, discounts, deposits, credit notes, refunds, PDF with the client's look, private link, how to pay, "I have paid", WhatsApp, the place for a tax office number. FIN-18 to 21, 87 to 89, 91, 96. The owner decided on 30 December 2026 not to wait for an accountant; the answers are added when they come
 - [x] **F6. Repeating, reminders and bills,** also customs bills, emails with the PDF, paying suppliers, credit with a supplier, open bills in the starting balances. FIN-22 to 24, 66
-- [ ] **F7. Sales tax:** settings, the start for Liberia, tax that is not claimable, tax due on payment, carried or asked back, a return in another currency, summary, filed. FIN-25, 26, 67 to 70, 92
+- [x] **F7. Sales tax:** settings, the start for Liberia, tax that is not claimable, tax due on payment, carried or asked back, a return in another currency, summary, filed. FIN-25, 26, 67 to 70, 92
 - [ ] **F8. Reports, and release 1:** all reports of Basic, both bases, compare, open every number, PDF and Excel, totals from other systems. Then the demo with its story and tours, the test year, a security audit and the handover. FIN-30, 31, 73 to 82, 84, 90
 
 Without internet, people go on working as today until release 2: new money in and out, with a photo. The new way is there and tested, but switched off.

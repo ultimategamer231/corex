@@ -39,7 +39,7 @@ export async function signInAs(
 export async function confirm(page: Page, trigger: string, confirmLabel: string, reason?: string) {
   await page.getByRole("button", { name: trigger, exact: true }).click();
   const dialog = page.getByRole("dialog");
-  if (reason !== undefined) await dialog.getByLabel(/Reason/).fill(reason);
+  if (reason !== undefined) await dialog.getByLabel(/Reason|Why/).fill(reason);
   await dialog.getByRole("button", { name: confirmLabel, exact: true }).click();
   await expect(dialog).toBeHidden();
 }

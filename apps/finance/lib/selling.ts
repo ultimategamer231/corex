@@ -69,12 +69,21 @@ export async function loadSellingSettings(db: FinanceDb): Promise<SellingSetting
 
 export async function loadTaxes(db: FinanceDb): Promise<Tax[]> {
   const taxes = rows(
-    await db.from("taxes").select("id, name, active, tax_rates(percent, valid_from)").order("name"),
+    await db
+      .from("taxes")
+      .select("id, name, active, claim_percent, tax_rates(percent, valid_from, name, source)")
+      .order("name"),
   );
-  return taxes.map(({ tax_rates, ...tax }) => ({
+  return taxes.map(({ tax_rates, claim_percent, ...tax }) => ({
     ...tax,
+    claim: String(Number(claim_percent)),
     rates: tax_rates
-      .map((r) => ({ percent: String(Number(r.percent)), from: r.valid_from }))
+      .map((r) => ({
+        percent: String(Number(r.percent)),
+        from: r.valid_from,
+        name: r.name,
+        source: r.source,
+      }))
       .sort((a, b) => b.from.localeCompare(a.from)),
   }));
 }

@@ -40,6 +40,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           ? { count: work.messages, label: words.menu.waiting.messages }
           : { count: work.late.count, label: words.menu.waiting.overdue, wrong: true },
       bills: { count: work.bills.late, label: words.menu.waiting.bills, wrong: true },
+      taxes: {
+        count: (work.tax?.over ? 1 : 0) + (work.tax?.unpaid.length ?? 0),
+        label: words.menu.waiting.taxes,
+      },
       payroll: {
         count: hasAnyRole(roles, OWNER) ? drafts : 0,
         label: words.menu.waiting.payrolls,

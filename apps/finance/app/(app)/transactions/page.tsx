@@ -234,11 +234,13 @@ export default async function MoneyPage({ searchParams }: Props) {
                     ? W.invoicePaid
                     : t.for_kind === "supplier_payment"
                       ? W.billPaid
-                      : t.money_entry_parts
-                          .sort((a, b) => a.line_no - b.line_no)
-                          .map((p) => p.chart_accounts?.name)
-                          .filter(Boolean)
-                          .join(", ");
+                      : t.for_kind === "tax"
+                        ? W.taxOffice
+                        : t.money_entry_parts
+                            .sort((a, b) => a.line_no - b.line_no)
+                            .map((p) => p.chart_accounts?.name)
+                            .filter(Boolean)
+                            .join(", ");
                 const place = moved
                   ? W.movedTo(t.account?.name ?? "", t.to_account?.name ?? "")
                   : t.account?.name;

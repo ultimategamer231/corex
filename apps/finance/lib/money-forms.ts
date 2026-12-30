@@ -7,6 +7,7 @@ import { getBusiness } from "./business";
 import { maxReceiptBytes } from "./files";
 import { loadAccounts, loadCategories, loadCounterparties, loadStaffMoney } from "./finance";
 import { getSettings } from "./org";
+import { loadTaxes } from "./selling";
 import type { FinanceDb } from "./supabase";
 
 /** Where money can come from or go to. Money with staff only where it makes sense (FIN-72). */
@@ -51,7 +52,11 @@ export async function loadFormBasics() {
 }
 
 export async function loadMoneyChoices(db: FinanceDb, kind: "in" | "out", keep: string[] = []) {
-  const [categories, contacts] = await Promise.all([loadCategories(db), loadCounterparties(db)]);
+  const [categories, contacts, taxes] = await Promise.all([
+    loadCategories(db),
+    loadCounterparties(db),
+    loadTaxes(db),
+  ]);
   const wanted = kind === "in" ? "income" : "cost";
   return {
     categories: categories
@@ -63,6 +68,7 @@ export async function loadMoneyChoices(db: FinanceDb, kind: "in" | "out", keep: 
           keep.includes(c.id) || (c.active && c.type !== (kind === "in" ? "vendor" : "customer")),
       )
       .map(({ id, name }): Choice => ({ id, name })),
+    taxes: taxes.filter((t) => t.active || keep.includes(t.id)),
     maxMb: maxReceiptBytes() / 1_000_000,
   };
 }
@@ -73,7 +79,7 @@ export async function loadEntry(db: FinanceDb, id: string) {
     db
       .from("money_entries")
       .select(
-        "id, kind, for_kind, entry_date, account_id, to_account_id, amount_minor, currency, rate, rate_divides, base_minor, to_amount_minor, to_currency, fee_minor, contact_id, memo, reference, status, void_reason, voided_at, replaces_id, account:accounts!money_entries_account_id_fkey(name), to_account:accounts!money_entries_to_account_id_fkey(name), money_entry_parts(line_no, account_id, amount_minor, chart_accounts(name)), counterparties(name), money_files(file_id), sales_payments(allocations(invoice_id))",
+        "id, kind, for_kind, entry_date, account_id, to_account_id, amount_minor, currency, rate, rate_divides, base_minor, to_amount_minor, to_currency, fee_minor, contact_id, memo, reference, status, void_reason, voided_at, replaces_id, account:accounts!money_entries_account_id_fkey(name), to_account:accounts!money_entries_to_account_id_fkey(name), money_entry_parts(line_no, account_id, amount_minor, tax_id, tax_name, tax_percent, tax_minor, cost_tax_minor, chart_accounts(name)), tax_payments(return_id), counterparties(name), money_files(file_id), sales_payments(allocations(invoice_id))",
       )
       .eq("id", id)
       .maybeSingle()

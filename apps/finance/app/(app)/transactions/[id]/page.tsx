@@ -72,11 +72,21 @@ export default async function EntryPage({ params, searchParams }: Props) {
   ]);
   // Money of customers has pages of its own, where it is also cancelled.
   const refund = t.for_kind === "refund";
-  const settles = t.for_kind === "sales_payment" || t.for_kind === "supplier_payment";
+  const settles = ["sales_payment", "supplier_payment", "tax"].includes(t.for_kind);
   const main = business.main_currency;
   const cancelled = t.status === "void";
   const rate = String(Number(t.rate));
   const split = t.parts.length > 1;
+  const taxIn = (p: (typeof t.parts)[number]) =>
+    [
+      W.taxOf(
+        words.selling.taxOf(p.tax_name ?? "", show.figure(p.tax_percent ?? 0)),
+        show.money(p.tax_minor, t.currency),
+      ),
+      p.cost_tax_minor > 0 ? W.taxNotBack(show.money(p.cost_tax_minor, t.currency)) : "",
+    ]
+      .filter(Boolean)
+      .join(". ");
   const facts: [string, React.ReactNode][] = [
     [W.date, show.longDay(t.entry_date)],
     [
@@ -101,9 +111,12 @@ export default async function EntryPage({ params, searchParams }: Props) {
             ? W.billPaid
             : t.for_kind === "supplier_refund"
               ? words.buying.refund.title
-              : t.parts[0]?.chart_accounts?.name,
+              : t.for_kind === "tax"
+                ? W.taxOffice
+                : t.parts[0]?.chart_accounts?.name,
       ]);
     facts.push([t.kind === "in" ? W.receivedFrom : W.paidTo, t.counterparties?.name]);
+    if (!split && t.parts[0]?.tax_name) facts.push([W.tax, taxIn(t.parts[0])]);
     if (t.reference) facts.push([W.reference, t.reference]);
   }
   if (t.currency !== main)
@@ -193,7 +206,12 @@ export default async function EntryPage({ params, searchParams }: Props) {
               <ul className="divide-y divide-border">
                 {t.parts.map((p) => (
                   <li key={p.line_no} className="flex justify-between gap-4 py-2.5">
-                    <span>{p.chart_accounts?.name}</span>
+                    <span>
+                      {p.chart_accounts?.name}
+                      {p.tax_name ? (
+                        <span className="block text-sm text-muted">{taxIn(p)}</span>
+                      ) : null}
+                    </span>
                     <span className="tabular-nums">{show.money(p.amount_minor, t.currency)}</span>
                   </li>
                 ))}
@@ -204,8 +222,14 @@ export default async function EntryPage({ params, searchParams }: Props) {
         <PhotoList files={files} />
         {t.for_kind === "sales_payment" ? <p className="text-muted">{W.invoiceNote}</p> : null}
         {t.for_kind === "supplier_payment" ? <p className="text-muted">{W.billNote}</p> : null}
+        {t.for_kind === "tax" ? <p className="text-muted">{W.taxNote}</p> : null}
         {t.for_kind === "payroll" ? <p className="text-muted">{W.payrollNote}</p> : null}
         <p className="flex flex-wrap gap-x-6">
+          {t.tax_payments && manager ? (
+            <Link className={link} href={`/taxes/${t.tax_payments.return_id}`}>
+              {W.openReturn}
+            </Link>
+          ) : null}
           {t.for_kind === "sales_payment" && (await maySell()) ? (
             <Link className={link} href={`/invoices/payments/${id}`}>
               {W.openReceipt}

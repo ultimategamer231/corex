@@ -32,6 +32,7 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "owner", path: "/settings/documents", heading: "Your documents" },
   { role: "owner", path: "/settings/pay", heading: "How customers pay you" },
   { role: "accountant", path: "/settings/taxes", heading: "Taxes" },
+  { role: "accountant", path: "/taxes", heading: "Sales tax" },
   { role: "owner", path: "/settings/selling", heading: "Small rules" },
   { role: "owner", path: "/settings/reminders", heading: "Reminders" },
   { role: "owner", path: "/bills", heading: "Bills" },

@@ -76,7 +76,7 @@ export default async function NewEntryPage({ searchParams }: Props) {
         start={{
           account: usual,
           amount: "",
-          parts: [{ account: "", amount: "" }],
+          parts: [{ account: "", amount: "", tax: "", taxAmount: "" }],
           person: "",
           date: basics.today,
           memo: "",

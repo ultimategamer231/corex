@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { rows } from "@corex/product/queries";
 import { getSession } from "./session";
+import { loadTaxWork, type TaxWork } from "./taxes";
 
 // What the database adds up for the home pages (packages/db/finance/migrations/0009_home.sql).
 
@@ -39,6 +40,8 @@ export type WaitingWork = {
   values: string[];
   /** Money people hold to buy something; `since`: the longest time nothing happened. */
   staff: { people: number; base: number; since: string | null };
+  /** The tax return; null in a business that makes none. */
+  tax: TaxWork | null;
 };
 
 export async function loadOwnerHome(): Promise<OwnerHome> {
@@ -49,5 +52,9 @@ export async function loadOwnerHome(): Promise<OwnerHome> {
 /** Asked once for each page: the signs in the menu and the lists on the home pages. */
 export const loadWaitingWork = cache(async (): Promise<WaitingWork> => {
   const { supabase } = await getSession();
-  return rows(await supabase.rpc("waiting_work")) as WaitingWork;
+  const [work, tax] = await Promise.all([
+    supabase.rpc("waiting_work").then(rows),
+    loadTaxWork(supabase),
+  ]);
+  return { ...(work as Omit<WaitingWork, "tax">), tax };
 });

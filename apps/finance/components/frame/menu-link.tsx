@@ -3,6 +3,7 @@
 import { isNavItemActive } from "@corex/ui/shell";
 import { cn } from "@corex/ui/lib/utils";
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import type { MenuPage } from "@/lib/shell";
 
 /** What waits on a page: a number, and for screen readers what it counts. */
@@ -35,8 +36,14 @@ export function MenuLink({
   onOpen?: () => void;
 }) {
   const active = isNavItemActive({ href: page.href }, pathname);
+  const link = useRef<HTMLAnchorElement>(null);
+  // On a low screen the open page can be outside the part of the menu that shows.
+  useEffect(() => {
+    if (active && !sheet) link.current?.scrollIntoView({ block: "nearest" });
+  }, [active, sheet]);
   return (
     <Link
+      ref={link}
       href={page.href}
       aria-current={active ? "page" : undefined}
       title={folded ? page.label : undefined}

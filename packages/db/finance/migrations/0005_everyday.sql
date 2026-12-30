@@ -205,7 +205,7 @@ begin
 end;
 $$;
 
--- Internal: what follows from an entry with foreign money. Whoever books holds the number of the
+-- Internal: what follows from an entry: with foreign money, and for the tax return. Whoever books holds the number of the
 -- journal until the end, so nobody else books in between.
 create or replace function {{schema}}.after_booking(p_entry_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -258,6 +258,7 @@ begin
       perform {{schema}}.value_documents(m.month, v_documents);
     end if;
   end loop;
+  perform {{schema}}.count_tax(p_entry_id);
 end;
 $$;
 

@@ -6,7 +6,7 @@ export const setup = {
   pages: {
     documents: ["Your documents", "Logo, color, words and numbers"],
     pay: ["How customers pay you", "Bank accounts and mobile money on your invoices"],
-    taxes: ["Taxes", "The taxes you add to your prices"],
+    taxes: ["Taxes", "Your taxes, when they count, and your tax return"],
     reminders: ["Reminders", "Whom to remind of an open invoice, when, and with which words"],
     selling: ["Small rules", "Days to pay, rounding, and what the staff may do"],
   },
@@ -106,8 +106,6 @@ export const setup = {
 
   taxes: {
     title: "Taxes",
-    about:
-      "A tax you add here can be chosen for everything you sell. Ask your accountant which ones you need.",
     none: "No taxes yet",
     noneAbout: "If your business does not have to charge tax, leave this empty.",
     add: "Add a tax",
@@ -117,16 +115,17 @@ export const setup = {
     rates: "Percent and since when",
     since: (percent: string, day: string) => `${percent}% since ${day}`,
     always: (percent: string) => `${percent}%`,
+    sinceDay: (day: string) => `Since ${day}`,
     newRate: "The percentage changes",
     newRateTitle: (name: string) => `New percentage for ${name}`,
     newRateAbout: "Invoices from this day on use the new one. Older invoices stay as they are.",
     from: "First day",
     use: "Use it again",
-    stop: "Do not offer it any more",
-    stopAsk: (name: string) => `Stop offering ${name}?`,
-    stopAbout: "Old invoices keep it.",
-    notOffered: "Not offered",
-    offered: "Offered",
+    stop: "Stop using it",
+    stopAsk: (name: string) => `Stop using ${name}?`,
+    stopAbout: "It cannot be chosen any more. Old invoices and bills keep it.",
+    notOffered: "Not used",
+    offered: "In use",
     state: "State",
     errors: {
       name: "Enter the name",

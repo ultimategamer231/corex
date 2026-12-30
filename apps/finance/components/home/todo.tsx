@@ -8,6 +8,7 @@ import {
   HandCoins,
   MailWarning,
   MessageSquareText,
+  Percent,
   ReceiptText,
   Repeat,
   ShieldCheck,
@@ -18,6 +19,7 @@ import type * as React from "react";
 import { Card, CardHead } from "@/components/card";
 import type { WaitingWork } from "@/lib/home";
 import type { Show } from "@/lib/show";
+import { periodName } from "@/lib/taxes";
 import { words } from "@/words";
 
 const W = words.home;
@@ -88,6 +90,34 @@ function thingsFor(
       about: W.stuckAbout,
       icon: <Repeat />,
       wrong: true,
+    });
+  if (work.tax?.over) {
+    const { from, to, due } = work.tax;
+    things.push({
+      key: "tax",
+      href: "/taxes",
+      title: W.taxFile(periodName(from, to, show)),
+      about: due ? W.taxFileBy(show.day(due)) : W.taxFileAbout,
+      icon: <Percent />,
+      wrong: due !== null && due < today,
+    });
+  }
+  for (const r of work.tax?.unpaid ?? [])
+    things.push({
+      key: r.id,
+      href: `/taxes/${r.id}`,
+      title: W.taxPay(periodName(r.from, r.to, show)),
+      about: W.taxPayAbout(show.money(r.open, r.currency), r.due ? show.day(r.due) : null),
+      icon: <Percent />,
+      wrong: r.due !== null && r.due < today,
+    });
+  if (work.tax && work.tax.changes > 0)
+    things.push({
+      key: "tax-changes",
+      href: "/taxes#changes",
+      title: W.taxChanged(work.tax.changes),
+      about: W.taxChangedAbout,
+      icon: <Percent />,
     });
   if (work.bills.soon > 0)
     things.push({

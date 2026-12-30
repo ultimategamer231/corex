@@ -461,6 +461,8 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
     for (const { month } of waiting.slice(0, -1))
       await tx.unsafe(`select ${s}.value_month($1)`, [month]);
   });
+  await seedReturns(ctx, { accountant, bank: accounts.bank });
+
   // Both sides of every entry are checked now, so the rebuild can go on changing tables.
   await tx.unsafe("set constraints all immediate");
   await tx.unsafe("set constraints all deferred");
@@ -603,4 +605,46 @@ async function seedSelling(
   );
   // A deposit for an order that is not delivered yet.
   await receive(7, 25_000, ago(6), [], "TRX100300");
+}
+
+/**
+ * A tax return every month: the older ones are handed in and paid, and the one of last month waits
+ * for the accountant. It is never late: it may be handed in until the end of this month.
+ */
+async function seedReturns(
+  ctx: SeedContext,
+  use: { accountant: string; bank: string },
+): Promise<void> {
+  const { tx, schema: s } = ctx;
+  const today = day();
+  await asUser(ctx, use.accountant, async () => {
+    await tx.unsafe(
+      `select ${s}.save_tax_setup(1, 1, min(entry_date), 'USD', 31, 'carry') from ${s}.tax_lines where tax_minor <> 0`,
+    );
+    for (;;) {
+      const [next] = await tx.unsafe<{ to: string }[]>(
+        `select to_date::text as to from ${s}.next_tax_period()`,
+      );
+      if (!next || next.to >= monthStart(1)) return;
+      const id = randomUUID();
+      const filed = addDays(next.to, 12);
+      await tx.unsafe(`select ${s}.file_tax_return($1, $2::text::jsonb)`, [
+        id,
+        JSON.stringify({ to: next.to, filed_on: filed, reference: `TR-${next.to.slice(0, 7)}` }),
+      ]);
+      const [made] = await tx.unsafe<{ due: number }[]>(
+        `select due_minor::float8 as due from ${s}.tax_returns where id = $1`,
+        [id],
+      );
+      if (made?.due)
+        await tx.unsafe(`select ${s}.pay_tax($1, $2, $3, $4, $5, $6)`, [
+          randomUUID(),
+          id,
+          use.bank,
+          made.due,
+          filed > today ? today : filed,
+          "TRX100400",
+        ]);
+    }
+  });
 }

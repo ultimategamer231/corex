@@ -6,8 +6,6 @@ import { jsonField } from "@/lib/sale-schema";
 import type { FormState } from "@corex/product/form-state";
 import { z } from "zod";
 import { ActionError, must, runAction, uuid } from "@/lib/action";
-import { decimalOf } from "@/lib/amounts";
-import { getBusiness } from "@/lib/business";
 import { pictureType } from "@/lib/documents";
 import { DOCUMENT_NUMBERS, LAYOUTS } from "@/lib/look";
 import { REMINDER_MODES } from "@/lib/reminder-modes";
@@ -158,40 +156,6 @@ const yes = z.enum(["yes", "no"]).transform((v) => v === "yes");
 export async function setOnePerson(_p: FormState, form: FormData): Promise<FormState> {
   return runAction(form, options(z.object({ on: yes })), async ({ on }, { supabase }) => {
     must(await supabase.rpc("set_one_person", { p_one_person: on }));
-    return W.saved;
-  });
-}
-
-const T = W.taxes.errors;
-const taxSchema = z.object({
-  id: uuid(),
-  name: text(T.name, 40),
-  percent: z.string().optional(),
-  from: z.union([z.literal(""), z.iso.date({ error: T.from })]).optional(),
-  active: yes.optional(),
-});
-
-/** A new tax, a new percentage from a day on, or whether it is offered (FIN-17). */
-export async function saveTax(_p: FormState, form: FormData): Promise<FormState> {
-  const { country } = await getBusiness();
-  const schema = taxSchema.transform((d, ctx) => {
-    if (d.percent === undefined) return { ...d, percent: null };
-    const percent = decimalOf(d.percent, country, 4);
-    if (percent !== null && Number(percent) <= 100) return { ...d, percent: Number(percent) };
-    ctx.addIssue({ code: "custom", path: ["percent"], message: T.percent });
-    return z.NEVER;
-  });
-  return runAction(form, options(schema, MANAGER), async (d, { supabase }) => {
-    must(
-      await supabase.rpc("save_tax", {
-        p_id: d.id,
-        p_name: d.name,
-        // Nothing here means: keep the percentages. The generated types do not know null.
-        p_percent: d.percent as number,
-        p_from: (d.from || null) as string,
-        p_active: d.active ?? true,
-      }),
-    );
     return W.saved;
   });
 }

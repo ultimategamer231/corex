@@ -87,7 +87,7 @@ export function linesFor(
     const written = buying ? (l.taxAmount ?? "").trim() : "";
     const taxAmount = written ? priceOf(written, currency, country) : null;
     const price = written && !l.price.trim() ? 0 : priceOf(l.price, currency, country);
-    const claim = buying && l.claim?.trim() ? decimalOf(l.claim, country, 2) : "100";
+    const claim = buying && l.claim?.trim() ? decimalOf(l.claim, country, 2) : undefined;
     const discount = l.discount.trim() ? decimalOf(l.discount, country, 2) : "0";
     const wrong = !l.description.trim()
       ? E.lineName
@@ -101,7 +101,7 @@ export function linesFor(
               ? B.taxAmount
               : written && !l.tax
                 ? B.tax
-                : claim === null || Number(claim) > 100
+                : claim === null || Number(claim ?? 0) > 100
                   ? B.claim
                   : buying && !l.account
                     ? B.category
@@ -117,7 +117,8 @@ export function linesFor(
       account: l.account,
       note: l.note.trim() || null,
       ...(written ? { tax_amount: taxAmount } : {}),
-      ...(claim === "100" ? {} : { claim }),
+      // Nothing typed: what the settings say about this tax.
+      ...(claim === undefined ? {} : { claim }),
     });
   }
   return { lines: out };

@@ -607,6 +607,14 @@ begin
 end;
 $$;
 
+-- Internal: where the tax of an invoice or a bill stands. Tax that counts only when the money moves waits
+-- on an account of its own until then (FIN-68).
+create function {{schema}}.tax_account(p_bought boolean, p_when text default 'sent')
+returns uuid language sql stable security definer set search_path = '' as $$
+  select {{schema}}.account_for(case when p_bought then 'tax_paid' else 'tax_collected' end
+    || case when p_when = 'paid' then '_waiting' else '' end);
+$$;
+
 -- Numbers -----------------------------------------------------------------------------------
 
 create table {{schema}}.number_sequences (

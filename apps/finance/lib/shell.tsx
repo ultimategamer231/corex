@@ -4,6 +4,7 @@ import {
   FileText,
   House,
   Landmark,
+  Percent,
   ReceiptText,
   ListTree,
   ArrowLeftRight,
@@ -55,6 +56,7 @@ const PAGES = {
   },
   bills: { href: "/bills", label: P.bills, icon: <ReceiptText />, roles: MANAGER, right: "buy" },
   payroll: { href: "/payroll", label: P.payroll, icon: <WalletMinimal />, roles: MANAGER },
+  taxes: { href: "/taxes", label: P.taxes, icon: <Percent />, roles: MANAGER },
   reports: { href: "/reports", label: P.reports, icon: <ChartColumn />, roles: MANAGER },
   settings: { href: "/settings", label: P.settings, icon: <SlidersHorizontal />, roles: MANAGER },
   journal: { href: "/journal", label: P.journal, icon: <BookOpenText />, roles: MANAGER },
@@ -67,7 +69,7 @@ const OWNER_MENU: Layout = [
   [null, ["home"]],
   [G.money, ["money", "accounts"]],
   [G.people, ["contacts", "invoices", "bills", "payroll"]],
-  [G.business, ["reports"]],
+  [G.business, ["taxes", "reports"]],
   [null, ["settings"]],
 ];
 const MENUS: Record<View, Layout> = {
@@ -76,7 +78,7 @@ const MENUS: Record<View, Layout> = {
   accountant: [
     [null, ["home"]],
     [G.daily, ["journal", "money", "invoices", "bills", "accounts", "contacts", "payroll"]],
-    [G.books, ["chart", "reports"]],
+    [G.books, ["chart", "taxes", "reports"]],
     [null, ["settings"]],
   ],
 };

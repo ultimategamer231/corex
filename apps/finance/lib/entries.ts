@@ -6,7 +6,7 @@ import type { FormState } from "@corex/product/form-state";
 import type { Json } from "@corex/db/types/finance";
 import { words } from "@/words";
 import { ActionError } from "./action";
-import { minorOf } from "./amounts";
+import { minorOf, priceOf } from "./amounts";
 import { rateArgs } from "./rates";
 import type { Entry, Move } from "./schemas";
 import type { FinanceDb } from "./supabase";
@@ -89,10 +89,18 @@ export async function saveEntry(
 ) {
   const currency = await currencyOf(db, d.account_id);
   const amount = amountIn("amount", d.amount, currency, country);
-  const parts = d.parts?.map((p) => ({
-    account: p.account,
-    amount: amountIn("parts", p.amount, currency, country),
-  })) ?? [{ account: d.category_id ?? "", amount }];
+  /** The tax inside a part, for the database. */
+  const taxIn = (p: Pick<Entry, "tax" | "tax_amount">, whole: number, field: string) => {
+    if (!p.tax) return {};
+    if (!p.tax_amount || d.type === "income") return { tax: p.tax };
+    const written = priceOf(p.tax_amount, currency, country);
+    if (written === null || written > whole) throw new FieldError(field, E.taxAmount);
+    return { tax: p.tax, tax_amount: written };
+  };
+  const parts = d.parts?.map((p) => {
+    const whole = amountIn("parts", p.amount, currency, country);
+    return { account: p.account, amount: whole, ...taxIn(p, whole, "part_tax") };
+  }) ?? [{ account: d.category_id ?? "", amount, ...taxIn(d, amount, "tax_amount") }];
   if (parts.reduce((sum, p) => sum + p.amount, 0) !== amount)
     throw new FieldError("parts", E.parts);
   const kind = d.type === "income" ? "in" : "out";

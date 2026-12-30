@@ -1,3 +1,4 @@
+import { taxOf } from "@corex/core/pricing";
 import { isUuid } from "@corex/product/ids";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -57,7 +58,10 @@ export default async function CorrectPage({ params }: { params: Promise<{ id: st
         />
       </>
     );
-  const keep = [...entry.parts.map((p) => p.account_id), entry.contact_id ?? ""];
+  const keep = [
+    ...entry.parts.flatMap((p) => [p.account_id, p.tax_id ?? ""]),
+    entry.contact_id ?? "",
+  ];
   return (
     <>
       {head}
@@ -72,6 +76,13 @@ export default async function CorrectPage({ params }: { params: Promise<{ id: st
           parts: entry.parts.map((p) => ({
             account: p.account_id,
             amount: typed(p.amount_minor, entry.currency, country),
+            tax: p.tax_id ?? "",
+            // Only a tax that was typed: what is worked out changes with the amount.
+            taxAmount:
+              p.tax_id &&
+              Number(taxOf(BigInt(p.amount_minor), String(p.tax_percent), true)) !== p.tax_minor
+                ? typed(p.tax_minor, entry.currency, country)
+                : "",
           })),
           person: entry.contact_id ?? "",
           date: entry.entry_date,

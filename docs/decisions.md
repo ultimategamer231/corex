@@ -1048,6 +1048,30 @@ The plan with the open decisions, each with my suggestion, is in [finance-plan.m
 
 **FINANCE-71. A payment form knows from the account how it was paid.** You can still choose something else.
 
+**FINANCE-72. An invoice or bill keeps the tax rule of its own day.** If a client changes from "tax counts on the day of the invoice" to "tax counts when it is paid", old invoices stay as they were.
+
+To change it: nothing to set. Counting old invoices again would change returns that were handed in.
+
+**FINANCE-73. Tax that counts on payment has the exchange rate of its invoice.** The payment only decides when it counts, not how much it is.
+
+**FINANCE-74. Everyday money can hold a tax inside its amount.** Somebody writes down 113 with GST 13%, and 13 of it is tax. The amount can be changed to what the receipt says. If the tax cannot be claimed, choose "No tax".
+
+**FINANCE-75. One tax can change its percentage and its name.** GST 13% becomes VAT 15% on a day, and it stays one tax with one account in the books.
+
+**FINANCE-76. No tax counts before somebody said yes.** Liberia's percentages are offered with their sources and with what is not certain. The client ticks "I checked this" first. The percentages stand in one file only, and a test looks that nobody writes one somewhere else.
+
+**FINANCE-77. A return is written down when its period is over.** The product shows the figures. The business hands the return in itself, then presses "I handed it in".
+
+**FINANCE-78. What is booked after a return was handed in is never hidden.** The page says it. The client then chooses: it goes into the next return by itself, or into a correction of the old one. The old return keeps its figures.
+
+**FINANCE-79. The first return begins no later than the first tax in the books.** Otherwise that tax would be in no return. Returns made on paper before can be written down one after the other. Sales without tax before the first return are in none.
+
+**FINANCE-80. Money left over keeps the currency and value of its return.** It comes off the next return, or the client asks for it back. A difference by the exchange rate is a gain or a loss.
+
+**FINANCE-81. A deposit has no tax until it is used on an invoice.** In some countries tax is due on the deposit already. This is in the questions for the accountant.
+
+**FINANCE-82. Only the owner, an admin and the accountant see the tax page.** Staff can choose a tax when they write something down.
+
 ## What Claude always leaves to you
 
 - Spending money

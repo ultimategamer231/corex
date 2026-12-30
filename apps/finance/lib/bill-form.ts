@@ -118,7 +118,10 @@ export function billValues(bill: Bill, { today, form }: Basics): BillValues {
       account: l.account_id,
       note: l.note ?? "",
       taxAmount: l.tax_typed ? forInput(l.tax_minor, bill.currency, country) : "",
-      claim: Number(l.claim_percent) === 100 ? "" : plainNumber(l.claim_percent, country),
+      claim:
+        Number(l.claim_percent) === Number(form.taxes.find((t) => t.id === l.tax_id)?.claim ?? 100)
+          ? ""
+          : plainNumber(l.claim_percent, country),
     })),
   };
 }

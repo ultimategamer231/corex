@@ -18,6 +18,7 @@ import { repeating } from "./repeating";
 import { selling } from "./selling";
 import { setup } from "./setup";
 import { start } from "./start";
+import { taxes } from "./taxes";
 
 const english = {
   accounts,
@@ -40,6 +41,7 @@ const english = {
   selling,
   setup,
   start,
+  taxes,
   status,
 };
 

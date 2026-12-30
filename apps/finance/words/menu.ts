@@ -30,6 +30,7 @@ export const menu = {
     invoices: "Invoices",
     bills: "Bills",
     payroll: "Payroll",
+    taxes: "Sales tax",
     reports: "Reports",
     settings: "Settings",
     journal: "Journal",
@@ -55,5 +56,11 @@ export const menu = {
     give: "Money for staff",
     contact: "Customer or supplier",
   },
-  waiting: { payrolls: "to approve", overdue: "late", messages: "say they paid", bills: "late" },
+  waiting: {
+    taxes: "to hand in or pay",
+    payrolls: "to approve",
+    overdue: "late",
+    messages: "say they paid",
+    bills: "late",
+  },
 };

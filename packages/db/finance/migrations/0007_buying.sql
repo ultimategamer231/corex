@@ -56,6 +56,8 @@ create table {{schema}}.bills (
   -- With tax. `tax_minor` is the part of it that is tax.
   total_minor bigint not null default 0 check (total_minor between 0 and 9007199254740991),
   tax_minor bigint not null default 0,
+  -- Whether its tax counts when it arrives or when it is paid (FIN-68). Kept from its own day.
+  tax_when text not null default 'sent' check (tax_when in ('sent', 'paid')),
   base_minor bigint check (base_minor between 0 and 9007199254740991),
   paid_minor bigint not null default 0,
   -- What credit from the supplier took off what was still open.
@@ -164,7 +166,8 @@ $$;
 create trigger bill_lines_fixed before insert or update or delete on {{schema}}.bill_lines
   for each row execute function {{schema}}.bill_line_fixed();
 
--- Internal: `p_lines` as in price_lines(), and `claim`: how many percent of its tax may be claimed back.
+-- Internal: `p_lines` as in price_lines(), and `claim`: how many percent of its tax may be claimed back,
+-- when it is not the usual part of this tax.
 create function {{schema}}.fill_bill_lines(p_id uuid, p_lines jsonb, p_date date, p_included boolean)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
@@ -182,7 +185,8 @@ begin
     x.tax_minor - {{schema}}.divide_rounded(x.tax_minor * c.claim, 100)::bigint, x.account_id
   from {{schema}}.price_lines(p_lines, p_date, p_included, true) x
   join jsonb_array_elements(p_lines) with ordinality as y (l, n) on y.n = x.line_no
-  cross join lateral (select round(coalesce((l ->> 'claim')::numeric, 100), 2) as claim) c;
+  left join {{schema}}.taxes t on t.id = x.tax_id
+  cross join lateral (select round(coalesce((l ->> 'claim')::numeric, t.claim_percent, 100), 2) as claim) c;
   update {{schema}}.bills set
     total_minor = {{schema}}.check_minor(coalesce((
       select sum(l.amount_minor + l.tax_minor) from {{schema}}.bill_lines l where l.bill_id = p_id), 0)),
@@ -340,7 +344,7 @@ begin
     select jsonb_build_object('account', l.account_id, 'amount', l.amount_minor + l.cost_tax_minor, 'n', l.line_no) as r
     from {{schema}}.bill_lines l where l.bill_id = p_id
     union all
-    select jsonb_build_object('account', {{schema}}.account_for('tax_paid'), 'tax_rate', l.tax_rate_id,
+    select jsonb_build_object('account', {{schema}}.tax_account(true, b.tax_when), 'tax_rate', l.tax_rate_id,
       'amount', l.tax_minor - l.cost_tax_minor, 'n', l.line_no)
     from {{schema}}.bill_lines l where l.bill_id = p_id and l.tax_minor > l.cost_tax_minor
   ) x;
@@ -1067,7 +1071,7 @@ begin
       'amount', v_part, 'tax', v_part_tax, 'cost', v_part_cost, 'account', l.account_id, 'tax_rate', l.tax_rate_id);
     v_sides := v_sides || jsonb_build_object('account', l.account_id, 'amount', v_part + v_part_cost, 'n', v_n);
     if v_part_tax > v_part_cost then
-      v_sides := v_sides || jsonb_build_object('account', {{schema}}.account_for('tax_paid'),
+      v_sides := v_sides || jsonb_build_object('account', {{schema}}.tax_account(true, b.tax_when),
         'tax_rate', l.tax_rate_id, 'amount', v_part_tax - v_part_cost, 'n', v_n);
     end if;
     v_total := v_total + v_part + v_part_tax;

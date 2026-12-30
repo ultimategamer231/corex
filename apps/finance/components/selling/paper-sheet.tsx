@@ -168,7 +168,7 @@ function SheetTable({ table }: { table: PaperTable }) {
     cells.flatMap((text, i) => {
       const column = table.columns[i];
       if (i === 0 || i === last || !text || !column) return [];
-      // "Quantity 6", but not "Tax VAT 16%".
+      // "Quantity 6", but the name of a tax stands alone.
       return [/^[\d-]/.test(text) ? `${column.label} ${text}` : text];
     });
   const side = (i: number) => (table.columns[i]?.numeric ? "text-right" : "text-left");

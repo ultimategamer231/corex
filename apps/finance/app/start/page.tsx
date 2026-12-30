@@ -9,6 +9,8 @@ import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { CARD } from "@/components/card";
 import { LogoMark } from "@/components/logo-mark";
 import { findBusiness } from "@/lib/business";
+import { CountryField } from "@/components/starting/country-field";
+import { COUNTRY_STARTS } from "@/content/countries";
 import { countries } from "@/lib/countries";
 import { getSettings } from "@/lib/org";
 import { hasAnyRole, OWNER } from "@/lib/roles";
@@ -59,15 +61,7 @@ export default async function StartPage() {
               </Select>
             </FormField>
             <div className="grid gap-5 sm:grid-cols-2">
-              <FormField name="country" label={W.country} required>
-                <Select defaultValue="LR">
-                  {countries().map(({ code, name }) => (
-                    <option key={code} value={code}>
-                      {name}
-                    </option>
-                  ))}
-                </Select>
-              </FormField>
+              <CountryField list={countries()} checked={Object.keys(COUNTRY_STARTS)} start="LR" />
               <FormField name="time_zone" label={W.timeZone} required>
                 <Select defaultValue={settings.timezone}>
                   {Intl.supportedValuesOf("timeZone").map((zone) => (

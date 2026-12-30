@@ -92,6 +92,8 @@ create table {{schema}}.taxes (
   id uuid primary key default gen_random_uuid(),
   -- The way it is written on an invoice: GST, VAT.
   name text not null check (length(trim(name)) between 1 and 40),
+  -- How much of it may be claimed back when the business pays it itself (FIN-67).
+  claim_percent numeric(5, 2) not null default 100 check (claim_percent between 0 and 100),
   active boolean not null default true,
   created_by uuid default auth.uid(),
   created_at timestamptz not null default now()
@@ -104,12 +106,19 @@ create table {{schema}}.tax_rates (
   tax_id uuid not null references {{schema}}.taxes (id),
   percent numeric(7, 4) not null check (percent between 0 and 100),
   valid_from date not null,
+  -- When the tax is also called something else from this day on, as GST that becomes VAT.
+  name text check (length(trim(name)) between 1 and 40),
+  -- Where the rate comes from, or who confirmed it.
+  source text check (length(source) <= 300),
   created_by uuid default auth.uid(),
   created_at timestamptz not null default now(),
   unique (tax_id, valid_from)
 );
 
-create function {{schema}}.save_tax(p_id uuid, p_name text, p_percent numeric, p_from date, p_active boolean default true)
+create function {{schema}}.save_tax(
+  p_id uuid, p_name text, p_percent numeric, p_from date, p_active boolean default true, p_claim numeric default null,
+  p_rate_name text default null, p_source text default null
+)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare
   v_rate {{schema}}.tax_rates;
@@ -118,26 +127,48 @@ begin
   if p_percent is not null and (p_percent < 0 or p_percent > 100) then
     raise exception 'The tax must be between 0 and 100 percent' using errcode = '23514';
   end if;
-  insert into {{schema}}.taxes as t (id, name, active) values (p_id, trim(p_name), coalesce(p_active, true))
-  on conflict (id) do update set name = excluded.name, active = excluded.active;
+  if p_claim not between 0 and 100 then
+    raise exception 'The part of a tax you may claim back is between 0 and 100 percent' using errcode = '23514';
+  end if;
+  insert into {{schema}}.taxes as t (id, name, active, claim_percent)
+  values (p_id, trim(p_name), coalesce(p_active, true), coalesce(p_claim, 100))
+  on conflict (id) do update set name = excluded.name, active = excluded.active,
+    claim_percent = coalesce(p_claim, t.claim_percent);
   if p_percent is not null then
     select * into v_rate from {{schema}}.tax_rates
     where tax_id = p_id and valid_from = coalesce(p_from, date '1990-01-01') for update;
     if not found then
-      insert into {{schema}}.tax_rates (tax_id, percent, valid_from)
-      values (p_id, p_percent, coalesce(p_from, date '1990-01-01'));
+      insert into {{schema}}.tax_rates (tax_id, percent, valid_from, name, source)
+      values (p_id, p_percent, coalesce(p_from, date '1990-01-01'), nullif(trim(p_rate_name), ''), nullif(trim(p_source), ''));
     elsif v_rate.percent <> p_percent then
       if exists (select 1 from {{schema}}.sales_lines l join {{schema}}.sales_invoices i on i.id = l.invoice_id
         where l.tax_rate_id = v_rate.id and i.status <> 'draft')
         or exists (select 1 from {{schema}}.bill_lines l join {{schema}}.bills b on b.id = l.bill_id
-          where l.tax_rate_id = v_rate.id and b.status <> 'draft') then
+          where l.tax_rate_id = v_rate.id and b.status <> 'draft')
+        or exists (select 1 from {{schema}}.money_entry_parts p where p.tax_rate_id = v_rate.id) then
         raise exception 'This rate is on invoices or bills already. Add the new rate with its first day.' using errcode = '23514';
       end if;
       update {{schema}}.tax_rates set percent = p_percent where id = v_rate.id;
     end if;
+    -- Its name on new documents, and where the percentage comes from, can be put right at any time.
+    update {{schema}}.tax_rates set name = coalesce(nullif(trim(p_rate_name), ''), name),
+      source = coalesce(nullif(trim(p_source), ''), source)
+    where id = v_rate.id;
   end if;
   return p_id;
 end;
+$$;
+
+-- Internal: the rate of a tax on a day (FIN-25), with the name it has then.
+create function {{schema}}.rate_of_tax(p_tax_id uuid, p_date date)
+returns table (id uuid, percent numeric, name text, claim_percent numeric)
+language sql stable security definer set search_path = '' as $$
+  select r.id, r.percent, coalesce((
+      select n.name from {{schema}}.tax_rates n
+      where n.tax_id = p_tax_id and n.valid_from <= p_date and n.name is not null order by n.valid_from desc limit 1), t.name),
+    t.claim_percent
+  from {{schema}}.tax_rates r join {{schema}}.taxes t on t.id = r.tax_id
+  where r.tax_id = p_tax_id and r.valid_from <= p_date order by r.valid_from desc limit 1;
 $$;
 
 -- What is sold -----------------------------------------------------------------------------------------
@@ -256,9 +287,7 @@ begin
       (l ->> 'tax_amount')::bigint as given
     from jsonb_array_elements(p_lines) with ordinality as x (l, n)
     left join lateral (
-      select r.id, r.percent, t.name from {{schema}}.tax_rates r join {{schema}}.taxes t on t.id = r.tax_id
-      where r.tax_id = (l ->> 'tax')::uuid and r.valid_from <= p_date
-      order by r.valid_from desc limit 1) r on true
+      select * from {{schema}}.rate_of_tax((l ->> 'tax')::uuid, p_date)) r on true
   ),
   taxed as (
     select u.n, u.tax from (
@@ -854,7 +883,8 @@ $$;
 -- Internal: money of `p_base` pays `p_amount_minor` of an invoice or bill. What is still open of every
 -- part decides its share, so each one ends at exactly its amount.
 create function {{schema}}.spread_paid(p_entry_id uuid, p_date date, p_document_id uuid, p_amount_minor bigint, p_base bigint)
-returns void language sql security definer set search_path = '' as $$
+returns void language plpgsql security definer set search_path = '' as $$
+begin
   with parts as materialized (select * from {{schema}}.document_parts(p_document_id)),
   shares as (
     select u.n, u.amount from unnest(
@@ -878,6 +908,8 @@ returns void language sql security definer set search_path = '' as $$
   from parts p join shares s on s.n = p.n join bases b on b.n = p.n
   cross join {{schema}}.document_owner(p_document_id) o
   where s.amount > 0 or b.base > 0;
+  perform {{schema}}.count_paid_tax(p_entry_id, p_date, p_document_id);
+end;
 $$;
 
 -- Internal: after a credit note, or when one is taken back, what was paid is divided over the parts
@@ -897,6 +929,7 @@ begin
     into v_ns, v_weights, v_was, v_paid, v_base, v_fits
   from {{schema}}.document_parts(p_document_id) p;
   if v_ns is null or (p_less = 0 and p_less_base = 0 and v_fits) then
+    perform {{schema}}.count_paid_tax(p_entry_id, p_date, p_document_id);
     return;
   end if;
   insert into {{schema}}.paid_lines (
@@ -914,6 +947,7 @@ begin
     case when (select sum(w) from unnest(v_weights) w) = 0 then v_was else v_weights end)) as b (n, base) on b.n = p.n
   cross join {{schema}}.document_owner(p_document_id) o
   where a.amount <> p.paid or b.base <> p.paid_base;
+  perform {{schema}}.count_paid_tax(p_entry_id, p_date, p_document_id);
 end;
 $$;
 
@@ -1530,7 +1564,7 @@ begin
       'tax_name', l.tax_name, 'tax_percent', l.tax_percent);
     v_sides := v_sides || jsonb_build_object('account', l.account_id, 'amount', v_part, 'n', v_n);
     if v_part_tax > 0 then
-      v_sides := v_sides || jsonb_build_object('account', {{schema}}.account_for('tax_collected'),
+      v_sides := v_sides || jsonb_build_object('account', {{schema}}.tax_account(false, i.tax_when),
         'tax_rate', l.tax_rate_id, 'amount', v_part_tax, 'n', v_n);
     end if;
     v_total := v_total + v_part + v_part_tax;
@@ -2181,7 +2215,7 @@ begin
     'set_staff_right(uuid, text, boolean)',
     'save_selling_settings(text, boolean, int, int)',
     'set_one_person(boolean)',
-    'save_tax(uuid, text, numeric, date, boolean)',
+    'save_tax(uuid, text, numeric, date, boolean, numeric, text, text)',
     'save_item(uuid, text, text, text, text, bigint, uuid, uuid, boolean)',
     'add_pay_detail(uuid, text, text, text, text, text, uuid)',
     'confirm_pay_detail(uuid)',

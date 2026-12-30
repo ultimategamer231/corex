@@ -4,19 +4,35 @@ import { Input } from "@corex/ui/components/input";
 import { Select } from "@corex/ui/components/select";
 import { cn } from "@corex/ui/lib/utils";
 import { Plus, X } from "lucide-react";
+import type * as React from "react";
 import { useState } from "react";
+import { taxOf } from "@corex/core/pricing";
 import { FormField } from "@/components/action-form";
 import { CARD } from "@/components/card";
 import { minorOf } from "@/lib/amounts";
 import type { Show } from "@/lib/show";
+import { rateOn, type Tax, taxName } from "@/lib/tax-rates";
 import { words } from "@/words";
 import { FieldError } from "./fields";
 import { type Choice, options } from "./options";
 
 const W = words.money;
-export type Part = { key: number; account: string; amount: string };
+export type Part = {
+  key: number;
+  account: string;
+  amount: string;
+  /** The tax inside the amount, and what the receipt says it is. */
+  tax: string;
+  taxAmount: string;
+};
 type Props = {
   categories: readonly Choice[];
+  /** Asked only in a business that has taxes. */
+  taxes: readonly Tax[];
+  /** The day whose percentages count. */
+  date: string;
+  /** Whether a receipt can say another tax than the one worked out. */
+  asWritten: boolean;
   parts: Part[];
   onChange: (parts: Part[]) => void;
   /** The whole amount as typed. */
@@ -27,17 +43,74 @@ type Props = {
 };
 
 /** What the money was for: one thing, or parts that make the whole amount. */
-export function Parts({ categories, parts, onChange, total, currency, country, show }: Props) {
+export function Parts({
+  categories,
+  taxes,
+  date,
+  asWritten,
+  parts,
+  onChange,
+  total,
+  currency,
+  country,
+  show,
+}: Props) {
   const [next, setNext] = useState(parts.length);
   const minor = (typed: string) => minorOf(typed, currency, country) ?? 0;
   const add = (first?: Part[]) => {
     setNext(next + 1);
-    onChange([...(first ?? parts), { key: next, account: "", amount: "" }]);
+    onChange([...(first ?? parts), { key: next, account: "", amount: "", tax: "", taxAmount: "" }]);
+  };
+  const put = (key: number, change: Partial<Part>) =>
+    onChange(parts.map((p) => (p.key === key ? { ...p, ...change } : p)));
+  /** The tax of a part, with its fields beside or under it. */
+  const taxOfPart = (part: Part, whole: number, n?: number) => {
+    const rate = rateOn(
+      taxes.find((t) => t.id === part.tax),
+      date,
+    );
+    const inside = rate ? Number(taxOf(BigInt(whole), rate.percent, true)) : 0;
+    return (
+      <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
+        <TaxField name={n ? undefined : "tax"} label={n ? W.taxOfPart(n) : W.tax}>
+          <Select
+            value={part.tax}
+            onChange={(e) => put(part.key, { tax: e.target.value, taxAmount: "" })}
+          >
+            <option value="">{W.noTax}</option>
+            {taxes.map((t) => (
+              <option key={t.id} value={t.id}>
+                {taxName(t, date, show)}
+              </option>
+            ))}
+          </Select>
+        </TaxField>
+        {rate && asWritten ? (
+          <TaxField
+            name={n ? undefined : "tax_amount"}
+            label={n ? W.taxAsWrittenOf(n) : W.taxAsWritten}
+          >
+            <Input
+              inputMode="decimal"
+              autoComplete="off"
+              value={part.taxAmount}
+              placeholder={whole ? show.amount(inside, currency) : undefined}
+              onChange={(e) => put(part.key, { taxAmount: e.target.value })}
+              className="tabular-nums"
+            />
+          </TaxField>
+        ) : rate && whole ? (
+          <p className="self-end pb-2.5 text-[15px] text-muted">
+            {W.taxInside(show.money(inside, currency))}
+          </p>
+        ) : null}
+      </div>
+    );
   };
   const [only] = parts;
   if (parts.length === 1 && only)
     return (
-      <div>
+      <div className="grid gap-y-5">
         <FormField name="category_id" label={W.forWhat} required>
           <Select
             value={only.account}
@@ -47,10 +120,11 @@ export function Parts({ categories, parts, onChange, total, currency, country, s
             {options(categories)}
           </Select>
         </FormField>
+        {taxes.length > 0 ? taxOfPart(only, minor(total)) : null}
         <button
           type="button"
           onClick={() => add([{ ...only, amount: total }])}
-          className="mt-1 inline-flex min-h-11 items-center gap-2 font-semibold text-primary hover:underline"
+          className="-mt-4 inline-flex min-h-11 items-center gap-2 justify-self-start font-semibold text-primary hover:underline"
         >
           <Plus className="size-[18px]" aria-hidden="true" />
           {W.split}
@@ -58,8 +132,6 @@ export function Parts({ categories, parts, onChange, total, currency, country, s
       </div>
     );
 
-  const put = (key: number, change: Partial<Part>) =>
-    onChange(parts.map((p) => (p.key === key ? { ...p, ...change } : p)));
   const left = minor(total) - parts.reduce((sum, p) => sum + minor(p.amount), 0);
   return (
     <fieldset className="min-w-0">
@@ -67,7 +139,13 @@ export function Parts({ categories, parts, onChange, total, currency, country, s
       <input
         type="hidden"
         name="parts"
-        value={JSON.stringify(parts.map(({ account, amount }) => ({ account, amount })))}
+        value={JSON.stringify(
+          parts.map(({ account, amount, tax, taxAmount }) => ({
+            account,
+            amount,
+            ...(tax ? { tax, tax_amount: taxAmount } : {}),
+          })),
+        )}
       />
       <div className={cn(CARD, "overflow-hidden")}>
         <ul className="divide-y divide-border">
@@ -100,6 +178,9 @@ export function Parts({ categories, parts, onChange, total, currency, country, s
               >
                 <X className="size-5" aria-hidden="true" />
               </button>
+              {taxes.length > 0 ? (
+                <div className="col-span-full">{taxOfPart(part, minor(part.amount), i + 1)}</div>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -121,7 +202,31 @@ export function Parts({ categories, parts, onChange, total, currency, country, s
           </p>
         </div>
       </div>
-      {left === 0 && parts.every((p) => p.account) ? null : <FieldError name="parts" />}
+      <FieldError name={left === 0 && parts.every((p) => p.account) ? "part_tax" : "parts"} />
     </fieldset>
+  );
+}
+
+/** With a name it is a field of the form; in a list of parts, everything travels in one. */
+function TaxField({
+  name,
+  label,
+  children,
+}: {
+  name?: string;
+  label: string;
+  children: React.ReactElement;
+}) {
+  if (name)
+    return (
+      <FormField name={name} label={label}>
+        {children}
+      </FormField>
+    );
+  return (
+    <label className="grid gap-1 text-sm text-muted">
+      {label}
+      <span className="text-base text-ink">{children}</span>
+    </label>
   );
 }

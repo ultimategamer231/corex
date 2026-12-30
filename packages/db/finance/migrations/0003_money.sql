@@ -74,7 +74,7 @@ create table {{schema}}.money_entries (
   id uuid primary key,
   kind text not null check (kind in ('in', 'out', 'transfer')),
   -- What it belongs to; `direct` was entered by hand.
-  for_kind text not null default 'direct' check (for_kind in ('direct', 'sales_payment', 'refund', 'supplier_payment', 'supplier_refund', 'payroll')),
+  for_kind text not null default 'direct' check (for_kind in ('direct', 'sales_payment', 'refund', 'supplier_payment', 'supplier_refund', 'payroll', 'tax')),
   entry_date date not null,
   account_id uuid not null references {{schema}}.accounts (id),
   amount_minor bigint not null check (amount_minor between 1 and 9007199254740991),
@@ -131,7 +131,16 @@ create table {{schema}}.money_entry_parts (
   amount_minor bigint not null check (amount_minor between 1 and 9007199254740991),
   base_minor bigint not null check (base_minor between 0 and 9007199254740991),
   memo text check (length(memo) <= 500),
-  primary key (entry_id, line_no)
+  -- The tax inside the amount, and how much of it may not be claimed back: that is a cost (FIN-67).
+  tax_id uuid,
+  tax_rate_id uuid,
+  tax_name text,
+  tax_percent numeric(7, 4),
+  tax_minor bigint not null default 0,
+  cost_tax_minor bigint not null default 0,
+  primary key (entry_id, line_no),
+  check (tax_minor between 0 and amount_minor),
+  check (cost_tax_minor between 0 and tax_minor)
 );
 create index money_entry_parts_account_idx on {{schema}}.money_entry_parts (account_id);
 
@@ -225,11 +234,19 @@ begin
         case e.kind when 'in' then 'debit' else 'credit' end, e.amount_minor,
         'rate', e.rate, 'divides', e.rate_divides, 'base', e.base_minor) as l
       union all
-      select p.line_no, jsonb_build_object('account', p.account_id, 'currency', e.currency,
-        case e.kind when 'in' then 'credit' else 'debit' end, p.amount_minor,
-        'rate', e.rate, 'divides', e.rate_divides, 'base', p.base_minor,
-        'contact', e.contact_id, 'memo', p.memo)
-      from {{schema}}.money_entry_parts p where p.entry_id = p_id
+      -- The tax inside a part stands on its own account, without what may not be claimed back.
+      select p.line_no * 2 + x.is_tax::int, jsonb_build_object('account', x.account_id, 'currency', e.currency,
+        case e.kind when 'in' then 'credit' else 'debit' end, x.amount,
+        'rate', e.rate, 'divides', e.rate_divides, 'base', x.base,
+        'contact', e.contact_id, 'memo', p.memo, 'tax_rate', x.tax_rate_id)
+      from {{schema}}.money_entry_parts p
+      cross join lateral {{schema}}.split_minor(p.base_minor, array[p.amount_minor - p.tax_minor + p.cost_tax_minor,
+        p.tax_minor - p.cost_tax_minor]::numeric[]) as b
+      cross join lateral (values
+        (false, p.account_id, p.amount_minor - p.tax_minor + p.cost_tax_minor, b[1], null::uuid),
+        (true, {{schema}}.tax_account(e.kind = 'out'), p.tax_minor - p.cost_tax_minor, b[2], p.tax_rate_id)
+      ) x (is_tax, account_id, amount, base, tax_rate_id)
+      where p.entry_id = p_id and x.amount > 0
     ) x;
   end if;
   return {{schema}}.book(e.entry_date, 'money', e.id, v_lines, e.memo, p_kind, 'booking',
@@ -237,8 +254,9 @@ begin
 end;
 $$;
 
--- Money in or out, entered by hand (FIN-01). `p_parts`: [{account, amount, memo}], which make
--- the amount together. The same id with the same details is saved once; with other details it
+-- Money in or out, entered by hand (FIN-01). `p_parts`: [{account, amount, memo, tax, tax_amount, claim}],
+-- which make the amount together. A tax is inside the amount: `tax_amount` is what the receipt says, and
+-- `claim` how many percent of it may be claimed back. The same id with the same details is saved once; with other details it
 -- is refused (FIN-02).
 create function {{schema}}.record_money(
   p_id uuid, p_kind text, p_date date, p_account_id uuid, p_amount_minor bigint, p_parts jsonb,
@@ -290,6 +308,14 @@ begin
   if (select sum((p ->> 'amount')::bigint) from jsonb_array_elements(p_parts) p) <> p_amount_minor then
     raise exception 'The parts do not make the whole amount' using errcode = '23514';
   end if;
+  if exists (select 1 from jsonb_array_elements(p_parts) p
+    where ((p ->> 'tax') is not null and not exists (select 1 from {{schema}}.tax_rates r
+        where r.tax_id = (p ->> 'tax')::uuid and r.valid_from <= p_date))
+      or ((p ->> 'tax_amount') is not null and ((p ->> 'tax') is null or p_kind <> 'out'
+        or (p ->> 'tax_amount')::bigint not between 0 and (p ->> 'amount')::bigint))
+      or coalesce((p ->> 'claim')::numeric, 100) not between 0 and 100) then
+    raise exception 'The tax of this entry is not right' using errcode = '23514';
+  end if;
   select c.type, c.active, c.everyday into v_bad
   from jsonb_array_elements(p_parts) p
   left join {{schema}}.chart_accounts c on c.id = (p ->> 'account')::uuid
@@ -321,14 +347,20 @@ begin
     return {{schema}}.record_money(p_id, p_kind, p_date, p_account_id, p_amount_minor, p_parts,
       p_contact_id, p_memo, p_reference, p_rate, p_rate_divides, p_file_ids);
   end if;
-  insert into {{schema}}.money_entry_parts (entry_id, line_no, account_id, amount_minor, base_minor, memo)
+  insert into {{schema}}.money_entry_parts (entry_id, line_no, account_id, amount_minor, base_minor, memo,
+    tax_id, tax_rate_id, tax_name, tax_percent, tax_minor, cost_tax_minor)
   select p_id, x.n, (x.p ->> 'account')::uuid, (x.p ->> 'amount')::bigint, b.base,
-    nullif(trim(coalesce(x.p ->> 'memo', '')), '')
+    nullif(trim(coalesce(x.p ->> 'memo', '')), ''), (x.p ->> 'tax')::uuid, r.id, r.name, r.percent, coalesce(t.tax, 0),
+    case when p_kind = 'out' then coalesce(t.tax - {{schema}}.divide_rounded(t.tax
+      * round(coalesce((x.p ->> 'claim')::numeric, r.claim_percent), 2), 100), 0) else 0 end
   from jsonb_array_elements(p_parts) with ordinality as x (p, n)
   join unnest({{schema}}.split_minor(v_base, (
       select array_agg((p ->> 'amount')::numeric order by n)
       from jsonb_array_elements(p_parts) with ordinality as y (p, n)
-    ))) with ordinality as b (base, n) on b.n = x.n;
+    ))) with ordinality as b (base, n) on b.n = x.n
+  left join lateral {{schema}}.rate_of_tax((x.p ->> 'tax')::uuid, p_date) r on true
+  left join lateral (select coalesce((x.p ->> 'tax_amount')::numeric,
+    {{schema}}.divide_rounded((x.p ->> 'amount')::numeric * r.percent, 100 + r.percent)) as tax) t on true;
   if exists (select 1 from {{schema}}.money_files f where f.file_id = any (p_file_ids)
     and f.entry_id is distinct from nullif(current_setting('corex.replaces_id', true), '')::uuid) then
     raise exception 'This photo belongs to another entry' using errcode = '23514';
@@ -467,6 +499,9 @@ begin
   if exists (select 1 from {{schema}}.money_entries where id = p_id
     and for_kind in ('sales_payment', 'refund', 'supplier_payment', 'supplier_refund')) then
     raise exception 'This belongs to an invoice or a bill. Cancel it there.' using errcode = '23514';
+  end if;
+  if exists (select 1 from {{schema}}.money_entries where id = p_id and for_kind = 'tax') then
+    raise exception 'This belongs to a tax return. Cancel it there.' using errcode = '23514';
   end if;
   perform {{schema}}.undo_money(p_id, p_reason);
 end;
@@ -623,6 +658,8 @@ create table {{schema}}.sales_invoices (
   -- With tax. `tax_minor` is the part of it that is tax.
   total_minor bigint not null default 0 check (total_minor between 0 and 9007199254740991),
   tax_minor bigint not null default 0,
+  -- Whether its tax counts when it is sent or when it is paid (FIN-68). Kept from its own day.
+  tax_when text not null default 'sent' check (tax_when in ('sent', 'paid')),
   -- The same in the main currency on the day of the invoice.
   base_minor bigint check (base_minor between 0 and 9007199254740991),
   paid_minor bigint not null default 0,
@@ -818,7 +855,7 @@ begin
     select jsonb_build_object('account', l.account_id, 'amount', l.amount_minor, 'n', l.line_no) as r
     from {{schema}}.sales_lines l where l.invoice_id = p_id
     union all
-    select jsonb_build_object('account', {{schema}}.account_for('tax_collected'), 'tax_rate', l.tax_rate_id,
+    select jsonb_build_object('account', {{schema}}.tax_account(false, i.tax_when), 'tax_rate', l.tax_rate_id,
       'amount', l.tax_minor, 'n', l.line_no)
     from {{schema}}.sales_lines l where l.invoice_id = p_id and l.tax_minor > 0
   ) x;

@@ -57,6 +57,14 @@ export const home = {
 
   // What waits for this person
   todo: "For you to do",
+  taxFile: (period: string) => `Hand in the tax return of ${period}`,
+  taxFileBy: (day: string) => `It has to be there by ${day}.`,
+  taxFileAbout: "The figures are ready to look at.",
+  taxPay: (period: string) => `Pay the tax of ${period}`,
+  taxPayAbout: (amount: string, day: string | null) =>
+    day ? `${amount}, by ${day}.` : `${amount} is open.`,
+  taxChanged: (n: number) => (n === 1 ? "A tax return changed" : `${n} tax returns changed`),
+  taxChangedAbout: "Something was booked after they were handed in.",
   todoNone: "Nothing waits for you.",
   look: "Look",
   approvePayroll: (month: string) => `Payroll of ${month} waits for your approval`,
