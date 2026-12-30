@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { rows, selectAll } from "@corex/product/queries";
 import type { InvoiceDoc } from "./document";
 import type { ReminderMode } from "./reminder-modes";
@@ -6,7 +7,7 @@ import type { FinanceDb } from "./supabase";
 
 export async function loadReminderRules(db: FinanceDb) {
   const [business, steps] = await Promise.all([
-    db.from("business").select("reminders").single().then(rows),
+    db.from("business").select("reminders").maybeSingle().then(rows),
     db
       .from("reminder_steps")
       .select("id, days, subject, words")
@@ -15,7 +16,8 @@ export async function loadReminderRules(db: FinanceDb) {
       .limit(20)
       .then(rows),
   ]);
-  return { mode: business.reminders as ReminderMode, steps };
+  const { reminders } = (business as { reminders: string } | null) ?? redirect("/start");
+  return { mode: reminders as ReminderMode, steps };
 }
 
 /** Whom to remind now (due_reminders in the database). */

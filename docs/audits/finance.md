@@ -4,13 +4,14 @@ Date: 30 December 2026. Scope: the new accounting system up to release 1: the bo
 
 ## Result
 
-No critical defects. No way was found to change or delete an entry in the books, and nobody without an account can read anything but the one document of a private link. Three weak points were found and fixed. All three have a test that tries them past the app (`packages/db/test/finance-audit.db.test.ts`) or in the browser (`e2e/finance/reports.spec.ts`).
+No critical defects. No way was found to change or delete an entry in the books, and nobody without an account can read anything but the one document of a private link. Three weak points and one fault were found and fixed. Each has a test that tries it past the app (`packages/db/test/finance-audit.db.test.ts`) or in the browser (`e2e/finance/reports.spec.ts`, `e2e/finance-start/start.spec.ts`).
 
 ## Fixed during this audit
 
 1. **Staff could read what was in a bank account on its first day** (important). The pages never showed it, but somebody of the staff who asked the database directly got the opening balance of every cash box and bank. They get only the names now, which they need to choose from (`packages/db/finance/migrations/0014_audit.sql`). This was already so in the Finance that is online today.
 2. **An Admin could make themselves an Owner** (important). Some rules are for the Owner alone: where customers pay, who needs a second person, which devices may keep the books. An Admin could create an Owner account, or change their own role, and then switch those rules off. Now only an Owner can make, change or stop an Owner. The other Corex products let an Admin do this too; the owner of Corex decides whether to change them (FINANCE-93).
 3. **A wrong exchange rate was saved without a question** (important, money). The plan promised "Are you sure?" for a rate far from the last one, and it was not built. A rate typed the wrong way round (0.0052 instead of 192) would have booked a payment at a wrong value. Every form with a rate asks now when it is more than a fifth away from the latest one.
+4. **An error on the first day** (a fault, no security). In a new system whose owner had not answered the first questions, some pages could show an error instead of leading there. All 44 pages are tried now.
 
 ## What was tried, and held
 

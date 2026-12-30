@@ -1,5 +1,6 @@
 // A new client's first day: until the owner has answered six questions there are no books
 // (docs/finance-plan.md, block F3). One test, because the books start only once.
+import { readdirSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { signInAs } from "../finance/helpers";
 import {
@@ -15,6 +16,11 @@ import { SCHEMA } from "./helpers";
 const title = (page: Page, name: string | RegExp) =>
   expect(page.getByRole("heading", { level: 1, name })).toBeVisible({ timeout: 15_000 });
 
+/** The address of every page that needs no record. */
+const PAGES = readdirSync("apps/finance/app/(app)", { recursive: true, encoding: "utf8" })
+  .filter((file) => /(^|\/)page\.tsx$/.test(file) && !file.includes("["))
+  .map((file) => `/${file.replace(/\/?page\.tsx$/, "")}`);
+
 test("the owner starts the books, and nobody gets in before", async ({ browser }, testInfo) => {
   test.setTimeout(120_000);
   const visitor = async () =>
@@ -28,6 +34,12 @@ test("the owner starts the books, and nobody gets in before", async ({ browser }
 
   const owner = await visitor();
   await signInAs(owner, "owner", { schema: SCHEMA, first: "Start your books" });
+  // No page shows an error instead: each one leads to the first questions.
+  expect(PAGES.length).toBeGreaterThan(40);
+  for (const path of [...PAGES, "/reports/profit", "/reports/balance"]) {
+    await owner.goto(path);
+    await expect(owner, path).toHaveURL(/\/start$/);
+  }
   for (const width of widths) {
     await setWidth(owner, width);
     await expectNoSeriousA11yViolations(owner);

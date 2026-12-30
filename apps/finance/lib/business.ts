@@ -31,6 +31,8 @@ export async function getBusiness(): Promise<Business> {
 
 /** The latest exchange rate of each currency in use, to compare a typed one with. */
 export const getRates = cache(async (): Promise<KnownRate[]> => {
+  // Without a business there is no main currency: the owner is led to the first questions.
+  await getBusiness();
   const { supabase } = await getSession();
   const list = await supabase.rpc("latest_rates").order("currency").then(rows);
   return list.map((r) => ({ currency: r.currency, rate: Number(r.rate), divides: r.divides }));

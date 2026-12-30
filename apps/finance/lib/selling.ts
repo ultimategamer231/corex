@@ -59,12 +59,12 @@ export type SellingSettings = {
   one_person: boolean;
 };
 export async function loadSellingSettings(db: FinanceDb): Promise<SellingSettings> {
-  return rows(
-    await db
-      .from("business")
-      .select("tax_rounding, prices_with_tax, pay_days, link_days, one_person")
-      .single(),
-  ) as SellingSettings;
+  const settings = (await db
+    .from("business")
+    .select("tax_rounding, prices_with_tax, pay_days, link_days, one_person")
+    .maybeSingle()
+    .then(rows)) as SellingSettings | null;
+  return settings ?? redirect("/start");
 }
 
 export async function loadTaxes(db: FinanceDb): Promise<Tax[]> {
