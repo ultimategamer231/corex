@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-head";
 import { SaleForm } from "@/components/selling/sale-form";
-import { loadSaleBasics, newSale } from "@/lib/sale-form";
+import { newSale } from "@/lib/form-starts";
+import { loadSaleBasics } from "@/lib/sale-form";
 import { requireSelling } from "@/lib/selling";
 import { words } from "@/words";
 

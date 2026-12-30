@@ -89,7 +89,6 @@ const apps: App[] = [
     port: 3003,
     testDir: "e2e/finance",
     env: {
-      BOOKS_ON_DEVICE: "on",
       // Emails go to a small server of the test, and nowhere else (e2e/finance/buying.spec.ts).
       RESEND_API_KEY: "not-a-real-key",
       EMAIL_FROM: "Corex <books@example.com>",

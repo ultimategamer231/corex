@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { BillForm } from "@/components/buying/bill-form";
 import { PageHeader } from "@/components/page-head";
-import { loadBillBasics, newBill } from "@/lib/bill-form";
+import { loadBillBasics } from "@/lib/bill-form";
+import { newBill } from "@/lib/form-starts";
 import { getShow } from "@/lib/business";
 import { requireBuying } from "@/lib/buying";
 import { MANAGER } from "@/lib/roles";

@@ -14,6 +14,7 @@ export function ContactForm({ id, contact }: { id: string; contact?: Contact }) 
   return (
     <ActionForm
       action={contact ? updateCounterparty : createCounterparty}
+      work={contact ? undefined : "contact"}
       resetOnSuccess={false}
       aria-label={contact ? W.editTitle(contact.name) : W.add}
     >

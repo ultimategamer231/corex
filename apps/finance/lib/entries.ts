@@ -2,37 +2,16 @@
 // come with the id made when the form was opened, so a second try saves nothing new.
 import { createHash } from "node:crypto";
 import { rows } from "@corex/product/queries";
-import type { FormState } from "@corex/product/form-state";
 import type { Json } from "@corex/db/types/finance";
 import { words } from "@/words";
-import { ActionError } from "./action";
-import { minorOf, priceOf } from "./amounts";
 import { rateArgs } from "./rates";
 import type { Entry, Move } from "./schemas";
 import type { FinanceDb } from "./supabase";
+import { amountIn, entryAmounts, FieldError } from "./typed";
+
+export { amountIn, FieldError, fieldState } from "./typed";
 
 const E = words.money.errors;
-
-/** Something in the form is wrong: which field, and what to do. */
-export class FieldError extends ActionError {
-  constructor(
-    readonly field: string,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-export const fieldState = (error: FieldError): FormState => ({
-  status: "error",
-  message: "",
-  fieldErrors: { [error.field]: error.message },
-});
-
-export function amountIn(field: string, typed: string, currency: string, country: string) {
-  const minor = minorOf(typed, currency, country);
-  if (minor === null) throw new FieldError(field, E.amount);
-  return minor;
-}
 
 export async function currencyOf(db: FinanceDb, id: string, field = "account_id") {
   const { data } = await db.from("accounts").select("currency").eq("id", id).maybeSingle();
@@ -88,21 +67,7 @@ export async function saveEntry(
   },
 ) {
   const currency = await currencyOf(db, d.account_id);
-  const amount = amountIn("amount", d.amount, currency, country);
-  /** The tax inside a part, for the database. */
-  const taxIn = (p: Pick<Entry, "tax" | "tax_amount">, whole: number, field: string) => {
-    if (!p.tax) return {};
-    if (!p.tax_amount || d.type === "income") return { tax: p.tax };
-    const written = priceOf(p.tax_amount, currency, country);
-    if (written === null || written > whole) throw new FieldError(field, E.taxAmount);
-    return { tax: p.tax, tax_amount: written };
-  };
-  const parts = d.parts?.map((p) => {
-    const whole = amountIn("parts", p.amount, currency, country);
-    return { account: p.account, amount: whole, ...taxIn(p, whole, "part_tax") };
-  }) ?? [{ account: d.category_id ?? "", amount, ...taxIn(d, amount, "tax_amount") }];
-  if (parts.reduce((sum, p) => sum + p.amount, 0) !== amount)
-    throw new FieldError("parts", E.parts);
+  const { amount, parts } = entryAmounts(d, currency, country);
   const kind = d.type === "income" ? "in" : "out";
   const contact = await contactOf(db, d);
   const fileIds = await files();

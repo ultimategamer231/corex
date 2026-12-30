@@ -695,6 +695,16 @@ describe("a lost device and a person who left", () => {
     );
   });
 
+  it("a browser that threw its storage away goes on with another series", async () => {
+    const before = await contact("accountant", OTHER);
+    const now = await contact("accountant", OTHER, { lost: true });
+    expect(now).toMatchObject({ state: "allowed", series: "E", seq: 0, invoice: 0 });
+    expect(now.key).not.toBe(before.key);
+    expect(await contact("accountant", OTHER)).toMatchObject({ series: "E" });
+    const old = (await list()).get(second);
+    expect(old?.closed_reason).toMatch(/storage/);
+  });
+
   it("the history says who allowed, renamed and closed a device, and not every contact", async () => {
     await b.call("owner", "rename_device", [phone, "Phone of the shop"]);
     const rows = await b.rows<{ record_id: string; action: string }>(

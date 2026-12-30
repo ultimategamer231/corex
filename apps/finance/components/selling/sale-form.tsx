@@ -87,6 +87,7 @@ export function SaleForm({
   return (
     <ActionForm
       action={invoice ? saveInvoice : saveQuote}
+      work={kind}
       resetOnSuccess={false}
       aria-label={
         editing

@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@corex/ui/components/button";
+import { Button, buttonVariants } from "@corex/ui/components/button";
 import {
   Sheet,
   SheetContent,
@@ -129,9 +129,18 @@ export function PhoneMenu({
                   </div>
                 ))}
               </div>
-              <Button variant="secondary" onClick={onSignOut} className="w-full">
-                {W.signOutPhone}
-              </Button>
+              <div className="grid grid-cols-2 gap-3">
+                <Link
+                  href="/device"
+                  onClick={() => setOpen(false)}
+                  className={buttonVariants({ variant: "secondary" })}
+                >
+                  {words.device.menu}
+                </Link>
+                <Button variant="secondary" onClick={onSignOut}>
+                  {W.signOutPhone}
+                </Button>
+              </div>
             </SheetContent>
           </Sheet>
         </li>

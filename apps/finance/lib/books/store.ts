@@ -1,37 +1,38 @@
-// Where the copy of the books lives in the browser (IndexedDB). Every piece is locked with
-// AES-GCM before it is written. The key can be used by this browser but not read or copied; from
-// block F11 on it is locked itself with a fingerprint, a face or a password (FIN-86).
-import { type Answer, addAnswer, EMPTY, type Month, type Overview } from "./copy";
+// Where the books live in this browser (IndexedDB), and how every piece is locked. Four boxes:
+// `plain` says which device this is and holds nothing about the business; `pieces` is the copy,
+// `work` what was not sent yet, `photos` its photos. The last three are locked with AES-GCM and
+// the key of one person, which the server gives to nobody else (docs/finance-plan.md, FIN-86).
 
 // Not "corex-finance-...": those are the outboxes, and they are cleared on their own.
 const NAME = "corex-books";
-type Locked = { iv: Uint8Array<ArrayBuffer>; data: ArrayBuffer };
+export type Box = "plain" | "pieces" | "work" | "photos";
+const BOXES: readonly Box[] = ["plain", "pieces", "work", "photos"];
 
 const done = <T>(request: IDBRequest<T>) =>
   new Promise<T>((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error ?? new Error("The device could not read"));
   });
-const finished = (tx: IDBTransaction) =>
-  new Promise<void>((resolve, reject) => {
-    tx.oncomplete = () => resolve();
-    tx.onabort = tx.onerror = () => reject(tx.error ?? new Error("The device could not save"));
-  });
 
 let opened: Promise<IDBDatabase> | null = null;
 function open(): Promise<IDBDatabase> {
   opened ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open(NAME, 1);
+    const request = indexedDB.open(NAME, 2);
     request.onupgradeneeded = () => {
-      for (const store of ["keys", "pieces"]) request.result.createObjectStore(store);
+      const db = request.result;
+      // Version 1 was only ever tried out: its copy is fetched again.
+      for (const old of [...db.objectStoreNames]) db.deleteObjectStore(old);
+      for (const box of BOXES) db.createObjectStore(box);
     };
     request.onsuccess = () => {
-      // Another window removes the copy, for example because somebody signs out.
-      request.result.onversionchange = () => {
-        request.result.close();
+      const db = request.result;
+      const gone = () => {
+        db.close();
         opened = null;
       };
-      resolve(request.result);
+      db.onversionchange = gone;
+      db.onclose = gone;
+      resolve(db);
     };
     request.onerror = () => {
       opened = null;
@@ -41,85 +42,73 @@ function open(): Promise<IDBDatabase> {
   return opened;
 }
 
-async function key(): Promise<CryptoKey> {
-  const db = await open();
-  const found = (await done(db.transaction("keys").objectStore("keys").get("books"))) as
-    CryptoKey | undefined;
-  if (found) return found;
-  const made = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, [
-    "encrypt",
-    "decrypt",
-  ]);
-  const tx = db.transaction("keys", "readwrite");
-  tx.objectStore("keys").put(made, "books");
-  await finished(tx);
-  return made;
-}
+export const getOne = async <T>(box: Box, name: string): Promise<T | null> =>
+  ((await done((await open()).transaction(box).objectStore(box).get(name))) as T | undefined) ??
+  null;
+export const getAll = async <T>(box: Box): Promise<T[]> =>
+  (await done((await open()).transaction(box).objectStore(box).getAll())) as T[];
+export const namesIn = async (box: Box): Promise<string[]> =>
+  (await done((await open()).transaction(box).objectStore(box).getAllKeys())) as string[];
 
-async function lock(k: CryptoKey, name: string, value: unknown): Promise<Locked> {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const data = await crypto.subtle.encrypt(
-    // The name is part of the lock, so a piece cannot be put in the place of another.
-    { name: "AES-GCM", iv, additionalData: new TextEncoder().encode(name) },
-    k,
-    new TextEncoder().encode(JSON.stringify(value)),
-  );
-  return { iv, data };
-}
-
-async function read<T>(k: CryptoKey, name: string): Promise<T | null> {
-  const piece = (await done(
-    (await open()).transaction("pieces").objectStore("pieces").get(name),
-  )) as Locked | undefined;
-  if (!piece) return null;
-  const data = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: piece.iv, additionalData: new TextEncoder().encode(name) },
-    k,
-    piece.data,
-  );
-  return JSON.parse(new TextDecoder().decode(data)) as T;
+export type Change =
+  { box: Box; name: string; value: unknown } | { box: Box; name: string; remove: true };
+/** Everything together, or nothing: a number, its place in the line and the work itself. */
+export async function change(changes: readonly Change[]): Promise<void> {
+  if (changes.length === 0) return;
+  const boxes = [...new Set(changes.map((c) => c.box))];
+  // "strict": on the disk before the person reads "saved", also when the battery is empty then.
+  const tx = (await open()).transaction(boxes, "readwrite", { durability: "strict" });
+  const finished = new Promise<void>((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onabort = tx.onerror = () => reject(tx.error ?? new Error("The device could not save"));
+  });
+  for (const c of changes) {
+    const box = tx.objectStore(c.box);
+    if ("remove" in c) box.delete(c.name);
+    else box.put(c.value, c.name);
+  }
+  await finished;
 }
 
 /** One at a time over all windows, so nobody writes over the work of another one. */
 export const alone = <T>(task: () => Promise<T>): Promise<T> =>
   navigator.locks.request(NAME, task) as Promise<T>;
 
-export const readOverview = () => readPiece<Overview>("overview");
-export async function readMonths(names: readonly string[]): Promise<Map<string, Month>> {
-  const k = await key();
-  const months = await Promise.all(names.map((name) => read<Month>(k, `month:${name}`)));
-  return new Map(names.map((name, i) => [name, months[i] ?? []]));
-}
+// The lock ------------------------------------------------------------------------------------------
 
-/** Keeps one answer of the server: its months and the overview together, or nothing. */
-export async function keepAnswer(answer: Answer): Promise<Overview> {
-  const k = await key();
-  const { overview, months } = addAnswer((await read<Overview>(k, "overview")) ?? EMPTY, answer);
-  const old = await readMonths([...months.keys()]);
-  const pieces = await Promise.all([
-    ...[...months].map(async ([month, entries]) => {
-      const name = `month:${month}`;
-      return [name, await lock(k, name, [...(old.get(month) ?? []), ...entries])] as const;
-    }),
-    (async () => ["overview", await lock(k, "overview", overview)] as const)(),
-  ]);
-  const tx = (await open()).transaction("pieces", "readwrite");
-  for (const [name, piece] of pieces) tx.objectStore("pieces").put(piece, name);
-  await finished(tx);
-  return overview;
-}
+export type Bytes = Uint8Array<ArrayBuffer>;
+export type Sealed = { iv: Bytes; data: ArrayBuffer };
 
-export const readPiece = async <T>(name: string): Promise<T | null> => read<T>(await key(), name);
-export async function keepPiece(name: string, value: unknown): Promise<void> {
-  const piece = await lock(await key(), name, value);
-  const tx = (await open()).transaction("pieces", "readwrite");
-  tx.objectStore("pieces").put(piece, name);
-  await finished(tx);
+export const bytesOf = (hex: string): Bytes =>
+  new Uint8Array((hex.match(/../g) ?? []).map((pair) => parseInt(pair, 16)));
+export function toBase64(data: ArrayBuffer | Bytes): string {
+  const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 8192)
+    text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(text);
 }
+export const fromBase64 = (text: string): Bytes =>
+  Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
-/** Removes the copy with its key. Work that was not sent is somewhere else and stays. */
-export async function forgetBooks(): Promise<void> {
-  if (opened) (await opened).close();
-  opened = null;
-  await done(indexedDB.deleteDatabase(NAME));
+/** This browser can use the key, but no script can read it again. */
+export const keyFrom = (raw: Bytes): Promise<CryptoKey> =>
+  crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+
+// The name is part of the lock, so a piece cannot be put in the place of another one.
+const way = (iv: Bytes, name: string) => ({
+  name: "AES-GCM",
+  iv,
+  additionalData: new TextEncoder().encode(name),
+});
+export async function sealBytes(key: CryptoKey, name: string, data: Bytes): Promise<Sealed> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  return { iv, data: await crypto.subtle.encrypt(way(iv, name), key, data) };
 }
+export const unsealBytes = async (key: CryptoKey, name: string, { iv, data }: Sealed) =>
+  new Uint8Array(await crypto.subtle.decrypt(way(iv, name), key, data));
+
+export const seal = (key: CryptoKey, name: string, value: unknown): Promise<Sealed> =>
+  sealBytes(key, name, new TextEncoder().encode(JSON.stringify(value)));
+export const unseal = async <T>(key: CryptoKey, name: string, sealed: Sealed): Promise<T> =>
+  JSON.parse(new TextDecoder().decode(await unsealBytes(key, name, sealed))) as T;

@@ -16,6 +16,7 @@ import {
   ReceiptText,
   Repeat,
   ShieldCheck,
+  Smartphone,
   Store,
   WalletMinimal,
 } from "lucide-react";
@@ -256,6 +257,14 @@ function thingsFor(
         icon: <LockOpen />,
       });
   }
+  for (const d of work.devices)
+    things.unshift({
+      key: d.id,
+      href: "/settings/devices",
+      title: W.deviceAsks(d.by, d.name),
+      about: W.deviceAsksAbout,
+      icon: <Smartphone />,
+    });
   if (closing && closing.changed.length > 0)
     things.unshift({
       key: "changed",

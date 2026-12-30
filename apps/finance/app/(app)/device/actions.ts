@@ -4,24 +4,28 @@ import { randomBytes } from "node:crypto";
 import type { FormState } from "@corex/product/form-state";
 import { z } from "zod";
 import { must, runAction } from "@/lib/action";
-import { booksOnDevice, setDeviceSecret } from "@/lib/books/server";
-import { OWNER } from "@/lib/roles";
+import { setDeviceSecret } from "@/lib/books/server";
+import { RECORDERS } from "@/lib/roles";
 import { words } from "@/words";
 
+const { nameError } = words.device.start;
 const schema = z.object({
   id: z.uuid(),
-  name: z.string().trim().min(1, words.device.problems.name).max(60),
+  name: z.string({ error: nameError }).trim().min(1, nameError).max(60),
 });
+const added = z.object({ state: z.enum(["asked", "allowed"]) });
 
-/** Allows this device to keep the books. The browser holds the secret where no script reads it. */
-export async function allowDevice(_p: FormState, form: FormData): Promise<FormState> {
-  if (!booksOnDevice()) return { status: "error", message: words.device.problems.allow };
-  return runAction(form, { roles: OWNER, schema, revalidate: [] }, async (d, { supabase }) => {
+/**
+ * This browser asks to keep the books. The Owner's own device may do it at once; for everybody
+ * else the Owner answers. The secret stays where no script of a page can read it.
+ */
+export async function askDevice(_p: FormState, form: FormData): Promise<FormState> {
+  return runAction(form, { roles: RECORDERS, schema, revalidate: [] }, async (d, { supabase }) => {
     const secret = randomBytes(32).toString("base64url");
-    const series = must(
-      await supabase.rpc("allow_device", { p_id: d.id, p_name: d.name, p_secret: secret }),
+    const device = added.parse(
+      must(await supabase.rpc("add_device", { p_id: d.id, p_name: d.name, p_secret: secret })),
     );
     await setDeviceSecret(secret);
-    return { status: "success", data: { id: d.id, name: d.name, series } };
+    return { status: "success", data: { id: d.id, name: d.name, state: device.state } };
   });
 }

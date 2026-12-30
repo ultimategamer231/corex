@@ -75,6 +75,8 @@ export async function seedFinanceFixture(
   await sql.unsafe(
     `select ${s}.start_books('shop', 'LR', 'USD', 'Africa/Monrovia', 1, date_trunc('year', current_date - 400)::date)`,
   );
+  // The browser tests use a new device each time.
+  await sql.unsafe(`update ${s}.device_rules set most = 500`);
   await sql.unsafe(
     `insert into ${s}.counterparties (name, type, phone, email) values
      ('Kollie Supermarket', 'customer', '+231 770 222 333', null),

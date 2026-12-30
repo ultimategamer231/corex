@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { RepeatValues } from "@/components/repeating/repeat-form";
 import { words } from "@/words";
 import { forInput } from "./amounts";
-import { daysAfter, plainNumber } from "./sale-form";
+import { daysAfter, plainNumber } from "./form-starts";
 import type { TypedLine } from "./sale-schema";
 import type { FinanceDb } from "./supabase";
 import { rateOn, type Tax } from "./tax-rates";

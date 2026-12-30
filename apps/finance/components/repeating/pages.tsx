@@ -16,7 +16,8 @@ import { NothingYet, SalesList } from "@/components/selling/list";
 import { OnePress, SideCard } from "@/components/selling/side";
 import { SellingTabs } from "@/components/selling/tabs";
 import { State } from "@/components/state";
-import { billValues, loadBillBasics, newBill } from "@/lib/bill-form";
+import { billValues, loadBillBasics } from "@/lib/bill-form";
+import { newBill, newSale } from "@/lib/form-starts";
 import { getShow } from "@/lib/business";
 import { billName, billState, loadBill } from "@/lib/buying";
 import { loadCounterparties } from "@/lib/finance";
@@ -34,7 +35,7 @@ import {
   rhythm,
 } from "@/lib/repeating";
 import { MANAGER } from "@/lib/roles";
-import { loadSale, loadSaleBasics, newSale } from "@/lib/sale-form";
+import { loadSale, loadSaleBasics } from "@/lib/sale-form";
 import { invoiceState, loadSellingSettings, loadTaxes, type Look } from "@/lib/selling";
 import { requireRoles } from "@/lib/session";
 import type { FinanceDb } from "@/lib/supabase";

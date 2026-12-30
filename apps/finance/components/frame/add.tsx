@@ -25,7 +25,7 @@ import type { StaffRights } from "@/lib/shell";
 import { words } from "@/words";
 
 const W = words.menu;
-const THINGS: {
+export const THINGS: {
   href: string;
   label: string;
   icon: React.ReactNode;

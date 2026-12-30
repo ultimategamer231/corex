@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { OfflineRoot } from "@/components/books/offline-root";
+import { OfflineRoot } from "@/components/books/root";
 import { words } from "@/words";
 
 export const metadata: Metadata = { title: words.offlinePage.title };

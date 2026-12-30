@@ -35,6 +35,7 @@ export const status = {
     "This could not be saved. What you wrote is still here. Please try again. If it fails again, tell your administrator.",
   waiting: (n: number) => `No internet, ${n} waiting`,
   waitingShort: (n: number) => `${n} waiting`,
+  device: "This device",
 };
 
 /** Lists and their pages. */

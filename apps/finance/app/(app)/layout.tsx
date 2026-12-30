@@ -6,7 +6,7 @@ import { Opener } from "@corex/ui/components/opener";
 import { cookies } from "next/headers";
 import type * as React from "react";
 import { Frame } from "@/components/frame/frame";
-import { booksOnDevice, deviceSecret } from "@/lib/books/server";
+import { deviceSecret } from "@/lib/books/server";
 import { KnownRates } from "@/components/money/rate-field";
 import { getBusiness, getRates } from "@/lib/business";
 import { demoInstance } from "@/lib/demo";
@@ -71,9 +71,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <>
       <Opener style="work" />
       <Frame
-        userId={member.userId}
+        me={{ id: member.userId, name: member.displayName, roles }}
         sync={syncOutbox}
-        keepsBooks={booksOnDevice() && (await deviceSecret()) !== null}
+        keepsBooks={(await deviceSecret()) !== null}
         signOut={signOut}
         search={searchAll}
         org={{ name: settings.orgName, place: settings.address }}

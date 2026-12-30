@@ -90,6 +90,10 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
   const opened = monthStart(17);
   // The nightly rebuild empties every table, so the currencies and the chart come back first.
   await tx.unsafe(`select ${s}.fill_currencies()`);
+  // Every visitor may try it on their own phone, so the demo has room for many devices.
+  await tx.unsafe(
+    `insert into ${s}.device_rules (most) values (500) on conflict (id) do update set most = 500`,
+  );
   await tx.unsafe(`select ${s}.start_books('shop', 'LR', 'USD', 'Africa/Monrovia', 1, $1)`, [
     opened,
   ]);

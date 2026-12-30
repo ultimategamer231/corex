@@ -1,47 +1,51 @@
-import { SyncError } from "@corex/core/offline/server";
 import type { Json } from "@corex/db/types/finance";
 import { z } from "zod";
-import { dbMessage } from "@/lib/action";
-import { booksOnDevice, deviceSecret } from "@/lib/books/server";
-import { sentSchema, WORK_TABLE } from "@/lib/books/work";
-import { product } from "@/lib/product";
-import { RECORDERS } from "@/lib/roles";
-import { sameOrigin } from "@/lib/same-origin";
+import { must } from "@/lib/action";
+import { answer, askedByDevice, deviceGone, deviceSecret } from "@/lib/books/server";
+import { sentWork, workAnswer } from "@/lib/books/work";
+import { getAdminSupabase } from "@/lib/supabase";
 
-const answerSchema = z.object({ state: z.enum(["booked", "waiting", "gap"]) });
+const ask = z.object({ work: sentWork, sentAt: z.iso.datetime() });
 
-/**
- * One thing that was done without internet (FIN-38). An address of its own, not a server
- * action: a device that was offline while a new version came must still be able to send.
- */
+/** One thing that was done without internet (FIN-38). "waiting" has arrived too. */
 export async function POST(request: Request): Promise<Response> {
-  if (!booksOnDevice()) return new Response(null, { status: 404 });
-  if (!sameOrigin(request)) return new Response(null, { status: 403 });
-  const form = await request.formData().catch(() => null);
-  if (!form) return new Response(null, { status: 400 });
-  const result = await product.receiveSync(
-    form,
-    ({ supabase, allowed, parse }) => ({
-      [WORK_TABLE]: async ({ id, payload }) => {
-        allowed(RECORDERS);
-        const work = parse(sentSchema, payload);
-        const { data, error } = await supabase.rpc("receive_device_work", {
-          p_secret: (await deviceSecret()) ?? "",
-          p_id: id,
+  return askedByDevice(
+    request,
+    ask,
+    async ({ body: { work, sentAt }, session, secret }) => {
+      const result = await session.supabase.rpc("receive_device_work", {
+        p_secret: secret,
+        p_id: work.id,
+        p_seq: work.seq,
+        p_kind: work.kind,
+        p_payload: work.data as Json,
+        p_made_at: work.madeAt,
+        p_clock_off: `${work.clockOff} milliseconds`,
+        p_sent_at: sentAt,
+      });
+      if (deviceGone(result.error)) return answer(null, 410);
+      return answer(workAnswer.parse(must(result)));
+    },
+    {
+      async withoutAccess({ work }, userId) {
+        const admin = getAdminSupabase();
+        const secret = await deviceSecret();
+        const device = secret
+          ? must(await admin.rpc("device_of_secret", { p_secret: secret }))
+          : null;
+        if (!device) return answer(null, 410);
+        const result = await admin.rpc("receive_kept_work", {
+          p_device_id: device,
+          p_user_id: userId,
+          p_id: work.id,
           p_seq: work.seq,
           p_kind: work.kind,
           p_payload: work.data as Json,
           p_made_at: work.madeAt,
-          p_sent_at: work.sentAt,
+          p_clock_off: `${work.clockOff} milliseconds`,
         });
-        if (error) throw new SyncError(dbMessage(error));
-        // "waiting" has arrived too: from now on the office looks after it.
-        if (answerSchema.parse(data).state === "gap")
-          throw new SyncError("Something from before this has not arrived yet.");
-        return "created";
+        return answer(workAnswer.parse(must(result)));
       },
-    }),
-    { revalidate: false },
+    },
   );
-  return Response.json(result, { headers: { "Cache-Control": "no-store" } });
 }

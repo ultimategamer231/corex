@@ -74,6 +74,7 @@ export function CountForm({
         }
         return result;
       }}
+      work="count"
       resetOnSuccess={false}
       aria-label={W.count}
       className="max-w-4xl"

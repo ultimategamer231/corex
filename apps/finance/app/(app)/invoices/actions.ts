@@ -9,6 +9,7 @@ import { priceOf } from "@/lib/amounts";
 import { getShow } from "@/lib/business";
 import { DOCUMENTS } from "@/lib/document";
 import { amountIn, contactOf, currencyOf, FieldError } from "@/lib/entries";
+import { paymentAmounts } from "@/lib/typed";
 import { saveAndOpen } from "@/lib/save-and-open";
 import { rateArgs } from "@/lib/rates";
 import { MANAGER, RECORDERS } from "@/lib/roles";
@@ -154,18 +155,7 @@ export async function cancelSelling(_p: FormState, form: FormData): Promise<Form
 export async function receivePayment(_p: FormState, form: FormData): Promise<FormState> {
   return saveAndOpen(form, paymentSchema, async (d, { supabase, country }) => {
     const currency = await currencyOf(supabase, d.account_id);
-    const amount = amountIn("amount", d.amount, currency, country);
-    const uses = d.uses
-      .filter((u) => u.amount.trim())
-      .map((u) => ({
-        invoice: u.invoice,
-        amount: amountIn("uses", u.amount, d.other || currency, country),
-      }));
-    if (!d.other) {
-      const rest = amount - uses.reduce((sum, u) => sum + u.amount, 0);
-      if (rest < 0) throw new FieldError("uses", E.over);
-      if (rest > 0 && !d.keep) throw new FieldError("keep", E.keep);
-    }
+    const { amount, uses } = paymentAmounts(d, currency, country);
     const id = must(
       await supabase.rpc("receive_customer_money", {
         p_id: d.id,

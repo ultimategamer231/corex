@@ -111,6 +111,7 @@ export function BillForm({
   return (
     <ActionForm
       action={saveBill}
+      work={photos.length > 0 ? undefined : "bill"}
       resetOnSuccess={false}
       aria-label={editing ? W.form.edit : W.form.add}
     >

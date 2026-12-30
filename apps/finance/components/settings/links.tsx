@@ -8,10 +8,10 @@ type Page = keyof typeof W.pages;
 const GROUPS: Record<keyof typeof W.groups, Page[]> = {
   business: ["business", "people", "categories", "currencies"],
   selling: ["documents", "pay", "taxes", "reminders", "selling"],
-  more: ["days"],
+  more: ["devices", "days"],
 };
 /** Only the Owner and an Admin may open these; the others are for the accountant too. */
-const MANAGERS_ONLY: Page[] = ["people", "documents", "reminders", "selling"];
+const MANAGERS_ONLY: Page[] = ["people", "documents", "reminders", "selling", "devices"];
 
 /** Every settings page, by what it is about. */
 export function SettingsLinks({ manager }: { manager: boolean }) {

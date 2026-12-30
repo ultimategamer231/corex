@@ -7,8 +7,9 @@ import { getBusiness } from "./business";
 import { type Bill, billName, loadBuyingCategories } from "./buying";
 import { maxReceiptBytes } from "./files";
 import { loadCounterparties } from "./finance";
+import { daysAfter, plainNumber } from "./form-starts";
 import { getSettings } from "./org";
-import { daysAfter, loadCurrencies, plainNumber } from "./sale-form";
+import { loadCurrencies } from "./sale-form";
 import { loadItems, loadSellingSettings, loadTaxes } from "./selling";
 import type { Show } from "./show";
 import type { FinanceDb } from "./supabase";
@@ -69,31 +70,6 @@ export async function loadBillBasics(
   };
 }
 type Basics = Awaited<ReturnType<typeof loadBillBasics>>;
-
-export function newBill({ today, form }: Basics, contact?: string): BillValues {
-  return {
-    contact: form.suppliers.find((c) => c.id === contact)?.id ?? "",
-    currency: form.main,
-    number: "",
-    date: today,
-    until: "",
-    included: false,
-    notes: "",
-    goods: "",
-    lines: [
-      {
-        item: null,
-        description: "",
-        quantity: "1",
-        price: "",
-        discount: "",
-        tax: null,
-        account: null,
-        note: "",
-      },
-    ],
-  };
-}
 
 /** One that is not in the books yet, as it is typed in the form. */
 export function billValues(bill: Bill, { today, form }: Basics): BillValues {

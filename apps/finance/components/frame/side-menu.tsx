@@ -9,7 +9,8 @@ import {
 } from "@corex/ui/components/dropdown-menu";
 import { FittedName, initials } from "@corex/ui/shell";
 import { cn } from "@corex/ui/lib/utils";
-import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen, Smartphone } from "lucide-react";
+import Link from "next/link";
 import { LogoMark } from "@/components/logo-mark";
 import { rightsIn, type MenuGroup } from "@/lib/shell";
 import type { View } from "@/lib/view";
@@ -144,6 +145,12 @@ export function SideMenu({
                   <span className="block text-sm font-semibold text-ink">{user.name}</span>
                   <span className="block text-[13px] text-muted">{user.role}</span>
                 </DropdownMenuLabel>
+                <DropdownMenuItem asChild>
+                  <Link href="/device">
+                    <Smartphone aria-hidden="true" />
+                    {words.device.menu}
+                  </Link>
+                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={onSignOut}>
                   <LogOut aria-hidden="true" />
                   {W.signOut}

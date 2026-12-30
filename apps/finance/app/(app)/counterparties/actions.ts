@@ -4,33 +4,9 @@ import type { FormState } from "@corex/product/form-state";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { must, runAction, uuid } from "@/lib/action";
+import { contactSchema } from "@/lib/contact-schema";
 import { MANAGER, RECORDERS } from "@/lib/roles";
 import { words } from "@/words";
-
-const E = words.contacts.errors;
-const text = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max)
-    .optional()
-    .transform((v) => v || null);
-
-const contactSchema = z.object({
-  id: uuid(),
-  name: z.string({ error: E.name }).trim().min(1, E.name).max(120),
-  type: z.enum(["customer", "vendor", "both"], { error: E.kind }),
-  phone: text(60),
-  email: text(200).refine((v) => v === null || z.email().safeParse(v).success, E.email),
-  address: text(300),
-  tax_number: text(60),
-  note: text(1000),
-  /** Asked only for a customer who is here already; without it nothing changes. */
-  remind: z
-    .enum(["yes", "no"])
-    .optional()
-    .transform((v) => (v === undefined ? undefined : v === "yes")),
-});
 
 export async function createCounterparty(_p: FormState, formData: FormData): Promise<FormState> {
   let id = "";

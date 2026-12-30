@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  clearOfflineData,
-  OfflineProvider,
-  type SyncAction,
-  useOffline,
-} from "@corex/core/offline/react";
+import { OfflineProvider, type SyncAction, useOffline } from "@corex/core/offline/react";
 import { confirmLosing } from "@corex/product/components/confirm-losing";
 import { GlobalSearch, NavigationProgress, type SearchHit, SkipLink } from "@corex/ui/shell";
 import { cn } from "@corex/ui/lib/utils";
@@ -14,7 +9,8 @@ import { usePathname, useRouter } from "next/navigation";
 import type * as React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/logo-mark";
-import { getNews, isWork, leaveBooks, sendWork } from "@/lib/books/device";
+import { DeskProvider, type DeskMe, useDesk } from "@/components/books/desk";
+import { leaveDevice } from "@/lib/books/device";
 import type { MenuGroup } from "@/lib/shell";
 import { FOLD_COOKIE, type View, VIEW_COOKIE } from "@/lib/view";
 import { words } from "@/words";
@@ -38,8 +34,6 @@ type Props = {
   banner?: React.ReactNode;
   search: (text: string) => Promise<SearchHit[]>;
   signOut: () => Promise<void>;
-  /** This device has a copy of the books and works without internet (lib/books). */
-  keepsBooks: boolean;
   children: React.ReactNode;
 };
 
@@ -49,34 +43,24 @@ function remember(name: string, value: string) {
 }
 
 /** The page frame, with this person's work that waits on the device (SPEC.md 10.2). */
-export function Frame({ userId, sync, ...props }: Props & { userId: string; sync: SyncAction }) {
+export function Frame({
+  me,
+  sync,
+  keepsBooks,
+  ...props
+}: Props & {
+  me: DeskMe;
+  sync: SyncAction;
+  /** This browser may be a device that works without internet (lib/books). */
+  keepsBooks: boolean;
+}) {
   const router = useRouter();
-  const { keepsBooks } = props;
-  const send = useCallback<SyncAction>(
-    (form) => (keepsBooks && isWork(form) ? sendWork(form) : sync(form)),
-    [keepsBooks, sync],
-  );
-  // The copy on this device stays up to date while somebody works.
-  useEffect(() => {
-    if (!keepsBooks) return;
-    const get = () => {
-      if (navigator.onLine) void getNews(userId).catch(() => undefined);
-    };
-    get();
-    const timer = setInterval(get, 60_000);
-    return () => clearInterval(timer);
-  }, [keepsBooks, userId]);
+  const refresh = useCallback(() => router.refresh(), [router]);
   return (
-    <OfflineProvider
-      app="finance"
-      userId={userId}
-      send={send}
-      onSynced={() => {
-        if (keepsBooks) void getNews(userId).catch(() => undefined);
-        router.refresh();
-      }}
-    >
-      <Inside {...props} />
+    <OfflineProvider app="finance" userId={me.id} send={sync} onSynced={refresh}>
+      <DeskProvider me={me} known={keepsBooks} onSent={refresh}>
+        <Inside {...props} />
+      </DeskProvider>
     </OfflineProvider>
   );
 }
@@ -91,12 +75,12 @@ function Inside({
   banner,
   search,
   signOut,
-  keepsBooks,
   children,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const { items, clear } = useOffline();
+  const desk = useDesk();
   // The choice counts at once; the server hears of it with the next page.
   const [chosen, setChosen] = useState<View | null>(null);
   const [folded, setFolded] = useState(savedFolded);
@@ -127,14 +111,12 @@ function Inside({
   }
 
   async function leave() {
-    if (keepsBooks) {
-      // Numbered invoices are never lost: they wait here for the person who made them.
-      await leaveBooks();
-      await clearOfflineData("finance", { keepUnsent: true });
-    } else {
-      if (!confirmLosing(items.length, "Signing out")) return;
-      await clear();
-    }
+    const { mine = 0 } = desk?.count ?? {};
+    if (mine > 0 && !window.confirm(words.device.sign.leave(mine))) return;
+    if (!confirmLosing(items.length, "Signing out")) return;
+    // What was written on a device of the business stays there, locked, for the same person.
+    if (desk?.file) await leaveDevice();
+    await clear();
     await signOut();
   }
 

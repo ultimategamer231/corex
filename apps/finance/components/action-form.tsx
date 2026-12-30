@@ -9,6 +9,8 @@ import { ConfirmAction as ProductConfirmAction } from "@corex/product/components
 import type { FormState } from "@corex/product/form-state";
 import { isLeaving } from "@corex/product/leaving";
 import type * as React from "react";
+import { useDesk, type Desk } from "@/components/books/desk";
+import type { WorkKind } from "@/lib/books/work";
 import { OFFLINE_FORMS, type OfflineFormName } from "@/lib/offline-forms";
 import { RATE_CHECK } from "@/lib/rates";
 import { words } from "@/words";
@@ -16,14 +18,16 @@ import { Working } from "./spinner";
 
 type Save = (previous: FormState, data: FormData) => Promise<FormState>;
 /**
- * Without internet, or when the server fails, a save ends with a message above the form. An error
+ * On a device that works without internet the work is kept there (lib/books). Otherwise, without
+ * internet, or when the server fails, a save ends with a message above the form. An error
  * would open the "Something went wrong" page, and everything somebody typed would be gone.
  */
 const keeping =
-  (save: Save): Save =>
+  (save: Save, desk?: Desk | null, work?: WorkKind): Save =>
   async (previous, data) => {
     if (data.getAll(RATE_CHECK).includes("ask"))
       return { status: "error", message: words.money.rateAsk };
+    if (desk && work && desk.keeps()) return desk.take(work, data);
     try {
       return await save(previous, data);
     } catch (error) {
@@ -35,17 +39,23 @@ const keeping =
     }
   };
 
-/** The shared form, with this app's offline forms by name (lib/offline-forms.ts). */
+/**
+ * The shared form. `work`: what it is on a device that works without internet. `offline`: how any
+ * other browser keeps it (lib/offline-forms.ts).
+ */
 export function ActionForm({
   offline,
+  work,
   action,
   ...props
-}: Omit<ActionFormProps, "offline"> & { offline?: OfflineFormName }) {
+}: Omit<ActionFormProps, "offline"> & { offline?: OfflineFormName; work?: WorkKind }) {
+  const desk = useDesk();
+  const here = work && desk?.lists && desk.file?.state === "allowed";
   return (
     <ProductActionForm
       {...props}
-      action={keeping(action)}
-      offline={offline ? OFFLINE_FORMS[offline] : undefined}
+      action={keeping(action, desk, work)}
+      offline={offline && !here ? OFFLINE_FORMS[offline] : undefined}
     />
   );
 }

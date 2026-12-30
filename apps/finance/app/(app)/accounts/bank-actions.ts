@@ -13,6 +13,7 @@ import {
   type StatementLine,
 } from "@/lib/bank/columns";
 import { companies, fetchLines } from "@/lib/bank/connect";
+import { countAmounts, countSchema } from "@/lib/bank/count";
 import { readStatement } from "@/lib/bank/read";
 import { seal } from "@/lib/bank/seal";
 import { getBusiness, getShow } from "@/lib/business";
@@ -450,54 +451,33 @@ export async function takeBackReport(_p: FormState, formData: FormData): Promise
 
 // Counting cash -----------------------------------------------------------------------------------------------------
 
-const piecesField = json(
-  z
-    .array(
-      z.object({
-        value: z.number().int().positive(),
-        pieces: z.number().int().min(0).max(1_000_000),
-      }),
-    )
-    .max(40),
-  E.pieces,
-);
-
 export async function countCash(_p: FormState, formData: FormData): Promise<FormState> {
   let open: string | null = null;
   const result = await runAction(
     formData,
     {
       roles: MANAGER,
-      schema: z.object({
-        id: uuid(),
-        account: uuid(),
-        day: z.iso.date({ error: E.dayField }),
-        counted: z.string({ error: E.count }).trim().min(1, E.count).max(40),
-        seen: z.coerce.number().int(),
-        reason: z.string().trim().max(500).optional(),
-        pieces: piecesField.optional(),
-        fx_rate: rateText,
-        fx_divides: rateDivides,
-      }),
+      schema: countSchema,
       revalidate: ["/"],
     },
     async (d, { supabase }) => {
       const account = (await loadAccounts(supabase)).find((a) => a.id === d.account);
       const { country } = await getBusiness();
-      const counted = account ? balanceOf(d.counted, account.currency, country) : null;
-      if (counted === null || counted < 0) return fieldState(new FieldError("counted", E.count));
-      const used = d.pieces?.filter((p) => p.pieces > 0) ?? [];
-      // Written down only when they make the amount.
-      const make =
-        used.reduce((sum, p) => sum + p.value * p.pieces, 0) === counted && used.length > 0;
+      let amounts;
+      try {
+        amounts = countAmounts(d, account?.currency, country);
+      } catch (error) {
+        if (error instanceof FieldError) return fieldState(error);
+        throw error;
+      }
       const { data, error } = await supabase.rpc("count_cash", {
         p_id: d.id,
         p_account_id: d.account,
         p_day: d.day,
-        p_counted_minor: counted,
+        p_counted_minor: amounts.counted,
         p_books_seen: d.seen,
         p_reason: d.reason,
-        ...(make ? { p_pieces: used } : {}),
+        ...(amounts.pieces ? { p_pieces: amounts.pieces } : {}),
         ...(d.fx_rate ? { p_rate: Number(d.fx_rate), p_rate_divides: d.fx_divides } : {}),
       });
       if (error?.details === "reason") return fieldState(new FieldError("reason", error.message));

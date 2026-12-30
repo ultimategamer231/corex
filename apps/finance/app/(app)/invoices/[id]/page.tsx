@@ -8,6 +8,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ConfirmAction } from "@/components/action-form";
 import { PageHeader } from "@/components/page-head";
+import { NumberWaits } from "@/components/books/number-waits";
 import { MarkForm } from "@/components/selling/mark-form";
 import { PaperSheet } from "@/components/selling/paper-sheet";
 import { SendDialog } from "@/components/selling/send-dialog";
@@ -42,7 +43,7 @@ export default async function InvoicePage({ params, searchParams }: Props) {
   const office = memberHas(member, MANAGER);
   const draft = doc.status === "draft";
   const waits = doc.status === "issued" || doc.status === "partially_paid";
-  const [paper, show, settings, allocations, credits, messages] = await Promise.all([
+  const [paper, show, settings, allocations, credits, messages, numbers] = await Promise.all([
     loadPaper(doc),
     getShow(),
     getSettings(),
@@ -65,6 +66,14 @@ export default async function InvoicePage({ params, searchParams }: Props) {
       .is("done_at", null)
       .order("created_at")
       .then(rows),
+    draft
+      ? supabase
+          .from("waiting_numbers")
+          .select("invoice_id, problem")
+          .eq("invoice_id", id)
+          .maybeSingle()
+          .then(rows)
+      : null,
   ]);
   const today = todayIso(settings.timezone);
   const reminder = await reminderFor(supabase, doc, today);
@@ -72,7 +81,8 @@ export default async function InvoicePage({ params, searchParams }: Props) {
   const money = (minor: number) => show.money(minor, doc.currency);
   const fits = credits.filter((c) => c.currency === doc.currency);
   const pdf = `/invoices/file/invoice/${id}/pdf`;
-  const said = done && done in W.done ? W.done[done as keyof typeof W.done] : null;
+  const noNumber = numbers !== null;
+  const said = !noNumber && done && done in W.done ? W.done[done as keyof typeof W.done] : null;
   return (
     <>
       <PageHeader
@@ -146,6 +156,7 @@ export default async function InvoicePage({ params, searchParams }: Props) {
           )
         }
       />
+      {noNumber ? <NumberWaits problem={numbers.problem} /> : null}
       {said ? (
         <Alert tone="success" className="mb-5">
           {said}

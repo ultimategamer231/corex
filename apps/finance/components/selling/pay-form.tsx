@@ -99,7 +99,13 @@ export function PayForm({
   const { first: from, ...pages } = at;
 
   return (
-    <ActionForm action={action} resetOnSuccess={false} aria-label={P.title} className="max-w-4xl">
+    <ActionForm
+      action={action}
+      work={side === "customer" ? "payment" : undefined}
+      resetOnSuccess={false}
+      aria-label={P.title}
+      className="max-w-4xl"
+    >
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="customer" value={customer} />
       <input type="hidden" name="uses" value={JSON.stringify(uses)} />

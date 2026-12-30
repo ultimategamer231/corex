@@ -51,6 +51,8 @@ export type WaitingWork = {
   count: { id: string; name: string; since: string | null }[];
   /** The month to close, what was opened again, and what waits for the Owner (F10). */
   closing: ClosingWork | null;
+  /** Phones and computers that ask to work without internet. */
+  devices: { id: string; name: string; by: string }[];
 };
 /** So many days after the last count, a cash box with new entries is due again. */
 const COUNT_AFTER = 7;
@@ -62,8 +64,8 @@ export async function loadOwnerHome(): Promise<OwnerHome> {
 
 /** Asked once for each page: the signs in the menu and the lists on the home pages. */
 export const loadWaitingWork = cache(async (): Promise<WaitingWork> => {
-  const { supabase } = await getSession();
-  const [work, tax, days, accounts, closing] = await Promise.all([
+  const { supabase, member } = await getSession();
+  const [work, tax, days, accounts, closing, devices] = await Promise.all([
     supabase.rpc("waiting_work").then(rows),
     loadTaxWork(supabase),
     supabase
@@ -73,11 +75,15 @@ export const loadWaitingWork = cache(async (): Promise<WaitingWork> => {
       .then(({ count }) => count ?? 0),
     supabase.rpc("bank_work").order("name").order("account_id").then(rows) as Promise<BankWork[]>,
     loadClosingWork(),
+    member.roles.includes("owner") ? supabase.rpc("device_list").then(rows) : [],
   ]);
   const due = new Date(Date.now() - COUNT_AFTER * 86_400_000).toISOString().slice(0, 10);
   return {
-    ...(work as Omit<WaitingWork, "tax" | "days" | "bank" | "count" | "closing">),
+    ...(work as Omit<WaitingWork, "tax" | "days" | "bank" | "count" | "closing" | "devices">),
     closing,
+    devices: devices
+      .filter((d) => d.state === "asked")
+      .map((d) => ({ id: d.id, name: d.name, by: d.asked_name })),
     tax,
     days,
     bank: accounts.flatMap((a) =>

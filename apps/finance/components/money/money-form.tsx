@@ -80,6 +80,7 @@ export function MoneyForm({
     <ActionForm
       action={corrects ? correctEntry : recordEntry}
       offline={corrects ? undefined : "entries"}
+      work={corrects ? undefined : "money"}
       resetOnSuccess={false}
       aria-label={title}
       className="max-w-5xl"

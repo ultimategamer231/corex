@@ -454,7 +454,9 @@ begin
 end;
 $$;
 
--- Every contact of a device begins here. `p`: {opens_with, waiting: {person: {count, oldest}}}. It
+-- Every contact of a device begins here. `p`: {opens_with, lost, waiting: {person: {count, oldest}}}.
+-- `lost`: the browser threw the storage of this device away. Nobody knows which numbers it had given, so
+-- it goes on as a new device with a series of its own, and the old series ends here (FIN-18). It
 -- answers what the device needs to know, with the key of this person's copy and the time of the
 -- server, or that it still waits for the Owner.
 create function {{schema}}.device_contact(p_secret text, p jsonb default '{}')
@@ -473,6 +475,21 @@ begin
     return jsonb_build_object('state', 'asked', 'id', d.id, 'name', d.name);
   end if;
   d := {{schema}}.device_with(p_secret);
+  if (p ->> 'lost')::boolean then
+    perform pg_advisory_xact_lock(hashtext('{{schema}}.devices'));
+    update {{schema}}.devices set blocked_at = v_now, blocked_by = auth.uid(), closed_invoice = last_invoice,
+      closed_reason = 'The storage of this browser was emptied.', secret_hash = {{schema}}.secret_hash(gen_random_uuid()::text || gen_random_uuid())
+    where id = d.id;
+    select * into r from {{schema}}.device_rules for update;
+    if r.holder_id = d.id then
+      perform {{schema}}.pass_numbers_on();
+    elsif r.next_holder_id = d.id then
+      update {{schema}}.device_rules set next_holder_id = null;
+    end if;
+    insert into {{schema}}.devices (name, series, secret_hash, asked_name, answered_by, answered_at)
+    values (d.name, {{schema}}.free_series(), {{schema}}.secret_hash(p_secret), {{schema}}.my_name(), d.answered_by, d.answered_at)
+    returning * into d;
+  end if;
   l := {{schema}}.device_line(d.id, auth.uid());
   update {{schema}}.device_people set heard_at = v_now, name = {{schema}}.my_name(),
     opens_with = coalesce(p ->> 'opens_with', opens_with)
@@ -604,7 +621,7 @@ declare
 begin
   select * into o from {{schema}}.device_entries where id = p_id;
   if found then
-    if o.device_id <> d.id or o.made_by <> p_user_id or o.seq <> p_seq or o.kind <> p_kind or o.payload <> p_payload then
+    if o.device_id <> d.id or o.made_by <> p_user_id or o.kind <> p_kind or o.payload <> p_payload then
       raise exception 'This work already arrived with other details.' using errcode = '23505';
     end if;
     return jsonb_build_object('state', o.state, 'problem', o.problem);

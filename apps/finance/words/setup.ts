@@ -5,7 +5,7 @@ export const setup = {
   groups: {
     business: "The business",
     selling: "Selling and tax",
-    more: "Other systems",
+    more: "Devices and other systems",
   },
   pages: {
     business: ["Your business", "Name, address, business year, and how reports count"],
@@ -17,6 +17,7 @@ export const setup = {
     taxes: ["Taxes", "Your taxes, when they count, and your tax return"],
     reminders: ["Reminders", "Whom to remind of an open invoice, when, and with which words"],
     selling: ["Small rules", "Days to pay, rounding, and what the staff may do"],
+    devices: ["Devices", "Phones and computers that work without internet"],
     days: ["Days from other systems", "Totals of your other Corex systems, booked every day"],
   },
   saved: "Saved.",

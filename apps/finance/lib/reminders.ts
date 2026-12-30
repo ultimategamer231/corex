@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { rows, selectAll } from "@corex/product/queries";
 import type { InvoiceDoc } from "./document";
 import type { ReminderMode } from "./reminder-modes";
-import { daysAfter } from "./sale-form";
+import { daysAfter } from "./form-starts";
 import type { FinanceDb } from "./supabase";
 
 export async function loadReminderRules(db: FinanceDb) {
