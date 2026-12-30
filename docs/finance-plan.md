@@ -603,7 +603,7 @@ Until release 2, people without internet write down new money in and out, with a
 - [x] **F9. Bank, mobile money and cash:** upload, columns, matching, rules, finished report, counting a cash box, the connection point with a pretend bank. FIN-27, 28, 62, 71
 - [x] **F10. Closing:** checklist, closing, correcting a mistake, opening the latest month again, years, year-end entries. FIN-32 to 37, 85
 - [x] **F11. Without internet, writing:** all devices, number series, everything in the list above, sending in order, fingerprint or face. FIN-38, 40, 42, 43, 86
-- [ ] **F12. Without internet, reading:** the whole copy, search, reports on the device, "Needs attention", who wins. FIN-39, 41
+- [x] **F12. Without internet, reading:** the whole copy, search, reports on the device, "Needs attention", who wins. FIN-39, 41
 - [ ] **F13. Release 2:** packages, roles, the accountant's test year again with everything, measuring with 50,000 entries again, demo, security audit, handover. FIN-44 to 46
 
 **Release 3: Business**

@@ -1147,6 +1147,20 @@ To change it: this rule is in the Finance database only. School, Hospital, Churc
 
 **FINANCE-118. A client has room for 3 devices.** Corex sets the number. The demo has room for 500, because every visitor may try it.
 
+**FINANCE-119. The office reads the whole books without internet:** every report except payroll, the journal, customers, suppliers, invoices, bills and the search. Every page says from when the books are. Staff find only names, what they may sell and what they wrote themselves.
+
+**FINANCE-120. Some details stay with the internet:** the lines of old invoices, notes about a customer, credits, and what each person earns. The amounts, days and payments are there.
+
+**FINANCE-121. What waits on a device counts in its reports at once,** and the page says how many entries that are. When somebody counts an invoice only when it is paid, a payment that waits counts after it is sent.
+
+**FINANCE-122. "Needs attention" is for the office.** They correct the day, the number or the account and book it, or leave it out with a reason. Both stay in the list with the name. Staff see their own work there and cannot decide.
+
+**FINANCE-123. A second payment for a paid invoice is booked, and the office is asked if it was the same one.** The money came in, so it belongs in the books. If it was the same payment, one press takes it back.
+
+**FINANCE-124. When two people change the same field, the first one counts.** The second value is kept with the name, and one press uses it. Changes in different fields both count.
+
+**FINANCE-125. When two people change the same draft, both versions stay.** The first is the draft, the other one stands beside it. Whoever opens the other one and saves it replaces the draft.
+
 ## What Claude always leaves to you
 
 - Spending money

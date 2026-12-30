@@ -24,7 +24,6 @@ export const attention = {
 
   written: "What was written down",
   writtenBy: (name: string, device: string) => (device ? `${name}, on ${device}` : name),
-  writtenAt: "Written down",
   clockWrong: "The clock of the device was wrong, so this time may be wrong too.",
   afterClosing: "This invoice came from a device after it was closed.",
   fromFile: "This came from a backup file.",

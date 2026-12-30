@@ -146,7 +146,9 @@ export async function openBusiness(prefix: string, start: Start = {}) {
     const wrong =
       days?.first &&
       (await checkReports({ rows }, days.first, days.last)
-        .then(() => copy && checkCopy({ rows, call, value }, days.first ?? "", days.last))
+        .then(() =>
+          copy ? checkCopy({ rows, call, value }, days.first ?? "", days.last) : undefined,
+        )
         .then(
           () => null,
           (e: unknown) => e,

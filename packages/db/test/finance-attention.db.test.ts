@@ -135,7 +135,8 @@ describe("work that could not be booked", () => {
       { day: "2027-01-05", account_id: bank, device_id: phone, happened_at: new Date(NOW), n: 1 },
     ]);
     const now = await one(early.id);
-    expect(now).toMatchObject({ state: "booked", settled_name: expect.stringMatching(/\w/) });
+    expect(now.state).toBe("booked");
+    expect(now.settled_name).toMatch(/\w/);
     // What was sent stays as it was, beside what was booked.
     expect((now.payload as Row).date).toBe("2025-06-01");
     expect(now.booked_as).toMatchObject({ date: "2027-01-05", account: bank, amount: 1_500 });
