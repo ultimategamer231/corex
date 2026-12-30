@@ -6022,7 +6022,7 @@ export type Database = {
       after_count: { Args: { p_id: string }; Returns: Json };
       answer_device: { Args: { p_id: string; p_yes: boolean }; Returns: undefined };
       answer_quote: { Args: { p_accepted: boolean; p_id: string }; Returns: undefined };
-      answer_work_question: { Args: { p_id: string }; Returns: undefined };
+      answer_work_question: { Args: { p_id: string; p_same?: boolean }; Returns: undefined };
       approve_entry: { Args: { p_id: string }; Returns: string };
       approve_payroll_run: { Args: { p_run_id: string }; Returns: number };
       ask_password: {

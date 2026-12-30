@@ -1,6 +1,7 @@
 // Every word a person reads in this app, by area. Pages and components take their texts from
 // here, never from their own code; words.test.ts looks for texts elsewhere (FIN-93).
 import { accounts } from "./accounts";
+import { attention } from "./attention";
 import { bank } from "./bank";
 import { closing } from "./closing";
 import { contacts } from "./contacts";
@@ -27,6 +28,7 @@ import { taxes } from "./taxes";
 const english = {
   accounts,
   app,
+  attention,
   bank,
   closing,
   starting,

@@ -48,6 +48,7 @@ export function SaleForm({
   country,
   rounding,
   editing = false,
+  version,
 }: {
   kind: "invoice" | "quote";
   id: string;
@@ -61,6 +62,8 @@ export function SaleForm({
   country: string;
   rounding: "invoice" | "line";
   editing?: boolean;
+  /** Of a draft: what this is called when somebody else saves first, and the version opened. */
+  version?: { next: string; uses?: string };
 }) {
   const invoice = kind === "invoice";
   const [contact, setContact] = useState(start.contact);
@@ -101,6 +104,12 @@ export function SaleForm({
     >
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="revision" value={start.revision ?? ""} />
+      {version ? (
+        <>
+          <input type="hidden" name="version" value={version.next} />
+          <input type="hidden" name="uses" value={version.uses ?? ""} />
+        </>
+      ) : null}
       <input
         type="hidden"
         name="lines"

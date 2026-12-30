@@ -239,6 +239,14 @@ describe("work that could not be booked", () => {
       );
     expect(await seen("staff2")).toBe(0);
     expect(await seen("staff")).toBeGreaterThan(0);
+    // So with the photos of the work, and the office reads the name of the device but no secret.
+    const read = (who: Person, from: string) =>
+      b.as(who, (tx) => tx.unsafe<Row[]>(`select ${from}`).then((r) => r.length));
+    expect(await read("accountant", `file_id from ${b.s}.device_photos`)).toBeGreaterThan(0);
+    expect(await read("staff2", `file_id from ${b.s}.device_photos`)).toBe(0);
+    expect(await read("accountant", `name from ${b.s}.devices`)).toBeGreaterThan(0);
+    expect(await read("staff", `name from ${b.s}.devices`)).toBe(0);
+    await expect(read("accountant", `secret_hash from ${b.s}.devices`)).rejects.toThrow(/denied/);
     expect(await count("staff")).toBe(0);
     expect(await count("auditor")).toBe(1);
 
@@ -280,7 +288,21 @@ describe("two payments for one invoice", () => {
     await send("accountant", "payment", payment([{ invoice: id, amount: 5_000 }], 5_000));
     expect(await credit()).toBe("9000");
     expect(await b.value(`select status from {s}.sales_invoices where id = $1`, [id])).toBe("paid");
-    await b.rows(`update {s}.device_entries set question = null where question is not null`);
+    // It was the same payment: the second one is taken back with its credit, also when the button is
+    // pressed twice, and the first one stays.
+    const [asked] = await b.rows<{ id: string }>(
+      `select id from {s}.device_entries where question is not null`,
+    );
+    const same = () => b.call("accountant", "answer_work_question", [asked?.id, true]);
+    await Promise.all([same(), same()]);
+    expect(await credit()).toBe("6000");
+    expect(await b.value(`select status from {s}.sales_payments where id = $1`, [asked?.id])).toBe(
+      "void",
+    );
+    expect(
+      await b.value(`select paid_minor::int from {s}.sales_invoices where id = $1`, [id]),
+    ).toBe(3_000);
+    expect(await count()).toBe(0);
   });
 });
 

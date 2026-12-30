@@ -5,6 +5,7 @@ import { Label } from "@corex/ui/components/label";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Filters } from "@/components/filters";
+import { KeptNote } from "@/components/attention/kept";
 import { PageHeader } from "@/components/page-head";
 import { Pages } from "@/components/pages";
 import { NothingYet } from "@/components/selling/list";
@@ -22,12 +23,14 @@ import { words } from "@/words";
 const W = words.selling;
 const I = W.items;
 export const metadata: Metadata = { title: W.tab.items };
-type Props = { searchParams: Promise<{ name?: string; page?: string; done?: string }> };
+type Props = {
+  searchParams: Promise<{ name?: string; page?: string; done?: string; kept?: string }>;
+};
 
 export default async function ItemsPage({ searchParams }: Props) {
   const { supabase, member } = await requireSelling();
   const office = memberHas(member, MANAGER);
-  const [{ name = "", page: asked, done }, all, taxes, show] = await Promise.all([
+  const [{ name = "", page: asked, done, kept }, all, taxes, show] = await Promise.all([
     searchParams,
     loadItems(supabase),
     loadTaxes(supabase),
@@ -47,7 +50,8 @@ export default async function ItemsPage({ searchParams }: Props) {
     <>
       <PageHeader title={W.tab.items} actions={add} />
       <SellingTabs here="items" />
-      {done === "saved" ? (
+      <KeptNote fields={kept} />
+      {done === "saved" && !kept ? (
         <Alert tone="success" className="mb-5">
           {I.saved}
         </Alert>

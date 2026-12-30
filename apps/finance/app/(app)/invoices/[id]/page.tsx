@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ConfirmAction } from "@/components/action-form";
+import { Versions } from "@/components/attention/versions";
 import { PageHeader } from "@/components/page-head";
 import { NumberWaits } from "@/components/books/number-waits";
 import { MarkForm } from "@/components/selling/mark-form";
@@ -24,6 +25,7 @@ import { MANAGER } from "@/lib/roles";
 import { invoiceState, loadCredits, requireSelling } from "@/lib/selling";
 import { sendingFor } from "@/lib/send";
 import { memberHas } from "@/lib/session";
+import { loadVersions } from "@/lib/versions";
 import { words } from "@/words";
 import { cancelSelling, deleteDraft, finishDraft, finishMessage, putCredit } from "../actions";
 
@@ -75,6 +77,7 @@ export default async function InvoicePage({ params, searchParams }: Props) {
           .then(rows)
       : null,
   ]);
+  const versions = draft ? await loadVersions(supabase, id, show) : [];
   const today = todayIso(settings.timezone);
   const reminder = await reminderFor(supabase, doc, today);
   const state = invoiceState(doc.status, waits && doc.due !== null && doc.due < today);
@@ -158,13 +161,14 @@ export default async function InvoicePage({ params, searchParams }: Props) {
       />
       {noNumber ? <NumberWaits problem={numbers.problem} /> : null}
       {said ? (
-        <Alert tone="success" className="mb-5">
+        <Alert tone={done === "both" ? "warning" : "success"} className="mb-5">
           {said}
         </Alert>
       ) : null}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <PaperSheet paper={paper} />
         <div className="flex flex-col gap-4">
+          <Versions list={versions} edit={`/invoices/${id}/edit`} />
           {messages.map((m) => (
             <SideCard key={m.id} title={W.says}>
               <p>{W.saysAbout(words.papers.methods[m.method as Method], show.day(m.created_at))}</p>

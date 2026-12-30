@@ -1,6 +1,7 @@
 // What the form of a customer or supplier sends.
 import { z } from "zod";
 import { words } from "@/words";
+import { wasField } from "./sale-schema";
 
 const E = words.contacts.errors;
 const text = (max: number) =>
@@ -25,4 +26,5 @@ export const contactSchema = z.object({
     .enum(["yes", "no"])
     .optional()
     .transform((v) => (v === undefined ? undefined : v === "yes")),
+  was: wasField,
 });

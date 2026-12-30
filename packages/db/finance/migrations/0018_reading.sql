@@ -211,11 +211,18 @@ begin
 end;
 $$;
 
--- The office looked at it, and it is right as it is.
-create function {{schema}}.answer_work_question(p_id uuid)
+-- The office looked at it: it is right as it is, or it was the same payment twice and this one is taken back.
+create function {{schema}}.answer_work_question(p_id uuid, p_same boolean default false)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   perform {{schema}}.require_office();
+  perform 1 from {{schema}}.device_entries where id = p_id and question is not null for update;
+  if not found then
+    return;
+  end if;
+  if p_same then
+    perform {{schema}}.cancel_sales_payment(p_id, 'The same payment was written down twice');
+  end if;
   update {{schema}}.device_entries set question = null, settled_by = auth.uid(), settled_name = {{schema}}.my_name(),
     settled_at = {{schema}}.clock()
   where id = p_id and question is not null;
@@ -429,7 +436,7 @@ begin
     execute format('revoke all on {{schema}}.%I from authenticated, service_role', t);
     execute format('grant select on {{schema}}.%I to authenticated, service_role', t);
   end loop;
-  foreach f in array array['book_waiting_work(uuid, jsonb)', 'put_work_aside(uuid, text)', 'answer_work_question(uuid)',
+  foreach f in array array['book_waiting_work(uuid, jsonb)', 'put_work_aside(uuid, text)', 'answer_work_question(uuid, boolean)',
     'change_record(text, uuid, jsonb, jsonb)', 'settle_conflict(uuid, boolean)', 'may_draft(text)',
     'keep_draft_version(uuid, text, uuid, jsonb)', 'settle_draft_version(uuid)', 'attention_count()'] loop
     execute 'grant execute on function {{schema}}.' || f || ' to authenticated, service_role';
@@ -440,3 +447,11 @@ create policy field_conflicts_read on {{schema}}.field_conflicts for select to a
   using ((select {{schema}}.can_read_books()));
 create policy draft_versions_read on {{schema}}.draft_versions for select to authenticated
   using ({{schema}}.may_draft(kind));
+
+-- "Needs attention" shows which device something comes from, with the photos that belong to it. The
+-- office reads the names of the devices for it, never a secret.
+create policy devices_read_books on {{schema}}.devices for select to authenticated
+  using ((select {{schema}}.can_read_books()));
+grant select (id, work_id, type, file_id) on {{schema}}.device_photos to authenticated, service_role;
+create policy device_photos_read on {{schema}}.device_photos for select to authenticated
+  using (exists (select 1 from {{schema}}.device_entries e where e.id = work_id));

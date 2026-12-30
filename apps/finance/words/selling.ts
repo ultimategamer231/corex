@@ -1,3 +1,5 @@
+import { attention } from "./attention";
+
 /** Quotes, invoices, credit notes, what is sold and the money customers pay. */
 export const selling = {
   title: "Invoices",
@@ -118,6 +120,7 @@ export const selling = {
   // One document
   done: {
     saved: "Saved. Your customer has not received it yet.",
+    both: attention.versions.kept,
     sent: "Finished. Now send it to your customer.",
     paid: "The payment is written down.",
     deposit: "The money is written down as credit of the customer.",

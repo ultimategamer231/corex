@@ -160,7 +160,10 @@ function Inside({ desk, file, saved }: { desk: Desk; file: DeviceFile; saved?: s
       ) : null}
       {attention > 0 ? (
         <Alert tone="warning" className="w-full">
-          {W.waiting.attention(attention)}
+          {`${W.waiting.attention(attention)} `}
+          <Link href="/attention" className="font-semibold underline underline-offset-[3px]">
+            {W.waiting.look}
+          </Link>
         </Alert>
       ) : null}
       {quiet === "file" && count.work > 0 ? (

@@ -15,6 +15,7 @@ import { MANAGER } from "@/lib/roles";
 import { linesFor, paymentSchema, refundSchema } from "@/lib/sale-schema";
 import { saveAndOpen } from "@/lib/save-and-open";
 import type { FinanceDb } from "@/lib/supabase";
+import { keepVersion, settleVersion, wasChanged } from "@/lib/versions";
 import { words } from "@/words";
 
 const W = words.buying;
@@ -35,8 +36,9 @@ function twin(error: { details?: string | null } | null): { twice?: string; simi
 async function saveDraft(db: FinanceDb, id: string, p: Json) {
   const saved = await db.rpc("save_bill", { p_id: id, p });
   if (twin(saved.error).twice) throw new FieldError("number", W.errors.twice);
-  if (saved.error?.details === "changed") throw new FieldError("number", W.errors.changed);
+  if (wasChanged(saved.error)) return false;
   must(saved);
+  return true;
 }
 
 async function partsOf(d: BillInput, db: FinanceDb, country: string) {
@@ -71,8 +73,17 @@ async function partsOf(d: BillInput, db: FinanceDb, country: string) {
 export async function saveBill(_p: FormState, form: FormData): Promise<FormState> {
   return saveAndOpen(form, billSchema, async (d, { supabase, country, userId }) => {
     const p = await partsOf(d, supabase, country);
-    await saveDraft(supabase, d.id, { ...p, ...(d.revision ? { revision: d.revision } : {}) });
     const photos = receiptsOf(form);
+    const saved = await saveDraft(supabase, d.id, {
+      ...p,
+      ...(d.revision ? { revision: d.revision } : {}),
+    });
+    if (!saved) {
+      const added = await uploadReceipts(photos, d.id, userId, "bills");
+      await keepVersion(supabase, "bill", d, p.contact, added);
+      return `/bills/${d.id}?done=both`;
+    }
+    await settleVersion(supabase, d.uses);
     if (photos.length > 0)
       await saveDraft(supabase, d.id, {
         ...p,

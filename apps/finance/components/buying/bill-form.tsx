@@ -55,6 +55,7 @@ export function BillForm({
   maxMb,
   photos = [],
   editing = false,
+  version,
 }: {
   id: string;
   start: BillValues;
@@ -72,6 +73,8 @@ export function BillForm({
   /** Those of a draft. */
   photos?: StoredFile[];
   editing?: boolean;
+  /** Of a draft: what this is called when somebody else saves first, and the version opened. */
+  version?: { next: string; uses?: string };
 }) {
   const [contact, setContact] = useState(start.contact);
   const [currency, setCurrency] = useState(start.currency);
@@ -117,6 +120,12 @@ export function BillForm({
     >
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="revision" value={start.revision ?? ""} />
+      {version ? (
+        <>
+          <input type="hidden" name="version" value={version.next} />
+          <input type="hidden" name="uses" value={version.uses ?? ""} />
+        </>
+      ) : null}
       <input
         type="hidden"
         name="lines"

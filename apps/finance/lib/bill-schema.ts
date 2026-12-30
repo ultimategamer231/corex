@@ -3,7 +3,7 @@ import { optionalText } from "@corex/product/fields";
 import { z } from "zod";
 import { words } from "@/words";
 import { rateDivides, rateText } from "./rates";
-import { day, jsonField, typedLines } from "./sale-schema";
+import { day, jsonField, typedLines, versionFields } from "./sale-schema";
 
 const W = words.buying;
 const E = words.selling.errors;
@@ -34,6 +34,7 @@ export const billSchema = z
       .optional()
       .transform((v) => (v === undefined ? [] : [v].flat())),
     revision: z.coerce.number().int().optional(),
+    ...versionFields,
     fx_rate: rateText,
     fx_divides: rateDivides,
     then: z.enum(["draft", "finish"]).default("draft"),

@@ -22,9 +22,11 @@ import {
   type Sale,
   saleSchema,
 } from "@/lib/sale-schema";
+import { changeRecord } from "@/lib/change-record";
 import { loadCredits, loadOpenInvoices } from "@/lib/selling";
 import { requireSelling } from "@/lib/selling";
 import type { FinanceDb } from "@/lib/supabase";
+import { keepVersion, settleVersion, wasChanged } from "@/lib/versions";
 import { words } from "@/words";
 
 const W = words.selling;
@@ -58,12 +60,14 @@ async function partsOf(d: Sale, db: FinanceDb, country: string) {
 /** A new or changed invoice. "Finish and send" also gives it its number (FIN-18). */
 export async function saveInvoice(_p: FormState, form: FormData): Promise<FormState> {
   return saveAndOpen(form, saleSchema, async (d, { supabase, country }) => {
-    must(
-      await supabase.rpc("save_sales_invoice", {
-        ...(await partsOf(d, supabase, country)),
-        p_due_date: d.until,
-      }),
-    );
+    const parts = await partsOf(d, supabase, country);
+    const saved = await supabase.rpc("save_sales_invoice", { ...parts, p_due_date: d.until });
+    if (wasChanged(saved.error)) {
+      await keepVersion(supabase, "invoice", d, parts.p_contact_id);
+      return `/invoices/${d.id}?done=both`;
+    }
+    must(saved);
+    await settleVersion(supabase, d.uses);
     if (d.then === "draft") return `/invoices/${d.id}?done=saved`;
     must(await supabase.rpc("issue_sales_invoice", { p_id: d.id, p_date: d.date, ...rateArgs(d) }));
     return `/invoices/${d.id}?done=sent`;
@@ -72,12 +76,14 @@ export async function saveInvoice(_p: FormState, form: FormData): Promise<FormSt
 
 export async function saveQuote(_p: FormState, form: FormData): Promise<FormState> {
   return saveAndOpen(form, saleSchema, async (d, { supabase, country }) => {
-    must(
-      await supabase.rpc("save_quote", {
-        ...(await partsOf(d, supabase, country)),
-        p_valid_until: d.until,
-      }),
-    );
+    const parts = await partsOf(d, supabase, country);
+    const saved = await supabase.rpc("save_quote", { ...parts, p_valid_until: d.until });
+    if (wasChanged(saved.error)) {
+      await keepVersion(supabase, "quote", d, parts.p_contact_id);
+      return `/invoices/quotes/${d.id}?done=both`;
+    }
+    must(saved);
+    await settleVersion(supabase, d.uses);
     if (d.then === "draft") return `/invoices/quotes/${d.id}?done=saved`;
     must(await supabase.rpc("send_quote", { p_id: d.id, p_date: d.date }));
     return `/invoices/quotes/${d.id}?done=sent`;
@@ -243,6 +249,19 @@ export async function saveItem(_p: FormState, form: FormData): Promise<FormState
     async (d, { supabase, country }) => {
       const price = priceOf(d.price, d.currency, country);
       if (price === null) throw new FieldError("price", E.price);
+      if (d.was) {
+        // Somebody may have changed it since: the same field twice asks a person (FIN-41).
+        const kept = await changeRecord(supabase, "item", d.id, d.was, {
+          name: d.name,
+          code: d.code,
+          note: d.note,
+          price: { currency: d.currency, minor: price },
+          tax: d.tax || null,
+          account: d.account_id,
+          active: d.active === "on",
+        });
+        return `/invoices/items?done=saved${kept}`;
+      }
       must(
         await supabase.rpc("save_item", {
           p_id: d.id,

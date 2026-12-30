@@ -11,6 +11,17 @@ import { words } from "@/words";
 
 const W = words.selling.items;
 
+const asOpened = (i: Item) =>
+  JSON.stringify({
+    name: i.name,
+    code: i.code,
+    note: i.note,
+    price: { currency: i.currency, minor: Number(i.price_minor) },
+    tax: i.tax_id,
+    account: i.account_id,
+    active: i.active,
+  });
+
 /** Something the business sells, with its usual price. */
 export function ItemForm({
   id,
@@ -35,6 +46,7 @@ export function ItemForm({
       className={`${CARD} max-w-2xl p-4 sm:p-6`}
     >
       <input type="hidden" name="id" value={id} />
+      {item ? <input type="hidden" name="was" value={asOpened(item)} /> : null}
       <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
         <FormField name="name" label={W.name} required className="sm:col-span-2">
           <Input maxLength={200} autoComplete="off" defaultValue={item?.name} />

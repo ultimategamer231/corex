@@ -13,6 +13,7 @@ import type * as React from "react";
 import { Card } from "@/components/card";
 import { ContactCard } from "@/components/contacts-view";
 import { Filters } from "@/components/filters";
+import { KeptNote } from "@/components/attention/kept";
 import { PageHeader } from "@/components/page-head";
 import { ReportSheet } from "@/components/report-view";
 import { SendDialog } from "@/components/selling/send-dialog";
@@ -39,7 +40,7 @@ export const metadata: Metadata = { title: W.title };
 type Props = {
   params: Promise<{ id: string }>;
   searchParams: Promise<
-    Partial<Record<"from" | "to" | "currency" | "page" | "side" | "done", string>>
+    Partial<Record<"from" | "to" | "currency" | "page" | "side" | "done" | "kept", string>>
   >;
 };
 const DONE: Record<string, string> = { added: W.added, saved: W.saved };
@@ -142,7 +143,10 @@ export default async function ContactPage({ params, searchParams }: Props) {
         />
       ) : null}
       <div className="flex flex-col gap-5">
-        {query.done && DONE[query.done] ? <Alert tone="success">{DONE[query.done]}</Alert> : null}
+        <KeptNote fields={query.kept} />
+        {query.done && !query.kept && DONE[query.done] ? (
+          <Alert tone="success">{DONE[query.done]}</Alert>
+        ) : null}
         <ContactCard customer={customer} owes={owes} facts={facts} show={show} />
         {credits.length > 0 ? (
           <Card className="px-4 py-4 sm:px-6">

@@ -24,7 +24,7 @@ export const jsonField = <T>(schema: z.ZodType<T>, message: string) =>
   });
 
 const typed = z.string().max(40);
-const lineSchema = z.object({
+export const lineSchema = z.object({
   item: z.uuid().nullable(),
   description: z.string().trim().max(500),
   quantity: typed,
@@ -38,6 +38,15 @@ const lineSchema = z.object({
   claim: typed.default(""),
 });
 export type TypedLine = z.input<typeof lineSchema>;
+
+/** Another version of a draft (lib/versions.ts): the name of this one, and the one it was opened with. */
+export const versionFields = {
+  version: z.uuid().optional(),
+  uses: z
+    .union([z.uuid(), z.literal("")])
+    .optional()
+    .transform((v) => v || undefined),
+};
 
 export const typedLines = (message: string) => jsonField(z.array(lineSchema).max(200), message);
 
@@ -57,6 +66,7 @@ export const saleSchema = z
     notes: optionalText.pipe(z.string().max(2000).nullable()),
     lines: typedLines(E.lines),
     revision: z.coerce.number().int().optional(),
+    ...versionFields,
     fx_rate: rateText,
     fx_divides: rateDivides,
     then: z.enum(["draft", "finish"]).default("draft"),
@@ -174,6 +184,19 @@ export const creditNoteSchema = z.object({
   ),
 });
 
+/** What stood in the form when it was opened, so nobody writes over a change of somebody else. */
+export const wasField = z
+  .string()
+  .max(10_000)
+  .optional()
+  .transform((text) => {
+    try {
+      return z.record(z.string(), z.json()).parse(JSON.parse(text ?? ""));
+    } catch {
+      return null;
+    }
+  });
+
 export const itemSchema = z.object({
   id: z.uuid(),
   name: z.string({ error: E.name }).trim().min(1, E.name).max(200),
@@ -184,4 +207,5 @@ export const itemSchema = z.object({
   tax: z.string().optional(),
   account_id: z.uuid({ error: E.category }),
   active: z.string().optional(),
+  was: wasField,
 });

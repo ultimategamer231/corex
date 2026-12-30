@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ConfirmAction } from "@/components/action-form";
+import { Versions } from "@/components/attention/versions";
 import { PageHeader } from "@/components/page-head";
 import { PaperSheet } from "@/components/selling/paper-sheet";
 import { SendDialog } from "@/components/selling/send-dialog";
@@ -17,6 +18,7 @@ import { loadDocument, loadPaper } from "@/lib/documents";
 import { getSettings } from "@/lib/org";
 import { quoteState, requireSelling } from "@/lib/selling";
 import { sendingFor } from "@/lib/send";
+import { loadVersions } from "@/lib/versions";
 import { words } from "@/words";
 import { answerQuote, deleteDraft, finishDraft, quoteToInvoice } from "../../actions";
 
@@ -45,6 +47,7 @@ export default async function QuotePage({ params, searchParams }: Props) {
   ]);
   if (!quote) notFound();
   const draft = quote.status === "draft";
+  const versions = draft ? await loadVersions(supabase, id, show) : [];
   const state = quoteState(quote, todayIso(settings.timezone));
   const pdf = `/invoices/file/quote/${id}/pdf`;
   const said = done && done in W.done ? W.done[done as keyof typeof W.done] : null;
@@ -106,12 +109,17 @@ export default async function QuotePage({ params, searchParams }: Props) {
         }
       />
       {said ? (
-        <Alert tone="success" className="mb-5">
+        <Alert tone={done === "both" ? "warning" : "success"} className="mb-5">
           {said}
         </Alert>
       ) : null}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <PaperSheet paper={paper} />
+        {versions.length > 0 ? (
+          <div className="flex flex-col gap-4">
+            <Versions list={versions} edit={`/invoices/quotes/${id}/edit`} />
+          </div>
+        ) : null}
         {draft ? null : (
           <div className="flex flex-col gap-4">
             <SideCard title={W.stateColumn}>

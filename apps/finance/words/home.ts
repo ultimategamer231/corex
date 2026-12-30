@@ -67,6 +67,8 @@ export const home = {
   taxChangedAbout: "Something was booked after they were handed in.",
   todoNone: "Nothing waits for you.",
   look: "Look",
+  attention: (n: number) => (n === 1 ? "1 thing needs attention" : `${n} things need attention`),
+  attentionAbout: "From devices without internet, or changed by two people.",
   deviceAsks: (who: string, device: string) => `${who} asks to use ${device} without internet`,
   deviceAsksAbout: "Allow it only for a phone or computer of the business.",
   approvePayroll: (month: string) => `Payroll of ${month} waits for your approval`,

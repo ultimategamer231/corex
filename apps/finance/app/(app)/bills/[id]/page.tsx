@@ -10,6 +10,7 @@ import type * as React from "react";
 import { ConfirmAction } from "@/components/action-form";
 import { Card, CardHead } from "@/components/card";
 import { PhotoList } from "@/components/money/photo-list";
+import { Versions } from "@/components/attention/versions";
 import { PageHeader } from "@/components/page-head";
 import { Pages } from "@/components/pages";
 import { OnePress, SideCard } from "@/components/selling/side";
@@ -33,6 +34,7 @@ import { pageHref } from "@/lib/read-page";
 import { MANAGER } from "@/lib/roles";
 import { memberHas } from "@/lib/session";
 import type { Show } from "@/lib/show";
+import { loadVersions } from "@/lib/versions";
 import { words } from "@/words";
 import { bookBill, cancelBuying, deleteBill, putSupplierCredit } from "../actions";
 
@@ -88,6 +90,7 @@ export default async function BillPage({ params, searchParams }: Props) {
           .then(rows)
       : null,
   ]);
+  const versions = draft ? await loadVersions(supabase, id, show) : [];
   const today = todayIso(settings.timezone);
   const money = (minor: number) => show.money(minor, bill.currency);
   const state = billState(bill.status, waits && bill.due_date !== null && bill.due_date < today);
@@ -152,7 +155,7 @@ export default async function BillPage({ params, searchParams }: Props) {
         }
       />
       {said ? (
-        <Alert tone="success" className="mb-5">
+        <Alert tone={query.done === "both" ? "warning" : "success"} className="mb-5">
           {said}
         </Alert>
       ) : null}
@@ -209,6 +212,7 @@ export default async function BillPage({ params, searchParams }: Props) {
           <PhotoList files={files} />
         </div>
         <div className="flex flex-col gap-4">
+          <Versions list={versions} edit={`/bills/${id}/edit`} />
           {fits.map((c) => (
             <SideCard key={c.id}>
               <p className="mb-3">{W.creditOf(money(c.left))}</p>

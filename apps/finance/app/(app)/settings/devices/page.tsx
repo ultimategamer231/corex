@@ -2,6 +2,7 @@ import { rows } from "@corex/product/queries";
 import { Alert } from "@corex/ui/components/alert";
 import { Input } from "@corex/ui/components/input";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { z } from "zod";
 import { ConfirmAction, FormField } from "@/components/action-form";
 import { Card, CardHead } from "@/components/card";
@@ -176,7 +177,12 @@ function Row({
         </p>
       ) : null}
       {d.waiting_here > 0 ? (
-        <p className="text-[15px] text-warning">{W.waitingHere(d.waiting_here)}</p>
+        <Link
+          href="/attention"
+          className="inline-flex min-h-11 items-center self-start text-[15px] font-medium text-warning underline underline-offset-[3px]"
+        >
+          {W.waitingHere(d.waiting_here)}
+        </Link>
       ) : null}
       {d.closed_reason ? <p className="text-[15px] text-muted">{d.closed_reason}</p> : null}
       {owner && (state === "asked" || state === "allowed") ? (

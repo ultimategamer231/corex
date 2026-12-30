@@ -9,6 +9,9 @@ import { CARD } from "./card";
 
 const W = words.contacts;
 
+const asOpened = ({ name, type, phone, email, address, tax_number, note, remind }: Contact) =>
+  JSON.stringify({ name, type, phone, email, address, tax_number, note, remind });
+
 /** A new customer or supplier, or a change of one. */
 export function ContactForm({ id, contact }: { id: string; contact?: Contact }) {
   return (
@@ -19,6 +22,7 @@ export function ContactForm({ id, contact }: { id: string; contact?: Contact }) 
       aria-label={contact ? W.editTitle(contact.name) : W.add}
     >
       <input type="hidden" name="id" value={id} />
+      {contact ? <input type="hidden" name="was" value={asOpened(contact)} /> : null}
       <div className={`${CARD} grid max-w-3xl gap-x-4 gap-y-5 p-4 sm:grid-cols-2 sm:p-6`}>
         <FormField name="name" label={W.name} required>
           <Input defaultValue={contact?.name} maxLength={120} autoComplete="off" />

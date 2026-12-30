@@ -4,6 +4,7 @@ import type { FormState } from "@corex/product/form-state";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { must, runAction, uuid } from "@/lib/action";
+import { changeRecord } from "@/lib/change-record";
 import { contactSchema } from "@/lib/contact-schema";
 import { MANAGER, RECORDERS } from "@/lib/roles";
 import { words } from "@/words";
@@ -13,7 +14,7 @@ export async function createCounterparty(_p: FormState, formData: FormData): Pro
   const result = await runAction(
     formData,
     { roles: RECORDERS, schema: contactSchema, revalidate: ["/counterparties"] },
-    async (d, { supabase }) => {
+    async ({ was: _was, ...d }, { supabase }) => {
       const { error } = await supabase.from("counterparties").insert(d);
       // The same form sent twice is the same person.
       if (error && error.code !== "23505") must({ data: null, error });
@@ -25,16 +26,16 @@ export async function createCounterparty(_p: FormState, formData: FormData): Pro
 }
 
 export async function updateCounterparty(_p: FormState, formData: FormData): Promise<FormState> {
-  let id = "";
+  let page = "";
   const result = await runAction(
     formData,
     { roles: MANAGER, schema: contactSchema, revalidate: ["/counterparties"] },
-    async (d, { supabase }) => {
-      must(await supabase.from("counterparties").update(d).eq("id", d.id));
-      id = d.id;
+    async ({ id, was, remind, ...d }, { supabase }) => {
+      const now = remind === undefined ? d : { ...d, remind };
+      page = `/counterparties/${id}?done=saved${await changeRecord(supabase, "contact", id, was ?? {}, now)}`;
     },
   );
-  if (id && result.status === "success") redirect(`/counterparties/${id}?done=saved`);
+  if (page && result.status === "success") redirect(page);
   return result;
 }
 

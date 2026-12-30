@@ -1,3 +1,5 @@
+import { attention } from "./attention";
+
 /** Bills of suppliers, what is paid for them, and credit the business has with a supplier. */
 export const buying = {
   title: "Bills",
@@ -64,6 +66,7 @@ export const buying = {
   // One bill
   done: {
     saved: "Saved. It is not in the books yet.",
+    both: attention.versions.kept,
     booked: "The bill is saved.",
     paid: "The payment is written down.",
     ahead: "The money is written down as paid ahead.",
@@ -180,6 +183,5 @@ export const buying = {
     claim: "enter how much of the tax you may claim back, between 0 and 100",
     twice: "This bill is already here.",
     see: "Open it",
-    changed: "Somebody else changed this draft in the meantime. Open it again.",
   },
 };

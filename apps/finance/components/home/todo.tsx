@@ -265,6 +265,15 @@ function thingsFor(
       about: W.deviceAsksAbout,
       icon: <Smartphone />,
     });
+  if (work.attention > 0)
+    things.unshift({
+      key: "attention",
+      href: "/attention",
+      title: W.attention(work.attention),
+      about: W.attentionAbout,
+      icon: <CircleAlert />,
+      wrong: true,
+    });
   if (closing && closing.changed.length > 0)
     things.unshift({
       key: "changed",
