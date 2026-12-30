@@ -914,11 +914,17 @@ The plan with the open decisions, each with my suggestion, is in [finance-plan.m
 
 **FINANCE-4. Cancelling and credit notes need the internet.** Otherwise somebody could hide a payment for days while nobody sees it.
 
-**FINANCE-5. Payroll as it is today stays in every package until release 2,** so that nothing disappears from the demo in between.
+**FINANCE-5. Payroll as it is today stays in every package until release 3,** so that nothing disappears from the demo in between.
 
 **FINANCE-6. Starting settings for taxes are a data file with a source and a date,** and they do nothing until the client confirmed them. A test searches the code for rates.
 
 **FINANCE-7. The side menu is light and belongs to Finance alone.** You asked for a menu on the side. School, Clinic and Hotel have a dark one, so this one stays light, with its own look, and the shared menu of the other products does not change.
+
+**FINANCE-8. Income tax on a salary starts with "each month alone".** The other way, "the year so far", is a setting. The accountant says which one Liberia asks for.
+
+**FINANCE-9. Fingerprint or face uses what the phone's browser already offers,** so no new package is needed. Where a phone cannot do it, the password or PIN is asked.
+
+**FINANCE-10. The totals of the point of sale must add up to the last cent,** otherwise the day is refused with the difference. A wrong day is easier to correct before it is booked.
 
 ## What Claude always leaves to you
 

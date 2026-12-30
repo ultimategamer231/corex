@@ -382,11 +382,11 @@ The next new product, built by the session that made the hotel, on its own branc
 
 The upgrade of Corex Financial Management, on the branch `claude/finance`.
 
-- [ ] **Look at the mock-up and the plan** ([finance-plan.md](finance-plan.md)) and approve them, with the 14 open decisions. You chose the look and the menu on the side
-- [ ] **Choose the product name and the prices** of the three packages. They were suggested in the chat and are not in any file
-- [ ] **Say which extra skills may be installed**
-- [ ] **Show the mock-up to a Liberian accountant** for one hour, if you know one, before invoices are built (block F5)
-- [ ] **Ask your bank and mobile money company** for a description of their file for many payments at once. Needed for release 2
+- [x] Approve the mock-up, the plan, the name, the prices and the extra skills (30 December 2026)
+- [ ] **Find a Liberian accountant for one hour,** before invoices are built (block F5). Everything for that hour is in [finance-accountant-hour.md](finance-accountant-hour.md), and the version with pictures was sent in the chat
+- [ ] **Try the fingerprint on a real Android phone and a real iPhone,** when release 2 is online. A test here can only use a pretend one
+- [ ] **Ask the tax authority about electronic invoices and devices:** who must use them, from when, and what a device gives back. Nothing about this is published
+- [ ] **Ask your bank and mobile money company** for a description of their file for many payments at once. Needed for release 3
 
 ---
 
