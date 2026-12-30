@@ -2,7 +2,7 @@
 
 Only the things that need you. Claude updates this list after every block of work.
 
-**Last updated:** 29 December 2026
+**Last updated:** 30 December 2026
 
 ## At a glance
 
@@ -19,8 +19,10 @@ Only the things that need you. Claude updates this list after every block of wor
 | 9. Monthly billing        | Today                                    | Ready for you |
 | 10. New designs and rules | Today                                    | Ready for you |
 | 11. The review session    | Now: Hotel and Tools are finished        | Ready for you |
-| 12. Corex Tools           | When you have 20 minutes                 | Ready for you |
-| 13. Susu & Savings        | Started. Next: its mock-up comes to you  | In progress   |
+| 12. Corex Tools           | Online. Try it yourself, 15 minutes      | Ready for you |
+| 13. Susu & Savings        | Waits until the point of sale is shown   | On hold       |
+| 14. Point of sale         | First now, for a client's demo           | Ready for you |
+| 15. New Finance system    | Beside the point of sale                 | Ready for you |
 
 All seven demos are live: College, School, Hospital & Clinic, Finance, Loyalty, Church and, since 29 December, Hotel.
 
@@ -338,29 +340,31 @@ Free QR codes, invoices, CVs and PDF tools, checked and taken in on 26 December 
 
 About 20 minutes. The live database is ready for it.
 
-- [ ] **Step 1. Create the project in Vercel**
+- [x] **Step 1. Create the project in Vercel** (seen on 29 December)
   - **Add New**, **Project**, and choose the `corex` repository.
   - Name: `corex-tools`
   - Root Directory: `apps/tools`
-- [ ] **Step 2. Add its settings**
+- [x] **Step 2. Add its settings** (checked on 30 December: the accounts work and the code is sent)
   - In Vercel: the project, **Settings**, **Environment Variables**, **Add**. Tick **Production**.
   - Copy and paste these four, exactly as they are:
     - `NEXT_PUBLIC_SITE_URL` = `https://tools.corexlr.com`
     - `NEXT_PUBLIC_ROOT_DOMAIN` = `corexlr.com`
     - `NEXT_PUBLIC_DB_SCHEMA` = `corex_web`
     - `EMAIL_FROM` = `Corex Tools <tools@corexlr.com>`
-  - Copy these three from the project of Corex Admin; they are the same there. Turn on **Sensitive** for the last two, and never send them to anyone.
-    - `NEXT_PUBLIC_SUPABASE_URL`
-    - `SUPABASE_SERVICE_ROLE_KEY`
-    - `RESEND_API_KEY`
+  - Three more. Vercel does not show a secret value again, so take the first two from Supabase: open the project of the **website** (not the demo project), then **Project Settings**. Turn on **Sensitive** for the last two, and never send them to anyone.
+    - `NEXT_PUBLIC_SUPABASE_URL`: **Data API**, **Project URL**
+    - `SUPABASE_SERVICE_ROLE_KEY`: **API Keys**, the **secret** key. Not the publishable one
+    - `RESEND_API_KEY`: make a new key in Resend, only for sending. Name it `corex-tools`
   - Then **Deployments**, the three dots next to the newest one, **Redeploy**. Settings work only after that.
-- [ ] **Step 3. Give it its address**
+- [x] **Step 3. Give it its address**
   - In Vercel: the project, **Settings**, **Domains**, add `tools.corexlr.com`.
   - In Cloudflare: add a **CNAME** named `tools` to the address Vercel shows, with a grey cloud.
-- [ ] **Step 4. Tell Claude it is online.** Then the website and the Business Hub show their links to the tools
+  - Supabase needs no address for Tools: it has a sign-in of its own, with a code by email
+- [x] **Step 4. The links.** The website and the Business Hub show the tools
 
 ### When it is online
 
+- [x] **Add one record in Cloudflare,** so that fewer emails land in Spam: type **TXT**, name `_dmarc`, content `v=DMARC1; p=none;` (seen on 30 December)
 - [ ] **Send a link to a tool to yourself on WhatsApp** and look at the picture that comes with it
 - [ ] **Try the account:** make one with your own email, look whether the code lands in the inbox or in Spam, and tell Claude
 - [ ] **Read the privacy page** (tools.corexlr.com/privacy) once and say whether anything in it should be different
@@ -376,6 +380,33 @@ The next new product, built by the session that made the hotel, on its own branc
 - [ ] **Ask the Central Bank of Liberia,** in writing: "Does a susu collector, or a savings club that lends to its own members, need a license or a registration? Does a company that only sells them the software need one?" It can be designed and built before the answer, but not sold
 - [ ] **Show the mock-up to two susu collectors** before you approve it. Ask what goes wrong today when money is missing
 - [ ] **Approve the mock-up,** then the plan and the prices
+
+---
+
+## 14. Point of sale
+
+For supermarkets, shops and restaurants. It goes before Susu & Savings, because a client will see its demo. It is the first demo with a look of its own.
+
+- [ ] **Fill in the three lines about the client** at the top of the prompt: kind of business, day of the demo, what they asked for
+- [ ] **Paste the prompt** into the session that built the hotel, and attach the zip and the two pictures
+- [ ] **Choose the look and approve the mock-up and the plan.** They come together
+- [ ] **Approve the prices.** Nothing about a price goes online before that
+- [ ] **Paste its handover here** when the first release is ready. Claude checks it, merges it and tells you how to put the demo online
+- [ ] **Show the demo to the client** on a tablet
+
+---
+
+## 15. New Finance system
+
+A complete accounting system that also works without internet, for clients in any country, in three packages: Basic, Business and NGO. Built by another session on its own branch.
+
+- [x] Features, packages and the way to close a month decided (29 December)
+- [ ] **Paste the prompt** into a new session, and attach the feature list and the four pictures
+- [ ] **Say which extra skills it may use.** It shows you a short list first
+- [ ] **Choose the look and approve the mock-up and the plan.** They come together
+- [ ] **Approve the name and the prices of the three packages**
+- [ ] **Paste its handover here** after each of the three releases. Claude checks it and merges it
+- [ ] **Before the first client files taxes with it:** let a licensed accountant in that country go through the one-hour checklist the session writes
 
 ---
 

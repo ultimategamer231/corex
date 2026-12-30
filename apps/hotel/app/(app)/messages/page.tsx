@@ -35,7 +35,6 @@ import { getSettings } from "@/lib/org";
 import { DESK, OFFICE } from "@/lib/roles";
 import { memberHas, requireRoles, type Session } from "@/lib/session";
 import { staffNames } from "@/lib/staff";
-import { getToday } from "@/lib/today";
 import { putBack, saveText } from "./actions";
 
 export const metadata: Metadata = { title: "Messages" };
@@ -215,7 +214,7 @@ async function ToSend({
 const DONE = { sent: "Sent", skipped: "Skipped", failed: "Not accepted" } as const;
 
 async function Sent({ session: { supabase } }: { session: Session }) {
-  const [list, nameOf, { timezone }, today] = await Promise.all([
+  const [list, nameOf, { timezone }] = await Promise.all([
     supabase
       .from("messages")
       .select("*, guests (name), companies (name)")
@@ -225,7 +224,6 @@ async function Sent({ session: { supabase } }: { session: Session }) {
       .then(rows),
     staffNames(supabase),
     getSettings(),
-    getToday(),
   ]);
   if (list.length === 0)
     return (
@@ -236,7 +234,8 @@ async function Sent({ session: { supabase } }: { session: Session }) {
       />
     );
   // The database decides; this only hides the button where it would refuse.
-  const dayAgo = new Date(Date.parse(`${today}T00:00:00Z`)).toISOString();
+  const now = new Date();
+  const dayAgo = new Date(now.getTime() - 86_400_000).toISOString();
   return (
     <div className="flex flex-col gap-3">
       <HotelTable label="Sent messages">
@@ -253,7 +252,7 @@ async function Sent({ session: { supabase } }: { session: Session }) {
           {list.map((m) => {
             const kind = m.kind as MessageKind;
             const status = m.status as keyof typeof DONE;
-            const when = momentWords(m.sent_at, timezone, today);
+            const when = momentWords(m.sent_at, timezone, now);
             return (
               <tr key={m.id}>
                 <Cell className="align-top font-semibold">

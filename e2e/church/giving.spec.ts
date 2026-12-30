@@ -42,6 +42,10 @@ test("two people count, the treasurer closes, a pastor approves a correction", a
     personIn(browser, "secretary"),
     personIn(browser, "admin"),
   ]);
+  // Saving refreshes the pages, not the finished files: another service worker in the middle of
+  // a visit once left a page waiting for ever.
+  const worker = async () => (await treasurer.request.get("/serwist/sw.js")).text();
+  const before = await worker();
   const date = daysAgo(300);
   await openDay(treasurer, date);
 
@@ -63,6 +67,7 @@ test("two people count, the treasurer closes, a pastor approves a correction", a
 
   await countAs(treasurer, "642", "48,500");
   await expect(treasurer.getByText("Now somebody else counts")).toBeVisible();
+  expect(await worker()).toBe(before);
   await expect(treasurer.getByRole("button", { name: "Close the day" })).toHaveCount(0);
 
   // Neither on the page nor in what the server sent for it.

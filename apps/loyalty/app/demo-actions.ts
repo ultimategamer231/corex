@@ -2,7 +2,7 @@
 
 // The public demo's own buttons. Every action does nothing outside DEMO_MODE.
 import type { FormState } from "@corex/product/form-state";
-import { revalidatePath } from "next/cache";
+import { refreshPages } from "@corex/product/refresh";
 import { redirect } from "next/navigation";
 import { demoInstance } from "@/lib/demo";
 import { demoNextVisit, openDemoGuest } from "@/lib/demo-guest";
@@ -22,7 +22,7 @@ export async function makeDemoGuest(): Promise<FormState> {
   if (!demoInstance()) return NOT_HERE;
   if (!(await allowed())) return TOO_MANY;
   await openDemoGuest();
-  revalidatePath("/", "layout");
+  refreshPages("/");
   return { status: "success" };
 }
 
@@ -31,7 +31,7 @@ export async function nextVisit(): Promise<FormState> {
   if (!demoInstance()) return NOT_HERE;
   if (!(await allowed())) return TOO_MANY;
   const moved = await demoNextVisit();
-  revalidatePath("/", "layout");
+  refreshPages("/");
   return moved
     ? { status: "success" }
     : { status: "error", message: "Add a stamp first, then go to the next visit." };
@@ -41,7 +41,7 @@ export async function nextVisit(): Promise<FormState> {
 export async function newGuest(): Promise<FormState> {
   if (!demoInstance()) return NOT_HERE;
   await forgetDevice();
-  revalidatePath("/", "layout");
+  refreshPages("/");
   return { status: "success" };
 }
 
