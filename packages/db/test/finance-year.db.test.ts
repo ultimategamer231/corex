@@ -15,6 +15,9 @@
 //   Rates: cash 2,860 - (2,000 + 500 + 500 - 200) = 60; Buchanan paid 500 for what was worth 550 = -50
 //   Tax:   January to June 50 + 100 - 10 collected, 120 + 80 paid = 60 left over;
 //          July to December 20 + 130 collected, less the 60 = 90 to hand over
+//   After closing (FIN-32, FIN-36): the profit is 2,900 - 2,017 + 60 - 50 = 893. The rent was 330 and not 350; the
+//          correction is booked on 15 January, so 2026 keeps 893 and 2027 gets 20 less rent. The outside
+//          accountant lets the equipment lose a fifth of 3,000 + 1,200 = 840: 2026 ends with 53.
 //   Bank:  its statement has everything but the 530 of 1 December, a cheque the lender has not brought in:
 //          5,323 + 530 = 5,853 on 31 December. The rent went out once, with 350.
 import { randomUUID } from "node:crypto";
@@ -664,5 +667,107 @@ describe("FIN-28 and FIN-71 the bank and the cash box", () => {
       await list(`select difference_minor::int as off, entry_id from {s}.cash_counts`),
     ).toEqual([{ off: 0, entry_id: null }]);
     await checkReports(b, "2026-12-01", "2027-01-15");
+  });
+});
+
+describe("FIN-32 to FIN-36 the year is closed", () => {
+  const profitOf = async (from: string, to: string) => {
+    const f = await figures(`profit_and_loss('${from}', '${to}', 'billed')`);
+    const income = ["Sales", "Exchange rate gains and losses"];
+    return (
+      Math.round(
+        Object.entries(f).reduce((sum, [n, v]) => sum + (income.includes(n) ? v : -v), 0) * 100,
+      ) / 100
+    );
+  };
+  const close = async (month: string, reasons: object = {}) => {
+    const { seen } = await b.call<{ seen: number }>("accountant", "month_now", [month]);
+    return b.call("accountant", "close_month", [month, seen, reasons]);
+  };
+
+  it("has everything done on the checklist but the rates of the months between", async () => {
+    const checks = await list<{ what: string; state: string }>(
+      `select what, state from {s}.closing_check('2026-12-01')`,
+    );
+    expect(checks.map((c) => [c.what, c.state])).toEqual([
+      ["bank", "done"],
+      ["cash", "done"],
+      ["invoices", "done"],
+      ["bills", "done"],
+      ["payroll", "done"],
+      // Only March and December got the value of their last day.
+      ["values", "open"],
+      ["tax", "done"],
+    ]);
+    await expect(close("2026-12-01")).rejects.toThrow("Finish what is open");
+    await close("2026-12-01", { values: "Valued in March and December" });
+    const [report] = await list<{ figures: Record<string, number>; months: number }>(
+      `select r.figures, (select count(*)::int from {s}.months where state = 'closed') as months
+       from {s}.month_reports r where r.month = '2026-12-01'`,
+    );
+    expect(report?.months).toBe(12);
+    // Bank 5,323, cash 2,860, equipment 4,200 and what Sinkor (1,430) and Buchanan (550) owe.
+    expect(report?.figures).toMatchObject({
+      assets: usd(5_323 + 2_860 + 4_200 + 1_430 + 550),
+      customers: usd(1_980),
+      suppliers: usd(380),
+      currency: "USD",
+    });
+  });
+
+  it("takes a correction of June in January, and 2026 stays as it was", async () => {
+    const [rent] = await list<{ id: string }>(
+      `select id from {s}.money_entries where entry_date = '2026-06-30' and status = 'posted'`,
+    );
+    const correct = (date: string) =>
+      b.call("accountant", "correct_money", [
+        rent?.id,
+        "The rent was 330",
+        {
+          id: randomUUID(),
+          kind: "out",
+          date,
+          account: bank,
+          amount: usd(330),
+          parts: [{ account: account.rent, amount: usd(330) }],
+        },
+      ]);
+    await expect(correct("2026-06-30")).rejects.toThrow("June 2026 is closed.");
+    await correct("2027-01-15");
+    expect(await profitOf("2026-01-01", "2026-12-31")).toBe(893);
+    expect(await figures("profit_and_loss('2027-01-01', '2027-01-31', 'billed')")).toMatchObject({
+      Rent: -20,
+    });
+    expect(await b.call("owner", "check_closed_months")).toEqual([]);
+  });
+
+  it("takes the entry of the outside accountant when the Owner approves it", async () => {
+    const [lost, soFar] = [await b.account("value_lost"), await b.account("value_lost_so_far")];
+    const id = randomUUID();
+    await b.call("accountant", "write_entry", [
+      id,
+      {
+        kind: "year_end",
+        date: "2026-12-31",
+        memo: "Equipment, a fifth of its price",
+        lines: [
+          { account: lost, debit: usd(840) },
+          { account: soFar, credit: usd(840) },
+        ],
+      },
+    ]);
+    expect(await profitOf("2026-01-01", "2026-12-31")).toBe(893);
+    await b.call("owner", "approve_entry", [id]);
+    expect(await profitOf("2026-01-01", "2026-12-31")).toBe(53);
+    const reports = await list<{ cause: string; assets: number }>(
+      `select cause, (figures ->> 'assets')::bigint::int as assets from {s}.month_reports
+       where month = '2026-12-01' order by version`,
+    );
+    expect(reports.map((r) => r.cause)).toEqual(["closed", "year_end"]);
+    expect((reports[0]?.assets ?? 0) - (reports[1]?.assets ?? 0)).toBe(usd(840));
+    // What was kept from 2026 is what 2027 begins with.
+    const january = await figures("balances_on('2027-01-01')").catch(() => null);
+    expect(january?.["Profit kept from earlier years"]).toBe(-53);
+    await checkReports(b, "2026-01-01", "2027-01-15");
   });
 });

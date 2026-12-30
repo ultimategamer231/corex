@@ -1118,8 +1118,9 @@ export type Database = {
           name: string;
           section: string;
           type: string;
+          written_by_hand: boolean | null;
         };
-        ComputedFields: never;
+        ComputedFields: "written_by_hand";
         Insert: {
           active?: boolean;
           cash_flow?: string;
@@ -2052,6 +2053,72 @@ export type Database = {
         };
         Relationships: [];
       };
+      hand_entries: {
+        Row: {
+          back_on: string | null;
+          decided_at: string | null;
+          decided_by: string | null;
+          decided_name: string | null;
+          entry_date: string;
+          entry_id: string | null;
+          id: string;
+          kind: string;
+          lines: NonNullable<Json>;
+          made_at: string;
+          made_by: string | null;
+          made_name: string;
+          memo: string;
+          reason: string | null;
+          request: string;
+          state: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          back_on?: string | null;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decided_name?: string | null;
+          entry_date: string;
+          entry_id?: string | null;
+          id: string;
+          kind: string;
+          lines: NonNullable<Json>;
+          made_at?: string;
+          made_by?: string | null;
+          made_name?: string;
+          memo: string;
+          reason?: string | null;
+          request: string;
+          state: string;
+        };
+        Update: {
+          back_on?: string | null;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decided_name?: string | null;
+          entry_date?: string;
+          entry_id?: string | null;
+          id?: string;
+          kind?: string;
+          lines?: NonNullable<Json>;
+          made_at?: string;
+          made_by?: string | null;
+          made_name?: string;
+          memo?: string;
+          reason?: string | null;
+          request?: string;
+          state?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "hand_entries_entry_id_fkey";
+            columns: ["entry_id"];
+            isOneToOne: false;
+            referencedRelation: "journal_entries";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       invoice_lines: {
         Row: {
           amount_minor: number;
@@ -2760,8 +2827,180 @@ export type Database = {
           },
         ];
       };
+      month_openings: {
+        Row: {
+          id: string;
+          month: string;
+          open_until: string;
+          opened_at: string;
+          opened_by: string;
+          opened_name: string;
+          reason: string;
+          report_id: string;
+          request_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          month: string;
+          open_until: string;
+          opened_at?: string;
+          opened_by?: string;
+          opened_name?: string;
+          reason: string;
+          report_id: string;
+          request_id?: string | null;
+        };
+        Update: {
+          id?: string;
+          month?: string;
+          open_until?: string;
+          opened_at?: string;
+          opened_by?: string;
+          opened_name?: string;
+          reason?: string;
+          report_id?: string;
+          request_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "month_openings_month_fkey";
+            columns: ["month"];
+            isOneToOne: false;
+            referencedRelation: "months";
+            referencedColumns: ["month"];
+          },
+          {
+            foreignKeyName: "month_openings_report_id_fkey";
+            columns: ["report_id"];
+            isOneToOne: false;
+            referencedRelation: "month_reports";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "month_openings_request_id_fkey";
+            columns: ["request_id"];
+            isOneToOne: false;
+            referencedRelation: "month_requests";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      month_reports: {
+        Row: {
+          cause: string;
+          entries: number;
+          entry_id: string | null;
+          exceptions: NonNullable<Json>;
+          figures: NonNullable<Json>;
+          id: string;
+          made_at: string;
+          made_by: string | null;
+          made_name: string;
+          month: string;
+          print: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          cause: string;
+          entries: number;
+          entry_id?: string | null;
+          exceptions?: NonNullable<Json>;
+          figures: NonNullable<Json>;
+          id?: string;
+          made_at?: string;
+          made_by?: string | null;
+          made_name?: string;
+          month: string;
+          print: string;
+          version: number;
+        };
+        Update: {
+          cause?: string;
+          entries?: number;
+          entry_id?: string | null;
+          exceptions?: NonNullable<Json>;
+          figures?: NonNullable<Json>;
+          id?: string;
+          made_at?: string;
+          made_by?: string | null;
+          made_name?: string;
+          month?: string;
+          print?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "month_reports_entry_id_fkey";
+            columns: ["entry_id"];
+            isOneToOne: false;
+            referencedRelation: "journal_entries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "month_reports_month_fkey";
+            columns: ["month"];
+            isOneToOne: false;
+            referencedRelation: "months";
+            referencedColumns: ["month"];
+          },
+        ];
+      };
+      month_requests: {
+        Row: {
+          answer: string | null;
+          answered_at: string | null;
+          answered_by: string | null;
+          answered_name: string | null;
+          asked_at: string;
+          asked_by: string | null;
+          asked_name: string;
+          id: string;
+          month: string;
+          reason: string;
+          state: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answer?: string | null;
+          answered_at?: string | null;
+          answered_by?: string | null;
+          answered_name?: string | null;
+          asked_at?: string;
+          asked_by?: string | null;
+          asked_name?: string;
+          id: string;
+          month: string;
+          reason: string;
+          state?: string;
+        };
+        Update: {
+          answer?: string | null;
+          answered_at?: string | null;
+          answered_by?: string | null;
+          answered_name?: string | null;
+          asked_at?: string;
+          asked_by?: string | null;
+          asked_name?: string;
+          id?: string;
+          month?: string;
+          reason?: string;
+          state?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "month_requests_month_fkey";
+            columns: ["month"];
+            isOneToOne: false;
+            referencedRelation: "months";
+            referencedColumns: ["month"];
+          },
+        ];
+      };
       months: {
         Row: {
+          changed_at: string | null;
           closed_at: string | null;
           closed_by: string | null;
           month: string;
@@ -2772,6 +3011,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          changed_at?: string | null;
           closed_at?: string | null;
           closed_by?: string | null;
           month: string;
@@ -2781,6 +3021,7 @@ export type Database = {
           year_id: string;
         };
         Update: {
+          changed_at?: string | null;
           closed_at?: string | null;
           closed_by?: string | null;
           month?: string;
@@ -2972,6 +3213,40 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      password_checks: {
+        Row: {
+          action: string;
+          asked_at: string;
+          id: string;
+          key_hash: string | null;
+          right_at: string | null;
+          state: string;
+          user_id: string;
+          what: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          asked_at?: string;
+          id?: string;
+          key_hash?: string | null;
+          right_at?: string | null;
+          state?: string;
+          user_id: string;
+          what: string;
+        };
+        Update: {
+          action?: string;
+          asked_at?: string;
+          id?: string;
+          key_hash?: string | null;
+          right_at?: string | null;
+          state?: string;
+          user_id?: string;
+          what?: string;
+        };
+        Relationships: [];
       };
       pay_components: {
         Row: {
@@ -5377,7 +5652,16 @@ export type Database = {
       after_count: { Args: { p_id: string }; Returns: Json };
       allow_device: { Args: { p_id: string; p_name: string; p_secret: string }; Returns: string };
       answer_quote: { Args: { p_accepted: boolean; p_id: string }; Returns: undefined };
+      approve_entry: { Args: { p_id: string }; Returns: string };
       approve_payroll_run: { Args: { p_run_id: string }; Returns: number };
+      ask_password: {
+        Args: { p_action: string; p_user_id: string; p_what: string };
+        Returns: string;
+      };
+      ask_to_open: {
+        Args: { p_id: string; p_month: string; p_reason: string };
+        Returns: undefined;
+      };
       audit_row_visible: { Args: { p_table_name: string }; Returns: boolean };
       balance_lines: {
         Args: { p_date: string };
@@ -5588,6 +5872,7 @@ export type Database = {
         Args: { p_contact_id: string; p_id: string; p_number: string };
         Returns: undefined;
       };
+      check_closed_months: { Args: Record<PropertyKey, never>; Returns: Json };
       check_day_message: { Args: { p: Json }; Returns: undefined };
       check_minor: { Args: { p_minor: number }; Returns: number };
       check_payable: {
@@ -5604,6 +5889,19 @@ export type Database = {
       };
       clock: { Args: Record<PropertyKey, never>; Returns: string };
       close_links: { Args: { p_document_id: string }; Returns: number };
+      close_month: { Args: { p_month: string; p_reasons?: Json; p_seen: number }; Returns: string };
+      close_year: { Args: { p_key: string; p_year_id: string }; Returns: undefined };
+      closing_check: {
+        Args: { p_month: string };
+        Returns: {
+          about: Json;
+          id: string;
+          name: string;
+          state: string;
+          what: string;
+        }[];
+      };
+      closing_work: { Args: Record<PropertyKey, never>; Returns: Json };
       confirm_pay_detail: { Args: { p_id: string }; Returns: undefined };
       connection_asked: { Args: { p_id: string; p_problem?: string }; Returns: undefined };
       connections_to_ask: {
@@ -5685,6 +5983,8 @@ export type Database = {
         }[];
       };
       decimals_of: { Args: { p_currency: string }; Returns: number };
+      decline_entry: { Args: { p_id: string; p_reason: string }; Returns: undefined };
+      decline_to_open: { Args: { p_answer?: string; p_id: string }; Returns: undefined };
       delete_bank_rule: { Args: { p_id: string }; Returns: undefined };
       delete_bill_draft: { Args: { p_id: string }; Returns: undefined };
       delete_quote_draft: { Args: { p_id: string }; Returns: undefined };
@@ -5815,6 +6115,15 @@ export type Database = {
         };
         Returns: string;
       };
+      hand_accounts: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          code: string;
+          id: string;
+          name: string;
+          type: string;
+        }[];
+      };
       has_role: { Args: { roles: string[] }; Returns: boolean };
       hold_account: {
         Args: { p_account_id: string; p_types?: string[] };
@@ -5870,6 +6179,11 @@ export type Database = {
         Args: { p_date?: string; p_id: string; p_rate?: number; p_rate_divides?: boolean };
         Returns: number;
       };
+      keep_month: {
+        Args: { p_cause: string; p_entry_id?: string; p_exceptions?: Json; p_month: string };
+        Returns: string;
+      };
+      last_entry_up_to: { Args: { p_day: string }; Returns: number };
       latest_rates: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -5972,7 +6286,11 @@ export type Database = {
       may_read_bills: { Args: Record<PropertyKey, never>; Returns: boolean };
       may_read_sales: { Args: Record<PropertyKey, never>; Returns: boolean };
       may_sell: { Args: Record<PropertyKey, never>; Returns: boolean };
+      month_figures: { Args: { p_month: string }; Returns: Json };
       month_is_open: { Args: { p_month: string }; Returns: boolean };
+      month_now: { Args: { p_month: string }; Returns: Json };
+      month_print: { Args: { p_month: string }; Returns: string };
+      month_to_open: { Args: Record<PropertyKey, never>; Returns: string };
       months_to_value: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -6041,6 +6359,7 @@ export type Database = {
       };
       open_bill_value: { Args: { p_bill_id: string }; Returns: number };
       open_link: { Args: { p_token_hash: string }; Returns: string };
+      open_month: { Args: { p_key: string; p_month: string; p_reason: string }; Returns: string };
       open_on: {
         Args: { p_date: string; p_side: string };
         Returns: {
@@ -6060,6 +6379,7 @@ export type Database = {
       owner_home: { Args: { p_months?: number }; Returns: Json };
       paper_of: { Args: { p_contact_id: string }; Returns: Json };
       part_value: { Args: { p_part: number; p_rest: number; p_value: number }; Returns: number };
+      password_was_right: { Args: { p_id: string; p_key: string }; Returns: undefined };
       pay_payroll_run: {
         Args: {
           p_accounts: Json;
@@ -6272,6 +6592,7 @@ export type Database = {
       require_buying: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_manager: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_office: { Args: Record<PropertyKey, never>; Returns: undefined };
+      require_owner: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_role: { Args: { p_roles: string[] }; Returns: undefined };
       require_sales: { Args: Record<PropertyKey, never>; Returns: undefined };
       retry_message: { Args: { p_id: string; p_to?: string }; Returns: undefined };
@@ -6405,6 +6726,7 @@ export type Database = {
         Args: { p_bill_id: string; p_credited: number; p_paid: number };
         Returns: undefined;
       };
+      settle_months: { Args: Record<PropertyKey, never>; Returns: number };
       settle_state: {
         Args: { p_credited: number; p_invoice_id: string; p_paid: number };
         Returns: undefined;
@@ -6492,6 +6814,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      take_back_entry: { Args: { p_id: string; p_reason: string }; Returns: undefined };
       take_back_matching: { Args: { p_id: string; p_reason: string }; Returns: undefined };
       take_back_starting_balances: { Args: { p_id: string; p_reason: string }; Returns: undefined };
       take_back_statement: { Args: { p_id: string }; Returns: undefined };
@@ -6585,6 +6908,10 @@ export type Database = {
         Returns: undefined;
       };
       use_currency: { Args: { p_code: string; p_used: boolean }; Returns: undefined };
+      use_password: {
+        Args: { p_action: string; p_key: string; p_what: string };
+        Returns: undefined;
+      };
       use_supplier_credit: {
         Args: {
           p_amount_minor: number;
@@ -6606,7 +6933,24 @@ export type Database = {
       waiting_work: { Args: Record<PropertyKey, never>; Returns: Json };
       work_device: { Args: Record<PropertyKey, never>; Returns: string };
       work_time: { Args: Record<PropertyKey, never>; Returns: string };
+      write_entry: { Args: { p: Json; p_id: string }; Returns: string };
       write_message: { Args: { p: Json; p_id: string }; Returns: undefined };
+      written_by_hand: {
+        Args: {
+          c: Omit<
+            Database["finance"]["Tables"]["chart_accounts"]["Row"],
+            Database["finance"]["Tables"]["chart_accounts"]["ComputedFields"]
+          >;
+        };
+        Returns: boolean;
+      };
+      year_end_amounts: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          account_id: string;
+          amount: number;
+        }[];
+      };
       year_start: { Args: { p_date: string }; Returns: string };
       year_steps: {
         Args: { p_from: string; p_to: string };
@@ -6616,6 +6960,7 @@ export type Database = {
           day: string;
         }[];
       };
+      year_takes_entries: { Args: { p_last_day: string }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;
