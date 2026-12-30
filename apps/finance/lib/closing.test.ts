@@ -1,12 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
+import type { Kept, KeptAccount as Account } from "./closing";
 
 vi.mock("./session", () => ({}));
 vi.mock("./org", () => ({}));
 
 const { isClosed, monthsOf } = await import("./closing");
 const { keptRows } = await import("./closing-report");
-type Kept = import("./closing").Kept;
-type Account = import("./closing").KeptAccount;
 
 describe("the months of a year", () => {
   const now = new Date();

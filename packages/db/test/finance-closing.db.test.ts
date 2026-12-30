@@ -3,14 +3,7 @@
 // FIN-32 to FIN-37 and FIN-85. Today is Friday 15 January 2027 until the last part.
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  type Business,
-  EVERYBODY,
-  NOW,
-  openBusiness,
-  type Person,
-  type Row,
-} from "./finance-helpers.ts";
+import { EVERYBODY, NOW, openBusiness, type Person, type Row } from "./finance-helpers.ts";
 
 type Check = { what: string; id: string | null; name: string | null; state: string; about: Row };
 type Figures = {
