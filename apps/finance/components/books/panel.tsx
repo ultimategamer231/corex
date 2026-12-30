@@ -231,8 +231,10 @@ function About({ desk, file }: { desk: Desk; file: DeviceFile }) {
       <ul className="divide-y divide-border">
         <li className="px-4 py-3 sm:px-6">{W.state.heard(heard)}</li>
         {reports && lists ? (
-          <li className="px-4 py-3 sm:px-6" role="status">
-            {share === 100 ? W.state.filled : W.state.filling(share ?? 0)}
+          <li className="px-4 py-3 sm:px-6">
+            <span role="status">
+              {share === 100 ? W.state.filled : W.state.filling(share ?? 0)}
+            </span>
           </li>
         ) : null}
         {wrap ? (
