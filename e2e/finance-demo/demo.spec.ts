@@ -10,7 +10,7 @@ import {
   setWidth,
   widths,
 } from "../helpers";
-import { confirm, open } from "../finance/helpers";
+import { back, confirm, cutAt, open } from "../finance/helpers";
 
 const demo = { demo: "finance", home: /^(Good |The books)/, quote: "finance" } as const;
 const logInAs = demoLogin(demo);
@@ -224,3 +224,33 @@ for (const screen of screens) {
     }
   });
 }
+
+test("a visitor goes on without internet, and cannot change the rules for others", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await logInAs(page, "Owner");
+  await open(page, "/settings/devices");
+  await page.getByRole("form", { name: "Rules" }).getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText(/demo/i).first()).toBeVisible();
+  await expect(page.getByLabel("Remove the copy after")).toHaveValue("14");
+  await open(page, "/device");
+  await page.getByLabel("Name of this device").fill("Phone of a visitor");
+  await page.getByRole("button", { name: "Use this device without internet" }).click();
+  const form = page.getByRole("form", { name: "How it opens without internet" });
+  await form.getByLabel("Password for this device").fill("only for this demo");
+  await form.getByLabel("Once more").fill("only for this demo");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Opens with your password for this device")).toBeVisible();
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await cutAt(page, "/transactions/new?type=expense", "Write down money out");
+  const money = page.getByRole("form", { name: "Write down money out" });
+  await money.getByRole("textbox", { name: "Amount", exact: true }).fill("4.20");
+  await money.getByLabel("Paid from").selectOption({ label: "Cash box (USD)" });
+  await money.getByLabel("What it was for").selectOption({ label: "Transport and travel" });
+  await money.getByRole("button", { name: /^Save/ }).click();
+  await expect(page.getByText("Saved on this device.")).toBeVisible();
+  await back(page);
+  await open(page, "/device");
+  await expect(page.getByText("Everything is sent.")).toBeVisible({ timeout: 20_000 });
+});

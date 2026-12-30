@@ -19,15 +19,19 @@ export function Status() {
   const waiting = (useOptionalOffline()?.items.length ?? 0) + (desk?.count.work ?? 0);
   // On the pages without internet only an answer of the server counts.
   const online = connected && !(desk?.inside && desk.link !== "ok");
-  const late = desk?.quiet !== undefined && desk.quiet !== "fine";
+  // Nothing goes out of a device that the owner closed.
+  const closed = desk?.file?.state === "closed" && waiting > 0;
+  const late = closed || (desk?.quiet !== undefined && desk.quiet !== "fine");
   const W = words.status;
   const long = !online
     ? waiting > 0
       ? W.waiting(waiting)
       : W.offline
-    : waiting > 0
-      ? W.sending(waiting)
-      : W.allSent;
+    : closed
+      ? W.waitingShort(waiting)
+      : waiting > 0
+        ? W.sending(waiting)
+        : W.allSent;
   const short =
     !online && waiting > 0 ? W.waitingShort(waiting) : online && !waiting ? W.online : long;
   const look = cn(
@@ -63,11 +67,7 @@ export function Status() {
   return (
     <div role="status" aria-live="polite" className="shrink-0">
       {desk?.file ? (
-        <Link
-          href="/device"
-          data-state={state}
-          className={cn(look, "relative after:absolute after:inset-x-0 after:-inset-y-2")}
-        >
+        <Link href="/device" data-state={state} className={cn(look, "min-h-11")}>
           {inside}
           <span className="sr-only">{`, ${W.device}`}</span>
         </Link>

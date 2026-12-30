@@ -81,8 +81,8 @@ function Row({ work, desk }: { work: Waiting; desk: Desk }) {
     kind === "invoice" && !draft && !doc?.number && W.numberLater,
   ];
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-4 px-4 py-2.5 sm:px-6">
-      <div className="min-w-0">
+    <li className="flex items-center justify-between gap-x-4 px-4 py-2.5 sm:px-6">
+      <div className="min-w-0 flex-1">
         <p className="font-semibold">
           {doc && !draft ? (
             <Link
@@ -99,7 +99,9 @@ function Row({ work, desk }: { work: Waiting; desk: Desk }) {
         <p className="text-[15px] text-muted">{detail.filter(Boolean).join(", ")}</p>
       </div>
       {about.total !== undefined && about.currency ? (
-        <p className="font-semibold tabular-nums">{show.money(about.total, about.currency)}</p>
+        <p className="shrink-0 font-semibold tabular-nums">
+          {show.money(about.total, about.currency)}
+        </p>
       ) : null}
     </li>
   );

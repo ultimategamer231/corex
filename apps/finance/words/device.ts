@@ -42,6 +42,8 @@ export const device = {
     passwordHint: "At least 12 characters. Take another one than for signing in.",
     pin: "PIN for this device",
     pinHint: "6 digits. Not 123456 and not the same digit six times.",
+    passwordShort: "This is too short",
+    pinWeak: "Choose other digits",
     again: "Once more",
     save: "Save",
     saved: "Saved. This is how your books open here without internet.",

@@ -596,13 +596,13 @@ Each block ends with tests, a check for faults and a push. The database rules co
 - [x] **F7. Sales tax:** settings, the start for Liberia, tax that is not claimable, tax due on payment, carried or asked back, a return in another currency, summary, filed. FIN-25, 26, 67 to 70, 92
 - [x] **F8. Reports, and release 1:** all reports of Basic, both bases, compare, open every number, PDF and Excel, totals from other systems. Then the demo with its story and tours, the test year, a security audit and the handover. FIN-30, 31, 73 to 82, 84, 90
 
-Without internet, people go on working as today until release 2: new money in and out, with a photo. The new way is there and tested, but switched off.
+Until release 2, people without internet write down new money in and out, with a photo, as before. Release 2 brings the new way for devices that the Owner allows.
 
 **Release 2: Basic, complete**
 
 - [x] **F9. Bank, mobile money and cash:** upload, columns, matching, rules, finished report, counting a cash box, the connection point with a pretend bank. FIN-27, 28, 62, 71
 - [x] **F10. Closing:** checklist, closing, correcting a mistake, opening the latest month again, years, year-end entries. FIN-32 to 37, 85
-- [ ] **F11. Without internet, writing:** all devices, number series, everything in the list above, sending in order, fingerprint or face. FIN-38, 40, 42, 43, 86
+- [x] **F11. Without internet, writing:** all devices, number series, everything in the list above, sending in order, fingerprint or face. FIN-38, 40, 42, 43, 86
 - [ ] **F12. Without internet, reading:** the whole copy, search, reports on the device, "Needs attention", who wins. FIN-39, 41
 - [ ] **F13. Release 2:** packages, roles, the accountant's test year again with everything, measuring with 50,000 entries again, demo, security audit, handover. FIN-44 to 46
 

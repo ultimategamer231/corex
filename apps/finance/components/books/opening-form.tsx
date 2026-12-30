@@ -86,7 +86,7 @@ export function OpeningForm({
             return {
               status: "error",
               message: "",
-              fieldErrors: { word: pin ? W.pinHint : W.passwordHint },
+              fieldErrors: { word: pin ? W.pinWeak : W.passwordShort },
             };
           if (word !== text("again"))
             return { status: "error", message: "", fieldErrors: { again: W.notSame } };

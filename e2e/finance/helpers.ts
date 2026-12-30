@@ -49,3 +49,43 @@ export async function withoutTax(page: Page, line = 1) {
   const tax = page.getByLabel(`Tax, line ${line}`);
   if (await tax.isVisible()) await tax.selectOption({ label: "No tax" });
 }
+
+// Without internet ------------------------------------------------------------------------------
+
+/**
+ * Playwright's switch does not always reach the service worker: the worker then calls itself
+ * offline and still gets answers from the server. So its own way out is closed too.
+ */
+async function cutWorkers(page: Page, cut: boolean) {
+  for (const worker of page.context().serviceWorkers())
+    await worker.evaluate(async (cut) => {
+      const scope = globalThis as unknown as {
+        fetch?: typeof fetch;
+        registration: ServiceWorkerRegistration;
+      };
+      if (cut) {
+        scope.fetch = () => Promise.reject(new TypeError("Failed to fetch"));
+        await scope.registration.navigationPreload.disable();
+      } else {
+        delete scope.fetch;
+        await scope.registration.navigationPreload.enable();
+      }
+    }, cut);
+}
+/** The internet is gone, and the page at this address is opened without it. */
+export async function cutAt(page: Page, path: string, heading: string | RegExp) {
+  await page.context().setOffline(true);
+  // A worker that rested starts anew in between, so it is closed again before each try.
+  await expect(async () => {
+    await cutWorkers(page, true);
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible({
+      timeout: 5_000,
+    });
+  }).toPass({ timeout: 30_000 });
+}
+/** The internet is there again. */
+export async function back(page: Page) {
+  await cutWorkers(page, false);
+  await page.context().setOffline(false);
+}

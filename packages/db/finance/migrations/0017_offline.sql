@@ -225,7 +225,7 @@ begin
   if r.holder_id = p_id then
     perform {{schema}}.pass_numbers_on();
   elsif r.next_holder_id = p_id then
-    update {{schema}}.device_rules set next_holder_id = null;
+    update {{schema}}.device_rules set next_holder_id = null where id;
   end if;
 end;
 $$;
@@ -236,7 +236,7 @@ $$;
 create function {{schema}}.pass_numbers_on()
 returns void language sql security definer set search_path = '' as $$
   update {{schema}}.device_rules set numbers = coalesce(next_numbers, numbers), holder_id = next_holder_id,
-    asked_back = false, next_numbers = null, next_holder_id = null;
+    asked_back = false, next_numbers = null, next_holder_id = null where id;
 $$;
 
 -- While a device holds the single series, only that device gives numbers. It may have given some
@@ -256,13 +256,13 @@ begin
     where id = v_holder and state = 'allowed' and blocked_at is null) then
     raise exception 'Choose a device that may keep the books' using errcode = '23514';
   end if;
-  update {{schema}}.device_rules set keep_days = p_keep_days;
+  update {{schema}}.device_rules set keep_days = p_keep_days where id;
   if r.holder_id is null then
-    update {{schema}}.device_rules set numbers = p_numbers, holder_id = v_holder;
+    update {{schema}}.device_rules set numbers = p_numbers, holder_id = v_holder where id;
   elsif p_numbers = r.numbers and v_holder is not distinct from r.holder_id then
-    update {{schema}}.device_rules set asked_back = false, next_numbers = null, next_holder_id = null;
+    update {{schema}}.device_rules set asked_back = false, next_numbers = null, next_holder_id = null where id;
   else
-    update {{schema}}.device_rules set asked_back = true, next_numbers = p_numbers, next_holder_id = v_holder;
+    update {{schema}}.device_rules set asked_back = true, next_numbers = p_numbers, next_holder_id = v_holder where id;
   end if;
 end;
 $$;
@@ -484,7 +484,7 @@ begin
     if r.holder_id = d.id then
       perform {{schema}}.pass_numbers_on();
     elsif r.next_holder_id = d.id then
-      update {{schema}}.device_rules set next_holder_id = null;
+      update {{schema}}.device_rules set next_holder_id = null where id;
     end if;
     insert into {{schema}}.devices (name, series, secret_hash, asked_name, answered_by, answered_at)
     values (d.name, {{schema}}.free_series(), {{schema}}.secret_hash(p_secret), {{schema}}.my_name(), d.answered_by, d.answered_at)
@@ -821,7 +821,8 @@ language sql stable security definer set search_path = '' as $$
     where not exists (select 1 from {{schema}}.sales_invoices i where i.series = d.series and i.number = n)
   ) m on true
   where (select {{schema}}.has_role(array['owner', 'admin'])) or (select auth.uid()) is null
-  order by d.state <> 'asked', d.blocked_at is not null, d.created_at, d.id;
+  -- What is asked first, then what is in use, the newest on top.
+  order by d.state <> 'asked', d.state = 'refused' or d.blocked_at is not null, d.created_at desc, d.id;
 $$;
 
 -- Access ------------------------------------------------------------------------------------------------

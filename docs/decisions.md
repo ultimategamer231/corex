@@ -1129,6 +1129,24 @@ To change it: this rule is in the Finance database only. School, Hospital, Churc
 
 **FINANCE-109. The system checks every night that closed months are still the same.** If somebody changed them from outside the app, a red warning tells the Owner and the accountant to call Corex.
 
+**FINANCE-110. The Owner allows each phone or computer that works without internet.** Somebody asks on the device, and the Owner answers under Settings, Devices. The Owner's own device is allowed at once. Any other browser works with internet as before, and there new money in and out can still be written down without it.
+
+**FINANCE-111. The copy on a device is locked.** It opens with a finger or face, or with a word that only this device knows: 6 digits for staff, at least 12 characters for people who read reports. After ten wrong tries the copy is removed. What was not sent stays, locked for the same person.
+
+**FINANCE-112. A copy stays 14 days without a contact.** The client can choose 1, 7, 14 or 30 days. A wrong clock on the phone changes nothing.
+
+**FINANCE-113. Every device has its own invoice numbers,** for example INV-B-000001. A client who needs one series without gaps can choose that. Then only one device can finish invoices without internet, and invoices from the others get their number when they are sent.
+
+**FINANCE-114. Nothing that was written down is refused for good.** What cannot be booked, for example because the month is closed, arrives and waits for the office. The person sees that.
+
+**FINANCE-115. A lost device is closed by the Owner, with a reason.** It removes its copy as soon as it is online. If it still works but may not send any more, its work goes into a backup file. Only the business can open that file, and only the Owner can put it in. Putting it in twice books nothing twice.
+
+**FINANCE-116. Some things always need the internet:** paying suppliers, payroll, closing a month, matching the bank, settings and cancelling. The page says why. Counting cash works, for the office.
+
+**FINANCE-117. The PDF made without internet is a picture of the invoice.** It looks almost the same, but text in it cannot be copied. With internet the usual PDF is there.
+
+**FINANCE-118. A client has room for 3 devices.** Corex sets the number. The demo has room for 500, because every visitor may try it.
+
 ## What Claude always leaves to you
 
 - Spending money
