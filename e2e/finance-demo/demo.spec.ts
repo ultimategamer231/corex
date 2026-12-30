@@ -23,6 +23,8 @@ test("sample entries cannot be cancelled, the visitor's own can", async ({ page 
   // The payment of a bill is cancelled on its own page.
   await page
     .getByRole("row", { name: /Transport and travel|Office supplies|Cost of goods sold/ })
+    // On a second try the visitor's own one is there, cancelled.
+    .filter({ hasNotText: "Cancelled" })
     .first()
     .getByRole("link")
     .first()
@@ -143,7 +145,7 @@ test("the reports have a year of figures, and a number opens what makes it", asy
 test("a statement is ready to match, with a mistake to find", async ({ page }) => {
   await logInAs(page, "Accountant");
   await open(page, "/");
-  await page.getByRole("link", { name: /^\d+ lines? of Bank account \(USD\) to match/ }).click();
+  await page.getByRole("link", { name: /: \d+ lines? of Bank account \(USD\) to match/ }).click();
   await expect(page.getByText(/^Matched up to /)).toBeVisible();
   const all = page.getByRole("button", { name: /^Match all \d+ sure ones/ });
   // On a second try they are matched already.
