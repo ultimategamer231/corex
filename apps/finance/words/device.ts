@@ -78,6 +78,8 @@ export const device = {
   state: {
     fine: "Works without internet",
     heard: (when: string) => `Last online ${when}`,
+    filling: (percent: number) => `The books are coming: ${percent}% is here. Keep the app open.`,
+    filled: "All the books are here.",
     lasting: "The browser keeps the data on this device.",
     notLasting:
       "The browser may remove the data when the device is full. Put this app on the home screen, and it stays.",
@@ -174,6 +176,8 @@ export const device = {
     preparing: "Adding it up",
     noBooks:
       "The books are not on this device yet. Open the app with internet for a few minutes, then they are.",
+    filling: (percent: number) =>
+      `Only ${percent}% of the books is on this device, so nothing is added up yet. Open the app with internet, and the rest comes.`,
     failed: "This could not be read. Please open the page again.",
     counted: (n: number) =>
       n === 1

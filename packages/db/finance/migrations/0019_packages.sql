@@ -380,3 +380,37 @@ create policy readers_read on {{schema}}.readers for select to authenticated
   using (user_id = (select auth.uid()) or (select {{schema}}.is_admin()));
 create policy exports_read on {{schema}}.exports for select to authenticated
   using ((select {{schema}}.is_admin()) or (select {{schema}}.is_reader()));
+
+-- The menu counts on every page whom to remind. Only invoices whose day is near one of the steps are
+-- looked at; the rest of the function is the one of 0008_regular.sql.
+create or replace function {{schema}}.due_reminders()
+returns table (
+  invoice_id uuid, step_id uuid, contact_id uuid, contact_name text, email text, phone text, due_date date,
+  days int, subject text, words text
+)
+language sql stable security definer set search_path = '' as $$
+  with t as materialized (
+    select {{schema}}.business_today() as today, {{schema}}.clock() as moment, b.reminders,
+      (select min(x.days) from {{schema}}.reminder_steps x where x.active) as first_step,
+      (select max(x.days) from {{schema}}.reminder_steps x where x.active) as last_step
+    from {{schema}}.business b
+  )
+  select i.id, s.id, c.id, c.name, nullif(trim(coalesce(c.email, '')), ''), nullif(trim(coalesce(c.phone, '')), ''),
+    i.due_date, s.days, s.subject, s.words
+  from t
+  join {{schema}}.sales_invoices i on i.due_date between t.today - t.last_step - 6 and t.today - t.first_step
+  join {{schema}}.counterparties c on c.id = i.contact_id and c.remind and c.active
+  join lateral (
+    select x.* from {{schema}}.reminder_steps x where x.active and i.due_date + x.days <= t.today
+    order by x.days desc limit 1
+  ) s on t.today - (i.due_date + s.days) <= 6
+  where ((select auth.uid()) is null or (select {{schema}}.may_read_sales()))
+    and i.status in ('issued', 'partially_paid') and t.reminders <> 'off'
+    -- An invoice that was sent today is not reminded about today.
+    and i.issue_date < t.today
+    and not exists (select 1 from {{schema}}.messages m where m.document_id = i.id and m.step_id = s.id)
+    -- Somebody has just written by hand.
+    and not exists (select 1 from {{schema}}.messages m where m.document_id = i.id and m.reminder
+      and m.state in ('sent', 'opened', 'sending', 'waiting') and m.created_at > t.moment - interval '2 days')
+  order by i.due_date, i.id;
+$$;

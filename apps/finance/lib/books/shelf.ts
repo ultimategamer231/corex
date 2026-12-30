@@ -1,6 +1,6 @@
 // The copy of the books on this device, opened for reading: its months are unlocked once and stay in
 // memory until something new arrives or somebody else works here.
-import type { Docs, Month, Overview } from "./copy";
+import { type Docs, type Month, type Overview, shareOf } from "./copy";
 import { keyOf, readDocs, readMonth, readOverview, readSums, type Waiting } from "./device";
 import { type Figures, figures } from "./figures";
 import type { Lists } from "./lists";
@@ -35,14 +35,15 @@ let open: Open | null = null;
 
 /**
  * Reads something from the books. New entries can arrive while it reads: then it reads again, so no
- * figure is ever half old and half new. Null when this device has no books of this person.
+ * figure is ever half old and half new. Null when this device has no books of this person, and a
+ * number when only so much of them has arrived: then nothing is added up.
  */
 export async function readBooks<T>(
   user: string,
   /** `raw`: the lists as the server sent them; `lists`: with what waits here. */
   { raw, lists, waiting }: { raw: Lists; lists: Lists; waiting: readonly Waiting[] },
   read: (books: Books) => Promise<T>,
-): Promise<{ found: T; books: Books } | null> {
+): Promise<{ found: T; books: Books } | number | null> {
   for (let tries = 0; ; tries += 1) {
     if (!keyOf(user)) {
       open = null;
@@ -50,6 +51,7 @@ export async function readBooks<T>(
     }
     const book = await readOverview(user);
     if (!book) return null;
+    if (book.last < book.of) return shareOf(book);
     if (open?.user !== user || open.last !== book.last)
       open = {
         user,

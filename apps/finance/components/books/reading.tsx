@@ -29,7 +29,7 @@ export function Reading<T>({
 }) {
   const { me, lists, raw, waiting } = desk;
   const [state, setState] = useState<
-    { asked: string; found: T; books: Books } | "none" | "failed"
+    { asked: string; found: T; books: Books } | number | "none" | "failed"
   >();
   const latest = useRef(read);
   useEffect(() => {
@@ -40,7 +40,10 @@ export function Reading<T>({
     let here = true;
     readBooks(me.id, { raw, lists, waiting }, (books) => latest.current(books)).then(
       (result) => {
-        if (here) setState(result ? { asked, ...result } : "none");
+        if (here)
+          setState(
+            typeof result === "object" && result ? { asked, ...result } : (result ?? "none"),
+          );
       },
       () => {
         if (here) setState("failed");
@@ -58,10 +61,12 @@ export function Reading<T>({
         </p>
       </Card>
     );
-  if (typeof state === "string")
+  if (typeof state !== "object")
     return (
       <Card className="p-6">
-        <p>{state === "none" ? D.noBooks : D.failed}</p>
+        <p>
+          {typeof state === "number" ? D.filling(state) : state === "none" ? D.noBooks : D.failed}
+        </p>
       </Card>
     );
   const old = state.asked !== asked;

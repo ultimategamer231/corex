@@ -190,7 +190,7 @@ function Inside({ desk, file, saved }: { desk: Desk; file: DeviceFile; saved?: s
 }
 
 function About({ desk, file }: { desk: Desk; file: DeviceFile }) {
-  const { lists, me, reports, inside, refresh } = desk;
+  const { lists, me, reports, inside, refresh, share } = desk;
   const [lasting, setLasting] = useState<boolean>();
   const [changing, setChanging] = useState(false);
   useEffect(() => {
@@ -230,6 +230,11 @@ function About({ desk, file }: { desk: Desk; file: DeviceFile }) {
       </CardHead>
       <ul className="divide-y divide-border">
         <li className="px-4 py-3 sm:px-6">{W.state.heard(heard)}</li>
+        {reports && lists ? (
+          <li className="px-4 py-3 sm:px-6" role="status">
+            {share === 100 ? W.state.filled : W.state.filling(share ?? 0)}
+          </li>
+        ) : null}
         {wrap ? (
           <li className="flex flex-wrap items-center justify-between gap-x-4 px-4 py-1.5 sm:px-6">
             {W.opening.now[wrap.way]}

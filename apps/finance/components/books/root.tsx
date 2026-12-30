@@ -281,7 +281,7 @@ function Frame({
       const read = (books: Books | null) => searchBooks(text, lists, today(), books);
       if (!reports) return read(null);
       const found = await readBooks(me.id, { raw, lists, waiting }, read);
-      return found ? found.found : read(null);
+      return typeof found === "object" && found ? found.found : read(null);
     },
     [desk, me.id],
   );

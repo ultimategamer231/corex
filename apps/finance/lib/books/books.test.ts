@@ -1,7 +1,7 @@
 // The copy of the books on a device. That every figure is the one of the server is tested with whole
 // businesses in packages/db/test/finance-helpers.ts (checkCopy); here is what only a device does.
 import { describe, expect, it } from "vitest";
-import { type Answer, type Docs, EMPTY, joinDocs, type Month, readAnswer } from "./copy";
+import { type Answer, type Docs, EMPTY, joinDocs, type Month, readAnswer, shareOf } from "./copy";
 import type { Waiting } from "./device";
 import { figures, WAITING_NO } from "./figures";
 import { entryFrom, entryNumber, monthOfJournal, movesOf } from "./journal";
@@ -196,6 +196,13 @@ describe("the copy of the books on a device", () => {
   it("changes nothing when an answer arrives twice, and notices a missing entry", () => {
     expect(keep(FIRST, FIRST, SECOND)).toEqual(keep(FIRST, SECOND));
     expect(() => readAnswer(EMPTY, SECOND)).toThrow("Entry 1 is missing");
+  });
+
+  it("knows how much of the books is here", () => {
+    const { book } = keep({ ...FIRST, last: FIRST.entries.length * 10 });
+    expect(shareOf(book)).toBe(10);
+    expect(shareOf({ last: 49_999, of: 50_000 })).toBe(99);
+    expect(shareOf({ last: 50_000, of: 50_000 })).toBe(100);
   });
 });
 

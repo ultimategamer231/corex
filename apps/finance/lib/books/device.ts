@@ -618,7 +618,7 @@ export async function getNews(user: string): Promise<Link> {
       const old = await readOverview(user);
       // Another window was faster.
       if ((old?.last ?? 0) !== after) return true;
-      if (books.entries.length === 0 && old) return false;
+      if (books.entries.length === 0 && old && old.of <= old.last) return false;
       const { overview, months, sums, docs } = readAnswer(old ?? EMPTY, books);
       // What an older kind of copy left behind does not count any more.
       const stale = old
@@ -652,6 +652,8 @@ export async function getNews(user: string): Promise<Link> {
       ]);
       return overview.last < books.last && books.entries.length > 0;
     });
+    // The page about this device shows how far it is.
+    tell();
     if (!more) return "ok";
   }
 }

@@ -102,6 +102,30 @@ test("every report without internet is the one of the server", async ({
   await go(page, "/reports/payroll", "This page needs the internet");
 });
 
+test("half the books on the device add up to nothing, and say so", async ({ page }) => {
+  // The line breaks after the first piece of a big business.
+  let all = false;
+  await page.route("**/api/books", async (route) => {
+    const response = await route.fetch();
+    const books = (await response.json()) as { last: number };
+    await route.fulfill({ response, json: all ? books : { ...books, last: books.last * 4 } });
+  });
+  await ownerDevice(page, `Half ${mark()}`);
+  await expect(
+    page.getByText("The books are coming: 25% is here. Keep the app open."),
+  ).toBeVisible();
+  await chooseWord(page, "Password", PASSWORD);
+  await cutAt(page, "/reports/profit", "Profit and loss");
+  await expect(main(page).getByText(/^Only 25% of the books is on this device/)).toBeVisible();
+  await expect(main(page).getByRole("table")).toHaveCount(0);
+  all = true;
+  await back(page);
+  await open(page, "/device");
+  await expect(page.getByText("All the books are here.")).toBeVisible();
+  await cutAt(page, "/reports/profit", "Profit and loss");
+  await expect(main(page).getByRole("table").first()).toBeVisible();
+});
+
 test("names, invoices, the journal and the search are there without internet", async ({
   page,
 }, testInfo) => {

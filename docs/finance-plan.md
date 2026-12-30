@@ -358,6 +358,7 @@ The reports of Basic, one by one. Each is tested against the test year worked ou
 
 - Older closed months are kept as totals, and the entries of 13 months in one packed piece for each month. So a report reads a few pieces and not 150,000 lines.
 - The goals, on a phone slowed down to a quarter and with a 1 Mbit connection: first copy within 3 minutes, dashboard without internet within 2 seconds, profit and loss within 2 seconds, search within half a second, saving within half a second. Block F4 measures them first with made-up data, when it is still cheap to change the way the copy is built, and block F13 again. The real numbers go into the handover, also if a goal is missed.
+- Measured again in block F13, with 50,000 entries over three years, 5,000 invoices and 1,500 customers: whole copy 23 seconds (30 MB on the device), start page 0.7 seconds, profit and loss of three years 0.2 to 0.3 seconds, search 0.3 seconds, saving 0.4 seconds. Every report was the same as on the server. With internet, pages of this business open in 0.1 to 0.4 seconds on a fast line.
 
 ## The data, and who may read and change it
 

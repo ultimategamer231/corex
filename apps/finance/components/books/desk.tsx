@@ -13,6 +13,7 @@ import {
   type Link,
   readFile,
   readLists,
+  readOverview,
   readWaiting,
   removeOld,
   sendAll,
@@ -20,6 +21,7 @@ import {
   type Waiting,
   writeDown,
 } from "@/lib/books/device";
+import { shareOf } from "@/lib/books/copy";
 import { dayIn, type DeviceFile, rightTime, silence } from "@/lib/books/line";
 import type { ListContact, Lists } from "@/lib/books/lists";
 import { writtenIn } from "@/lib/books/translate";
@@ -40,6 +42,8 @@ export type Desk = {
   /** The lists as the server sent them, without what waits here. */
   raw: Lists | null;
   waiting: Waiting[];
+  /** How much of the books is here, in percent; null for somebody without reports. */
+  share: number | null;
   /** What waits of everybody who worked here, also while it is locked. */
   count: { work: number; photos: number; mine: number };
   link: Link | null;
@@ -65,10 +69,19 @@ export const useDesk = () => use(Context);
 
 export type DeskMe = { id: string; name: string; roles: readonly string[] };
 
-const NOTHING = { file: undefined, lists: null, waiting: [], work: 0, photos: 0, mine: 0 };
+const NOTHING = {
+  file: undefined,
+  lists: null,
+  share: null,
+  waiting: [],
+  work: 0,
+  photos: 0,
+  mine: 0,
+};
 type Read = {
   file: DeviceFile | null | undefined;
   lists: Lists | null;
+  share: number | null;
   waiting: Waiting[];
   work: number;
   photos: number;
@@ -77,12 +90,21 @@ type Read = {
 async function readAll(user: string): Promise<Read> {
   const file = await readFile().catch(() => null);
   if (!file) return { ...NOTHING, file: null };
-  const [lists, waiting, { people, work, photos }] = await Promise.all([
+  const [lists, book, waiting, { people, work, photos }] = await Promise.all([
     readLists(user).catch(() => null),
+    readOverview(user).catch(() => null),
     readWaiting(user),
     countWaiting(),
   ]);
-  return { file, lists, waiting, work, photos, mine: people.get(user)?.count ?? 0 };
+  return {
+    file,
+    lists,
+    share: book && shareOf(book),
+    waiting,
+    work,
+    photos,
+    mine: people.get(user)?.count ?? 0,
+  };
 }
 
 /**
@@ -194,7 +216,7 @@ export function DeskProvider({
     };
   }, [inside, refresh, talk, user]);
 
-  const { file, work, photos, mine, waiting } = data;
+  const { file, work, photos, mine, share, waiting } = data;
   const lists = useMemo(
     () => (data.lists ? withWaiting(data.lists, waiting) : null),
     [data.lists, waiting],
@@ -211,6 +233,7 @@ export function DeskProvider({
       lists,
       raw: data.lists,
       waiting,
+      share,
       count: { work, photos, mine },
       link,
       busy,
@@ -257,6 +280,7 @@ export function DeskProvider({
     quiet,
     reports,
     refresh,
+    share,
     talk,
     user,
     waiting,

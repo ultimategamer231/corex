@@ -81,10 +81,12 @@ export type Account = {
   currency: string | null;
 };
 /** Goes up when the copy is built in another way: then a device fetches all of it again. */
-export const COPY_VERSION = 3;
+export const COPY_VERSION = 4;
 export type Overview = {
   version: number;
   last: number;
+  /** The last entry the server had when this was fetched: above `last`, the rest is on its way. */
+  of: number;
   business: Answer["business"];
   /** In the order of the chart. */
   accounts: Account[];
@@ -134,12 +136,16 @@ export type Docs = Record<string, Doc>;
 export const EMPTY: Overview = {
   version: COPY_VERSION,
   last: 0,
+  of: 0,
   business: { currency: "", kind: "shop", first_month: 1, basis: "billed", start: "" },
   accounts: [],
   rates: {},
   months: [],
   docMonths: [],
 };
+/** How much of the books is here, in percent. Reports of half the books would look right and be wrong. */
+export const shareOf = ({ last, of }: Pick<Overview, "last" | "of">) =>
+  last >= of ? 100 : Math.min(99, Math.floor((last * 100) / of));
 export const monthOf = (date: string) => date.slice(0, 7);
 /** Documents are kept by the month they were made in; a shop has no such day. */
 export const docMonthOf = (doc: Pick<Doc, "issued">) => (doc.issued ? monthOf(doc.issued) : "none");
@@ -243,6 +249,7 @@ export function readAnswer(old: Overview, answer: Answer): News {
     overview: {
       version: COPY_VERSION,
       last,
+      of: Math.max(last, answer.last),
       business: answer.business,
       accounts: answer.accounts.map(([id, code, name, type, section, key, currency]) => ({
         id,
