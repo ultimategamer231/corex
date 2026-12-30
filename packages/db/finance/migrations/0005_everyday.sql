@@ -307,16 +307,21 @@ $$;
 create function {{schema}}.months_to_value()
 returns table (month date, currencies text[])
 language sql stable security invoker set search_path = '' as $$
+  with foreign_lines as materialized (
+    -- What each foreign box and open document changed in each month, read once.
+    select date_trunc('month', x.entry_date)::date as month, x.currency, x.account_id, x.document_id,
+      sum(x.debit_minor - x.credit_minor) as amount
+    from {{schema}}.journal_lines x
+    where x.currency <> (select main_currency from {{schema}}.business)
+      and (x.document_id is not null or exists (select 1 from {{schema}}.accounts a where a.id = x.account_id))
+    group by 1, 2, 3, 4
+  )
   select g.month::date, array_agg(distinct l.currency order by l.currency)
-  from {{schema}}.business b
-  cross join generate_series(date_trunc('month', b.books_start), {{schema}}.business_today(), interval '1 month') g (month)
+  from generate_series((select min(f.month) from foreign_lines f)::timestamp, {{schema}}.business_today(), interval '1 month') g (month)
   left join {{schema}}.months m on m.month = g.month::date
   join lateral (
-    select x.currency from {{schema}}.journal_lines x
-    where x.currency <> b.main_currency and x.entry_date < g.month + interval '1 month'
-      and (x.document_id is not null or exists (select 1 from {{schema}}.accounts a where a.id = x.account_id))
-    group by x.currency, x.account_id, x.document_id
-    having sum(x.debit_minor - x.credit_minor) <> 0
+    select f.currency from foreign_lines f where f.month <= g.month
+    group by f.currency, f.account_id, f.document_id having sum(f.amount) <> 0
   ) l on true
   where coalesce(m.state, 'open') = 'open' and m.valued_at is null
     and (g.month + interval '1 month')::date <= {{schema}}.business_today()

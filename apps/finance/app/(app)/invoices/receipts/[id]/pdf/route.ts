@@ -2,6 +2,7 @@ import { renderReceiptPdf } from "@corex/pdf";
 import { notFound } from "next/navigation";
 import { todayIso } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
+import { invoiceName } from "@/lib/invoice-name";
 import { getSettings, letterhead } from "@/lib/org";
 import { pdfResponse, toMoney } from "@corex/product/pdf";
 import { rows } from "@corex/product/queries";
@@ -33,7 +34,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const [invoice, settled, settings] = await Promise.all([
     supabase
       .from("sales_invoices")
-      .select("number, total_minor, counterparties(name)")
+      .select("number, series, old_number, total_minor, counterparties(name)")
       .eq("id", invoiceId)
       .maybeSingle()
       .then(rows),
@@ -54,7 +55,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     org: await letterhead(),
     timezone: settings.timezone,
     number: payment.receipt_number,
-    invoiceNumber: invoice.number,
+    invoiceNumber: invoiceName(invoice),
     receivedFrom: invoice.counterparties?.name ?? "Customer",
     amount: toMoney(money.amount_minor, money.currency),
     method: METHODS.find((m) => m === payment.method) ?? "other",

@@ -11,6 +11,7 @@ import {
   runAction,
   uuid,
 } from "@/lib/action";
+import { invoiceName } from "@/lib/invoice-name";
 import { amountText, toMinor } from "@/lib/finance";
 import { rateArgs, rateDivides, rateText } from "@/lib/rates";
 import type { FormState } from "@corex/product/form-state";
@@ -127,7 +128,7 @@ export async function removeLine(_p: FormState, formData: FormData): Promise<For
 export async function issueInvoice(_p: FormState, formData: FormData): Promise<FormState> {
   return runAction(formData, opts(idSchema), async (d, { supabase }) => {
     const number = must(await supabase.rpc("issue_sales_invoice", { p_id: d.id }));
-    return `Invoice No. ${number} issued.`;
+    return `Invoice ${invoiceName({ number })} issued.`;
   });
 }
 

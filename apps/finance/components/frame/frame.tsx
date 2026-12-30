@@ -1,14 +1,20 @@
 "use client";
 
-import { OfflineProvider, type SyncAction, useOffline } from "@corex/core/offline/react";
+import {
+  clearOfflineData,
+  OfflineProvider,
+  type SyncAction,
+  useOffline,
+} from "@corex/core/offline/react";
 import { confirmLosing } from "@corex/product/components/confirm-losing";
 import { GlobalSearch, NavigationProgress, type SearchHit, SkipLink } from "@corex/ui/shell";
 import { cn } from "@corex/ui/lib/utils";
 import { Search } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import type * as React from "react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/logo-mark";
+import { getNews, isWork, leaveBooks, sendWork } from "@/lib/books/device";
 import type { MenuGroup } from "@/lib/shell";
 import { FOLD_COOKIE, type View, VIEW_COOKIE } from "@/lib/view";
 import { words } from "@/words";
@@ -32,6 +38,8 @@ type Props = {
   banner?: React.ReactNode;
   search: (text: string) => Promise<SearchHit[]>;
   signOut: () => Promise<void>;
+  /** This device has a copy of the books and works without internet (lib/books). */
+  keepsBooks: boolean;
   children: React.ReactNode;
 };
 
@@ -43,8 +51,31 @@ function remember(name: string, value: string) {
 /** The page frame, with this person's work that waits on the device (SPEC.md 10.2). */
 export function Frame({ userId, sync, ...props }: Props & { userId: string; sync: SyncAction }) {
   const router = useRouter();
+  const { keepsBooks } = props;
+  const send = useCallback<SyncAction>(
+    (form) => (keepsBooks && isWork(form) ? sendWork(form) : sync(form)),
+    [keepsBooks, sync],
+  );
+  // The copy on this device stays up to date while somebody works.
+  useEffect(() => {
+    if (!keepsBooks) return;
+    const get = () => {
+      if (navigator.onLine) void getNews(userId).catch(() => undefined);
+    };
+    get();
+    const timer = setInterval(get, 60_000);
+    return () => clearInterval(timer);
+  }, [keepsBooks, userId]);
   return (
-    <OfflineProvider app="finance" userId={userId} send={sync} onSynced={() => router.refresh()}>
+    <OfflineProvider
+      app="finance"
+      userId={userId}
+      send={send}
+      onSynced={() => {
+        if (keepsBooks) void getNews(userId).catch(() => undefined);
+        router.refresh();
+      }}
+    >
       <Inside {...props} />
     </OfflineProvider>
   );
@@ -60,6 +91,7 @@ function Inside({
   banner,
   search,
   signOut,
+  keepsBooks,
   children,
 }: Props) {
   const router = useRouter();
@@ -95,8 +127,14 @@ function Inside({
   }
 
   async function leave() {
-    if (!confirmLosing(items.length, "Signing out")) return;
-    await clear();
+    if (keepsBooks) {
+      // Numbered invoices are never lost: they wait here for the person who made them.
+      await leaveBooks();
+      await clearOfflineData("finance", { keepUnsent: true });
+    } else {
+      if (!confirmLosing(items.length, "Signing out")) return;
+      await clear();
+    }
     await signOut();
   }
 

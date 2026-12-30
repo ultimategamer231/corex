@@ -1,6 +1,7 @@
 import { renderInvoicePdf } from "@corex/pdf";
 import { notFound } from "next/navigation";
 import { isUuid } from "@corex/product/ids";
+import { invoiceName } from "@/lib/invoice-name";
 import { getSettings, letterhead } from "@/lib/org";
 import { pdfResponse, toMoney } from "@corex/product/pdf";
 import { rows } from "@corex/product/queries";
@@ -15,7 +16,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const invoice = await supabase
     .from("sales_invoices")
     .select(
-      "number, currency, status, issue_date, due_date, notes, total_minor, paid_minor, counterparties(name, phone, email), sales_lines(line_no, description, quantity, unit_price_minor, amount_minor)",
+      "number, series, old_number, currency, status, issue_date, due_date, notes, total_minor, paid_minor, counterparties(name, phone, email), sales_lines(line_no, description, quantity, unit_price_minor, amount_minor)",
     )
     .eq("id", id)
     .maybeSingle()
@@ -30,7 +31,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const pdf = await renderInvoicePdf({
     org: await letterhead(),
     timezone: settings.timezone,
-    number: invoice.number,
+    number: invoiceName(invoice),
     status: invoice.status as "issued" | "partially_paid" | "paid" | "void",
     issueDate: invoice.issue_date ?? new Date().toISOString(),
     dueDate: invoice.due_date,
@@ -50,5 +51,5 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     notes: invoice.notes,
     generatedAt: new Date(),
   });
-  return pdfResponse(pdf, `INV-${String(invoice.number).padStart(6, "0")}.pdf`);
+  return pdfResponse(pdf, `${invoiceName(invoice).replace(/[^\w-]+/g, "-")}.pdf`);
 }

@@ -122,7 +122,7 @@ test("an invoice is issued and partly paid into an account", async ({ page }) =>
   await confirm(page, "Remove Delivery", "Remove");
   await expect(page.getByRole("row", { name: /^Total/ })).toContainText("US$300.00");
   await confirm(page, "Issue invoice", "Issue invoice");
-  await expect(page.getByRole("heading", { level: 1, name: /Invoice No\. \d+/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /Invoice INV-\d+/ })).toBeVisible();
 
   const pay = page.getByRole("form", { name: "Record a payment" });
   await pay.getByLabel("Amount (USD)").fill("100");

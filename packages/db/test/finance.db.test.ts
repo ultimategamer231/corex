@@ -1009,6 +1009,13 @@ describe("FIN-07 and FIN-44, who may what", () => {
       "book_sales_invoice(gen_random_uuid())",
       "book('2026-10-01', 'x', gen_random_uuid(), '[]')",
       "next_number('receipt')",
+      "number_sales_invoice(gen_random_uuid(), '2026-10-01', 1, false, 'A', 1)",
+      "staff_account(null, 'Somebody', 'USD')",
+      "book_value('2026-10-01', 'revaluation', 'x', gen_random_uuid(), 'USD', 1)",
+      "value_account(gen_random_uuid(), '2026-10-01', 'revaluation')",
+      "value_documents('2026-10-01')",
+      "after_booking(gen_random_uuid())",
+      "device_with('x')",
     ])
       await expect(
         b.as("owner", (tx) => tx.unsafe(`select ${b.s}.${call}`)),

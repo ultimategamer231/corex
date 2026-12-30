@@ -2,6 +2,7 @@
 
 import type { SearchHit } from "@corex/ui/shell";
 import { rows } from "@corex/product/queries";
+import { invoiceName } from "@/lib/invoice-name";
 import { MANAGER } from "@/lib/roles";
 import { getSession, memberHas } from "@/lib/session";
 import { navFor } from "@/lib/shell";
@@ -45,7 +46,7 @@ export async function searchAll(text: string): Promise<SearchHit[]> {
     const number = /^\d+$/.test(term) ? Number(term) : null;
     let query = supabase
       .from("sales_invoices")
-      .select("id, number, contact_id, status")
+      .select("id, number, series, old_number, contact_id, status")
       .not("number", "is", null)
       .order("number", { ascending: false })
       .limit(6);
@@ -61,7 +62,7 @@ export async function searchAll(text: string): Promise<SearchHit[]> {
       ...invoices.map((i) => ({
         kind: "invoice",
         id: i.id,
-        title: `Invoice No. ${i.number}`,
+        title: `Invoice ${invoiceName(i)}`,
         detail: [name.get(i.contact_id), i.status.replace("_", " ")].filter(Boolean).join(" · "),
         href: `/invoices/${i.id}`,
       })),

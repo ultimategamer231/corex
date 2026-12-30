@@ -18,6 +18,8 @@ const NEVER_STORED: ((options: { url: URL; sameOrigin: boolean }) => boolean)[] 
   // PDFs and exports carry personal data; files are served from storage on another origin.
   ({ url: { pathname } }) => pathname.endsWith("/pdf") || pathname.endsWith("/export"),
   ({ sameOrigin }) => !sameOrigin,
+  // Without internet the books on this device answer there, never an old picture of the page.
+  ({ url: { pathname } }) => pathname === "/device",
 ];
 
 const serwist = new Serwist({

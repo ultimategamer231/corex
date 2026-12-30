@@ -19,7 +19,7 @@ export type ReceiptPdfData = {
   timezone: string;
   number: number;
   /** Null for money taken before there is a bill: then `purpose` says what it is for. */
-  invoiceNumber: number | null;
+  invoiceNumber: number | string | null;
   purpose?: string;
   receivedFrom: string;
   amount: Money;
@@ -43,7 +43,14 @@ export function ReceiptDocument({ data }: { data: ReceiptPdfData }) {
     ["Received from", data.receivedFrom],
     ...(data.invoiceNumber === null
       ? []
-      : ([["For invoice", documentNumber("INV", data.invoiceNumber)]] as [string, string][])),
+      : ([
+          [
+            "For invoice",
+            typeof data.invoiceNumber === "string"
+              ? data.invoiceNumber
+              : documentNumber("INV", data.invoiceNumber),
+          ],
+        ] as [string, string][])),
     ...(data.purpose ? ([["For", data.purpose]] as [string, string][]) : []),
     ...(data.parts && data.parts.length > 1
       ? data.parts.map((p): [string, string] => [

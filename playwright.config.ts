@@ -83,7 +83,13 @@ const apps: App[] = [
     app: "clinic",
     env: { ...FAKE_ADMIN, COREX_SYSTEM_ID: "00000000-0000-4000-8000-000000000001" },
   },
-  { name: "finance", port: 3003, testDir: "e2e/finance" },
+  // With the books on a device, which clients get with release 2 (docs/finance-plan.md, F11).
+  {
+    name: "finance",
+    port: 3003,
+    testDir: "e2e/finance",
+    env: { BOOKS_ON_DEVICE: "on" },
+  },
   { name: "loyalty", port: 3010, testDir: "e2e/loyalty" },
   // The Loyalty build as its public demo on the seeded demo_loyalty schema.
   {

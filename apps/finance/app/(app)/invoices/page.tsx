@@ -11,6 +11,7 @@ import { Table, TableScroll, Td, Th } from "@/components/table";
 import { FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { invoiceName } from "@/lib/invoice-name";
 import { loadCounterparties } from "@/lib/finance";
 import { todayIso } from "@corex/product/format";
 import { INVOICE_STATUS, invoiceStatus } from "@corex/product/invoices";
@@ -42,9 +43,12 @@ export default async function InvoicesPage({ searchParams }: Props) {
     readPage(pageFrom(params.page), (from, to) => {
       let query = supabase
         .from("sales_invoices")
-        .select("id, number, contact_id, currency, status, due_date, total_minor, paid_minor", {
-          count: "exact",
-        });
+        .select(
+          "id, number, series, old_number, contact_id, currency, status, due_date, total_minor, paid_minor",
+          {
+            count: "exact",
+          },
+        );
       query = query.lte("created_at", at);
       if (status === "open" || status === "overdue")
         query = query.in("status", ["issued", "partially_paid"]);
@@ -114,7 +118,7 @@ export default async function InvoicesPage({ searchParams }: Props) {
                       className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline"
                       href={`/invoices/${i.id}`}
                     >
-                      {i.number ? `No. ${i.number}` : "Draft"}
+                      {i.number ? invoiceName(i) : "Draft"}
                     </Link>
                   }
                   badge={<Badge variant={s.variant}>{s.label}</Badge>}
@@ -153,7 +157,7 @@ export default async function InvoicesPage({ searchParams }: Props) {
                           className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline"
                           href={`/invoices/${i.id}`}
                         >
-                          {i.number ? `No. ${i.number}` : "Draft"}
+                          {i.number ? invoiceName(i) : "Draft"}
                         </Link>
                       </Td>
                       <Td>{names.get(i.contact_id)}</Td>

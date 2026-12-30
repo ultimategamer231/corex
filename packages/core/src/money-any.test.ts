@@ -8,6 +8,7 @@ import {
   isAnyCurrency,
   MAX_MINOR,
   parseAmount,
+  multiplyAmount,
   percentOf,
   splitAmount,
 } from "./money-any";
@@ -71,6 +72,8 @@ describe("changing an amount into another currency", () => {
     expect(divideRounded(-5n, 10n)).toBe(-1n);
     expect(divideRounded(4n, 10n)).toBe(0n);
     expect(percentOf(50, "13")).toBe(7n);
+    expect(multiplyAmount(333, "1.5")).toBe(500n);
+    expect(multiplyAmount(2_250, "2")).toBe(4_500n);
     expect(percentOf(-50, "13")).toBe(-7n);
     expect(percentOf(1000, "7.25")).toBe(73n);
   });

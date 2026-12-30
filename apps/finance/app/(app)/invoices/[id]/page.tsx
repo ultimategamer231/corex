@@ -11,6 +11,7 @@ import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { RateField } from "@/components/rate-field";
 import { ConfirmAction } from "@/components/action-form";
 import { Section } from "@corex/product/components/section";
+import { invoiceName } from "@/lib/invoice-name";
 import { loadAccounts, loadCategories, METHODS } from "@/lib/finance";
 import { date, money, todayIso } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
@@ -45,7 +46,7 @@ export default async function InvoicePage({ params, searchParams }: Props) {
   const invoice = await supabase
     .from("sales_invoices")
     .select(
-      "id, number, currency, status, due_date, total_minor, paid_minor, counterparties(name), sales_lines(id, line_no, description, quantity, unit_price_minor, amount_minor)",
+      "id, number, series, old_number, currency, status, due_date, total_minor, paid_minor, counterparties(name), sales_lines(id, line_no, description, quantity, unit_price_minor, amount_minor)",
     )
     .eq("id", id)
     .maybeSingle()
@@ -81,7 +82,7 @@ export default async function InvoicePage({ params, searchParams }: Props) {
   return (
     <>
       <PageHeader
-        title={invoice.number ? `Invoice No. ${invoice.number}` : "Draft invoice"}
+        title={invoice.number ? `Invoice ${invoiceName(invoice)}` : "Draft invoice"}
         description={`${invoice.counterparties?.name ?? ""} · ${c} · due ${date(invoice.due_date, settings.timezone)}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">

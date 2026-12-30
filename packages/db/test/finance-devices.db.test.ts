@@ -193,7 +193,7 @@ describe("FIN-18 a series of numbers for each device", () => {
       { series: "B", number: 1 },
     ]);
     expect(await b.value(`select memo from {s}.journal_entries where memo like '%B-%'`)).toBe(
-      "Invoice B-1",
+      "Invoice INV-B-000001",
     );
     expect(await b.value<string>(`select last_invoice from {s}.devices where series = 'A'`)).toBe(
       "4",

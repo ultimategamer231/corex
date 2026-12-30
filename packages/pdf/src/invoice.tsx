@@ -9,7 +9,8 @@ import { pdfColors, pdfFonts } from "./theme";
 export type InvoicePdfData = {
   org: LetterheadData;
   timezone: string;
-  number: number;
+  /** A text is shown as it is: a number from another series. */
+  number: number | string;
   status: "issued" | "partially_paid" | "paid" | "void";
   issueDate: string;
   dueDate?: string | null;
@@ -65,7 +66,7 @@ const col = {
 };
 
 export function InvoiceDocument({ data }: { data: InvoicePdfData }) {
-  const label = documentNumber("INV", data.number);
+  const label = typeof data.number === "string" ? data.number : documentNumber("INV", data.number);
   return (
     <Document title={`Invoice ${label}`} author={data.org.orgName}>
       <Page size="A4" style={docStyles.page}>

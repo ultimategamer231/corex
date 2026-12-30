@@ -687,7 +687,8 @@ create index allocations_payment_idx on {{schema}}.allocations (payment_id);
 -- The number the way people say it: 12, B-12 from a device without internet, or the old one.
 create function {{schema}}.invoice_number(i {{schema}}.sales_invoices)
 returns text language sql stable set search_path = '' as $$
-  select coalesce(i.old_number, case when i.series = '' then '' else i.series || '-' end || i.number);
+  select coalesce(i.old_number, 'INV-' || case when i.series = '' then '' else i.series || '-' end
+    || lpad(i.number::text, greatest(6, length(i.number::text)), '0'));
 $$;
 
 -- FIN-19: an invoice that was sent keeps everything except its state and what was paid.

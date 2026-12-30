@@ -277,6 +277,12 @@ export function convertAmount(minor: bigint | number, from: string, to: string, 
   );
 }
 
+/** Quantity times price ("1.5" at 2,250), rounded once, half away from zero. */
+export function multiplyAmount(minor: bigint | number, quantity: string): bigint {
+  const { units, scale } = fraction(quantity);
+  return checked(divideRounded(BigInt(minor) * units, scale));
+}
+
 /** A percentage of an amount ("13", "7.5"), rounded once, half away from zero. */
 export function percentOf(minor: bigint | number, percent: string): bigint {
   const { units, scale } = fraction(percent);

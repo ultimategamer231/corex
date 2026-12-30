@@ -6,6 +6,7 @@ import { Opener } from "@corex/ui/components/opener";
 import { cookies } from "next/headers";
 import type * as React from "react";
 import { Frame } from "@/components/frame/frame";
+import { booksOnDevice, deviceSecret } from "@/lib/books/server";
 import { getBusiness } from "@/lib/business";
 import { demoInstance } from "@/lib/demo";
 import { loadWaitingWork } from "@/lib/home";
@@ -46,6 +47,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <Frame
         userId={member.userId}
         sync={syncOutbox}
+        keepsBooks={booksOnDevice() && (await deviceSecret()) !== null}
         signOut={signOut}
         search={searchAll}
         org={{ name: settings.orgName, place: settings.address }}
