@@ -1,6 +1,14 @@
 import { buttonVariants } from "@corex/ui/components/button";
 import { cn } from "@corex/ui/lib/utils";
-import { CircleAlert, Coins, FileText, HandCoins, WalletMinimal } from "lucide-react";
+import {
+  CircleAlert,
+  Coins,
+  FileText,
+  HandCoins,
+  MessageSquareText,
+  ShieldCheck,
+  WalletMinimal,
+} from "lucide-react";
 import Link from "next/link";
 import type * as React from "react";
 import { Card, CardHead } from "@/components/card";
@@ -49,6 +57,22 @@ function thingsFor(
       about: W.lateAbout(show.money(work.late.base, currency)),
       icon: <CircleAlert />,
       wrong: true,
+    });
+  if (work.messages > 0)
+    things.push({
+      key: "messages",
+      href: "/invoices?status=said",
+      title: W.saidPaid(work.messages),
+      about: W.saidPaidAbout,
+      icon: <MessageSquareText />,
+    });
+  if (work.pay_details > 0)
+    things.push({
+      key: "pay-details",
+      href: "/settings/pay",
+      title: W.payDetails(work.pay_details),
+      about: W.payDetailsAbout,
+      icon: <ShieldCheck />,
     });
   const [month] = work.values;
   if (month)

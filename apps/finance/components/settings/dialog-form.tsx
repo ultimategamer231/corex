@@ -1,0 +1,62 @@
+"use client";
+
+import { Button } from "@corex/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@corex/ui/components/dialog";
+import { toast } from "@corex/ui/components/sonner";
+import type * as React from "react";
+import { useState } from "react";
+import { ActionForm, SubmitButton } from "@/components/action-form";
+import { words } from "@/words";
+
+/** A small form behind a button. It closes when the save went through. */
+export function DialogForm({
+  action,
+  button,
+  look = "secondary",
+  small = false,
+  title,
+  about,
+  children,
+}: {
+  action: React.ComponentProps<typeof ActionForm>["action"];
+  button: string;
+  look?: React.ComponentProps<typeof Button>["variant"];
+  small?: boolean;
+  title: string;
+  about?: string;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant={look} size={small ? "sm" : "md"}>
+          {button}
+        </Button>
+      </DialogTrigger>
+      <DialogContent {...(about ? {} : { "aria-describedby": undefined })}>
+        <DialogTitle className="pr-10 text-xl font-bold">{title}</DialogTitle>
+        {about ? (
+          <DialogDescription className="text-[15px] text-ink-soft">{about}</DialogDescription>
+        ) : null}
+        <ActionForm
+          action={action}
+          aria-label={title}
+          onSuccess={({ message }) => {
+            setOpen(false);
+            if (message) toast.success(message);
+          }}
+        >
+          {children}
+          <SubmitButton>{words.setup.save}</SubmitButton>
+        </ActionForm>
+      </DialogContent>
+    </Dialog>
+  );
+}

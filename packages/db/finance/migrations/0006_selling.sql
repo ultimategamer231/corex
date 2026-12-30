@@ -180,7 +180,7 @@ alter table {{schema}}.sales_lines
 -- Internal: works out the lines of a quote or invoice (FIN-16). `p_lines`: [{description, quantity,
 -- price, discount, tax, account, item, note}]. The amount is quantity times price less the discount,
 -- rounded once; the tax is rounded once for each rate, and its lines share it. With `p_included`
--- the price already holds the tax, which is taken out of it. apps/finance/lib/pricing.ts gives the same.
+-- the price already holds the tax, which is taken out of it. packages/core/src/pricing.ts gives the same.
 create function {{schema}}.price_lines(p_lines jsonb, p_date date, p_included boolean)
 returns table (
   line_no int, item_id uuid, description text, note text, quantity numeric, unit_price_minor bigint,
@@ -432,6 +432,19 @@ begin
   if not found then
     raise exception 'This number was used already. Choose a higher one.' using errcode = '23514';
   end if;
+end;
+$$;
+
+-- The numbers the next documents get, for the settings.
+create function {{schema}}.next_numbers()
+returns table (kind text, next bigint) language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform {{schema}}.require_manager();
+  return query
+    select k.kind, coalesce(n.last_number, 0) + 1
+    from (values ('invoice', 'sales_invoice'), ('quote', 'quote'), ('credit_note', 'credit_note'),
+      ('receipt', 'receipt')) k (kind, name)
+    left join {{schema}}.number_sequences n on n.name = k.name;
 end;
 $$;
 
@@ -1915,7 +1928,8 @@ begin
       into v
     from {{schema}}.counterparties c where c.id = p_id;
   end if;
-  return v;
+  -- How amounts and days are written.
+  return v || jsonb_build_object('country', (select country from {{schema}}.business));
 end;
 $$;
 
@@ -2105,6 +2119,7 @@ begin
     'remove_pay_detail(uuid)',
     'save_document_look(jsonb)',
     'set_next_number(text, bigint)',
+    'next_numbers()',
     'save_sales_invoice(uuid, uuid, text, date, text, jsonb, jsonb)',
     'issue_sales_invoice(uuid, date, numeric, boolean)',
     'delete_sales_draft(uuid)',

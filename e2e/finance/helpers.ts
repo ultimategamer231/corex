@@ -43,3 +43,9 @@ export async function confirm(page: Page, trigger: string, confirmLabel: string,
   await dialog.getByRole("button", { name: confirmLabel, exact: true }).click();
   await expect(dialog).toBeHidden();
 }
+
+/** Another test adds a tax at the same time, and a new line has it when there is one. */
+export async function withoutTax(page: Page, line = 1) {
+  const tax = page.getByLabel(`Tax, line ${line}`);
+  if (await tax.isVisible()) await tax.selectOption({ label: "No tax" });
+}

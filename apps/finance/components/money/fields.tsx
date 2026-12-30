@@ -7,28 +7,26 @@ import type * as React from "react";
 import { FormField, useFormResult } from "@/components/action-form";
 import { rateQuestion } from "@/lib/rates";
 import { words } from "@/words";
+import { type Choice, options } from "./options";
 
 const W = words.money;
-export type Choice = { id: string; name: string };
 export type MoneyPlace = Choice & {
   currency: string;
   /** Held by somebody of the staff. */
   staff: boolean;
 };
 
-export const options = (list: readonly Choice[]) =>
-  list.map((o) => (
-    <option key={o.id} value={o.id}>
-      {o.name}
-    </option>
-  ));
-
 /** Cash boxes and banks, with their currency; what staff hold stands apart. */
 export function PlaceOptions({ places }: { places: readonly MoneyPlace[] }) {
   const own = places.filter((p) => !p.staff);
   const staff = places.filter((p) => p.staff);
   const list = (some: MoneyPlace[]) =>
-    options(some.map((p) => ({ id: p.id, name: `${p.name} (${p.currency})` })));
+    options(
+      some.map((p) => ({
+        id: p.id,
+        name: p.name.includes(p.currency) ? p.name : `${p.name} (${p.currency})`,
+      })),
+    );
   return (
     <>
       <option value="">{W.choose}</option>

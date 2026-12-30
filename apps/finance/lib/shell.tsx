@@ -28,6 +28,11 @@ export type MenuGroup = { label: string | null; pages: MenuPage[] };
 
 const { pages: P, groups: G } = words.menu;
 
+type Rights = {
+  roles?: readonly Role[];
+  /** Also for staff the Owner lets sell (lib/selling.ts). */
+  sells?: boolean;
+};
 const PAGES = {
   home: { href: "/", label: P.home, icon: <House /> },
   money: {
@@ -38,13 +43,19 @@ const PAGES = {
   },
   accounts: { href: "/accounts", label: P.accounts, icon: <Landmark />, roles: MANAGER },
   contacts: { href: "/counterparties", label: P.contacts, short: P.contactsShort, icon: <Users /> },
-  invoices: { href: "/invoices", label: P.invoices, icon: <FileText />, roles: MANAGER },
+  invoices: {
+    href: "/invoices",
+    label: P.invoices,
+    icon: <FileText />,
+    roles: MANAGER,
+    sells: true,
+  },
   payroll: { href: "/payroll", label: P.payroll, icon: <WalletMinimal />, roles: MANAGER },
   reports: { href: "/reports", label: P.reports, icon: <ChartColumn />, roles: MANAGER },
   settings: { href: "/settings", label: P.settings, icon: <SlidersHorizontal />, roles: MANAGER },
   journal: { href: "/journal", label: P.journal, icon: <BookOpenText />, roles: MANAGER },
   chart: { href: "/chart", label: P.chart, icon: <ListTree />, roles: MANAGER },
-} satisfies Record<string, MenuPage & { roles?: readonly Role[] }>;
+} satisfies Record<string, MenuPage & Rights>;
 type PageName = keyof typeof PAGES;
 
 type Layout = [label: string | null, pages: PageName[]][];
@@ -69,13 +80,18 @@ const MENUS: Record<View, Layout> = {
 export type Waiting = Partial<Record<PageName, MenuPage["waiting"]>>;
 
 /** The menu of one view, with only the pages this person may open (SPEC.md 9.1). */
-export function menuFor(view: View, roles: readonly string[], waiting: Waiting = {}): MenuGroup[] {
+export function menuFor(
+  view: View,
+  roles: readonly string[],
+  waiting: Waiting = {},
+  sells = false,
+): MenuGroup[] {
   return MENUS[view]
     .map(([label, names]) => ({
       label,
       pages: names.flatMap((name) => {
-        const { roles: allowed, ...page } = PAGES[name] as MenuPage & { roles?: readonly Role[] };
-        if (allowed && !hasAnyRole(roles, allowed)) return [];
+        const { roles: allowed, sells: forSellers, ...page } = PAGES[name] as MenuPage & Rights;
+        if (allowed && !hasAnyRole(roles, allowed) && !(forSellers && sells)) return [];
         return [waiting[name]?.count ? { ...page, waiting: waiting[name] } : page];
       }),
     }))
@@ -83,12 +99,17 @@ export function menuFor(view: View, roles: readonly string[], waiting: Waiting =
 }
 
 /** Every page this person may open, for the search. */
-export function navFor(roles: readonly string[]): MenuPage[] {
-  const pages = [...menuFor("owner", roles), ...menuFor("accountant", roles)].flatMap(
-    (g) => g.pages,
-  );
+export function navFor(roles: readonly string[], sells = false): MenuPage[] {
+  const pages = [
+    ...menuFor("owner", roles, {}, sells),
+    ...menuFor("accountant", roles, {}, sells),
+  ].flatMap((g) => g.pages);
   return [...new Map(pages.map((p) => [p.href, p])).values()];
 }
+
+/** Whether this person may write invoices: then the page is in their menu. */
+export const mayInvoice = (groups: MenuGroup[]) =>
+  groups.some((g) => g.pages.some((p) => p.href === "/invoices"));
 
 /** The bar at the bottom of a phone: two pages on each side of "Add"; the last is "More". */
 export function barFor(groups: MenuGroup[]): MenuPage[] {

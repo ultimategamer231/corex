@@ -6,22 +6,22 @@ Only the things that need you. Claude updates this list after every block of wor
 
 ## At a glance
 
-| Part                      | When                                     | Status        |
-| ------------------------- | ---------------------------------------- | ------------- |
-| 1. Check the School demo  | Now                                      | Ready for you |
-| 2. Android app            | When you have time                       | Ready for you |
-| 3. Small things           | No hurry                                 | Ready for you |
-| 4. Corex Loyalty          | After part 1                             | Ready for you |
-| 5. Corex Church           | With part 4                              | Ready for you |
-| 6. Hospital & Clinic      | After part 1                             | Ready for you |
-| 7. Business Hub           | When you have time                       | Ready for you |
-| 8. Hotel & Guesthouse     | Online. Try it and show it to two owners | Ready for you |
-| 9. Monthly billing        | Today                                    | Ready for you |
-| 10. New designs and rules | Today                                    | Ready for you |
-| 11. The review session    | Now: Hotel and Tools are finished        | Ready for you |
-| 12. Corex Tools           | When you have 20 minutes                 | Ready for you |
-| 13. Susu & Savings        | Started. Next: its mock-up comes to you  | In progress   |
-| 14. Finance               | Now: mock-up and plan wait for you       | Ready for you |
+| Part                      | When                                        | Status         |
+| ------------------------- | ------------------------------------------- | -------------- |
+| 1. Check the School demo  | Now                                         | Ready for you  |
+| 2. Android app            | When you have time                          | Ready for you  |
+| 3. Small things           | No hurry                                    | Ready for you  |
+| 4. Corex Loyalty          | After part 1                                | Ready for you  |
+| 5. Corex Church           | With part 4                                 | Ready for you  |
+| 6. Hospital & Clinic      | After part 1                                | Ready for you  |
+| 7. Business Hub           | When you have time                          | Ready for you  |
+| 8. Hotel & Guesthouse     | Online. Try it and show it to two owners    | Ready for you  |
+| 9. Monthly billing        | Today                                       | Ready for you  |
+| 10. New designs and rules | Today                                       | Ready for you  |
+| 11. The review session    | Now: Hotel and Tools are finished           | Ready for you  |
+| 12. Corex Tools           | When you have 20 minutes                    | Ready for you  |
+| 13. Susu & Savings        | Started. Next: its mock-up comes to you     | In progress    |
+| 14. Finance               | Now: Claude builds, the accountant is yours | You and Claude |
 
 All seven demos are live: College, School, Hospital & Clinic, Finance, Loyalty, Church and, since 29 December, Hotel.
 

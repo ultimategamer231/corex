@@ -13,7 +13,6 @@ const APP = join(__dirname, "..");
  */
 const STILL_TO_MOVE = [
   // F5
-  "app/(app)/invoices",
   // F8
   "app/(app)/reports",
   "app/(app)/settings",

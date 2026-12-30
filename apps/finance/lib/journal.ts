@@ -138,6 +138,7 @@ export function nextMonth(month: string): string {
 export function documentOf(entry: Pick<JournalEntry, "source" | "sourceId">): string | null {
   if (entry.source === "money") return `/transactions/${entry.sourceId}`;
   if (entry.source === "sales_invoice") return `/invoices/${entry.sourceId}`;
+  if (entry.source === "credit_note") return `/invoices/credit-notes/${entry.sourceId}`;
   if (entry.source === "money_account") return "/accounts";
   return null;
 }

@@ -4,10 +4,12 @@ import type { ContactKind } from "@/lib/contacts";
 import { words } from "@/words";
 import type { SearchHit } from "@corex/ui/shell";
 import { rows } from "@corex/product/queries";
-import { invoiceName } from "@/lib/invoice-name";
-import { MANAGER } from "@/lib/roles";
-import { getSession, memberHas } from "@/lib/session";
+import { fullName, invoiceName } from "@/lib/invoice-name";
+import { maySell } from "@/lib/selling";
+import { getSession } from "@/lib/session";
 import { navFor } from "@/lib/shell";
+
+const S = words.selling;
 
 /** Characters with a meaning in a PostgREST filter are dropped from the search text. */
 function clean(text: string): string {
@@ -26,9 +28,16 @@ export async function searchAll(text: string): Promise<SearchHit[]> {
   if (term.length < 2) return [];
   const { supabase, member } = await getSession();
   const lower = term.toLowerCase();
-  const pages: SearchHit[] = navFor(member.roles)
+  const sells = await maySell();
+  const pages: SearchHit[] = navFor(member.roles, sells)
     .filter((n) => n.label.toLowerCase().includes(lower))
-    .map((n) => ({ kind: "page", id: n.href, title: n.label, detail: "Page", href: n.href }));
+    .map((n) => ({
+      kind: "page",
+      id: n.href,
+      title: n.label,
+      detail: words.menu.found.page,
+      href: n.href,
+    }));
   const parties = rows(
     await supabase
       .from("counterparties")
@@ -44,30 +53,56 @@ export async function searchAll(text: string): Promise<SearchHit[]> {
     detail: words.contacts.kinds[c.type as ContactKind],
     href: `/counterparties/${c.id}`,
   }));
-  if (memberHas(member, MANAGER)) {
+  if (sells) {
     const number = /^\d+$/.test(term) ? Number(term) : null;
+    let quotes = supabase
+      .from("quotes")
+      .select("id, number, prefix, contact_id")
+      .not("number", "is", null)
+      .order("number", { ascending: false })
+      .limit(3);
     let query = supabase
       .from("sales_invoices")
-      .select("id, number, series, old_number, contact_id, status")
+      .select("id, number, prefix, series, old_number, contact_id, status")
       .not("number", "is", null)
       .order("number", { ascending: false })
       .limit(6);
-    if (number !== null) query = query.eq("number", number);
-    else if (parties.length > 0)
-      query = query.in(
-        "contact_id",
-        parties.map((c) => c.id),
-      );
-    const invoices = number !== null || parties.length > 0 ? rows(await query) : [];
+    const ids = parties.map((c) => c.id);
+    if (number === null) {
+      query = query.in("contact_id", ids);
+      quotes = quotes.in("contact_id", ids);
+    } else {
+      query = query.eq("number", number);
+      quotes = quotes.eq("number", number);
+    }
+    const [invoices, offers] =
+      number !== null || parties.length > 0
+        ? await Promise.all([query.then(rows), quotes.then(rows)])
+        : [[], []];
     const name = new Map(parties.map((c) => [c.id, c.name]));
     hits.push(
       ...invoices.map((i) => ({
         kind: "invoice",
         id: i.id,
-        title: `Invoice ${invoiceName(i)}`,
-        detail: [name.get(i.contact_id), i.status.replace("_", " ")].filter(Boolean).join(" · "),
+        title: S.invoice(invoiceName(i)),
+        detail: [name.get(i.contact_id), S.state[i.status as keyof typeof S.state]]
+          .filter(Boolean)
+          .join(", "),
         href: `/invoices/${i.id}`,
       })),
+      ...offers.flatMap((q) =>
+        q.number === null
+          ? []
+          : [
+              {
+                kind: "invoice",
+                id: q.id,
+                title: S.quote(fullName(q.prefix, q.number)),
+                detail: name.get(q.contact_id) ?? "",
+                href: `/invoices/quotes/${q.id}`,
+              },
+            ],
+      ),
     );
   }
   return [...hits, ...pages];

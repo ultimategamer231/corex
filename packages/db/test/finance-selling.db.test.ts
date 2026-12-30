@@ -358,6 +358,15 @@ describe("FIN-18, numbers", () => {
       /used already/,
     );
     await expect(b.call("accountant", "set_next_number", ["quote", 900])).rejects.toThrow(/role/);
+    const next = (who: Person) =>
+      b.as(who, (tx) =>
+        tx.unsafe<Row[]>(`select kind, next::int from ${b.s}.next_numbers() order by kind`),
+      );
+    expect(await next("owner")).toEqual(
+      expect.arrayContaining([expect.objectContaining({ kind: "quote", next: 500 })]),
+    );
+    expect(await next("owner")).toHaveLength(4);
+    await expect(next("accountant")).rejects.toThrow(/role/);
     const id = randomUUID();
     await b.call("accountant", "save_quote", [
       id,

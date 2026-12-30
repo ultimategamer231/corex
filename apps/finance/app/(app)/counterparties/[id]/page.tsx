@@ -14,18 +14,23 @@ import { Card } from "@/components/card";
 import { Filters } from "@/components/filters";
 import { PageHeader } from "@/components/page-head";
 import { ReportView } from "@/components/report-view";
+import { SendDialog } from "@/components/selling/send-dialog";
 import { State } from "@/components/state";
 import { getShow } from "@/lib/business";
 import { contactStatements, loadContact, openFor } from "@/lib/contacts";
+import { loadDocument } from "@/lib/documents";
 import { demoInstance } from "@/lib/demo";
 import { getSettings } from "@/lib/org";
 import { pageFrom } from "@/lib/pages";
 import { pageHref } from "@/lib/read-page";
 import { MANAGER, RECORDERS } from "@/lib/roles";
+import { loadCredits, maySell } from "@/lib/selling";
+import { sendingFor } from "@/lib/send";
 import { memberHas, requireRoles } from "@/lib/session";
 import { words } from "@/words";
 
 const W = words.contacts;
+const S = words.selling;
 export const metadata: Metadata = { title: W.title };
 
 type Props = {
@@ -47,11 +52,14 @@ export default async function ContactPage({ params, searchParams }: Props) {
   const contact = isUuid(id) ? await loadContact(supabase, id) : null;
   if (!contact) notFound();
   const customer = contact.type !== "vendor";
+  const sells = customer && (await maySell());
   const period = periodFrom(query, lastTwelveMonths(todayIso(settings.timezone)));
-  const [open, statements] = await Promise.all([
-    office && customer ? openFor(supabase, [id]) : new Map<string, never>(),
+  const [open, credits, statements] = await Promise.all([
+    sells ? openFor(supabase, [id]) : new Map<string, never>(),
+    sells ? loadCredits(supabase, id) : [],
     office && customer ? contactStatements(supabase, contact, "customer", period) : [],
   ]);
+  const statement = sells ? await loadDocument(supabase, "statement", id, period) : null;
   const shown = statements.find((s) => s.currency === query.currency) ?? statements[0];
   const owes = [...(open.get(id) ?? [])].map(([currency, o]) => ({ currency, ...o }));
   const facts: [string, React.ReactNode][] = [
@@ -71,13 +79,21 @@ export default async function ContactPage({ params, searchParams }: Props) {
         sign={contact.active ? null : <State look="quiet">{W.hidden}</State>}
         actions={
           <>
-            {office && customer && contact.active ? (
-              <Link
-                href={`/invoices/new?customer=${id}`}
-                className={buttonVariants({ variant: "accent" })}
-              >
-                {W.newInvoice}
-              </Link>
+            {sells && contact.active ? (
+              <>
+                <Link
+                  href={`/invoices/new?customer=${id}`}
+                  className={buttonVariants({ variant: "accent" })}
+                >
+                  {W.newInvoice}
+                </Link>
+                <Link
+                  href={`/invoices/pay?customer=${id}`}
+                  className={buttonVariants({ variant: "secondary" })}
+                >
+                  {S.receive}
+                </Link>
+              </>
             ) : null}
             <Link
               href={`/transactions?contact=${id}`}
@@ -123,6 +139,44 @@ export default async function ContactPage({ params, searchParams }: Props) {
               ))}
           </dl>
         </Card>
+        {credits.length > 0 ? (
+          <Card className="px-4 py-4 sm:px-6">
+            <h2 className="text-[15px] font-semibold">{S.creditCard}</h2>
+            <p className="text-sm text-muted">{S.creditAbout}</p>
+            <ul className="mt-2 divide-y divide-border">
+              {credits.slice(0, 10).map((c) => (
+                <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+                  <p>
+                    <span className="font-semibold tabular-nums">
+                      {show.money(c.left, c.currency)}
+                    </span>
+                    <span className="block text-sm text-muted">
+                      {S.creditLeft(show.day(c.since))}
+                    </span>
+                  </p>
+                  {office ? (
+                    <Link
+                      href={`/invoices/refund/${c.id}`}
+                      className={buttonVariants({ variant: "secondary", size: "sm" })}
+                    >
+                      {S.refund.button}
+                    </Link>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ) : null}
+        {statement ? (
+          <div>
+            <SendDialog
+              {...await sendingFor(supabase, statement)}
+              days={period}
+              pdf={pageHref(`/invoices/file/statement/${id}/pdf`, period)(1)}
+              label={S.sendStatement}
+            />
+          </div>
+        ) : null}
         {office && customer ? (
           <div>
             <Filters label={W.period}>

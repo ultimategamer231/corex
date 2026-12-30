@@ -5,12 +5,16 @@ import { contacts } from "./contacts";
 import { starting } from "./starting";
 import { app, buttons, lists, offlinePage, status } from "./common";
 import { device } from "./device";
+import { guest } from "./guest";
 import { home } from "./home";
 import { books } from "./books";
 import { menu } from "./menu";
 import { money } from "./money";
+import { papers } from "./papers";
 import { pretend } from "./pretend";
 import { reports } from "./reports";
+import { selling } from "./selling";
+import { setup } from "./setup";
 import { start } from "./start";
 
 const english = {
@@ -21,12 +25,16 @@ const english = {
   books,
   buttons,
   device,
+  guest,
   home,
   lists,
   menu,
   money,
   offlinePage,
+  papers,
   reports,
+  selling,
+  setup,
   start,
   status,
 };

@@ -10,6 +10,7 @@ import type { Metadata } from "next";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { ConfirmAction } from "@/components/action-form";
 import { Section } from "@corex/product/components/section";
+import { SettingsLinks } from "@/components/settings/links";
 import { loadCategories } from "@/lib/finance";
 import { date, todayIso } from "@corex/product/format";
 import { demoInstance } from "@/lib/demo";
@@ -69,6 +70,7 @@ export default async function SettingsPage({ searchParams }: Props) {
             Organization settings, users and roles cannot be changed in the demo.
           </Alert>
         ) : null}
+        <SettingsLinks manager={owner} />
         {owner && !demo ? (
           <Section
             title="Organization"

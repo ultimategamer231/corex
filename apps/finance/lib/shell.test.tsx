@@ -30,6 +30,11 @@ describe("the menu", () => {
     expect(navFor(["staff"]).map((p) => p.href)).not.toContain("/journal");
   });
 
+  it("shows the invoices to Staff only when the Owner lets them sell (FIN-96)", () => {
+    expect(hrefs(menuFor("staff", ["staff"], undefined, true))).toContain("/invoices");
+    expect(hrefs(menuFor("staff", ["staff"], undefined, false))).not.toContain("/invoices");
+  });
+
   it("loses no page of the owner in the accountant's menu", () => {
     const accountant = hrefs(menuFor("accountant", ["accountant"]));
     for (const href of hrefs(menuFor("owner", ["owner"]))) expect(accountant).toContain(href);

@@ -34,18 +34,24 @@ export const menu = {
     journal: "Journal",
     chart: "Chart of accounts",
   },
-  found: { party: "Customers and suppliers", invoice: "Invoices", page: "Pages" },
+  found: {
+    party: "Customers and suppliers",
+    invoice: "Invoices and quotes",
+    page: "Pages",
+  },
 
   add: "New",
   addShort: "Add",
   addWhat: "What do you want to add?",
   adding: {
     invoice: "Invoice",
+    quote: "Quote",
+    payment: "Payment of a customer",
     income: "Money in",
     expense: "Money out",
     transfer: "Between your own accounts",
     give: "Money for staff",
     contact: "Customer or supplier",
   },
-  waiting: { payrolls: "to approve", overdue: "late" },
+  waiting: { payrolls: "to approve", overdue: "late", messages: "say they paid" },
 };

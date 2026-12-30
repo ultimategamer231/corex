@@ -15,15 +15,22 @@ import { getBusiness, getShow } from "@/lib/business";
 import { signedFiles } from "@/lib/files";
 import { loadEntry } from "@/lib/money-forms";
 import { MANAGER, RECORDERS } from "@/lib/roles";
+import { maySell } from "@/lib/selling";
 import { memberHas, requireRoles } from "@/lib/session";
 import { words } from "@/words";
+import { cancelSelling } from "../../invoices/actions";
 import { cancelEntry } from "../actions";
 
 const W = words.money;
 export const metadata: Metadata = { title: W.entry };
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string }> };
-const DONE: Record<string, string> = { saved: W.saved, corrected: W.corrected, given: W.given };
+const DONE: Record<string, string> = {
+  saved: W.saved,
+  corrected: W.corrected,
+  given: W.given,
+  refunded: words.selling.done.refunded,
+};
 const link = "inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline";
 
 export default async function EntryPage({ params, searchParams }: Props) {
@@ -60,6 +67,8 @@ export default async function EntryPage({ params, searchParams }: Props) {
           .then(rows)
       : [],
   ]);
+  // Money of customers has pages of its own, where it is also cancelled.
+  const refund = t.for_kind === "refund";
   const main = business.main_currency;
   const cancelled = t.status === "void";
   const rate = String(Number(t.rate));
@@ -80,7 +89,11 @@ export default async function EntryPage({ params, searchParams }: Props) {
     if (!split)
       facts.push([
         W.forWhat,
-        t.for_kind === "sales_payment" ? W.invoicePaid : t.parts[0]?.chart_accounts?.name,
+        t.for_kind === "sales_payment"
+          ? t.invoiceId
+            ? W.invoicePaid
+            : words.papers.deposit
+          : t.parts[0]?.chart_accounts?.name,
       ]);
     facts.push([t.kind === "in" ? W.receivedFrom : W.paidTo, t.counterparties?.name]);
     if (t.reference) facts.push([W.reference, t.reference]);
@@ -119,8 +132,8 @@ export default async function EntryPage({ params, searchParams }: Props) {
                 </Link>
               ) : null}
               <ConfirmAction
-                action={cancelEntry}
-                fields={{ id }}
+                action={refund ? cancelSelling : cancelEntry}
+                fields={refund ? { id, what: "refund" } : { id }}
                 triggerLabel={W.cancel}
                 title={W.cancelAsk}
                 description={W.cancelAbout}
@@ -197,9 +210,9 @@ export default async function EntryPage({ params, searchParams }: Props) {
         {t.for_kind === "sales_payment" ? <p className="text-muted">{W.invoiceNote}</p> : null}
         {t.for_kind === "payroll" ? <p className="text-muted">{W.payrollNote}</p> : null}
         <p className="flex flex-wrap gap-x-6">
-          {manager && t.invoiceId ? (
-            <Link className={link} href={`/invoices/${t.invoiceId}`}>
-              {W.openInvoice}
+          {t.for_kind === "sales_payment" && (await maySell()) ? (
+            <Link className={link} href={`/invoices/payments/${id}`}>
+              {W.openReceipt}
             </Link>
           ) : null}
           {t.replaces_id ? (

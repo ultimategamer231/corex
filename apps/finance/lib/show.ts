@@ -34,6 +34,8 @@ export function showFor(country: string) {
     amount: (minor: Digits, currency: string) => amountText(BigInt(minor ?? 0), currency, style),
     /** "1,204" */
     count: (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, style.thousands),
+    /** "7.5" for 7.5000, for quantities and percentages. */
+    figure: (n: number | string) => String(Number(n)).replace(".", style.decimal),
     /** "24 Oct 2026" */
     day: format({ day: "numeric", month: "short", year: "numeric" }),
     /** "24 Oct" */

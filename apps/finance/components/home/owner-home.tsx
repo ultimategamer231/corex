@@ -24,15 +24,15 @@ const QUICK: { href: string; label: string; icon: React.ReactNode }[] = [
   { href: "/invoices/new", label: W.newInvoice, icon: <FileText /> },
   { href: "/transactions/new?type=income", label: W.moneyIn, icon: <ArrowDownToLine /> },
   { href: "/transactions/new?type=expense", label: W.moneyOut, icon: <ArrowUpFromLine /> },
-  { href: "/invoices?status=open", label: W.payment, icon: <Check /> },
+  { href: "/invoices/pay", label: W.payment, icon: <Check /> },
 ];
 
 /** Large keys to what is done most, first on every home page. */
-export function Quick({ office = true }: { office?: boolean }) {
+export function Quick({ sells = true }: { sells?: boolean }) {
   return (
     <nav aria-label={W.quick}>
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {QUICK.filter((q) => office || q.href.startsWith("/transactions")).map((q) => (
+        {QUICK.filter((q) => sells || q.href.startsWith("/transactions")).map((q) => (
           <li key={q.href}>
             <Link
               href={q.href}

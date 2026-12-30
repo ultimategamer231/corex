@@ -18,6 +18,10 @@ export const status = {
   allSent: "Online, all sent",
   sending: (n: number) => `Sending ${n}`,
   offline: "No internet",
+  notSavedOffline:
+    "There is no internet, so this is not saved yet. What you wrote is still here. Press the button again when you are online.",
+  notSaved:
+    "This could not be saved. What you wrote is still here. Please try again. If it fails again, tell your administrator.",
   waiting: (n: number) => `No internet, ${n} waiting`,
   waitingShort: (n: number) => `${n} waiting`,
 };

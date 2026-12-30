@@ -1,402 +1,267 @@
-import { Badge } from "@corex/ui/components/badge";
-import { buttonVariants } from "@corex/ui/components/button";
-import { Input } from "@corex/ui/components/input";
-import { PageHeader } from "@/components/page-head";
-import { Pages } from "@/components/pages";
-import { Select } from "@corex/ui/components/select";
-import { Table, TableScroll, Td, Th } from "@/components/table";
-import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
-import { RateField } from "@/components/rate-field";
-import { ConfirmAction } from "@/components/action-form";
-import { Section } from "@corex/product/components/section";
-import { invoiceName } from "@/lib/invoice-name";
-import { loadAccounts, loadCategories, METHODS } from "@/lib/finance";
-import { date, money, todayIso } from "@corex/product/format";
+import { todayIso } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
-import { invoiceStatus } from "@corex/product/invoices";
-import { getSettings } from "@/lib/org";
 import { rows } from "@corex/product/queries";
-import { pageFrom, pageOf } from "@/lib/pages";
-import { pageHref } from "@/lib/read-page";
+import { Alert } from "@corex/ui/components/alert";
+import { buttonVariants } from "@corex/ui/components/button";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ConfirmAction } from "@/components/action-form";
+import { PageHeader } from "@/components/page-head";
+import { MarkForm } from "@/components/selling/mark-form";
+import { PaperSheet } from "@/components/selling/paper-sheet";
+import { SendDialog } from "@/components/selling/send-dialog";
+import { LinkCard, OnePress, SideCard } from "@/components/selling/side";
+import { State } from "@/components/state";
+import { getShow } from "@/lib/business";
+import type { Method } from "@/lib/document";
+import { loadDocument, loadPaper } from "@/lib/documents";
+import { fullName } from "@/lib/invoice-name";
+import { getSettings } from "@/lib/org";
 import { MANAGER } from "@/lib/roles";
-import { requireRoles } from "@/lib/session";
-import {
-  addLine,
-  issueInvoice,
-  recordPayment,
-  removeLine,
-  voidInvoice,
-  voidPayment,
-} from "../actions";
+import { invoiceState, loadCredits, requireSelling } from "@/lib/selling";
+import { sendingFor } from "@/lib/send";
+import { memberHas } from "@/lib/session";
+import { words } from "@/words";
+import { cancelSelling, deleteDraft, finishDraft, finishMessage, putCredit } from "../actions";
 
-export const metadata: Metadata = { title: "Invoice" };
+const W = words.selling;
+export const metadata: Metadata = { title: W.title };
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ done?: string }>;
+};
 
-type At = { lines?: string; payments?: string };
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<At> };
-
+/** One invoice, the way the customer sees it, with what can be done with it beside it. */
 export default async function InvoicePage({ params, searchParams }: Props) {
-  const { supabase } = await requireRoles(MANAGER);
-  const { id } = await params;
-  if (!isUuid(id)) notFound();
-  const { lines: linePage, payments: paymentPage } = await searchParams;
-  const at: At = { lines: linePage, payments: paymentPage };
-  const settings = await getSettings();
-  const invoice = await supabase
-    .from("sales_invoices")
-    .select(
-      "id, number, series, old_number, currency, status, due_date, total_minor, paid_minor, counterparties(name), sales_lines(id, line_no, description, quantity, unit_price_minor, amount_minor)",
-    )
-    .eq("id", id)
-    .maybeSingle()
-    .then(rows);
-  if (!invoice) notFound();
-  const lines = invoice.sales_lines.sort((a, b) => a.line_no - b.line_no);
-  const [payments, accounts, categories] = await Promise.all([
+  const { supabase, member } = await requireSelling();
+  const [{ id }, { done }] = await Promise.all([params, searchParams]);
+  const doc = isUuid(id) ? await loadDocument(supabase, "invoice", id) : null;
+  if (!doc) notFound();
+  const office = memberHas(member, MANAGER);
+  const draft = doc.status === "draft";
+  const waits = doc.status === "issued" || doc.status === "partially_paid";
+  const [paper, show, settings, allocations, credits, messages] = await Promise.all([
+    loadPaper(doc),
+    getShow(),
+    getSettings(),
     supabase
       .from("allocations")
       .select(
-        "amount_minor, sales_payments!inner(id, method, status, receipt_id, receipt_number, created_at, money_entries!inner(entry_date, reference))",
+        "id, amount_minor, allocated_on, payment_id, credit_id, credit_note_id, sales_payments(prefix, receipt_number), credit_notes(prefix, number)",
       )
       .eq("invoice_id", id)
+      .eq("status", "posted")
+      .order("allocated_on")
+      .order("created_at")
+      .limit(200)
       .then(rows),
-    loadAccounts(supabase),
-    loadCategories(supabase),
+    waits ? loadCredits(supabase, doc.contact) : [],
+    supabase
+      .from("paid_messages")
+      .select("id, method, reference, note, created_at")
+      .eq("invoice_id", id)
+      .is("done_at", null)
+      .order("created_at")
+      .then(rows),
   ]);
-  payments.sort((a, b) =>
-    `${a.sales_payments.money_entries.entry_date} ${a.sales_payments.created_at}`.localeCompare(
-      `${b.sales_payments.money_entries.entry_date} ${b.sales_payments.created_at}`,
-    ),
-  );
-  const c = invoice.currency;
-  const total = Number(invoice.total_minor);
-  const paid = Number(invoice.paid_minor);
-  const due = total - paid;
-  const draft = invoice.status === "draft";
-  const s = invoiceStatus(invoice.status);
-  const payable = ["issued", "partially_paid"].includes(invoice.status) && due > 0;
-  const intoAccounts = accounts.filter((a) => a.active && a.currency === c);
-  const income = categories.filter((x) => x.type === "income" && x.active);
-
+  const today = todayIso(settings.timezone);
+  const state = invoiceState(doc.status, waits && doc.due !== null && doc.due < today);
+  const money = (minor: number) => show.money(minor, doc.currency);
+  const fits = credits.filter((c) => c.currency === doc.currency);
+  const pdf = `/invoices/file/invoice/${id}/pdf`;
+  const said = done && done in W.done ? W.done[done as keyof typeof W.done] : null;
   return (
     <>
       <PageHeader
-        title={invoice.number ? `Invoice ${invoiceName(invoice)}` : "Draft invoice"}
-        description={`${invoice.counterparties?.name ?? ""} · ${c} · due ${date(invoice.due_date, settings.timezone)}`}
+        title={doc.number ? W.invoice(doc.number) : W.draftInvoice}
+        back={{ href: "/invoices", label: W.backTo }}
+        sign={<State look={state.look}>{state.label}</State>}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={s.variant}>{s.label}</Badge>
-            {invoice.number ? (
-              <a
-                className={buttonVariants({ variant: "secondary", size: "sm" })}
-                href={`/invoices/${id}/pdf`}
+          draft ? (
+            <>
+              <ConfirmAction
+                action={finishDraft}
+                fields={{ id, kind: "invoice" }}
+                triggerLabel={W.finishNow}
+                triggerVariant="accent"
+                triggerSize="md"
+                variant="primary"
+                title={W.finishAsk(money(doc.total))}
+                description={W.finishAbout}
+                confirmLabel={W.finishNow}
+              />
+              <Link
+                href={`/invoices/${id}/edit`}
+                className={buttonVariants({ variant: "secondary" })}
               >
-                Invoice PDF
+                {W.change}
+              </Link>
+              <ConfirmAction
+                action={deleteDraft}
+                fields={{ id, kind: "invoice" }}
+                triggerLabel={W.deleteDraft}
+                triggerSize="md"
+                title={W.deleteAsk}
+                description={W.deleteAbout}
+                confirmLabel={W.deleteDraft}
+              />
+            </>
+          ) : (
+            <>
+              {waits ? (
+                <Link
+                  href={`/invoices/pay?customer=${doc.contact}&invoice=${id}`}
+                  className={buttonVariants({ variant: "accent" })}
+                >
+                  {W.receive}
+                </Link>
+              ) : null}
+              {doc.status === "void" ? null : (
+                <SendDialog
+                  key={done}
+                  {...await sendingFor(supabase, doc)}
+                  pdf={pdf}
+                  start={done === "sent"}
+                />
+              )}
+              <a
+                href={pdf}
+                target="_blank"
+                rel="noreferrer"
+                className={buttonVariants({ variant: "secondary" })}
+              >
+                {W.openPdf}
               </a>
-            ) : null}
-          </div>
+            </>
+          )
         }
       />
-      <div className="flex flex-col gap-10">
-        <Section title="Lines" id="lines">
-          {lines.length === 0 ? (
-            <p className="text-muted">No lines yet. Add what you are billing for below.</p>
-          ) : (
-            <TableScroll
-              label="Invoice lines"
-              foot={
-                <Pages
-                  label="Invoice lines"
-                  page={pageFrom(at.lines)}
-                  total={lines.length}
-                  hrefFor={pageHref(`/invoices/${id}`, at, { name: "lines" })}
-                />
-              }
-            >
-              <Table>
-                <thead>
-                  <tr>
-                    <Th>Description</Th>
-                    <Th className="text-right">Quantity</Th>
-                    <Th className="text-right">Unit price</Th>
-                    <Th className="text-right">Amount</Th>
-                    {draft ? (
-                      <Th>
-                        <span className="sr-only">Remove</span>
-                      </Th>
-                    ) : null}
-                  </tr>
-                </thead>
-                <tbody>
-                  {pageOf(lines, pageFrom(at.lines)).map((l) => (
-                    <tr key={l.id}>
-                      <Td>{l.description}</Td>
-                      <Td className="text-right">{Number(l.quantity)}</Td>
-                      <Td className="text-right whitespace-nowrap">
-                        {money(l.unit_price_minor, c)}
-                      </Td>
-                      <Td className="text-right whitespace-nowrap">{money(l.amount_minor, c)}</Td>
-                      {draft ? (
-                        <Td className="text-right">
-                          <ConfirmAction
-                            action={removeLine}
-                            fields={{ id, line: String(l.line_no) }}
-                            triggerLabel={`Remove ${l.description}`}
-                            title="Remove this line?"
-                            description={l.description}
-                            confirmLabel="Remove"
-                          />
-                        </Td>
-                      ) : null}
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <Td>Total</Td>
-                    <Td />
-                    <Td />
-                    <Td className="text-right whitespace-nowrap">{money(total, c)}</Td>
-                    {draft ? <Td /> : null}
-                  </tr>
-                  {draft ? null : (
-                    <>
-                      <tr>
-                        <Td>Paid</Td>
-                        <Td />
-                        <Td />
-                        <Td className="text-right whitespace-nowrap">{money(paid, c)}</Td>
-                      </tr>
-                      <tr>
-                        <Td>Balance due</Td>
-                        <Td />
-                        <Td />
-                        <Td className="text-right whitespace-nowrap">
-                          {money(invoice.status === "void" ? 0 : due, c)}
-                        </Td>
-                      </tr>
-                    </>
-                  )}
-                </tfoot>
-              </Table>
-            </TableScroll>
-          )}
-          {draft ? (
-            <div className="flex flex-col gap-4">
-              <ActionForm
-                action={addLine}
-                aria-label="Add a line"
-                className="max-w-3xl rounded-xl border border-border bg-background p-5"
+      {said ? (
+        <Alert tone="success" className="mb-5">
+          {said}
+        </Alert>
+      ) : null}
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <PaperSheet paper={paper} />
+        <div className="flex flex-col gap-4">
+          {messages.map((m) => (
+            <SideCard key={m.id} title={W.says}>
+              <p>{W.saysAbout(words.papers.methods[m.method as Method], show.day(m.created_at))}</p>
+              {[m.reference, m.note].filter(Boolean).map((text) => (
+                <p key={text} className="break-words text-ink-soft">
+                  {text}
+                </p>
+              ))}
+              <p className="mt-1.5 mb-3 text-sm text-muted">{W.saysCheck}</p>
+              <OnePress action={finishMessage} fields={{ id: m.id }} variant="secondary">
+                {W.saysDone}
+              </OnePress>
+            </SideCard>
+          ))}
+          {fits.map((c) => (
+            <SideCard key={c.id}>
+              <p className="mb-3">{W.creditOf(money(c.left))}</p>
+              <OnePress
+                action={putCredit}
+                fields={{
+                  id: crypto.randomUUID(),
+                  credit: c.id,
+                  invoice: id,
+                  amount: String(Math.min(c.left, doc.open)),
+                }}
               >
-                <input type="hidden" name="invoice_id" value={id} />
-                <input type="hidden" name="currency" value={c} />
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <FormField name="description" label="Description" required>
-                    <Input />
-                  </FormField>
-                  <FormField name="quantity" label="Quantity" required>
-                    <Input inputMode="decimal" defaultValue="1" />
-                  </FormField>
-                  <FormField name="unit_price" label={`Unit price (${c})`} required>
-                    <Input inputMode="decimal" />
-                  </FormField>
-                  <FormField name="account_id" label="Income category" required>
-                    <Select defaultValue={income.find((x) => x.key === "sales")?.id ?? ""}>
-                      <option value="">Choose a category</option>
-                      {income.map((x) => (
-                        <option key={x.id} value={x.id}>
-                          {x.name}
-                        </option>
-                      ))}
-                    </Select>
-                  </FormField>
-                </div>
-                <div>
-                  <SubmitButton variant="secondary">Add line</SubmitButton>
-                </div>
-              </ActionForm>
-              {lines.length > 0 ? (
-                <div>
-                  <ConfirmAction
-                    action={issueInvoice}
-                    fields={{ id }}
-                    triggerLabel="Issue invoice"
-                    triggerVariant="accent"
-                    title="Issue this invoice?"
-                    description={`It gets the next invoice number and its lines can no longer change. Total ${money(total, c)}.`}
-                    confirmLabel="Issue invoice"
-                    variant="primary"
-                  />
-                </div>
+                {W.putCredit(money(Math.min(c.left, doc.open)))}
+              </OnePress>
+            </SideCard>
+          ))}
+          {draft ? null : (
+            <SideCard title={W.money}>
+              <p className="text-sm text-muted">{doc.open > 0 ? W.stillOpen : W.nothingOpen}</p>
+              {doc.open > 0 ? (
+                <p className="font-display text-[26px] leading-tight font-bold tabular-nums">
+                  {money(doc.open)}
+                </p>
               ) : null}
-            </div>
-          ) : null}
-        </Section>
-
-        {draft ? null : (
-          <Section title="Payments" id="payments">
-            {payments.length === 0 ? (
-              <p className="text-muted">No payments yet.</p>
-            ) : (
-              <TableScroll
-                label="Payments"
-                foot={
-                  <Pages
-                    label="Payments"
-                    page={pageFrom(at.payments)}
-                    total={payments.length}
-                    hrefFor={pageHref(`/invoices/${id}`, at, { name: "payments" })}
-                  />
-                }
-              >
-                <Table>
-                  <thead>
-                    <tr>
-                      <Th>Date</Th>
-                      <Th>Method</Th>
-                      <Th className="text-right">Amount</Th>
-                      <Th>Receipt</Th>
-                      <Th>
-                        <span className="sr-only">Actions</span>
-                      </Th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pageOf(payments, pageFrom(at.payments)).map(
-                      ({ amount_minor, sales_payments: p }) => (
-                        <tr key={p.id}>
-                          <Td className="whitespace-nowrap">
-                            {date(p.money_entries.entry_date, settings.timezone)}
-                          </Td>
-                          <Td>
-                            {METHODS[p.method as keyof typeof METHODS] ?? p.method}
-                            {p.money_entries.reference ? (
-                              <p className="text-sm text-muted">{p.money_entries.reference}</p>
-                            ) : null}
-                          </Td>
-                          <Td className="text-right whitespace-nowrap">{money(amount_minor, c)}</Td>
-                          <Td>
-                            <a
-                              className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline"
-                              href={`/invoices/receipts/${p.receipt_id}/pdf`}
-                            >
-                              RCT-{String(p.receipt_number).padStart(6, "0")}
-                            </a>
-                            {p.status === "void" ? (
-                              <Badge variant="danger" className="ml-2">
-                                Void
-                              </Badge>
-                            ) : null}
-                          </Td>
-                          <Td className="text-right">
-                            {p.status === "posted" ? (
-                              <ConfirmAction
-                                action={voidPayment}
-                                fields={{ id: p.id }}
-                                triggerLabel="Void payment"
-                                title="Void this payment?"
-                                description="The receipt stays on record marked void, the invoice balance goes back up and the money is booked back."
-                                confirmLabel="Void payment"
-                                reasonLabel="Reason"
-                              />
-                            ) : null}
-                          </Td>
-                        </tr>
-                      ),
-                    )}
-                  </tbody>
-                </Table>
-              </TableScroll>
-            )}
-            {payable ? (
-              intoAccounts.length === 0 ? (
-                <p className="text-muted">Add a {c} account to record payments for this invoice.</p>
-              ) : (
-                <ActionForm
-                  action={recordPayment}
-                  aria-label="Record a payment"
-                  className="max-w-3xl rounded-xl border border-border bg-background p-5"
+              {allocations.length > 0 ? (
+                <ul className="mt-3 max-h-96 divide-y divide-border overflow-y-auto border-t border-border">
+                  {allocations.map((a) => {
+                    const day = show.shortDay(a.allocated_on);
+                    const [href, name] = a.payment_id
+                      ? [
+                          `/invoices/payments/${a.payment_id}`,
+                          a.sales_payments &&
+                            fullName(a.sales_payments.prefix, a.sales_payments.receipt_number),
+                        ]
+                      : [
+                          a.credit_note_id && `/invoices/credit-notes/${a.credit_note_id}`,
+                          a.credit_notes && fullName(a.credit_notes.prefix, a.credit_notes.number),
+                        ];
+                    return (
+                      <li key={a.id} className="py-2.5">
+                        <p className="flex justify-between gap-3">
+                          <span>
+                            {a.payment_id
+                              ? W.paidOn(day)
+                              : a.credit_note_id
+                                ? W.creditedOn(day)
+                                : W.creditUsedOn(day)}
+                          </span>
+                          <span className="font-semibold tabular-nums">
+                            {money(a.amount_minor)}
+                          </span>
+                        </p>
+                        {href ? (
+                          <Link
+                            href={href}
+                            className="inline-flex min-h-11 min-w-11 items-center text-sm font-medium text-primary underline underline-offset-[3px]"
+                          >
+                            {name}
+                          </Link>
+                        ) : office ? (
+                          <ConfirmAction
+                            action={cancelSelling}
+                            fields={{ id: a.id, what: "credit_use" }}
+                            triggerLabel={W.takeBack}
+                            title={W.takeBackAsk}
+                            description={W.takeBackAbout}
+                            confirmLabel={W.takeBack}
+                            reasonLabel={W.reason}
+                          />
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+            </SideCard>
+          )}
+          {draft ? null : <LinkCard db={supabase} id={id} />}
+          {office && !draft && doc.status !== "void" ? (
+            <SideCard title={words.menu.more}>
+              <div className="flex flex-wrap gap-2.5">
+                <Link
+                  href={`/invoices/${id}/credit`}
+                  className={buttonVariants({ variant: "secondary", size: "sm" })}
                 >
-                  <h3 className="text-lg font-bold">Record a payment</h3>
-                  <input type="hidden" name="payment_id" value={crypto.randomUUID()} />
-                  <input type="hidden" name="invoice_id" value={id} />
-                  <input type="hidden" name="currency" value={c} />
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <FormField
-                      name="amount"
-                      label={`Amount (${c})`}
-                      required
-                      hint={`Balance due ${money(due, c)}`}
-                    >
-                      <Input inputMode="decimal" />
-                    </FormField>
-                    <FormField name="date" label="Date received" required>
-                      <Input
-                        type="date"
-                        defaultValue={todayIso(settings.timezone)}
-                        max={todayIso(settings.timezone)}
-                      />
-                    </FormField>
-                    <FormField name="method" label="Method" required>
-                      <Select defaultValue="">
-                        <option value="">Choose how it was paid</option>
-                        {Object.entries(METHODS).map(([value, label]) => (
-                          <option key={value} value={value}>
-                            {label}
-                          </option>
-                        ))}
-                      </Select>
-                    </FormField>
-                    <FormField name="account_id" label="Paid into" required>
-                      <Select defaultValue={intoAccounts.length === 1 ? intoAccounts[0]?.id : ""}>
-                        <option value="">Choose an account</option>
-                        {intoAccounts.map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.name}
-                          </option>
-                        ))}
-                      </Select>
-                    </FormField>
-                    <FormField
-                      name="reference"
-                      label="Reference"
-                      hint="Mobile money or bank reference"
-                    >
-                      <Input />
-                    </FormField>
-                    {c === settings.baseCurrency ? null : (
-                      <RateField
-                        main={settings.baseCurrency}
-                        other={c}
-                        hint="Leave empty to use the latest rate in Settings."
-                      />
-                    )}
-                  </div>
-                  <div>
-                    <SubmitButton variant="accent" pendingLabel="Recording">
-                      Record payment
-                    </SubmitButton>
-                  </div>
-                </ActionForm>
-              )
-            ) : null}
-            {invoice.status !== "void" &&
-            !payments.some((p) => p.sales_payments.status === "posted") ? (
-              <div>
-                <ConfirmAction
-                  action={voidInvoice}
-                  fields={{ id }}
-                  triggerLabel="Void invoice"
-                  title="Void this invoice?"
-                  description="It stays on record marked void and no longer counts as owed."
-                  confirmLabel="Void invoice"
-                  reasonLabel="Reason"
-                />
+                  {W.credit}
+                </Link>
+                {doc.mark ? null : <MarkForm id={id} today={today} />}
+                {allocations.length === 0 ? (
+                  <ConfirmAction
+                    action={cancelSelling}
+                    fields={{ id, what: "invoice" }}
+                    triggerLabel={W.cancelInvoice}
+                    title={W.cancelInvoiceAsk}
+                    description={W.cancelInvoiceAbout}
+                    confirmLabel={W.cancelInvoice}
+                    reasonLabel={W.reason}
+                  />
+                ) : null}
               </div>
-            ) : null}
-          </Section>
-        )}
+            </SideCard>
+          ) : null}
+        </div>
       </div>
     </>
   );

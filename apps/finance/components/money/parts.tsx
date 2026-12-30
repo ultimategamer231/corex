@@ -10,7 +10,8 @@ import { CARD } from "@/components/card";
 import { minorOf } from "@/lib/amounts";
 import type { Show } from "@/lib/show";
 import { words } from "@/words";
-import { type Choice, FieldError, options } from "./fields";
+import { FieldError } from "./fields";
+import { type Choice, options } from "./options";
 
 const W = words.money;
 export type Part = { key: number; account: string; amount: string };

@@ -1,185 +1,408 @@
 "use server";
 
+import type { FormState } from "@corex/product/form-state";
+import { appAddress } from "@corex/product/address";
+import { newSecret, secretHash } from "@corex/product/device-secret";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { ActionError, must, runAction, uuid } from "@/lib/action";
+import { priceOf } from "@/lib/amounts";
+import { getBusiness, getShow } from "@/lib/business";
+import { DOCUMENTS } from "@/lib/document";
+import { amountIn, contactOf, currencyOf, FieldError, fieldState } from "@/lib/entries";
+import { rateArgs } from "@/lib/rates";
+import { MANAGER, type Role, RECORDERS } from "@/lib/roles";
 import {
-  ActionError,
-  isoDate,
-  must,
-  optionalText,
-  requiredText,
-  runAction,
-  uuid,
-} from "@/lib/action";
-import { invoiceName } from "@/lib/invoice-name";
-import { amountText, toMinor } from "@/lib/finance";
-import { rateArgs, rateDivides, rateText } from "@/lib/rates";
-import type { FormState } from "@corex/product/form-state";
-import { MANAGER } from "@/lib/roles";
+  creditNoteSchema,
+  itemSchema,
+  linesFor,
+  paymentSchema,
+  refundSchema,
+  type Sale,
+  saleSchema,
+} from "@/lib/sale-schema";
+import { loadCredits, loadOpenInvoices } from "@/lib/selling";
+import { requireSelling } from "@/lib/selling";
 import type { FinanceDb } from "@/lib/supabase";
+import { words } from "@/words";
 
-const opts = <T>(schema: z.ZodType<T>) => ({
-  roles: MANAGER,
-  schema,
-  revalidate: ["/invoices", "/"],
-});
+const W = words.selling;
+const E = W.errors;
+type Work<T> = (d: T, ctx: { supabase: FinanceDb; country: string }) => Promise<string>;
 
-const invoiceSchema = z.object({
-  id: uuid(),
-  party_id: uuid("a customer"),
-  currency: z.enum(["USD", "LRD"], { error: "Choose the currency" }),
-  due_date: isoDate("the due date"),
-  notes: optionalText,
-});
-
-/** Starts a draft invoice for a customer (SPEC.md 9.2). */
-export async function createInvoice(_p: FormState, formData: FormData): Promise<FormState> {
-  let id: string | null = null;
-  const result = await runAction(formData, opts(invoiceSchema), async (d, { supabase }) => {
-    id = must(
-      await supabase.rpc("save_sales_invoice", {
-        p_id: d.id,
-        p_contact_id: d.party_id,
-        p_currency: d.currency,
-        p_due_date: d.due_date,
-        p_notes: d.notes ?? "",
-        p_lines: [],
-      }),
-    );
-  });
-  if (id && result.status === "success") redirect(`/invoices/${id}`);
+/**
+ * Runs a save and opens the page it answers with; what is wrong with a field is shown beside
+ * it. Staff may sell when the Owner allows it, which the database checks (may_sell).
+ */
+async function saveAndOpen<T>(
+  form: FormData,
+  schema: z.ZodType<T>,
+  save: Work<T>,
+  roles: readonly Role[] = RECORDERS,
+): Promise<FormState> {
+  let page: string | null = null;
+  const result = await runAction(
+    form,
+    { roles, schema, revalidate: ["/"] },
+    async (d, { supabase }) => {
+      const { country } = await getBusiness();
+      try {
+        page = await save(d, { supabase, country });
+      } catch (error) {
+        if (error instanceof FieldError) return fieldState(error);
+        throw error;
+      }
+    },
+  );
+  if (page && result.status === "success") redirect(page);
   return result;
 }
 
-type Line = { description: string; quantity: string; price: number; account: string | null };
-
-/** Saves a draft with its lines changed; the database works out every amount again. */
-async function changeLines(db: FinanceDb, invoiceId: string, change: (lines: Line[]) => Line[]) {
-  const draft = must(
-    await db
-      .from("sales_invoices")
-      .select(
-        "contact_id, currency, due_date, notes, sales_lines(id, line_no, description, quantity, unit_price_minor, account_id)",
-      )
-      .eq("id", invoiceId)
-      .maybeSingle(),
-  );
-  if (!draft) throw new ActionError("This invoice does not exist any more.");
-  const lines = draft.sales_lines
-    .sort((a, b) => a.line_no - b.line_no)
-    .map((l) => ({
-      id: l.id,
-      description: l.description,
-      quantity: String(l.quantity),
-      price: Number(l.unit_price_minor),
-      account: l.account_id,
-    }));
-  must(
-    await db.rpc("save_sales_invoice", {
-      p_id: invoiceId,
-      p_contact_id: draft.contact_id,
-      p_currency: draft.currency,
-      // A draft without a due date stays without one; the generated types do not know null.
-      p_due_date: draft.due_date as string,
-      p_notes: draft.notes ?? "",
-      p_lines: change(lines),
-    }),
-  );
+async function partsOf(d: Sale, db: FinanceDb, country: string) {
+  const read = linesFor(d.lines, d.currency, country);
+  if ("wrong" in read) throw new FieldError("lines", read.wrong);
+  if (d.then === "finish" && read.lines.length === 0) throw new FieldError("lines", E.lines);
+  const contact = await contactOf(db, {
+    id: d.id,
+    counterparty_id: d.party_id,
+    contact_name: d.party_name,
+    type: "income",
+  });
+  if (!contact) throw new FieldError("party_id", E.customer);
+  return {
+    p_id: d.id,
+    p_contact_id: contact,
+    p_currency: d.currency,
+    p_notes: d.notes ?? "",
+    p_lines: read.lines,
+    p_more: {
+      date: d.date,
+      reference: d.reference,
+      tax_included: d.tax_included,
+      ...(d.revision ? { revision: d.revision } : {}),
+    },
+  };
 }
 
-const lineSchema = z.object({
-  invoice_id: uuid(),
-  currency: z.enum(["USD", "LRD"]),
-  description: requiredText("a description", 200),
-  quantity: z
-    .string()
-    .trim()
-    .regex(/^\d{1,6}(\.\d{1,2})?$/, "Enter a quantity like 2 or 1.5")
-    .refine((v) => Number(v) > 0, "The quantity must be greater than zero"),
-  unit_price: amountText,
-  account_id: uuid("an income category"),
-});
+/** A new or changed invoice. "Finish and send" also gives it its number (FIN-18). */
+export async function saveInvoice(_p: FormState, form: FormData): Promise<FormState> {
+  return saveAndOpen(form, saleSchema, async (d, { supabase, country }) => {
+    must(
+      await supabase.rpc("save_sales_invoice", {
+        ...(await partsOf(d, supabase, country)),
+        p_due_date: d.until,
+      }),
+    );
+    if (d.then === "draft") return `/invoices/${d.id}?done=saved`;
+    must(await supabase.rpc("issue_sales_invoice", { p_id: d.id, p_date: d.date, ...rateArgs(d) }));
+    return `/invoices/${d.id}?done=sent`;
+  });
+}
 
-/** Adds a line to a draft invoice; the amount is quantity times unit price (D16). */
-export async function addLine(_p: FormState, formData: FormData): Promise<FormState> {
-  return runAction(formData, opts(lineSchema), async (d, { supabase }) => {
-    const line = {
-      description: d.description,
-      quantity: d.quantity,
-      price: toMinor(d.unit_price, d.currency),
-      account: d.account_id,
-    };
-    await changeLines(supabase, d.invoice_id, (lines) => [...lines, line]);
-    return "Line added.";
+export async function saveQuote(_p: FormState, form: FormData): Promise<FormState> {
+  return saveAndOpen(form, saleSchema, async (d, { supabase, country }) => {
+    must(
+      await supabase.rpc("save_quote", {
+        ...(await partsOf(d, supabase, country)),
+        p_valid_until: d.until,
+      }),
+    );
+    if (d.then === "draft") return `/invoices/quotes/${d.id}?done=saved`;
+    must(await supabase.rpc("send_quote", { p_id: d.id, p_date: d.date }));
+    return `/invoices/quotes/${d.id}?done=sent`;
   });
 }
 
 const idSchema = z.object({ id: uuid() });
-const removeSchema = z.object({ id: uuid(), line: z.coerce.number().int().positive() });
+const sale = idSchema.extend({ kind: z.enum(["invoice", "quote"]) });
 
-export async function removeLine(_p: FormState, formData: FormData): Promise<FormState> {
-  return runAction(formData, opts(removeSchema), async (d, { supabase }) => {
-    await changeLines(supabase, d.id, (lines) => lines.filter((_l, i) => i + 1 !== d.line));
-    return "Line removed.";
+/** Gives a draft its number, from its own page. */
+export async function finishDraft(_p: FormState, form: FormData): Promise<FormState> {
+  return saveAndOpen(form, sale, async ({ id, kind }, { supabase }) => {
+    if (kind === "quote") must(await supabase.rpc("send_quote", { p_id: id }));
+    else must(await supabase.rpc("issue_sales_invoice", { p_id: id }));
+    return `/invoices/${kind === "quote" ? "quotes/" : ""}${id}?done=sent`;
   });
 }
 
-/** Issues a draft: it gets the next invoice number and can no longer change. */
-export async function issueInvoice(_p: FormState, formData: FormData): Promise<FormState> {
-  return runAction(formData, opts(idSchema), async (d, { supabase }) => {
-    const number = must(await supabase.rpc("issue_sales_invoice", { p_id: d.id }));
-    return `Invoice ${invoiceName({ number })} issued.`;
+export async function deleteDraft(_p: FormState, form: FormData): Promise<FormState> {
+  return saveAndOpen(form, sale, async ({ id, kind }, { supabase }) => {
+    must(
+      await supabase.rpc(kind === "quote" ? "delete_quote_draft" : "delete_sales_draft", {
+        p_id: id,
+      }),
+    );
+    return kind === "quote" ? "/invoices/quotes" : "/invoices";
   });
 }
 
-const paymentSchema = z.object({
-  payment_id: z.uuid(),
-  invoice_id: uuid(),
-  currency: z.enum(["USD", "LRD"]),
-  amount: amountText,
-  date: isoDate("the date received"),
-  method: z.enum(["cash", "bank", "mobile_money", "other"], { error: "Choose how it was paid" }),
-  account_id: uuid("the account it was paid into"),
-  reference: optionalText,
-  fx_rate: rateText,
-  fx_divides: rateDivides,
+export async function answerQuote(_p: FormState, form: FormData): Promise<FormState> {
+  const schema = idSchema.extend({ answer: z.enum(["yes", "no"]) });
+  return runAction(
+    form,
+    { roles: RECORDERS, schema, revalidate: ["/invoices"] },
+    async (d, { supabase }) => {
+      must(await supabase.rpc("answer_quote", { p_id: d.id, p_accepted: d.answer === "yes" }));
+      return W.answered;
+    },
+  );
+}
+
+/** One quote becomes one invoice, however often the button is pressed. */
+export async function quoteToInvoice(_p: FormState, form: FormData): Promise<FormState> {
+  return saveAndOpen(form, idSchema.extend({ invoice: uuid() }), async (d, { supabase }) => {
+    const id = must(
+      await supabase.rpc("quote_to_invoice", { p_id: d.id, p_invoice_id: d.invoice }),
+    );
+    return `/invoices/${id}/edit?done=invoiced`;
+  });
+}
+
+const cancelSchema = idSchema.extend({
+  reason: z.string({ error: E.reason }).trim().min(1, E.reason).max(500),
 });
+const CANCEL = {
+  invoice: "cancel_sales_invoice",
+  payment: "cancel_sales_payment",
+  credit_note: "cancel_credit_note",
+  credit_use: "cancel_credit_use",
+  refund: "cancel_refund",
+} as const;
 
-/**
- * Records a full or partial payment, its receipt and the money in the account; retrying with the same payment id never pays twice (CORE-06).
- */
-export async function recordPayment(_p: FormState, formData: FormData): Promise<FormState> {
-  return runAction(formData, opts(paymentSchema), async (d, { supabase }) => {
-    const [result] = must(
-      await supabase.rpc("record_sales_payment", {
-        p_id: d.payment_id,
-        p_invoice_id: d.invoice_id,
-        p_amount_minor: toMinor(d.amount, d.currency),
+/** Takes something back with a reason: it is booked back, and both stay (FIN-05). */
+export async function cancelSelling(_p: FormState, form: FormData): Promise<FormState> {
+  const schema = cancelSchema.extend({
+    what: z.enum(Object.keys(CANCEL) as (keyof typeof CANCEL)[]),
+  });
+  return runAction(form, { roles: MANAGER, schema, revalidate: ["/"] }, async (d, { supabase }) => {
+    must(await supabase.rpc(CANCEL[d.what], { p_id: d.id, p_reason: d.reason }));
+    return W.cancelled;
+  });
+}
+
+/** Money of a customer for one or more invoices; the rest is kept as credit (FIN-20, FIN-21). */
+export async function receivePayment(_p: FormState, form: FormData): Promise<FormState> {
+  return saveAndOpen(form, paymentSchema, async (d, { supabase, country }) => {
+    const currency = await currencyOf(supabase, d.account_id);
+    const amount = amountIn("amount", d.amount, currency, country);
+    const uses = d.uses
+      .filter((u) => u.amount.trim())
+      .map((u) => ({
+        invoice: u.invoice,
+        amount: amountIn("uses", u.amount, d.other || currency, country),
+      }));
+    if (!d.other) {
+      const rest = amount - uses.reduce((sum, u) => sum + u.amount, 0);
+      if (rest < 0) throw new FieldError("uses", E.over);
+      if (rest > 0 && !d.keep) throw new FieldError("keep", E.keep);
+    }
+    const id = must(
+      await supabase.rpc("receive_customer_money", {
+        p_id: d.id,
+        p_contact_id: d.customer,
+        p_amount_minor: amount,
         p_method: d.method,
         p_account_id: d.account_id,
         p_date: d.date,
+        p_uses: uses,
         p_reference: d.reference ?? undefined,
         ...rateArgs(d),
       }),
     );
-    if (!result) throw new ActionError("The payment could not be recorded.");
-    return `Payment recorded. Receipt RCT-${String(result.receipt_number).padStart(6, "0")} issued.`;
+    return `/invoices/payments/${id}?done=${uses.length > 0 ? "paid" : "deposit"}`;
   });
 }
 
-const voidSchema = z.object({ id: uuid(), reason: requiredText("a reason", 500) });
-
-/** Voids a payment and books its money back; the receipt stays, marked void. */
-export async function voidPayment(_p: FormState, formData: FormData): Promise<FormState> {
-  return runAction(formData, opts(voidSchema), async (d, { supabase }) => {
-    must(await supabase.rpc("cancel_sales_payment", { p_id: d.id, p_reason: d.reason }));
-    return "Payment voided. The money was booked back.";
+/** Credit of a customer for one of their invoices (FIN-21). */
+export async function putCredit(_p: FormState, form: FormData): Promise<FormState> {
+  const schema = idSchema.extend({
+    credit: uuid(),
+    invoice: uuid(),
+    amount: z.coerce.number().int().positive(),
+  });
+  return saveAndOpen(form, schema, async (d, { supabase }) => {
+    must(
+      await supabase.rpc("use_credit", {
+        p_id: d.id,
+        p_credit_id: d.credit,
+        p_invoice_id: d.invoice,
+        p_amount_minor: d.amount,
+      }),
+    );
+    return `/invoices/${d.invoice}?done=used`;
   });
 }
 
-export async function voidInvoice(_p: FormState, formData: FormData): Promise<FormState> {
-  return runAction(formData, opts(voidSchema), async (d, { supabase }) => {
-    must(await supabase.rpc("cancel_sales_invoice", { p_id: d.id, p_reason: d.reason }));
-    return "Invoice voided.";
+export async function refundCustomer(_p: FormState, form: FormData): Promise<FormState> {
+  return saveAndOpen(
+    form,
+    refundSchema,
+    async (d, { supabase, country }) => {
+      must(
+        await supabase.rpc("refund_customer", {
+          p_id: d.id,
+          p_credit_id: d.credit,
+          p_amount_minor: amountIn("amount", d.amount, d.currency, country),
+          p_method: d.method,
+          p_account_id: d.account_id,
+          p_date: d.date,
+          p_reference: d.reference ?? undefined,
+          ...rateArgs(d),
+        }),
+      );
+      return `/transactions/${d.id}?done=refunded`;
+    },
+    MANAGER,
+  );
+}
+
+export async function creditInvoice(_p: FormState, form: FormData): Promise<FormState> {
+  return saveAndOpen(
+    form,
+    creditNoteSchema,
+    async (d, { supabase }) => {
+      must(
+        await supabase.rpc("credit_invoice", {
+          p_id: d.id,
+          p_invoice_id: d.invoice,
+          p_date: d.date,
+          p_reason: d.reason,
+          p_lines: d.lines,
+        }),
+      );
+      return `/invoices/credit-notes/${d.id}?done=credited`;
+    },
+    MANAGER,
+  );
+}
+
+export async function saveItem(_p: FormState, form: FormData): Promise<FormState> {
+  return saveAndOpen(
+    form,
+    itemSchema,
+    async (d, { supabase, country }) => {
+      const price = priceOf(d.price, d.currency, country);
+      if (price === null) throw new FieldError("price", E.price);
+      must(
+        await supabase.rpc("save_item", {
+          p_id: d.id,
+          p_name: d.name,
+          p_code: d.code ?? "",
+          p_note: d.note ?? "",
+          p_currency: d.currency,
+          p_price_minor: price,
+          // Without a tax; the generated types do not know null.
+          p_tax_id: (d.tax || null) as string,
+          p_account_id: d.account_id,
+          p_active: d.active === "on",
+        }),
+      );
+      return "/invoices/items?done=saved";
+    },
+    MANAGER,
+  );
+}
+
+/** What the tax office wrote for this invoice (FIN-40). Once, and it does not change. */
+export async function addMark(_p: FormState, form: FormData): Promise<FormState> {
+  const schema = idSchema.extend({
+    number: z.string({ error: E.markNumber }).trim().min(1, E.markNumber).max(120),
+    code: z.string().trim().max(2000).optional(),
+    day: z.iso.date({ error: E.date }),
   });
+  return runAction(
+    form,
+    { roles: MANAGER, schema, revalidate: ["/invoices"] },
+    async (d, { supabase }) => {
+      must(
+        await supabase.rpc("add_tax_office_mark", {
+          p_invoice_id: d.id,
+          p_number: d.number,
+          p_code: d.code ?? "",
+          p_marked_at: `${d.day}T12:00:00Z`,
+        }),
+      );
+      return W.markSaved;
+    },
+  );
+}
+
+/** Somebody looked after "I have paid" of a customer. It never books anything by itself. */
+export async function finishMessage(_p: FormState, form: FormData): Promise<FormState> {
+  return runAction(
+    form,
+    { roles: RECORDERS, schema: idSchema, revalidate: ["/"] },
+    async ({ id }, { supabase }) => {
+      must(await supabase.rpc("finish_paid_message", { p_id: id }));
+      return W.tidied;
+    },
+  );
+}
+
+/**
+ * Makes a private link and answers with its address. Only the address holds the secret; the
+ * database keeps its fingerprint, so a stolen copy of the data opens nothing (FIN-26).
+ */
+export async function makeLink(_p: FormState, form: FormData): Promise<FormState> {
+  const schema = idSchema.extend({
+    kind: z.enum(DOCUMENTS),
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+  });
+  return runAction(
+    form,
+    { roles: RECORDERS, schema, revalidate: ["/invoices"] },
+    async (d, { supabase }) => {
+      if (d.kind === "statement" && !(d.from && d.to)) throw new ActionError(E.date);
+      const secret = newSecret();
+      must(
+        await supabase.rpc("make_link", {
+          p_token_hash: secretHash(secret),
+          p_kind: d.kind,
+          p_document_id: d.id,
+          p_params: d.kind === "statement" ? { from: d.from, to: d.to } : {},
+        }),
+      );
+      return `${await appAddress()}/d/${secret}`;
+    },
+  );
+}
+
+export async function closeLinks(_p: FormState, form: FormData): Promise<FormState> {
+  return runAction(
+    form,
+    { roles: RECORDERS, schema: idSchema, revalidate: ["/invoices"] },
+    async ({ id }, { supabase }) => {
+      must(await supabase.rpc("close_links", { p_document_id: id }));
+      return W.closed;
+    },
+  );
+}
+
+/** What a customer still owes and has as credit, while an invoice is written. */
+export async function customerNow(contact: string): Promise<string[]> {
+  const id = z.uuid().safeParse(contact);
+  if (!id.success) return [];
+  const { supabase } = await requireSelling();
+  const [open, credits, show, { data: today }] = await Promise.all([
+    loadOpenInvoices(supabase, id.data),
+    loadCredits(supabase, id.data),
+    getShow(),
+    supabase.rpc("business_today"),
+  ]);
+  const sums = (list: { currency: string | null; minor: number }[]) => {
+    const by = new Map<string, number>();
+    for (const { currency, minor } of list)
+      if (currency) by.set(currency, (by.get(currency) ?? 0) + minor);
+    return [...by].map(([currency, minor]) => show.money(minor, currency)).join(", ");
+  };
+  const minor = open.map((o) => ({ ...o, minor: Number(o.open_minor) }));
+  const late = minor.filter((o) => o.due_date !== null && o.due_date < (today ?? ""));
+  return [
+    ...(open.length > 0 ? [W.owesAlready(sums(minor))] : []),
+    ...(late.length > 0 ? [W.owesLate(sums(late))] : []),
+    ...(credits.length > 0
+      ? [W.hasCredit(sums(credits.map((c) => ({ currency: c.currency, minor: c.left }))))]
+      : []),
+  ];
 }

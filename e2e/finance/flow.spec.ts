@@ -2,7 +2,7 @@
 // partial payment, payroll approved and paid, reports with the expected totals.
 // (Recording an entry offline is covered with the offline work in Step 12.)
 import { expect, type Page, test } from "@playwright/test";
-import { confirm, open, signInAs } from "./helpers";
+import { confirm, open, signInAs, withoutTax } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -100,54 +100,47 @@ test("an invoice is issued and partly paid into an account", async ({ page }) =>
   await signInAs(page, "owner");
   await open(page, "/invoices/new");
   const create = page.getByRole("form", { name: "New invoice" });
-  await create.getByLabel("Customer").selectOption({ label: "Kollie Supermarket" });
+  await create
+    .getByRole("combobox", { name: "Customer" })
+    .selectOption({ label: "Kollie Supermarket" });
   await create.getByLabel("Currency").selectOption("USD");
-  await create.getByRole("button", { name: "Create draft" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Draft invoice" })).toBeVisible();
-  await page.waitForLoadState("networkidle");
-
-  const line = page.getByRole("form", { name: "Add a line" });
-  await line.getByLabel("Description").fill("Rice, 25 kg bags");
-  await line.getByLabel("Quantity").fill("2");
-  await line.getByLabel("Unit price (USD)").fill("150");
-  await expect(line.getByLabel("Income category").locator("option:checked")).toHaveText("Sales");
-  await line.getByRole("button", { name: "Add line" }).click();
-  await expect(page.getByRole("row", { name: /Rice, 25 kg bags/ })).toContainText("US$300.00");
+  await page.getByLabel("Item, line 1").fill("Rice, 25 kg bags");
+  await page.getByLabel("Quantity, line 1").fill("2");
+  await page.getByLabel("Price, line 1").fill("150");
+  await withoutTax(page);
   // A second line under another category, added by mistake and taken out again.
-  await line.getByLabel("Description").fill("Delivery");
-  await line.getByLabel("Unit price (USD)").fill("25");
-  await line.getByLabel("Income category").selectOption({ label: "Delivery fees" });
-  await line.getByRole("button", { name: "Add line" }).click();
-  await expect(page.getByRole("row", { name: /^Total/ })).toContainText("US$325.00");
-  await confirm(page, "Remove Delivery", "Remove");
-  await expect(page.getByRole("row", { name: /^Total/ })).toContainText("US$300.00");
-  await confirm(page, "Issue invoice", "Issue invoice");
+  await create.getByRole("button", { name: "Add a line" }).click();
+  await page.getByLabel("Item, line 2").fill("Delivery");
+  await page.getByLabel("Price, line 2").fill("25");
+  await create.getByRole("button", { name: "More about line 2" }).click();
+  await page.getByLabel("Counts as, line 2").selectOption({ label: "Delivery fees" });
+  await expect(create.locator("dl")).toContainText("US$325.00");
+  await create.getByRole("button", { name: "Remove line 2" }).click();
+  await expect(create.locator("dl")).toContainText("US$300.00");
+  await create.getByRole("button", { name: "Finish and send" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { level: 1, name: /Invoice INV-\d+/ })).toBeVisible();
+  const invoice = page.url();
 
-  const pay = page.getByRole("form", { name: "Record a payment" });
-  await pay.getByLabel("Amount (USD)").fill("100");
-  await pay.getByLabel("Method").selectOption({ label: "Mobile money" });
-  await pay.getByLabel("Paid into").selectOption({ label: "E2E Bank" });
-  await pay.getByRole("button", { name: "Record payment" }).click();
-  await expect(pay.getByText(/Payment recorded\. Receipt RCT-\d{6} issued\./)).toBeVisible();
-  await expect(page.getByText("Part paid")).toBeVisible();
-  await expect(page.getByRole("row", { name: /Balance due/ })).toContainText("US$200.00");
-  const pdf = await page.request.get(
-    (await page.getByRole("link", { name: "Invoice PDF" }).getAttribute("href")) ?? "",
-  );
-  expect(pdf.headers()["content-type"]).toBe("application/pdf");
-  const receipt = await page.request.get(
-    (await page.getByRole("link", { name: /^RCT-/ }).getAttribute("href")) ?? "",
-  );
-  expect(receipt.headers()["content-type"]).toBe("application/pdf");
+  await page.getByRole("link", { name: "Payment received" }).click();
+  await page.waitForLoadState("networkidle");
+  const pay = page.getByRole("form", { name: "Payment received" });
+  await pay.getByRole("textbox", { name: "How much came in" }).fill("100");
+  await pay.getByLabel("How it was paid").selectOption({ label: "Mobile money" });
+  await pay.getByLabel("Paid into").selectOption({ label: "E2E Bank (USD)" });
+  await pay.getByRole("button", { name: "Save the payment" }).click();
+  await expect(page.getByText("The payment is written down.")).toBeVisible();
+  await open(page, invoice);
+  await expect(page.getByText("Part paid", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Money" })).toContainText("US$200.00");
+  await expect(page.getByRole("link", { name: /^RCT-/ })).toHaveCount(1);
 
-  // Phones show the invoice list as cards instead of the table.
+  // A phone shows the customer and the state under the number.
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, "/invoices");
-  const cards = page.getByRole("list", { name: "Invoices" });
-  const card = cards.getByRole("listitem").filter({ hasText: "Kollie Supermarket" }).first();
-  await expect(card).toContainText("Part paid");
-  await expect(page.getByRole("region", { name: "Invoices" })).toBeHidden();
+  const row = page.getByRole("row", { name: /Kollie Supermarket/ }).first();
+  await expect(row).toContainText("Part paid");
 });
 
 test("payroll is prepared, approved by the Owner and marked paid", async ({ page }) => {

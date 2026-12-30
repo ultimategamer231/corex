@@ -528,7 +528,12 @@ describe("finance demo seed", () => {
     expect(await count(`${f}.accounts`)).toBe(3);
     expect(await count(`(select distinct currency from ${f}.accounts) c`)).toBe(2);
     expect(await count(`${f}.counterparties`)).toBe(25);
-    expect(await count(`${f}.sales_invoices`)).toBe(30);
+    expect(await count(`${f}.sales_invoices`)).toBe(34);
+    expect(await count(`${f}.quotes`)).toBe(5);
+    expect(await count(`${f}.credit_notes`)).toBe(1);
+    expect(await count(`${f}.customer_credits where amount_minor > used_minor`)).toBe(2);
+    expect(await count(`${f}.pay_details where state = 'confirmed'`)).toBe(2);
+    expect(await count(`${f}.pay_details where state = 'waiting'`)).toBe(1);
     expect(await count(`${f}.employees`)).toBe(12);
     expect(await count(`${f}.payroll_runs where status = 'paid'`)).toBe(12);
     expect(
@@ -545,7 +550,7 @@ describe("finance demo seed", () => {
       ),
     ).toBe(0);
     const [owed] = await sql.unsafe<{ same: boolean }[]>(
-      `select (select sum(total_minor - paid_minor) from ${f}.sales_invoices where status <> 'void')
+      `select (select sum(total_minor - paid_minor - credited_minor) from ${f}.sales_invoices where status not in ('void', 'draft'))
         = (select sum(debit_minor - credit_minor) from ${f}.journal_lines l
            join ${f}.chart_accounts c on c.id = l.account_id where c.key = 'customers') as same`,
     );

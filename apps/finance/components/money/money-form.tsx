@@ -10,14 +10,8 @@ import { CARD } from "@/components/card";
 import { minorOf } from "@/lib/amounts";
 import { showFor } from "@/lib/show";
 import { words } from "@/words";
-import {
-  AmountField,
-  type Choice,
-  type MoneyPlace,
-  PersonField,
-  PlaceOptions,
-  RateInput,
-} from "./fields";
+import { AmountField, type MoneyPlace, PersonField, PlaceOptions, RateInput } from "./fields";
+import { type Choice } from "./options";
 import { type Part, Parts } from "./parts";
 import { Photos } from "./photos";
 import { useReset } from "./use-reset";

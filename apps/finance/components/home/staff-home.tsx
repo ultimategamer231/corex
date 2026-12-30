@@ -6,6 +6,7 @@ import { numberLink } from "@/components/journal-table";
 import { Table, TableScroll, Td, Th } from "@/components/table";
 import { getShow } from "@/lib/business";
 import { loadStaffMoney } from "@/lib/finance";
+import { maySell } from "@/lib/selling";
 import type { Session } from "@/lib/session";
 import { words } from "@/words";
 import { Quick } from "./owner-home";
@@ -14,8 +15,9 @@ const W = words.home;
 
 /** Staff write down money in and out, and see only their own entries. */
 export async function StaffHomePage({ session }: { session: Session }) {
-  const [show, held, recent] = await Promise.all([
+  const [show, sells, held, recent] = await Promise.all([
     getShow(),
+    maySell(),
     loadStaffMoney(session.supabase),
     session.supabase
       .from("money_entries")
@@ -30,7 +32,7 @@ export async function StaffHomePage({ session }: { session: Session }) {
   ]);
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
-      <Quick office={false} />
+      <Quick sells={sells} />
       {held.length > 0 ? (
         <Card aria-labelledby="holding-title">
           <CardHead id="holding-title" title={W.holding} line>

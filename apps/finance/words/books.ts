@@ -45,6 +45,8 @@ export const books = {
     out: "Money out",
     transfer: "Between own accounts",
     sales_invoice: "Invoice",
+    credit_note: "Credit note",
+    credit_use: "Credit used",
     money_account: "Starting balance",
     other: "Entry",
   },

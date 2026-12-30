@@ -442,6 +442,14 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
       random.chance(0.5) ? `TRX${random.int(100_000, 999_999)}` : null,
     ]);
   }
+  await seedSelling(ctx, {
+    owner,
+    accountant,
+    customers,
+    bank: accounts.bank,
+    sales: cat("Sales"),
+  });
+
   // The accountant valued the foreign money of every month but the last one, which still waits.
   await asUser(ctx, accountant, async () => {
     const waiting = await tx.unsafe<{ month: string }[]>(
@@ -453,4 +461,143 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
   // Both sides of every entry are checked now, so the rebuild can go on changing tables.
   await tx.unsafe("set constraints all immediate");
   await tx.unsafe("set constraints all deferred");
+}
+
+/**
+ * What shows the rest of selling: a price list with a tax, quotes in every state, a draft, a
+ * credit note, a deposit, and how customers pay.
+ */
+async function seedSelling(
+  ctx: SeedContext,
+  use: {
+    owner: string;
+    accountant: string;
+    customers: { id: string }[];
+    bank: string;
+    sales: string;
+  },
+): Promise<void> {
+  const { random, tx, schema: s } = ctx;
+  const today = day();
+  const ago = (days: number) => addDays(today, -days);
+  const call = (fn: string, args: unknown[]) =>
+    tx.unsafe(
+      `select ${s}.${fn}(${args.map((a, i) => `$${i + 1}${Array.isArray(a) ? "::text::jsonb" : ""}`).join(", ")})`,
+      args.map((a) => (Array.isArray(a) ? JSON.stringify(a) : a)) as never[],
+    );
+  const tax = randomUUID();
+  const items = ITEMS.map(([name, price], i) => ({
+    id: randomUUID(),
+    name,
+    price,
+    code: `A${i + 1}`,
+  }));
+  await asUser(ctx, use.owner, async () => {
+    await call("save_tax", [tax, "Sales tax", 10, null]);
+    for (const i of items)
+      await call("save_item", [i.id, i.name, i.code, null, "USD", i.price, tax, use.sales, true]);
+    await tx.unsafe(`select ${s}.save_document_look($1::text::jsonb)`, [
+      JSON.stringify({
+        layout: "band",
+        color: "#0f5257",
+        invoice_words: "Thank you for buying from us.",
+        receipt_words: "Thank you.",
+      }),
+    ]);
+  });
+  // Two ways to pay that a second person confirmed, and one that still waits for the accountant.
+  const ways = [
+    ["bank", "Sample Bank Liberia", "00-000-000300", "Randall Street branch"],
+    ["mobile_money", "Mobile money", "0770 000 300", null],
+    ["mobile_money", "Second mobile money", "0880 000 300", null],
+  ] as const;
+  for (const [i, [kind, company, number, note]] of ways.entries()) {
+    const id = randomUUID();
+    await insert(ctx, "pay_details", [
+      {
+        id,
+        kind,
+        company,
+        number,
+        note,
+        holder: DEMOS.finance.orgName,
+        created_by: use.owner,
+      },
+    ]);
+    if (i < 2) await asUser(ctx, use.accountant, () => call("confirm_pay_detail", [id]));
+  }
+
+  const line = (n: number, quantity: number, more: Row = {}): Row => {
+    const item = items[n % items.length];
+    if (!item) throw new Error("The demo needs its price list.");
+    return { item: item.id, description: item.name, price: item.price, quantity, tax, ...more };
+  };
+  const customer = (n: number) => use.customers[n % use.customers.length]?.id ?? "";
+
+  // Quotes: one nobody answered in time, one that waits, one of each answer, one not finished.
+  const quotes = [
+    { sent: 45, until: 15 },
+    { sent: 3, until: -14 },
+    { sent: 12, until: -10, answer: true },
+    { sent: 20, until: -5, answer: false },
+    { sent: null, until: -30 },
+  ];
+  for (const [i, q] of quotes.entries()) {
+    const id = randomUUID();
+    await call("save_quote", [
+      id,
+      customer(i + 3),
+      "USD",
+      ago(q.until),
+      null,
+      [line(i, random.int(2, 10)), line(i + 3, random.int(1, 5), { discount: i === 1 ? 5 : 0 })],
+    ]);
+    if (q.sent === null) continue;
+    await call("send_quote", [id, ago(q.sent)]);
+    if (q.answer !== undefined) await call("answer_quote", [id, q.answer]);
+  }
+
+  const sell = async (n: number, back: number | null, lines: Row[]) => {
+    const id = randomUUID();
+    const from = ago(back ?? 0);
+    await call("save_sales_invoice", [id, customer(n), "USD", addDays(from, 30), null, lines]);
+    if (back !== null) await call("issue_sales_invoice", [id, from]);
+    return id;
+  };
+  // Late since almost two months, one that is not finished, one that is due soon.
+  await sell(0, 85, [line(2, 40), line(5, 1)]);
+  await sell(1, null, [line(6, 12)]);
+  await sell(2, 28, [line(0, 6), line(1, 2)]);
+  // Paid, and then two bags came back: the customer has credit.
+  const back = await sell(5, 40, [line(0, 10), line(5, 1)]);
+  const [paid] = await tx.unsafe<{ total: number; first: string }[]>(
+    `select i.total_minor::float8 as total, l.id as first from ${s}.sales_invoices i
+     join ${s}.sales_lines l on l.invoice_id = i.id and l.line_no = 1 where i.id = $1`,
+    [back],
+  );
+  if (!paid) throw new Error("The demo needs its invoice with a credit note.");
+  const use1 = [{ invoice: back, amount: paid.total }];
+  const receive = (n: number, amount: number, date: string, uses: Row[], reference: string) =>
+    call("receive_customer_money", [
+      randomUUID(),
+      customer(n),
+      amount,
+      "bank",
+      use.bank,
+      date,
+      uses,
+      reference,
+    ]);
+  await receive(5, paid.total, ago(30), use1, "TRX100200");
+  await asUser(ctx, use.accountant, () =>
+    call("credit_invoice", [
+      randomUUID(),
+      back,
+      ago(22),
+      "Two bags were wet",
+      [{ line: paid.first, quantity: 2 }],
+    ]),
+  );
+  // A deposit for an order that is not delivered yet.
+  await receive(7, 25_000, ago(6), [], "TRX100300");
 }

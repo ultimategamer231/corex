@@ -1,6 +1,7 @@
 import { rows } from "@corex/product/queries";
 import { todayIso } from "@corex/product/format";
-import type { Choice, MoneyPlace } from "@/components/money/fields";
+import type { MoneyPlace } from "@/components/money/fields";
+import type { Choice } from "@/components/money/options";
 import { forInput } from "./amounts";
 import { getBusiness } from "./business";
 import { maxReceiptBytes } from "./files";

@@ -6,7 +6,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./format": "./src/format.ts",
-    "./logo": "./src/logo.ts"
+    "./logo": "./src/logo.ts",
+    "./business-paper": "./src/business-paper.tsx",
+    "./paper-colors": "./src/paper-colors.ts"
   },
   "scripts": {
     "lint": "eslint . --max-warnings=0",

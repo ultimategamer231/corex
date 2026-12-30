@@ -3,16 +3,15 @@
 import { Input } from "@corex/ui/components/input";
 import { Select } from "@corex/ui/components/select";
 import { cn } from "@corex/ui/lib/utils";
-import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import type * as React from "react";
 import { useState } from "react";
 import { CARD } from "@/components/card";
+import { LocalPages, useLocalPages } from "@/components/local-pages";
 import { PAGE_ROWS } from "@/lib/pages";
 import { words } from "@/words";
 
 const W = words.starting;
-const KEY =
-  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-sm font-semibold text-primary transition-colors hover:bg-tint disabled:invisible";
 
 /** One field of a row. Its name is said for every row; on a phone it also stands above it. */
 export type Field<T> = {
@@ -47,11 +46,8 @@ export function Rows<T extends { key: string }>({
   /** Something about a row above its fields. */
   note?: (row: T) => React.ReactNode;
 }) {
-  const [asked, setPage] = useState(1);
   const [made, setMade] = useState(0);
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE_ROWS));
-  const page = Math.min(asked, pages);
-  const first = (page - 1) * PAGE_ROWS;
+  const { first, ...at } = useLocalPages(rows.length);
   const put = (key: string, name: string, value: string) =>
     onChange(rows.map((r) => (r.key === key ? { ...r, [name]: value } : r)));
   const used = fields.filter((f) => !f.show || rows.some(f.show));
@@ -140,7 +136,7 @@ export function Rows<T extends { key: string }>({
           onClick={() => {
             onChange([...rows, make(`new-${made}`)]);
             setMade(made + 1);
-            setPage(Math.ceil((rows.length + 1) / PAGE_ROWS));
+            at.setPage(Math.ceil((rows.length + 1) / PAGE_ROWS));
           }}
           className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary hover:underline"
         >
@@ -148,31 +144,7 @@ export function Rows<T extends { key: string }>({
           {W.addRow}
           <span className="sr-only">{`: ${label}`}</span>
         </button>
-        {pages > 1 ? (
-          <nav aria-label={words.lists.pages(label)} className="flex items-center gap-1">
-            <button
-              type="button"
-              className={KEY}
-              disabled={page === 1}
-              aria-label={words.lists.previous}
-              onClick={() => setPage(page - 1)}
-            >
-              <ChevronLeft className="size-4" aria-hidden="true" />
-            </button>
-            <span role="status" className="text-sm text-ink-soft tabular-nums">
-              {words.lists.pageOf(page, pages)}
-            </span>
-            <button
-              type="button"
-              className={KEY}
-              disabled={page === pages}
-              aria-label={words.lists.next}
-              onClick={() => setPage(page + 1)}
-            >
-              <ChevronRight className="size-4" aria-hidden="true" />
-            </button>
-          </nav>
-        ) : null}
+        <LocalPages label={label} {...at} />
       </div>
     </div>
   );

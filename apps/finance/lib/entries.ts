@@ -47,7 +47,10 @@ function idFrom(text: string): string {
 }
 
 /** Somebody who was typed in the form gets into the list, unless that name is there already. */
-async function contactOf(db: FinanceDb, d: Entry): Promise<string | undefined> {
+export async function contactOf(
+  db: FinanceDb,
+  d: Pick<Entry, "id" | "counterparty_id" | "contact_name" | "type">,
+): Promise<string | undefined> {
   if (d.counterparty_id !== "new") return d.counterparty_id || undefined;
   const name = d.contact_name;
   if (!name) throw new FieldError("contact_name", E.name);

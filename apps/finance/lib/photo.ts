@@ -2,11 +2,11 @@
 const LONGEST = 1800;
 
 /** The same photo, small enough to send. A PDF, and what this browser cannot open, stays as it is. */
-export async function smallPhoto(file: File): Promise<File> {
+export async function smallPhoto(file: File, longest = LONGEST): Promise<File> {
   if (!file.type.startsWith("image/")) return file;
   try {
     const picture = await createImageBitmap(file, { imageOrientation: "from-image" });
-    const scale = Math.min(1, LONGEST / Math.max(picture.width, picture.height));
+    const scale = Math.min(1, longest / Math.max(picture.width, picture.height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(picture.width * scale));
     canvas.height = Math.max(1, Math.round(picture.height * scale));

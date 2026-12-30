@@ -992,6 +992,40 @@ The plan with the open decisions, each with my suggestion, is in [finance-plan.m
 
 **FINANCE-43. A new name in the form for money becomes a customer or supplier.** If that name is there already, the same one is used.
 
+**FINANCE-44. Tax is rounded once for each rate of an invoice.** The lines share it, so they always add up to the cent. "For every line" is a setting, because some accountants ask for it.
+
+**FINANCE-45. An invoice uses the percentage of its own day.** A new percentage gets a first day. Older invoices never change.
+
+**FINANCE-46. A discount belongs to a line, not to the whole invoice.** That way the tax and the sales figures are always right. Ten percent off everything is ten percent on each line.
+
+**FINANCE-47. A finished invoice never changes.** A mistake is put right with a credit note, or the invoice is cancelled while nothing is paid. Both stay in the list with their numbers.
+
+**FINANCE-48. A credit note first lowers what is still to pay.** What was paid already becomes credit of the customer. Money can only be given back from that credit, so nobody can give back more than there is.
+
+**FINANCE-49. A deposit or a payment that is too high is kept as credit.** The form asks first. Credit is not income until it is used for an invoice.
+
+**FINANCE-50. A payment in another currency is for one invoice at a time.** You write how much of the invoice it pays. For several invoices, write several payments.
+
+**FINANCE-51. Every sent document keeps its look, its names and the ways to pay.** A new logo or a new bank account changes only new ones.
+
+**FINANCE-52. New payment details need a second person.** The Owner writes them down and the accountant confirms them, because a wrong number sends the money of customers to somebody else. An Owner who works alone can switch this off, and that is written in the log.
+
+**FINANCE-53. A document is sent with a private link.** The link is made only when you ask for it, ends after 90 days (a setting) and can be closed at any time. The server keeps only a fingerprint of it, so nobody can read the links from the database.
+
+**FINANCE-54. "I have paid" on that page is only a message.** It books nothing. You look in your account first and write the payment down. "Opened" is counted only when the page is really shown, not when a chat makes a small picture of it.
+
+**FINANCE-55. The Owner decides which staff may sell.** They write quotes and invoices and take payments. They cannot cancel, credit or give money back.
+
+**FINANCE-56. The number of a tax office can be written on an invoice once.** With its QR code, if there is one. Sending invoices to a tax office by itself is not part of this.
+
+**FINANCE-57. The Enter key saves an invoice for later.** Only the button "Finish and send" gives it its number.
+
+**FINANCE-58. When saving fails, the form keeps everything you typed.** Before, a lost connection opened an error page and the words were gone. This was so in every form of Finance. The other products probably have the same fault, because they share the form. It is on the list for them.
+
+**FINANCE-59. Two free fonts are part of the app,** so every PDF looks the same on every computer. Arabic, Amharic and Chinese letters are not in them, so names in those letters are not printed yet.
+
+**FINANCE-60. In the demo the settings of selling can be tried but are not saved,** so no visitor sees the logo or the bank details of another one.
+
 ## What Claude always leaves to you
 
 - Spending money

@@ -9,14 +9,8 @@ import { CARD } from "@/components/card";
 import { minorOf } from "@/lib/amounts";
 import { showFor } from "@/lib/show";
 import { words } from "@/words";
-import {
-  AmountField,
-  type Choice,
-  type MoneyPlace,
-  PersonField,
-  PlaceOptions,
-  RateInput,
-} from "./fields";
+import { AmountField, type MoneyPlace, PersonField, PlaceOptions, RateInput } from "./fields";
+import { type Choice } from "./options";
 
 const W = words.money;
 const SHEET = `${CARD} grid max-w-3xl gap-x-4 gap-y-5 p-4 sm:grid-cols-2 sm:p-6`;

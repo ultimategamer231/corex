@@ -12,6 +12,7 @@ import { demoInstance } from "@/lib/demo";
 import { loadWaitingWork } from "@/lib/home";
 import { getSettings } from "@/lib/org";
 import { hasAnyRole, OWNER, roleLabel } from "@/lib/roles";
+import { maySell } from "@/lib/selling";
 import { getSession } from "@/lib/session";
 import { menuFor, type Waiting } from "@/lib/shell";
 import { canSwitch, FOLD_COOKIE, VIEW_COOKIE, viewCookie, viewFor } from "@/lib/view";
@@ -33,14 +34,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     const work = await loadWaitingWork();
     const drafts = work.payrolls.filter((p) => p.status === "draft").length;
     waiting = {
-      invoices: { count: work.late.count, label: words.menu.waiting.overdue, wrong: true },
+      invoices:
+        work.messages > 0
+          ? { count: work.messages, label: words.menu.waiting.messages }
+          : { count: work.late.count, label: words.menu.waiting.overdue, wrong: true },
       payroll: {
         count: hasAnyRole(roles, OWNER) ? drafts : 0,
         label: words.menu.waiting.payrolls,
       },
     };
   }
-  const menu = (of: "owner" | "accountant" | "staff") => menuFor(of, roles, waiting);
+  const sells = await maySell();
+  const menu = (of: "owner" | "accountant" | "staff") => menuFor(of, roles, waiting, sells);
   return (
     <>
       <Opener style="work" />

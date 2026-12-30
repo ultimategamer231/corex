@@ -56,6 +56,11 @@ export const home = {
   payPayrollAbout: "Pay it and write down from which account.",
   lateInvoices: (n: number) => (n === 1 ? "1 invoice is late" : `${n} invoices are late`),
   lateAbout: (amount: string) => `${amount} should have been paid`,
+  saidPaid: (n: number) => (n === 1 ? "1 customer says they paid" : `${n} customers say they paid`),
+  saidPaidAbout: "Look in your account, then write the payment down.",
+  payDetails: (n: number) =>
+    n === 1 ? "New payment details to confirm" : `${n} new payment details to confirm`,
+  payDetailsAbout: "Compare them before they stand on your invoices.",
   drafts: (n: number) => (n === 1 ? "1 invoice is not finished" : `${n} invoices are not finished`),
   draftsAbout: "Customers have not received them yet.",
   rateOf: (month: string) => `Exchange rate at the end of ${month}`,

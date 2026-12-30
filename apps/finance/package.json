@@ -43,6 +43,7 @@
     "jsdom": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
+    "unpdf": "1.9.1",
     "vitest": "catalog:"
   }
 }

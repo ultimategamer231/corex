@@ -9,7 +9,7 @@ import {
   setWidth,
   widths,
 } from "../helpers";
-import { open, signInAs } from "./helpers";
+import { open, signInAs, withoutTax } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -93,8 +93,8 @@ test("money moves between two currencies, with a fee", async ({ page }) => {
   await signInAs(page, "accountant");
   await open(page, "/transactions/new?type=transfer");
   const form = page.getByRole("form");
-  await form.getByLabel(/^From/).selectOption({ label: "Bank account (USD) (USD)" });
-  await form.getByLabel(/^To/).selectOption({ label: "Mobile money (LRD) (LRD)" });
+  await form.getByLabel(/^From/).selectOption({ label: "Bank account (USD)" });
+  await form.getByLabel(/^To/).selectOption({ label: "Mobile money (LRD)" });
   await form.getByRole("textbox", { name: "Amount", exact: true }).fill("100");
   await form.getByLabel(/^Fee/).fill("1.50");
   await form.getByRole("button", { name: "Save US$100.00" }).click();
@@ -180,16 +180,16 @@ test("a customer has a page with a statement, on paper and in Excel too", async 
   await page.getByRole("link", { name: "New invoice" }).click();
   await page.waitForLoadState("networkidle");
   const create = page.getByRole("form", { name: "New invoice" });
-  await expect(create.getByLabel("Customer").locator("option:checked")).toHaveText(name);
-  await create.getByRole("button", { name: "Create draft" }).click();
-  await page.waitForLoadState("networkidle");
-  const line = page.getByRole("form", { name: "Add a line" });
-  await line.getByLabel("Description").fill("Rice");
-  await line.getByLabel("Unit price (USD)").fill("75.25");
-  await line.getByRole("button", { name: "Add line" }).click();
-  await expect(page.getByRole("row", { name: /^Total/ })).toContainText("US$75.25");
-  await page.getByRole("button", { name: "Issue invoice" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Issue invoice" }).click();
+  await expect(
+    create.getByRole("combobox", { name: "Customer" }).locator("option:checked"),
+  ).toHaveText(name);
+  await page.getByLabel("Item, line 1").fill("Rice");
+  await page.getByLabel("Price, line 1").fill("75.25");
+  await withoutTax(page);
+  await expect(create.locator("dl")).toContainText("US$75.25");
+  await create.getByRole("button", { name: "Finish and send" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { level: 1, name: /Invoice INV-/ })).toBeVisible();
 
   await open(page, `/counterparties?name=${encodeURIComponent(name)}`);

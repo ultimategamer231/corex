@@ -22,6 +22,9 @@ export type OwnerHome = {
 export type WaitingWork = {
   late: { count: number; base: number };
   drafts: number;
+  /** Customers who wrote "I have paid", and payment details to confirm. */
+  messages: number;
+  pay_details: number;
   payrolls: { id: string; month: string; status: "draft" | "approved"; people: number }[];
   /** Months that are over and still need a rate for foreign money (FIN-63). */
   values: string[];

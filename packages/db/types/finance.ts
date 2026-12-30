@@ -3492,6 +3492,13 @@ export type Database = {
       next_code: { Args: { p_from: number; p_to: number }; Returns: string };
       next_document_number: { Args: { p_kind: string }; Returns: number };
       next_number: { Args: { p_name: string }; Returns: number };
+      next_numbers: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          kind: string;
+          next: number;
+        }[];
+      };
       number_sales_invoice: {
         Args: {
           p_date: string;
