@@ -29,6 +29,7 @@ export const lists = {
   previous: "Previous",
   next: "Next",
   page: (n: number) => `Page ${n}`,
+  pageOf: (page: number, pages: number) => `Page ${page} of ${pages}`,
 };
 
 /** Shown for a page that is not on the device, without internet. */

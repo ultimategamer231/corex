@@ -38,6 +38,10 @@ describe("FIN-15 any currency", () => {
   it("reads and writes numbers the way of the country", () => {
     const comma = { thousands: ".", decimal: "," };
     expect(parseAmount("1.250,50", "EUR", comma)).toBe(125050n);
+    // A sign for thousands is not a decimal sign: this would be a hundred times too much.
+    expect(() => parseAmount("12,50", "USD")).toThrow();
+    expect(() => parseAmount("12.50", "EUR", comma)).toThrow();
+    expect(parseAmount("12,50,000", "INR")).toBe(125000000n);
     expect(amountText(125050, "EUR", comma)).toBe("1.250,50");
   });
 

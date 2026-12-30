@@ -1,5 +1,7 @@
 "use server";
 
+import type { ContactKind } from "@/lib/contacts";
+import { words } from "@/words";
 import type { SearchHit } from "@corex/ui/shell";
 import { rows } from "@corex/product/queries";
 import { invoiceName } from "@/lib/invoice-name";
@@ -39,8 +41,8 @@ export async function searchAll(text: string): Promise<SearchHit[]> {
     kind: "party",
     id: c.id,
     title: c.name,
-    detail: c.type === "vendor" ? "Vendor" : c.type === "both" ? "Customer and vendor" : "Customer",
-    href: "/counterparties",
+    detail: words.contacts.kinds[c.type as ContactKind],
+    href: `/counterparties/${c.id}`,
   }));
   if (memberHas(member, MANAGER)) {
     const number = /^\d+$/.test(term) ? Number(term) : null;

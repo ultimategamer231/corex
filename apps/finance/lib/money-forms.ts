@@ -1,0 +1,88 @@
+import { rows } from "@corex/product/queries";
+import { todayIso } from "@corex/product/format";
+import type { Choice, MoneyPlace } from "@/components/money/fields";
+import { forInput } from "./amounts";
+import { getBusiness } from "./business";
+import { maxReceiptBytes } from "./files";
+import { loadAccounts, loadCategories, loadCounterparties, loadStaffMoney } from "./finance";
+import { getSettings } from "./org";
+import type { FinanceDb } from "./supabase";
+
+/** Where money can come from or go to. Money with staff only where it makes sense (FIN-72). */
+export async function loadPlaces(db: FinanceDb, staff: boolean): Promise<MoneyPlace[]> {
+  const [own, held] = await Promise.all([loadAccounts(db), staff ? loadStaffMoney(db) : []]);
+  return [
+    ...own
+      .filter((a) => a.active)
+      .map(({ id, name, currency }) => ({ id, name, currency, staff: false })),
+    ...held.map((h) => ({ id: h.id, name: h.person, currency: h.currency, staff: true })),
+  ];
+}
+
+/** The box this person used last, so most people never have to choose it. */
+export async function usualPlace(db: FinanceDb, userId: string, places: MoneyPlace[]) {
+  const last = rows(
+    await db
+      .from("money_entries")
+      .select("account_id")
+      .eq("created_by", userId)
+      .eq("for_kind", "direct")
+      .order("created_at", { ascending: false })
+      .limit(1),
+  );
+  const own = places.filter((p) => !p.staff);
+  return own.find((p) => p.id === last[0]?.account_id)?.id ?? own[0]?.id ?? "";
+}
+
+export async function loadFormBasics() {
+  const [business, settings] = await Promise.all([getBusiness(), getSettings()]);
+  return {
+    main: business.main_currency,
+    country: business.country,
+    today: todayIso(settings.timezone),
+  };
+}
+
+export async function loadMoneyChoices(db: FinanceDb, kind: "in" | "out", keep: string[] = []) {
+  const [categories, contacts] = await Promise.all([loadCategories(db), loadCounterparties(db)]);
+  const wanted = kind === "in" ? "income" : "cost";
+  return {
+    categories: categories
+      .filter((c) => c.type === wanted && (c.active || keep.includes(c.id)))
+      .map(({ id, name }): Choice => ({ id, name })),
+    people: contacts
+      .filter(
+        (c) =>
+          keep.includes(c.id) || (c.active && c.type !== (kind === "in" ? "vendor" : "customer")),
+      )
+      .map(({ id, name }): Choice => ({ id, name })),
+    maxMb: maxReceiptBytes() / 1_000_000,
+  };
+}
+
+/** One entry with everything its page and its correction need. */
+export async function loadEntry(db: FinanceDb, id: string) {
+  const [entry, next] = await Promise.all([
+    db
+      .from("money_entries")
+      .select(
+        "id, kind, for_kind, entry_date, account_id, to_account_id, amount_minor, currency, rate, rate_divides, base_minor, to_amount_minor, to_currency, fee_minor, contact_id, memo, reference, status, void_reason, voided_at, replaces_id, account:accounts!money_entries_account_id_fkey(name), to_account:accounts!money_entries_to_account_id_fkey(name), money_entry_parts(line_no, account_id, amount_minor, chart_accounts(name)), counterparties(name), money_files(file_id), sales_payments(allocations(invoice_id))",
+      )
+      .eq("id", id)
+      .maybeSingle()
+      .then(rows),
+    db.from("money_entries").select("id").eq("replaces_id", id).maybeSingle().then(rows),
+  ]);
+  if (!entry) return null;
+  return {
+    ...entry,
+    kind: entry.kind as "in" | "out" | "transfer",
+    parts: entry.money_entry_parts.sort((a, b) => a.line_no - b.line_no),
+    invoiceId: entry.sales_payments?.allocations[0]?.invoice_id,
+    replacedBy: next?.id,
+  };
+}
+export type EntryDetails = NonNullable<Awaited<ReturnType<typeof loadEntry>>>;
+
+export const typed = (minor: number | null, currency: string | null, country: string) =>
+  minor === null || currency === null ? "" : forInput(Number(minor), currency, country);

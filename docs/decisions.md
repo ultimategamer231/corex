@@ -968,6 +968,30 @@ The plan with the open decisions, each with my suggestion, is in [finance-plan.m
 
 **FINANCE-31. A new client's owner answers six questions first.** Kind of business, country, time zone, main currency, first month of the business year and the first day of the books. Until then nobody can enter anything.
 
+**FINANCE-32. Money you give to staff is not a cost yet.** It is shown under "Money with staff" until receipts or change come back. If a receipt is higher than what they got, the page says what you owe them. People without a sign-in are written down by name.
+
+**FINANCE-33. Moving money between two currencies keeps both amounts you counted.** The exchange rate comes out of them. A fee of the bank or mobile money is written down as a cost.
+
+**FINANCE-34. Foreign money gets its new value at the end of each month.** One yellow box asks for the rate of the last day and books the difference. Open invoices in another currency are valued on the same day, and that part goes back the next day. If somebody adds an entry to such a month later, the difference corrects itself.
+
+**FINANCE-35. Correcting an entry cancels the old one and saves a new one.** Both stay in the history and point to each other. Only the owner, an admin or the accountant can do it, and a reason is needed. If the month is closed, the new entry goes into the open month.
+
+**FINANCE-36. Starting balances are booked once.** They come from a file or are typed in. Both sides must be equal to the cent, and what customers owe comes from the list of unpaid invoices. Old invoices keep their old numbers. They can be taken back as long as no old invoice was paid. What you owe suppliers comes with the bills (block F6).
+
+**FINANCE-37. A file that is brought in is only read.** Excel and CSV, at most 3 MB and 2,000 rows. The rows are shown first and nothing is saved until you press the button. Rows that cannot be read are listed with the reason.
+
+**FINANCE-38. A customer's statement leaves out what was cancelled on the same day.** For the customer it never happened. A later cancellation is shown.
+
+**FINANCE-39. Only the owner allows a device to work without internet, and can block it.** Each device has its own letter, which is never used again. Its invoices are numbered INV-A-000001, those of the office INV-000042. A number can be missing after a crash, but it is never given twice.
+
+**FINANCE-40. Work from a device is stored first and then booked, one after the other.** What cannot be booked, for example because the month is closed, waits with its reason. Nothing is lost silently.
+
+**FINANCE-41. The copy of the books on a device is locked with a key and removed when you sign out.** The fingerprint or password in front of it comes with the second release. Until then this part stays switched off for clients.
+
+**FINANCE-42. Staff see how to reach a customer, but not what the customer owes.** They also see only the entries they wrote down and only the money they hold themselves.
+
+**FINANCE-43. A new name in the form for money becomes a customer or supplier.** If that name is there already, the same one is used.
+
 ## What Claude always leaves to you
 
 - Spending money

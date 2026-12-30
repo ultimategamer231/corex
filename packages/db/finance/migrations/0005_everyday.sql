@@ -330,6 +330,31 @@ $$;
 
 -- Customers and suppliers (FIN-83) -------------------------------------------------------------------
 
+-- Whom money can be given to: everybody who signs in here. An accountant may not read the
+-- memberships themselves, only the names.
+create function {{schema}}.staff_list()
+returns table (user_id uuid, name text)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform {{schema}}.require_office();
+  return query select m.user_id, trim(m.display_name) from {{schema}}.memberships m
+    where m.status = 'active' order by lower(trim(m.display_name)), m.user_id;
+end;
+$$;
+
+-- What people hold now. The office sees everybody, a person only what is theirs.
+create function {{schema}}.staff_money()
+returns table (id uuid, person text, holder uuid, currency text, balance bigint, base bigint)
+language sql stable security definer set search_path = '' as $$
+  select a.id, a.holder_name, a.holder_id, a.currency,
+    coalesce(sum(l.debit_minor - l.credit_minor), 0)::bigint,
+    coalesce(sum(l.base_debit_minor - l.base_credit_minor), 0)::bigint
+  from {{schema}}.accounts a left join {{schema}}.journal_lines l on l.account_id = a.id
+  where a.type = 'staff' and ({{schema}}.can_read_books()
+    or ({{schema}}.is_member() and a.holder_id = (select auth.uid())))
+  group by a.id order by lower(a.holder_name), a.id;
+$$;
+
 alter table {{schema}}.counterparties
   add column address text check (length(address) <= 300),
   add column tax_number text check (length(tax_number) <= 60),
@@ -583,6 +608,8 @@ create policy starting_balances_read on {{schema}}.starting_balances for select 
 select {{schema}}.enable_audit('{{schema}}.starting_balances');
 
 grant execute on function {{schema}}.give_money(uuid, date, uuid, bigint, uuid, text, text, numeric, boolean) to authenticated, service_role;
+grant execute on function {{schema}}.staff_money() to authenticated, service_role;
+grant execute on function {{schema}}.staff_list() to authenticated, service_role;
 grant execute on function {{schema}}.correct_money(uuid, text, jsonb) to authenticated, service_role;
 grant execute on function {{schema}}.value_month(date, jsonb) to authenticated, service_role;
 grant execute on function {{schema}}.months_to_value() to authenticated, service_role;

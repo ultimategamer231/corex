@@ -13,13 +13,14 @@ const PNG = Buffer.from(
 );
 
 async function addAccount(page: Page, name: string, opening: string) {
+  await open(page, "/accounts/new");
   const form = page.getByRole("form", { name: "Add an account" });
   await form.getByLabel("Name").fill(name);
-  await form.getByLabel("Type").selectOption("Cash");
+  await form.getByLabel("Kind").selectOption("Cash");
   await form.getByLabel("Currency").selectOption("USD");
-  await form.getByLabel("Opening balance").fill(opening);
-  await form.getByRole("button", { name: "Add account" }).click();
-  await expect(form.getByText(`Account ${name} added.`)).toBeVisible();
+  await form.getByLabel("How much is in it on the first day").fill(opening);
+  await form.getByRole("button", { name: "Add an account" }).click();
+  await expect(page).toHaveURL(/\/accounts\?done=added/);
 }
 
 async function record(
@@ -31,18 +32,18 @@ async function record(
   const form = page.getByRole("form");
   const select = (name: string) => form.getByRole("combobox", { name, exact: true });
   await form.getByRole("textbox", { name: "Amount" }).fill(fields.amount);
-  await select(type === "transfer" ? "From account" : "Account").selectOption({
-    label: `${fields.account} (USD)`,
-  });
-  if (fields.to) await select("To account").selectOption({ label: `${fields.to} (USD)` });
-  if (fields.category) await select("Category").selectOption({ label: fields.category });
+  const from = { income: "Paid into", expense: "Paid from", transfer: "From" }[type];
+  await select(from).selectOption({ label: `${fields.account} (USD)` });
+  if (fields.to) await select("To").selectOption({ label: `${fields.to} (USD)` });
+  if (fields.category) await select("What it was for").selectOption({ label: fields.category });
   if (fields.receipt) {
     await form
-      .getByLabel("Receipt photo")
+      .getByLabel("Receipt photo", { exact: true })
       .setInputFiles({ name: "receipt.png", mimeType: "image/png", buffer: PNG });
+    await expect(form.getByRole("img", { name: "Receipt photo, page 1" })).toBeVisible();
   }
-  await form.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Entry saved.")).toBeVisible();
+  await form.getByRole("button", { name: /^Save US\$/ }).click();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
 }
 
 async function statementClosing(page: Page, account: string): Promise<string> {
@@ -57,7 +58,6 @@ async function statementClosing(page: Page, account: string): Promise<string> {
 
 test("the Owner creates two accounts", async ({ page }) => {
   await signInAs(page, "owner");
-  await open(page, "/accounts");
   await addAccount(page, "E2E Cash", "100");
   await addAccount(page, "E2E Bank", "0");
   await expect(page.getByRole("row", { name: /E2E Cash/ })).toContainText("US$100.00");
@@ -81,17 +81,17 @@ test("income, an expense with a receipt photo and a transfer update the balances
   await expect(page.getByRole("row", { name: /E2E Bank/ })).toContainText("US$200.00");
 });
 
-test("voiding an entry books it back and restores the balance", async ({ page }) => {
+test("cancelling an entry books it back and restores the balance", async ({ page }) => {
   await signInAs(page, "owner");
   await record(page, "expense", {
     amount: "35",
     account: "E2E Cash",
     category: "Transport and travel",
   });
-  await confirm(page, "Void entry", "Void entry", "Entered by mistake");
-  await expect(page.getByText("Void: Entered by mistake")).toBeVisible();
-  await expect(page.getByText(/^Booked back on \d/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Void entry" })).toHaveCount(0);
+  await confirm(page, "Cancel entry", "Cancel entry", "Entered by mistake");
+  await expect(page.getByText("Cancelled", { exact: true })).toBeVisible();
+  await expect(page.getByText("Entered by mistake")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cancel entry" })).toHaveCount(0);
   await open(page, "/accounts");
   await expect(page.getByRole("row", { name: /E2E Cash/ })).toContainText("US$280.00");
 });
@@ -145,8 +145,8 @@ test("an invoice is issued and partly paid into an account", async ({ page }) =>
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, "/invoices");
   const cards = page.getByRole("list", { name: "Invoices" });
-  await expect(cards.getByRole("listitem").first()).toContainText("Kollie Supermarket");
-  await expect(cards.getByRole("listitem").first()).toContainText("Part paid");
+  const card = cards.getByRole("listitem").filter({ hasText: "Kollie Supermarket" }).first();
+  await expect(card).toContainText("Part paid");
   await expect(page.getByRole("region", { name: "Invoices" })).toBeHidden();
 });
 
@@ -209,5 +209,5 @@ test("Staff record entries but cannot reach payroll, reports or exports (FIN-07)
   }
   await open(page, "/transactions");
   await expect(page.getByRole("link", { name: "Office supplies" })).toHaveCount(1);
-  await expect(page.getByRole("link", { name: "Rent" })).toHaveCount(0);
+  await expect(page.getByRole("row", { name: /Rent/ })).toHaveCount(0);
 });

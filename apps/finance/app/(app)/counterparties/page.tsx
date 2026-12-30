@@ -1,134 +1,141 @@
+import { buttonVariants } from "@corex/ui/components/button";
 import { Input } from "@corex/ui/components/input";
+import { Label } from "@corex/ui/components/label";
+import { Select } from "@corex/ui/components/select";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Card } from "@/components/card";
+import { Filters } from "@/components/filters";
 import { PageHeader } from "@/components/page-head";
 import { Pages } from "@/components/pages";
-import { Select } from "@corex/ui/components/select";
+import { State } from "@/components/state";
 import { Table, TableScroll, Td, Th } from "@/components/table";
-import type { Metadata } from "next";
-import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
-import { Section } from "@corex/product/components/section";
-import { COUNTERPARTY_TYPES, type CounterpartyRow, loadCounterparties } from "@/lib/finance";
-import { pageFrom, pageOf } from "@/lib/pages";
-import { pageHref } from "@/lib/read-page";
+import { getShow } from "@/lib/business";
+import { type ContactKind, openFor } from "@/lib/contacts";
+import { pageFrom } from "@/lib/pages";
+import { pageHref, readPage } from "@/lib/read-page";
 import { MANAGER, RECORDERS } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
-import { createCounterparty, updateCounterparty } from "./actions";
+import { words } from "@/words";
 
-export const metadata: Metadata = { title: "Customers and vendors" };
+const W = words.contacts;
+export const metadata: Metadata = { title: W.title };
 
-function Fields({ c }: { c?: CounterpartyRow }) {
-  const id = (name: string) => (c ? `${name}-${c.id}` : name);
-  return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <FormField name="name" label="Name" id={id("name")} required>
-        <Input defaultValue={c?.name} />
-      </FormField>
-      <FormField name="type" label="Type" id={id("type")} required>
-        <Select defaultValue={c?.type ?? ""}>
-          <option value="">Choose the type</option>
-          {Object.entries(COUNTERPARTY_TYPES).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </Select>
-      </FormField>
-      <FormField name="phone" label="Phone" id={id("phone")}>
-        <Input type="tel" defaultValue={c?.phone ?? ""} />
-      </FormField>
-      <FormField name="email" label="Email" id={id("email")}>
-        <Input type="email" defaultValue={c?.email ?? ""} />
-      </FormField>
-    </div>
-  );
-}
+const SHOW = { customer: W.kinds.customer, vendor: W.kinds.vendor, hidden: W.notUsed };
+type Props = { searchParams: Promise<Partial<Record<"name" | "kind" | "page", string>>> };
 
-type Props = { searchParams: Promise<{ page?: string }> };
-
-export default async function CounterpartiesPage({ searchParams }: Props) {
+export default async function ContactsPage({ searchParams }: Props) {
   const { supabase, member } = await requireRoles(RECORDERS);
-  const manager = memberHas(member, MANAGER);
-  const page = pageFrom((await searchParams).page);
-  const list = await loadCounterparties(supabase);
+  const office = memberHas(member, MANAGER);
+  const [params, show] = await Promise.all([searchParams, getShow()]);
+  const name = (params.name ?? "").trim().slice(0, 80);
+  const kind = (Object.keys(SHOW) as (keyof typeof SHOW)[]).find((k) => k === params.kind);
+  const { list, total, page } = await readPage(pageFrom(params.page), (from, to) => {
+    let query = supabase
+      .from("counterparties")
+      .select("id, name, type, phone, email, active", { count: "exact" })
+      .eq("active", kind !== "hidden");
+    // What a person types is a text here, never a pattern.
+    if (name) query = query.ilike("name", `%${name.replace(/[\\%_]/g, "\\$&")}%`);
+    if (kind === "customer" || kind === "vendor") query = query.in("type", [kind, "both"]);
+    return query.order("name").order("id").range(from, to);
+  });
+  const open = office
+    ? await openFor(
+        supabase,
+        list.map((c) => c.id),
+      )
+    : new Map<string, never>();
+  const chosen = Boolean(name || kind);
   return (
     <>
       <PageHeader
-        title="Customers and vendors"
-        description="People and businesses you buy from or sell to."
+        title={W.title}
+        description={W.about}
+        actions={
+          <Link href="/counterparties/new" className={buttonVariants({ variant: "accent" })}>
+            {W.add}
+          </Link>
+        }
       />
-      <div className="flex flex-col gap-10">
-        {list.length === 0 ? (
-          <p className="text-muted">None yet. Add your first customer or vendor below.</p>
-        ) : (
-          <TableScroll
-            label="Customers and vendors"
-            foot={
-              <Pages
-                label="Customers and vendors"
-                page={page}
-                total={list.length}
-                hrefFor={pageHref("/counterparties", {})}
-              />
-            }
-          >
-            <Table>
-              <thead>
-                <tr>
-                  <Th>Name</Th>
-                  <Th>Type</Th>
-                  <Th>Contact</Th>
-                  {manager ? (
-                    <Th>
-                      <span className="sr-only">Edit</span>
-                    </Th>
+      <Filters label={W.filter}>
+        <div className="flex w-60 max-w-full flex-col gap-1.5">
+          <Label htmlFor="name">{W.search}</Label>
+          <Input id="name" name="name" type="search" defaultValue={name} maxLength={80} />
+        </div>
+        <div className="flex w-48 flex-col gap-1.5">
+          <Label htmlFor="kind">{W.kind}</Label>
+          <Select id="kind" name="kind" defaultValue={kind ?? ""}>
+            <option value="">{W.everybody}</option>
+            {Object.entries(SHOW).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </Filters>
+      {list.length === 0 ? (
+        <Card className="p-6">
+          <h2 className="font-display text-[19px] font-bold">{chosen ? W.noneHere : W.none}</h2>
+          {chosen ? null : <p className="mt-1 text-muted">{W.noneAbout}</p>}
+        </Card>
+      ) : (
+        <TableScroll
+          label={W.title}
+          foot={
+            <Pages
+              label={W.title}
+              page={page}
+              total={total}
+              hrefFor={pageHref("/counterparties", { name, kind })}
+            />
+          }
+        >
+          <Table>
+            <thead>
+              <tr>
+                <Th>{W.name}</Th>
+                <Th className="max-md:hidden">{W.kind}</Th>
+                <Th className="max-sm:hidden">{W.contact}</Th>
+                {office ? <Th numeric>{W.owes}</Th> : null}
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((c) => (
+                <tr key={c.id}>
+                  <Td className="py-1">
+                    <Link
+                      href={`/counterparties/${c.id}`}
+                      className="inline-flex min-h-11 min-w-11 items-center font-medium text-primary underline-offset-[3px] hover:underline"
+                    >
+                      {c.name}
+                    </Link>
+                    {c.active ? null : (
+                      <State look="quiet" className="ml-2">
+                        {W.hidden}
+                      </State>
+                    )}
+                  </Td>
+                  <Td className="max-md:hidden">{W.kinds[c.type as ContactKind]}</Td>
+                  <Td className="text-ink-soft max-sm:hidden">
+                    {[c.phone, c.email].filter(Boolean).join(", ")}
+                  </Td>
+                  {office ? (
+                    <Td numeric className="whitespace-nowrap">
+                      {[...(open.get(c.id) ?? [])].map(([currency, { minor }]) => (
+                        <span key={currency} className="block">
+                          {show.money(minor, currency)}
+                        </span>
+                      ))}
+                    </Td>
                   ) : null}
                 </tr>
-              </thead>
-              <tbody>
-                {pageOf(list, page).map((c) => (
-                  <tr key={c.id}>
-                    <Td className="font-semibold">{c.name}</Td>
-                    <Td>{COUNTERPARTY_TYPES[c.type]}</Td>
-                    <Td>{[c.phone, c.email].filter(Boolean).join(", ") || "-"}</Td>
-                    {manager ? (
-                      <Td>
-                        <details>
-                          <summary className="min-h-11 cursor-pointer content-center font-semibold text-primary">
-                            Edit<span className="sr-only"> {c.name}</span>
-                          </summary>
-                          <ActionForm
-                            action={updateCounterparty}
-                            resetOnSuccess={false}
-                            aria-label={`Edit ${c.name}`}
-                            className="mt-2 w-[min(36rem,80vw)]"
-                          >
-                            <input type="hidden" name="id" value={c.id} />
-                            <Fields c={c} />
-                            <div>
-                              <SubmitButton size="sm">Save</SubmitButton>
-                            </div>
-                          </ActionForm>
-                        </details>
-                      </Td>
-                    ) : null}
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          </TableScroll>
-        )}
-        <Section title="Add a customer or vendor" id="add">
-          <ActionForm
-            action={createCounterparty}
-            aria-label="Add a customer or vendor"
-            className="max-w-3xl rounded-xl border border-border bg-background p-5"
-          >
-            <Fields />
-            <div>
-              <SubmitButton>Add</SubmitButton>
-            </div>
-          </ActionForm>
-        </Section>
-      </div>
+              ))}
+            </tbody>
+          </Table>
+        </TableScroll>
+      )}
     </>
   );
 }

@@ -1,37 +1,94 @@
 // Validation shared by the server actions and the offline forms (SPEC.md 10): an entry
 // saved on the device is checked with the same rules before and after sync.
 import { z } from "zod";
-import { isoDate, optionalText, uuid } from "@corex/product/fields";
-import { amountText } from "./finance";
+import { optionalText } from "@corex/product/fields";
+import { words } from "@/words";
+import { typedAmount } from "./amounts";
 import { rateDivides, rateText } from "./rates";
 
+const E = words.money.errors;
+const day = z.iso.date({ error: E.date });
+const account = z.uuid({ error: E.account });
+
+/** The parts of a split amount, as the form writes them: [{account, amount}] in JSON. */
+const parts = z
+  .string()
+  .optional()
+  .transform((v, ctx) => {
+    if (!v) return null;
+    const read = z
+      .array(z.object({ account: z.uuid(), amount: typedAmount }))
+      .min(1)
+      .max(50)
+      .safeParse(readJson(v));
+    if (read.success) return read.data;
+    ctx.addIssue({ code: "custom", message: E.partsAll });
+    return z.NEVER;
+  });
+function readJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+/** Money in or out. `type` keeps the words that devices already hold in their waiting work. */
 export const entrySchema = z
   .object({
     id: z.uuid(),
-    type: z.enum(["income", "expense", "transfer"]),
-    date: isoDate("the date"),
-    account_id: uuid("an account"),
-    to_account_id: z.string().optional(),
+    type: z.enum(["income", "expense"]),
+    date: day,
+    account_id: account,
+    /** All of it for one thing, or `parts`. */
     category_id: z.string().optional(),
+    parts,
     counterparty_id: z.string().optional(),
-    amount: amountText,
+    contact_name: optionalText.pipe(z.string().max(120).nullable()),
+    amount: typedAmount,
+    fx_rate: rateText,
+    fx_divides: rateDivides,
+    memo: optionalText,
+    reference: optionalText,
+  })
+  .superRefine((v, ctx) => {
+    if (!v.parts && !z.uuid().safeParse(v.category_id).success)
+      ctx.addIssue({ code: "custom", path: ["category_id"], message: E.category });
+    if (v.counterparty_id === "new" && !v.contact_name)
+      ctx.addIssue({ code: "custom", path: ["contact_name"], message: E.name });
+  });
+export type Entry = z.output<typeof entrySchema>;
+
+/** Money from one own account to another, or to a person of the staff. */
+export const moveSchema = z.object({
+  id: z.uuid(),
+  date: day,
+  account_id: account,
+  to_account_id: account,
+  amount: typedAmount,
+  to_amount: typedAmount.optional().or(z.literal("")),
+  fee: typedAmount.optional().or(z.literal("")),
+  fx_rate: rateText,
+  fx_divides: rateDivides,
+  memo: optionalText,
+});
+export type Move = z.output<typeof moveSchema>;
+
+export const giveSchema = z
+  .object({
+    id: z.uuid(),
+    date: day,
+    account_id: account,
+    person: z.string().optional(),
+    person_name: optionalText.pipe(z.string().max(80).nullable()),
+    amount: typedAmount,
     fx_rate: rateText,
     fx_divides: rateDivides,
     memo: optionalText,
   })
   .superRefine((v, ctx) => {
-    if (v.type === "transfer" && !z.uuid().safeParse(v.to_account_id).success)
-      ctx.addIssue({
-        code: "custom",
-        path: ["to_account_id"],
-        message: "Choose the account to transfer to",
-      });
-    if (v.type !== "transfer" && !z.uuid().safeParse(v.category_id).success)
-      ctx.addIssue({ code: "custom", path: ["category_id"], message: "Choose a category" });
+    if (v.person === "" || v.person === undefined)
+      ctx.addIssue({ code: "custom", path: ["person"], message: E.name });
+    if (v.person === "new" && !v.person_name)
+      ctx.addIssue({ code: "custom", path: ["person_name"], message: E.name });
   });
-
-/** Offline, only new income and expense entries are recorded; transfers need a connection. */
-export const offlineEntrySchema = entrySchema.refine((v) => v.type !== "transfer", {
-  path: ["type"],
-  message: "Transfers need a connection.",
-});

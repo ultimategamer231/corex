@@ -58,9 +58,17 @@ export const home = {
   lateAbout: (amount: string) => `${amount} should have been paid`,
   drafts: (n: number) => (n === 1 ? "1 invoice is not finished" : `${n} invoices are not finished`),
   draftsAbout: "Customers have not received them yet.",
+  rateOf: (month: string) => `Exchange rate at the end of ${month}`,
+  rateAbout: "Your foreign money needs it.",
+  staffHold: (n: number) =>
+    n === 1 ? "1 person still holds money" : `${n} people still hold money`,
+  staffHoldAbout: (amount: string, day: string) =>
+    `${amount} together, and nothing came back since ${day}.`,
   people: (n: number) => (n === 1 ? "1 person" : `${n} people`),
 
   // Staff
+  holding: "Money you hold",
+  holdingAbout: "Add a receipt for everything you buy with it.",
   yours: "What you wrote down",
   yoursAll: "All your entries",
   yoursNone: "Nothing yet. Start with money in or money out.",

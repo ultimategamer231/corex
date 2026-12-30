@@ -23,6 +23,10 @@ export type WaitingWork = {
   late: { count: number; base: number };
   drafts: number;
   payrolls: { id: string; month: string; status: "draft" | "approved"; people: number }[];
+  /** Months that are over and still need a rate for foreign money (FIN-63). */
+  values: string[];
+  /** Money people hold to buy something; `since`: the longest time nothing happened. */
+  staff: { people: number; base: number; since: string | null };
 };
 
 export async function loadOwnerHome(): Promise<OwnerHome> {

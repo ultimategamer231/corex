@@ -181,6 +181,7 @@ export async function OwnerHomePage({
             owner={hasAnyRole(member.roles, OWNER)}
             currency={currency}
             show={show}
+            today={home.today}
           />
           <WhoOwes home={home} currency={currency} show={show} />
         </div>

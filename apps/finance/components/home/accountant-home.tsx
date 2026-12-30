@@ -131,6 +131,7 @@ export async function AccountantHomePage({
           owner={hasAnyRole(member.roles, OWNER)}
           currency={currency}
           show={show}
+          today={today}
         />
       </div>
     </>

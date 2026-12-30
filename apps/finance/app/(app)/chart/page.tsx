@@ -1,8 +1,10 @@
 import { todayIso } from "@corex/product/format";
 import { selectAll } from "@corex/product/queries";
+import { buttonVariants } from "@corex/ui/components/button";
 import { Label } from "@corex/ui/components/label";
 import { Select } from "@corex/ui/components/select";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Filters } from "@/components/filters";
 import { PageHeader } from "@/components/page-head";
 import { Pages } from "@/components/pages";
@@ -56,7 +58,15 @@ export default async function ChartPage({ searchParams }: Props) {
     (kind === "asset" || kind === "cost" ? 1 : -1) * (balances.get(id) ?? 0);
   return (
     <>
-      <PageHeader title={W.chart} description={W.chartAbout(show.day(today), currency)} />
+      <PageHeader
+        title={W.chart}
+        description={W.chartAbout(show.day(today), currency)}
+        actions={
+          <Link href="/starting-balances" className={buttonVariants({ variant: "secondary" })}>
+            {words.starting.title}
+          </Link>
+        }
+      />
       <Filters label={W.show}>
         <div className="flex w-64 max-w-full flex-col gap-1.5">
           <Label htmlFor="type">{W.type}</Label>

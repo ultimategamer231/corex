@@ -19,33 +19,34 @@ test("an expense with a receipt photo recorded offline syncs once (OFF-01)", asy
   await signInAs(page, "staff");
   await open(page, "/transactions/new?type=expense");
   await context.setOffline(true);
-  const form = page.getByRole("form", { name: "Record an expense" });
+  const form = page.getByRole("form", { name: "Write down money out" });
   await form.getByRole("textbox", { name: "Amount" }).fill("15.75");
   await form
-    .getByRole("combobox", { name: "Account", exact: true })
+    .getByRole("combobox", { name: "Paid from", exact: true })
     .selectOption({ label: "Cash box (USD)" });
   await form
-    .getByRole("combobox", { name: "Category", exact: true })
+    .getByRole("combobox", { name: "What it was for", exact: true })
     .selectOption({ label: "Transport and travel" });
   await form.getByRole("textbox", { name: "Note" }).fill(memo);
 
   // Offline, photos are kept on the device only up to 2 MB.
-  await form.getByLabel("Receipt photo").setInputFiles({
-    name: "big.png",
-    mimeType: "image/png",
+  await form.getByLabel("Receipt photo", { exact: true }).setInputFiles({
+    name: "big.pdf",
+    mimeType: "application/pdf",
     buffer: Buffer.alloc(2_100_000, 1),
   });
-  await form.getByRole("button", { name: "Save" }).click();
+  await form.getByRole("button", { name: /^Save US\$15\.75$/ }).click();
   await expect(form.getByText("Offline, files can be up to 2 MB.")).toBeVisible();
 
+  await form.getByRole("button", { name: "Remove page 1" }).click();
   await form
-    .getByLabel("Receipt photo")
+    .getByLabel("Receipt photo", { exact: true })
     .setInputFiles({ name: "receipt.png", mimeType: "image/png", buffer: PNG });
-  await form.getByRole("button", { name: "Save" }).click();
-  await expect(form.getByText(/Expense saved on this device/)).toBeVisible();
-  const waiting = page.getByRole("region", { name: "Waiting to sync" });
-  await expect(waiting).toContainText("Expense of 15.75");
-  await expect(waiting).toContainText("with receipt photo");
+  await form.getByRole("button", { name: /^Save US\$15\.75$/ }).click();
+  await expect(form.getByText(/^Saved on this device/)).toBeVisible();
+  const waiting = page.getByRole("region", { name: "On this device, waiting for the internet" });
+  await expect(waiting).toContainText("Money out, 15.75");
+  await expect(waiting).toContainText("with a photo");
   await expect(waiting).toContainText("Pending sync");
 
   await context.setOffline(false);

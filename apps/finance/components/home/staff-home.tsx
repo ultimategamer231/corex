@@ -1,9 +1,11 @@
 import { rows } from "@corex/product/queries";
 import Link from "next/link";
-import { CardHead, MoreLink } from "@/components/card";
+import { StaffMoney } from "@/components/money/staff-money";
+import { Card, CardHead, MoreLink } from "@/components/card";
 import { numberLink } from "@/components/journal-table";
 import { Table, TableScroll, Td, Th } from "@/components/table";
 import { getShow } from "@/lib/business";
+import { loadStaffMoney } from "@/lib/finance";
 import type { Session } from "@/lib/session";
 import { words } from "@/words";
 import { Quick } from "./owner-home";
@@ -12,8 +14,9 @@ const W = words.home;
 
 /** Staff write down money in and out, and see only their own entries. */
 export async function StaffHomePage({ session }: { session: Session }) {
-  const [show, recent] = await Promise.all([
+  const [show, held, recent] = await Promise.all([
     getShow(),
+    loadStaffMoney(session.supabase),
     session.supabase
       .from("money_entries")
       .select(
@@ -28,6 +31,14 @@ export async function StaffHomePage({ session }: { session: Session }) {
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
       <Quick office={false} />
+      {held.length > 0 ? (
+        <Card aria-labelledby="holding-title">
+          <CardHead id="holding-title" title={W.holding} line>
+            <p className="w-full text-[15px] text-muted">{W.holdingAbout}</p>
+          </CardHead>
+          <StaffMoney rows={held} page={1} hrefFor={() => "/"} office={false} />
+        </Card>
+      ) : null}
       <TableScroll
         label={W.yours}
         head={

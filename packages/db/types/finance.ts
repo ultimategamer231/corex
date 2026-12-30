@@ -2529,6 +2529,24 @@ export type Database = {
         Args: { p_currency: string; p_name: string; p_user_id: string };
         Returns: string;
       };
+      staff_list: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          name: string;
+          user_id: string;
+        }[];
+      };
+      staff_money: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          balance: number;
+          base: number;
+          currency: string;
+          holder: string;
+          id: string;
+          person: string;
+        }[];
+      };
       start_books: {
         Args: {
           p_books_start: string;

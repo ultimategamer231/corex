@@ -3,14 +3,14 @@
 // as the server and kept on the device; the sync action records it when the connection
 // is back.
 import type { OfflineForm } from "@corex/product/offline-form";
-import { offlineEntrySchema } from "./schemas";
+import { words } from "@/words";
+import { entrySchema } from "./schemas";
 
 export const OFFLINE_FORMS = {
   entries: {
     table: "transactions",
-    schema: offlineEntrySchema,
-    saved: (raw) =>
-      `${raw.type === "income" ? "Income" : "Expense"} saved on this device. It is recorded when you are back online.`,
+    schema: entrySchema,
+    saved: () => words.money.savedOnDevice,
     maxFileBytes: 2_000_000,
   },
 } satisfies Record<string, OfflineForm>;

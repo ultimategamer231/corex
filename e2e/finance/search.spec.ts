@@ -24,7 +24,5 @@ test("search finds records and pages from the keyboard", async ({ page }) => {
   await box.fill("Kollie");
   await expect(results.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
   await box.press("Enter");
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Customers and vendors" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Kollie Supermarket" })).toBeVisible();
 });

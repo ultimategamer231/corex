@@ -14,10 +14,15 @@ import { createInvoice } from "../actions";
 
 export const metadata: Metadata = { title: "New invoice" };
 
-export default async function NewInvoicePage() {
+type Props = { searchParams: Promise<{ customer?: string }> };
+
+export default async function NewInvoicePage({ searchParams }: Props) {
+  const { customer } = await searchParams;
   const { supabase } = await requireRoles(MANAGER);
   const settings = await getSettings();
-  const customers = (await loadCounterparties(supabase)).filter((c) => c.type !== "vendor");
+  const customers = (await loadCounterparties(supabase)).filter(
+    (c) => c.type !== "vendor" && c.active,
+  );
   const due = new Date(Date.parse(`${todayIso(settings.timezone)}T00:00:00Z`) + 30 * 86_400_000)
     .toISOString()
     .slice(0, 10);
@@ -28,7 +33,7 @@ export default async function NewInvoicePage() {
         <p className="text-muted">
           Add a customer first on{" "}
           <Link className="font-semibold text-primary underline" href="/counterparties">
-            Customers and vendors
+            Customers and suppliers
           </Link>
           .
         </p>
@@ -42,7 +47,7 @@ export default async function NewInvoicePage() {
           <input type="hidden" name="id" value={crypto.randomUUID()} />
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField name="party_id" label="Customer" required>
-              <Select defaultValue="">
+              <Select defaultValue={customers.find((c) => c.id === customer)?.id ?? ""}>
                 <option value="">Choose a customer</option>
                 {customers.map((c) => (
                   <option key={c.id} value={c.id}>

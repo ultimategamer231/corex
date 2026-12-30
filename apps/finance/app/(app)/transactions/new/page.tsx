@@ -1,166 +1,88 @@
-import { Input } from "@corex/ui/components/input";
-import { PageHeader } from "@/components/page-head";
-import { Select } from "@corex/ui/components/select";
-import { Textarea } from "@corex/ui/components/textarea";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
+import { MoneyForm } from "@/components/money/money-form";
+import { GiveForm, MoveForm } from "@/components/money/move-forms";
+import { PageHeader } from "@/components/page-head";
 import { PendingEntries } from "@/components/pending";
-import { RateField } from "@/components/rate-field";
-import { loadAccounts, loadCategories, loadCounterparties } from "@/lib/finance";
-import { todayIso } from "@corex/product/format";
-import { maxReceiptBytes } from "@/lib/files";
-import { getSettings } from "@/lib/org";
+import { loadFormBasics, loadMoneyChoices, loadPlaces, usualPlace } from "@/lib/money-forms";
 import { MANAGER, RECORDERS } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
-import { recordEntry } from "../actions";
+import { loadStaffList } from "@/lib/staff";
+import { words } from "@/words";
 
-export const metadata: Metadata = { title: "Record an entry" };
+const W = words.money;
+export const metadata: Metadata = { title: W.title };
 
-const TITLES = {
-  income: "Record income",
-  expense: "Record an expense",
-  transfer: "Transfer between accounts",
-} as const;
-
-type Props = { searchParams: Promise<{ type?: string }> };
+const KINDS = { income: "in", expense: "out", transfer: "transfer", give: "give" } as const;
+type Props = { searchParams: Promise<{ type?: string; from?: string; to?: string }> };
 
 export default async function NewEntryPage({ searchParams }: Props) {
   const { supabase, member } = await requireRoles(RECORDERS);
-  const wanted = (await searchParams).type;
-  const kind = (Object.keys(TITLES) as (keyof typeof TITLES)[]).find((t) => t === wanted);
-  if (!kind || (kind === "transfer" && !memberHas(member, MANAGER))) notFound();
-  const settings = await getSettings();
-  const [accounts, categories, counterparties] = await Promise.all([
-    loadAccounts(supabase),
-    loadCategories(supabase),
-    loadCounterparties(supabase),
+  const { type, from, to } = await searchParams;
+  const kind = Object.entries(KINDS).find(([name]) => name === type)?.[1];
+  const manager = memberHas(member, MANAGER);
+  if (!kind || ((kind === "transfer" || kind === "give") && !manager)) notFound();
+  const [basics, places] = await Promise.all([
+    loadFormBasics(),
+    loadPlaces(supabase, kind === "out" || kind === "transfer"),
   ]);
-  const open = accounts.filter((a) => a.active);
-  const foreign = open.find((a) => a.currency !== settings.baseCurrency)?.currency;
-  const people = counterparties.filter((c) =>
-    kind === "income" ? c.type !== "vendor" : c.type !== "customer",
+  const shared = { ...basics, places, id: crypto.randomUUID() };
+  const known = (id: string | undefined) => places.find((p) => p.id === id)?.id;
+  const usual = known(from) ?? (await usualPlace(supabase, member.userId, places));
+  const head = (
+    <PageHeader
+      title={W.forms[kind]}
+      description={
+        kind === "transfer" ? W.transferAbout : kind === "give" ? W.giveAbout : undefined
+      }
+      back={{ href: "/transactions", label: W.title }}
+    />
   );
-
+  if (kind === "give")
+    return (
+      <>
+        {head}
+        <GiveForm {...shared} staff={await loadStaffList(supabase)} from={usual} />
+      </>
+    );
+  if (kind === "transfer")
+    return (
+      <>
+        {head}
+        <MoveForm
+          {...shared}
+          start={{
+            from: known(from) ?? "",
+            to: known(to) ?? "",
+            amount: "",
+            arrived: "",
+            fee: "",
+            date: basics.today,
+            memo: "",
+          }}
+        />
+      </>
+    );
   return (
     <>
-      <PageHeader title={TITLES[kind]} />
-      {kind === "transfer" ? null : (
-        <div className="mb-6 max-w-2xl">
-          <PendingEntries label="Waiting to sync" />
-        </div>
-      )}
-      <ActionForm
-        action={recordEntry}
-        offline={kind === "transfer" ? undefined : "entries"}
-        resetOnSuccess={false}
-        aria-label={TITLES[kind]}
-        className="max-w-2xl rounded-xl border border-border bg-background p-5"
-      >
-        <input type="hidden" name="id" value={crypto.randomUUID()} />
-        <input type="hidden" name="type" value={kind} />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FormField name="date" label="Date" required>
-            <Input
-              type="date"
-              defaultValue={todayIso(settings.timezone)}
-              max={todayIso(settings.timezone)}
-            />
-          </FormField>
-          <FormField
-            name="amount"
-            label="Amount"
-            required
-            hint="In the account's currency, for example 1250.50"
-          >
-            <Input inputMode="decimal" autoComplete="off" />
-          </FormField>
-          <FormField
-            name="account_id"
-            label={kind === "transfer" ? "From account" : "Account"}
-            required
-          >
-            <Select defaultValue="">
-              <option value="">Choose an account</option>
-              {open.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name} ({a.currency})
-                </option>
-              ))}
-            </Select>
-          </FormField>
-          {kind === "transfer" ? (
-            <FormField
-              name="to_account_id"
-              label="To account"
-              required
-              hint="Transfers are between accounts in the same currency."
-            >
-              <Select defaultValue="">
-                <option value="">Choose an account</option>
-                {open.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name} ({a.currency})
-                  </option>
-                ))}
-              </Select>
-            </FormField>
-          ) : (
-            <>
-              <FormField name="category_id" label="Category" required>
-                <Select defaultValue="">
-                  <option value="">Choose a category</option>
-                  {categories
-                    .filter((c) => c.type === (kind === "income" ? "income" : "cost") && c.active)
-                    .map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                </Select>
-              </FormField>
-              <FormField name="counterparty_id" label={kind === "income" ? "Customer" : "Vendor"}>
-                <Select defaultValue="">
-                  <option value="">None</option>
-                  {people.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </Select>
-              </FormField>
-            </>
-          )}
-          {foreign ? (
-            <RateField
-              main={settings.baseCurrency}
-              other={foreign}
-              hint={`Only for accounts in ${foreign}. Leave empty to use the latest rate in Settings.`}
-            />
-          ) : null}
-        </div>
-        <FormField name="memo" label="Note">
-          <Textarea rows={2} />
-        </FormField>
-        {kind === "transfer" ? null : (
-          <FormField
-            name="receipt"
-            label="Receipt photo"
-            hint={`A photo or PDF, up to ${maxReceiptBytes() / 1_000_000} MB.`}
-          >
-            <Input
-              type="file"
-              accept="image/jpeg,image/png,image/webp,application/pdf"
-              capture="environment"
-            />
-          </FormField>
-        )}
-        <div>
-          <SubmitButton variant="accent" pendingLabel="Saving">
-            Save
-          </SubmitButton>
-        </div>
-      </ActionForm>
+      {head}
+      <div className="mb-5 max-w-5xl empty:hidden">
+        <PendingEntries />
+      </div>
+      <MoneyForm
+        {...shared}
+        {...await loadMoneyChoices(supabase, kind)}
+        kind={kind}
+        start={{
+          account: usual,
+          amount: "",
+          parts: [{ account: "", amount: "" }],
+          person: "",
+          date: basics.today,
+          memo: "",
+          reference: "",
+        }}
+      />
     </>
   );
 }

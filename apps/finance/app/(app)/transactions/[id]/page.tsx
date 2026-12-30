@@ -1,38 +1,41 @@
+import { isUuid } from "@corex/product/ids";
+import { rows } from "@corex/product/queries";
 import { Alert } from "@corex/ui/components/alert";
-import { Badge } from "@corex/ui/components/badge";
-import { PageHeader } from "@/components/page-head";
+import { buttonVariants } from "@corex/ui/components/button";
+import { FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import type * as React from "react";
 import { ConfirmAction } from "@/components/action-form";
-import { date, money } from "@corex/product/format";
-import { signedFileUrl } from "@/lib/files";
-import { isUuid } from "@corex/product/ids";
-import { getSettings } from "@/lib/org";
-import { rows } from "@corex/product/queries";
+import { CARD, Card } from "@/components/card";
+import { PageHeader } from "@/components/page-head";
+import { State } from "@/components/state";
+import { getBusiness, getShow } from "@/lib/business";
+import { signedFiles } from "@/lib/files";
+import { loadEntry } from "@/lib/money-forms";
 import { MANAGER, RECORDERS } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
-import { voidEntry } from "../actions";
+import { words } from "@/words";
+import { cancelEntry } from "../actions";
 
-export const metadata: Metadata = { title: "Transaction" };
+const W = words.money;
+export const metadata: Metadata = { title: W.entry };
 
-const TYPES = { in: "Income", out: "Expense", transfer: "Transfer" } as const;
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string }> };
+const DONE: Record<string, string> = { saved: W.saved, corrected: W.corrected, given: W.given };
+const link = "inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline";
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> };
-
-export default async function TransactionPage({ params, searchParams }: Props) {
+export default async function EntryPage({ params, searchParams }: Props) {
   const { supabase, member } = await requireRoles(RECORDERS);
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const settings = await getSettings();
-  const t = await supabase
-    .from("money_entries")
-    .select(
-      "id, kind, for_kind, entry_date, amount_minor, currency, rate, rate_divides, base_minor, memo, status, void_reason, voided_at, account:accounts!money_entries_account_id_fkey(name), to_account:accounts!money_entries_to_account_id_fkey(name), money_entry_parts(line_no, chart_accounts(name)), counterparties(name), money_files(file_id), sales_payments(allocations(invoice_id))",
-    )
-    .eq("id", id)
-    .maybeSingle()
-    .then(rows);
+  const [t, business, show, { done }] = await Promise.all([
+    loadEntry(supabase, id),
+    getBusiness(),
+    getShow(),
+    searchParams,
+  ]);
   if (!t) {
     // Before the ledger a reversal was an entry of its own; an old link leads to its original.
     const old = await supabase
@@ -44,113 +47,172 @@ export default async function TransactionPage({ params, searchParams }: Props) {
     if (old?.reversal_of_id) redirect(`/transactions/${old.reversal_of_id}`);
     notFound();
   }
-  const files = (await Promise.all(t.money_files.map((f) => signedFileUrl(f.file_id)))).filter(
-    (url) => url !== null,
-  );
-  const invoiceId = t.sales_payments?.allocations[0]?.invoice_id;
-  const parts = t.money_entry_parts
-    .sort((a, b) => a.line_no - b.line_no)
-    .map((p) => p.chart_accounts?.name)
-    .filter(Boolean);
-  const canVoid =
-    memberHas(member, MANAGER) && t.status === "posted" && t.for_kind !== "sales_payment";
-  const main = settings.baseCurrency;
-  const rate = t.rate_divides
-    ? `${Number(t.rate)} ${t.currency} for 1 ${main}`
-    : `${Number(t.rate)} ${main} for 1 ${t.currency}`;
-  const details: [string, React.ReactNode][] = [
-    ["Date", date(t.entry_date, settings.timezone)],
-    ["Amount", money(t.amount_minor, t.currency)],
-    ...(t.currency === settings.baseCurrency
-      ? []
-      : ([
-          [
-            `In ${settings.baseCurrency}`,
-            `${money(t.base_minor, settings.baseCurrency)} at ${rate}`,
-          ],
-        ] as [string, React.ReactNode][])),
-    [t.kind === "transfer" ? "From account" : "Account", t.account?.name ?? ""],
-    ...(t.kind === "transfer"
-      ? ([["To account", t.to_account?.name ?? ""]] as [string, React.ReactNode][])
-      : ([
-          ["Category", invoiceId ? "Payment of an invoice" : parts.join(", ")],
-          [t.kind === "in" ? "Customer" : "Vendor", t.counterparties?.name ?? "None"],
-        ] as [string, React.ReactNode][])),
-    ["Note", t.memo ?? "None"],
+  const manager = memberHas(member, MANAGER);
+  const [files, booked] = await Promise.all([
+    signedFiles(t.money_files.map((f) => f.file_id)),
+    manager
+      ? supabase
+          .from("journal_entries")
+          .select("id")
+          .eq("source_id", id)
+          .order("entry_no")
+          .limit(1)
+          .then(rows)
+      : [],
+  ]);
+  const main = business.main_currency;
+  const cancelled = t.status === "void";
+  const rate = String(Number(t.rate));
+  const split = t.parts.length > 1;
+  const facts: [string, React.ReactNode][] = [
+    [W.date, show.longDay(t.entry_date)],
+    [
+      t.kind === "transfer" ? W.moveFrom : t.kind === "in" ? W.paidInto : W.paidFrom,
+      t.account?.name,
+    ],
   ];
+  if (t.kind === "transfer") {
+    facts.push([W.moveTo, t.to_account?.name]);
+    if (t.to_currency && t.to_currency !== t.currency)
+      facts.push([W.arrived(t.to_currency), show.money(t.to_amount_minor, t.to_currency)]);
+    if (t.fee_minor) facts.push([W.fee, show.money(t.fee_minor, t.currency)]);
+  } else {
+    if (!split)
+      facts.push([
+        W.forWhat,
+        t.for_kind === "sales_payment" ? W.invoicePaid : t.parts[0]?.chart_accounts?.name,
+      ]);
+    facts.push([t.kind === "in" ? W.receivedFrom : W.paidTo, t.counterparties?.name]);
+    if (t.reference) facts.push([W.reference, t.reference]);
+  }
+  if (t.currency !== main)
+    facts.push([
+      W.inMain(main),
+      W.atRate(
+        show.money(t.base_minor, main),
+        t.rate_divides ? W.rateText(rate, t.currency, main) : W.rateText(rate, main, t.currency),
+      ),
+    ]);
+  if (t.memo) facts.push([W.note, t.memo]);
 
   return (
     <>
       <PageHeader
-        title={TYPES[t.kind as keyof typeof TYPES]}
-        description={t.status === "void" ? `Void: ${t.void_reason}` : undefined}
+        title={W.kinds[t.kind]}
+        back={{ href: "/transactions", label: W.title }}
+        sign={
+          cancelled ? (
+            <State look="wrong">{W.cancelled}</State>
+          ) : (
+            <State look="done">{W.booked}</State>
+          )
+        }
         actions={
-          canVoid ? (
-            <ConfirmAction
-              action={voidEntry}
-              fields={{ id: t.id }}
-              triggerLabel="Void entry"
-              title="Void this entry?"
-              description="The same amount is booked back, so the balance is right again. Both stay in the history."
-              confirmLabel="Void entry"
-              reasonLabel="Reason"
-            />
+          manager && !cancelled && t.for_kind !== "sales_payment" ? (
+            <>
+              {t.for_kind === "direct" ? (
+                <Link
+                  href={`/transactions/${id}/correct`}
+                  className={buttonVariants({ variant: "secondary" })}
+                >
+                  {W.correct}
+                </Link>
+              ) : null}
+              <ConfirmAction
+                action={cancelEntry}
+                fields={{ id }}
+                triggerLabel={W.cancel}
+                title={W.cancelAsk}
+                description={W.cancelAbout}
+                confirmLabel={W.cancel}
+                reasonLabel={W.reason}
+              />
+            </>
           ) : null
         }
       />
-      <div className="flex max-w-2xl flex-col gap-5">
-        {(await searchParams).saved ? <Alert tone="success">Entry saved.</Alert> : null}
-        {invoiceId ? (
-          <Alert tone="info">This entry is an invoice payment. Void it from the invoice.</Alert>
+      <div className="flex max-w-3xl flex-col gap-5">
+        {done && DONE[done] && !cancelled ? <Alert tone="success">{DONE[done]}</Alert> : null}
+        {cancelled ? (
+          <p className="border-danger-edge rounded-lg border bg-danger-subtle px-4 py-3 text-danger">
+            {t.void_reason}
+            {t.replacedBy ? (
+              <>
+                {". "}
+                <Link className="font-semibold underline" href={`/transactions/${t.replacedBy}`}>
+                  {W.seeNew}
+                </Link>
+              </>
+            ) : null}
+          </p>
         ) : null}
-        <dl className="grid gap-x-6 gap-y-3 rounded-xl border border-border bg-background p-5 sm:grid-cols-[12rem_1fr]">
-          {details.map(([label, value]) => (
-            <div key={label} className="contents">
-              <dt className="font-semibold text-ink-soft">{label}</dt>
-              <dd>{value}</dd>
+        <Card>
+          <p className="border-b border-border px-4 py-4 font-display text-[34px] leading-tight font-bold tabular-nums sm:px-6 sm:py-5">
+            {show.money(t.amount_minor, t.currency)}
+          </p>
+          <dl className="grid gap-x-6 gap-y-3 px-4 py-4 sm:grid-cols-[13rem_1fr] sm:px-6 sm:py-5">
+            {facts.map(([label, value]) => (
+              <div key={label} className="contents">
+                <dt className="text-muted max-sm:-mb-2.5 max-sm:text-sm">{label}</dt>
+                <dd className="min-w-0 break-words">{value ?? W.empty}</dd>
+              </div>
+            ))}
+          </dl>
+          {split ? (
+            <div className="border-t border-border px-4 py-4 sm:px-6">
+              <h2 className="mb-1 text-[15px] font-semibold">{W.forWhat}</h2>
+              <ul className="divide-y divide-border">
+                {t.parts.map((p) => (
+                  <li key={p.line_no} className="flex justify-between gap-4 py-2.5">
+                    <span>{p.chart_accounts?.name}</span>
+                    <span className="tabular-nums">{show.money(p.amount_minor, t.currency)}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-          ))}
-          <div className="contents">
-            <dt className="font-semibold text-ink-soft">Status</dt>
-            <dd>
-              {t.status === "void" ? (
-                <>
-                  <Badge variant="danger">Void</Badge>{" "}
-                  <span>{`Booked back on ${date(t.voided_at, settings.timezone)}`}</span>
-                </>
-              ) : (
-                <Badge variant="brand">Posted</Badge>
-              )}
-            </dd>
-          </div>
-        </dl>
-        <div className="flex flex-wrap gap-4">
-          {files.map((url, n) => (
-            <a
-              key={url}
-              className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline"
-              href={url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Open the receipt{files.length > 1 ? ` ${n + 1}` : ""}
-            </a>
-          ))}
-          {invoiceId ? (
-            <Link
-              className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline"
-              href={`/invoices/${invoiceId}`}
-            >
-              Open the invoice
+          ) : null}
+        </Card>
+        {files.length > 0 ? (
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {files.map((file, i) => (
+              <li key={file.url}>
+                <a
+                  href={file.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={files.length > 1 ? W.photoOpen(i + 1) : W.openPhoto}
+                  className={`${CARD} grid aspect-[4/3] place-items-center overflow-hidden transition-colors hover:border-primary`}
+                >
+                  {file.picture ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- a private file with an address for five minutes
+                    <img src={file.url} alt="" className="size-full object-cover" />
+                  ) : (
+                    <FileText className="size-10 text-primary" aria-hidden="true" />
+                  )}
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {t.for_kind === "sales_payment" ? <p className="text-muted">{W.invoiceNote}</p> : null}
+        {t.for_kind === "payroll" ? <p className="text-muted">{W.payrollNote}</p> : null}
+        <p className="flex flex-wrap gap-x-6">
+          {manager && t.invoiceId ? (
+            <Link className={link} href={`/invoices/${t.invoiceId}`}>
+              {W.openInvoice}
             </Link>
           ) : null}
-          <Link
-            className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline"
-            href="/transactions"
-          >
-            Back to transactions
-          </Link>
-        </div>
+          {t.replaces_id ? (
+            <Link className={link} href={`/transactions/${t.replaces_id}`}>
+              {W.seeOld}
+            </Link>
+          ) : null}
+          {booked[0] ? (
+            <Link className={link} href={`/journal/${booked[0].id}`}>
+              {W.openJournal}
+            </Link>
+          ) : null}
+        </p>
       </div>
     </>
   );

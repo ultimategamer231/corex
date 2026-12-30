@@ -44,6 +44,7 @@ export const menu = {
     income: "Money in",
     expense: "Money out",
     transfer: "Between your own accounts",
+    give: "Money for staff",
     contact: "Customer or supplier",
   },
   waiting: { payrolls: "to approve", overdue: "late" },

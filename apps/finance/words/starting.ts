@@ -1,0 +1,101 @@
+/** Where the business stood on the first day of its books. */
+export const starting = {
+  title: "Starting balances",
+  about: (day: string) =>
+    `What the business had and owed on ${day}, from the last trial balance of the old books.`,
+  need: "Bring in starting balances",
+  back: "Chart of accounts",
+
+  // Files
+  file: "Bring in a file",
+  fileAbout: "Excel or CSV. Nothing is saved until you have looked at it below.",
+  balancesFile: "Balances",
+  openFile: "Unpaid invoices",
+  choose: "Choose a file",
+  template: "Get the empty file",
+  read: (n: number) =>
+    n === 1 ? "1 row was read. Check it below." : `${n} rows were read. Check them below.`,
+  leftOut: (n: number) => (n === 1 ? "1 row was left out:" : `${n} rows were left out:`),
+  row: (line: number, why: string) => `Row ${line}: ${why}`,
+  replaces: "It replaces the rows below.",
+
+  // The two lists
+  balances: "Balances",
+  balancesAbout:
+    "Take the same side as in the trial balance. What customers owe is added from the invoices below.",
+  account: "Account",
+  currency: "Currency",
+  debit: "Debit",
+  credit: "Credit",
+  worth: (currency: string) => `Worth in ${currency}`,
+  addRow: "Add a row",
+  remove: (n: number) => `Remove row ${n}`,
+  inRow: (label: string, n: number) => `${label}, row ${n}`,
+  open: "Invoices that were not paid yet",
+  openAbout: "One row for each invoice. They keep their old numbers.",
+  openNone: "Nobody owed you anything on that day? Then leave this empty.",
+  customer: "Customer",
+  number: "Number",
+  date: "Date",
+  due: "Pay by",
+  amount: "Open amount",
+  together: (amount: string) => `Together ${amount}.`,
+  worthOpen: (amount: string, currency: string) => `What ${amount} was worth, in ${currency}`,
+  onlyUnknown: "Rows that need you",
+
+  // Both sides
+  sides: "Both sides",
+  equal: "Both sides are equal.",
+  differ: (amount: string) => `The sides differ by ${amount}.`,
+  fill: (account: string) => `Put the difference in "${account}"`,
+  save: "Book the starting balances",
+  problems: (n: number) => (n === 1 ? "1 row is not complete." : `${n} rows are not complete.`),
+
+  // Done
+  done: "The starting balances are in the books.",
+  doneOn: (day: string) => `Booked for ${day}.`,
+  seeEntry: "See the entry",
+  takeBack: "Take them back",
+  takeBackAsk: "Take the starting balances back?",
+  takeBackAbout:
+    "They are booked back and the old invoices are cancelled. Then you can enter them again. It works as long as no old invoice was paid.",
+  reason: "Reason",
+  takenBack: "Taken back. You can enter them again.",
+
+  sheet: {
+    code: "Code",
+    account: "Account",
+    currency: "Currency",
+    debit: "Debit",
+    credit: "Credit",
+    worth: "Worth",
+    customer: "Customer",
+    number: "Number",
+    date: "Date",
+    due: "Pay by",
+    amount: "Open amount",
+  },
+
+  errors: {
+    account: "Choose the account",
+    currency: "This currency is not used here",
+    oneSide: "Fill in debit or credit, not both",
+    amount: "Enter an amount like 1250.50",
+    worth: "Enter what it was worth",
+    name: "Enter the customer",
+    number: "Enter the number",
+    date: "Enter a day that is not after the first day",
+    due: "Not before the date of the invoice",
+    nothing: "Enter at least one balance.",
+    file: "Choose an Excel (.xlsx) or CSV file.",
+    fileSize: "The file is larger than 3 MB. Bring it in in parts.",
+    unreadable: "This file could not be read. Save it again as .xlsx or .csv.",
+    columnsBalances: "No columns were found. The file needs Account, Debit and Credit.",
+    columnsOpen: "No columns were found. The file needs Customer, Number, Date and Open amount.",
+    rows: "Bring in at most 2,000 rows at a time.",
+    suppliers: "what you owe suppliers is not brought in here",
+    customers: "what customers owe comes from the unpaid invoices",
+    readAmount: "the amount could not be read",
+    readDate: "the date could not be read",
+  },
+};

@@ -391,6 +391,31 @@ describe("FIN-72 money given to staff", () => {
     ).rejects.toThrow(/under Money/);
   });
 
+  it("shows a person what they hold, and the office whom money can be given to", async () => {
+    type Held = { person: string; holder: string | null; balance: string };
+    const held = (who: Person) =>
+      b.as(who, (tx) =>
+        tx.unsafe<Held[]>(`select person, holder, balance from ${b.s}.staff_money()`),
+      );
+    expect(await held("staff")).toMatchObject([{ holder: b.users.staff, balance: "1000" }]);
+    expect(await held("staff2")).toHaveLength(0);
+    expect(await held("outsider")).toHaveLength(0);
+    for (const who of ["accountant", "auditor"] as const)
+      expect((await held(who)).map((h) => h.person.toLowerCase())).toContain("emmanuel");
+
+    const names = (who: Person) =>
+      b.as(who, (tx) =>
+        tx.unsafe<{ user_id: string; name: string }[]>(`select * from ${b.s}.staff_list()`),
+      );
+    const all = await names("accountant");
+    expect(all.map((n) => n.user_id)).toEqual(
+      expect.arrayContaining([b.users.staff, b.users.owner]),
+    );
+    expect(all.every((n) => n.name.length > 0)).toBe(true);
+    expect(all.map((n) => n.user_id)).not.toContain(b.users.outsider);
+    await expect(names("staff")).rejects.toThrow(/role/);
+  });
+
   it("counts as money out when it is given, less the change", async () => {
     type Home = { months: { month: string; in: number; out: number; have: number }[] };
     const january = async () => (await b.call<Home>("owner", "owner_home", [1])).months[0];

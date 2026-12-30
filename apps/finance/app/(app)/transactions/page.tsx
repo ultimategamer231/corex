@@ -1,232 +1,298 @@
-import { Badge } from "@corex/ui/components/badge";
+import { todayIso } from "@corex/product/format";
+import { isUuid } from "@corex/product/ids";
+import { lastTwelveMonths, periodFrom } from "@corex/product/period";
+import { rows } from "@corex/product/queries";
 import { buttonVariants } from "@corex/ui/components/button";
-import { EmptyState } from "@corex/ui/components/empty-state";
 import { Input } from "@corex/ui/components/input";
 import { Label } from "@corex/ui/components/label";
-import { PageHeader } from "@/components/page-head";
-import { Filters } from "@/components/filters";
-import { Pages } from "@/components/pages";
 import { Select } from "@corex/ui/components/select";
-import { Table, TableScroll, Td, Th } from "@/components/table";
-import { ArrowLeftRight } from "lucide-react";
+import { cn } from "@corex/ui/lib/utils";
+import { Paperclip } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Card } from "@/components/card";
+import { Filters } from "@/components/filters";
+import { PageHeader } from "@/components/page-head";
+import { Pages } from "@/components/pages";
 import { PendingEntries } from "@/components/pending";
-import { todayIso } from "@corex/product/format";
-import { loadAccounts, loadCategories } from "@/lib/finance";
-import { isUuid } from "@corex/product/ids";
-import { getSettings } from "@/lib/org";
-import { lastTwelveMonths, periodFrom } from "@corex/product/period";
+import { State } from "@/components/state";
+import { Table, TableScroll, Td, Th } from "@/components/table";
 import { getShow } from "@/lib/business";
+import { loadCategories } from "@/lib/finance";
+import { loadPlaces } from "@/lib/money-forms";
+import { getSettings } from "@/lib/org";
 import { pageFrom } from "@/lib/pages";
 import { openedAt, pageHref, readPage } from "@/lib/read-page";
 import { MANAGER, RECORDERS } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
+import { words } from "@/words";
 
-export const metadata: Metadata = { title: "Transactions" };
+const W = words.money;
+export const metadata: Metadata = { title: W.title };
 
-const KINDS = { income: "in", expense: "out", transfer: "transfer" } as const;
-const TYPES = { income: "Income", expense: "Expense", transfer: "Transfer" } as const;
+/** What can be shown, by the words that old links and bookmarks use. */
+const SHOW = {
+  income: { label: W.kinds.in, column: "kind", value: "in" },
+  expense: { label: W.kinds.out, column: "kind", value: "out" },
+  transfer: { label: W.kinds.transfer, column: "kind", value: "transfer" },
+  invoices: { label: W.invoicePayments, column: "for_kind", value: "sales_payment" },
+} as const;
 
 type Props = {
-  searchParams: Promise<{
-    type?: string;
-    account?: string;
-    category?: string;
-    from?: string;
-    to?: string;
-    page?: string;
-    at?: string;
-  }>;
+  searchParams: Promise<
+    Partial<
+      Record<"type" | "account" | "contact" | "category" | "from" | "to" | "page" | "at", string>
+    >
+  >;
 };
 
-export default async function TransactionsPage({ searchParams }: Props) {
+export default async function MoneyPage({ searchParams }: Props) {
   const { supabase, member } = await requireRoles(RECORDERS);
   const manager = memberHas(member, MANAGER);
-  const settings = await getSettings();
-  const params = await searchParams;
+  const [settings, params, show] = await Promise.all([getSettings(), searchParams, getShow()]);
   const period = periodFrom(params, lastTwelveMonths(todayIso(settings.timezone)));
-  const type = (Object.keys(TYPES) as (keyof typeof TYPES)[]).find((t) => t === params.type);
+  const type = (Object.keys(SHOW) as (keyof typeof SHOW)[]).find((t) => t === params.type);
   const account = isUuid(params.account) ? params.account : undefined;
+  const contact = isUuid(params.contact) ? params.contact : undefined;
   const category = isUuid(params.category) ? params.category : undefined;
   const at = openedAt(params.at);
-  const [show, { list: entries, total, page }, accounts, categories] = await Promise.all([
-    getShow(),
+  const [{ list: entries, total, page }, places, categories, contactName] = await Promise.all([
     readPage(pageFrom(params.page), (first, last) => {
       let query = supabase
         .from("money_entries")
         .select(
-          `id, kind, for_kind, entry_date, amount_minor, currency, memo, status, account_id, to_account_id, money_entry_parts${category ? "!inner" : ""}(account_id), counterparties(name)`,
+          `id, kind, for_kind, entry_date, amount_minor, currency, memo, status, account:accounts!money_entries_account_id_fkey(name), to_account:accounts!money_entries_to_account_id_fkey(name), money_entry_parts(line_no, chart_accounts(name)), wanted:money_entry_parts${category ? "!inner" : ""}(account_id), counterparties(name), money_files(file_id)`,
           { count: "exact" },
         )
         .gte("entry_date", period.from)
         .lte("entry_date", period.to)
         .lte("created_at", at);
-      if (type) query = query.eq("kind", KINDS[type]);
+      if (type) query = query.eq(SHOW[type].column, SHOW[type].value);
       if (account) query = query.or(`account_id.eq.${account},to_account_id.eq.${account}`);
-      if (category) query = query.eq("money_entry_parts.account_id", category);
+      if (contact) query = query.eq("contact_id", contact);
+      if (category) query = query.eq("wanted.account_id", category);
       return query
         .order("entry_date", { ascending: false })
         .order("created_at", { ascending: false })
         .order("id")
         .range(first, last);
     }),
-    loadAccounts(supabase),
+    loadPlaces(supabase, true),
     loadCategories(supabase),
+    contact
+      ? supabase
+          .from("counterparties")
+          .select("name")
+          .eq("id", contact)
+          .maybeSingle()
+          .then((r) => rows(r)?.name)
+      : undefined,
   ]);
-  const accountName = new Map(accounts.map((a) => [a.id, a.name]));
-  const categoryName = new Map(categories.map((c) => [c.id, c.name]));
-  const hrefFor = pageHref("/transactions", { type, account, category, ...period }, { at });
+  const hrefFor = pageHref(
+    "/transactions",
+    { type, account, contact, category, ...period },
+    { at },
+  );
 
   return (
     <>
       <PageHeader
-        title="Transactions"
-        description={
-          manager ? "Money in, money out and transfers." : "The entries you have recorded."
-        }
+        title={W.title}
+        description={manager ? W.about : W.aboutOwn}
         actions={
-          <div className="flex flex-wrap gap-2">
+          <>
             <Link
               className={buttonVariants({ variant: "accent" })}
               href="/transactions/new?type=income"
             >
-              Record income
+              {W.add.in}
             </Link>
             <Link
               className={buttonVariants({ variant: "secondary" })}
               href="/transactions/new?type=expense"
             >
-              Record expense
+              {W.add.out}
             </Link>
             {manager ? (
-              <Link
-                className={buttonVariants({ variant: "secondary" })}
-                href="/transactions/new?type=transfer"
-              >
-                Transfer
-              </Link>
+              <>
+                <Link
+                  className={buttonVariants({ variant: "secondary" })}
+                  href="/transactions/new?type=transfer"
+                >
+                  {W.add.transfer}
+                </Link>
+                <Link
+                  className={buttonVariants({ variant: "secondary" })}
+                  href="/transactions/new?type=give"
+                >
+                  {W.add.give}
+                </Link>
+              </>
             ) : null}
-          </div>
+          </>
         }
       />
-      <div className="mb-5">
-        <PendingEntries label="Recorded on this device, waiting to sync" />
+      <div className="mb-5 empty:hidden">
+        <PendingEntries />
       </div>
-      <Filters label="Filter transactions">
-        <div className="flex w-40 flex-col gap-1.5">
-          <Label htmlFor="type">Type</Label>
+      {contactName ? (
+        <p className="mb-4 flex flex-wrap items-center gap-x-4 rounded-lg border border-border bg-surface px-4 py-1.5">
+          {W.onlyWith(contactName)}
+          <Link
+            href={pageHref("/transactions", { type, account, category, ...period })(1)}
+            className="inline-flex min-h-11 items-center font-semibold text-primary underline"
+          >
+            {W.withEverybody}
+          </Link>
+        </p>
+      ) : null}
+      <Filters label={W.filter}>
+        {contact ? <input type="hidden" name="contact" value={contact} /> : null}
+        <div className="flex w-44 flex-col gap-1.5">
+          <Label htmlFor="type">{W.show}</Label>
           <Select id="type" name="type" defaultValue={type ?? ""}>
-            <option value="">All types</option>
-            {Object.entries(TYPES).map(([value, label]) => (
+            <option value="">{W.everything}</option>
+            {Object.entries(SHOW).map(([value, { label }]) => (
               <option key={value} value={value}>
                 {label}
               </option>
             ))}
           </Select>
         </div>
-        <div className="flex w-56 max-w-full flex-col gap-1.5">
-          <Label htmlFor="account">Account</Label>
+        <div className="flex w-52 flex-col gap-1.5">
+          <Label htmlFor="account">{W.account}</Label>
           <Select id="account" name="account" defaultValue={account ?? ""}>
-            <option value="">All accounts</option>
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
+            <option value="">{W.allAccounts}</option>
+            {places.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.staff ? W.withPerson(p.name, p.currency) : p.name}
               </option>
             ))}
           </Select>
         </div>
-        <div className="flex w-56 max-w-full flex-col gap-1.5">
-          <Label htmlFor="category">Category</Label>
+        <div className="flex w-56 flex-col gap-1.5">
+          <Label htmlFor="category">{W.category}</Label>
           <Select id="category" name="category" defaultValue={category ?? ""}>
-            <option value="">All categories</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} ({c.type === "income" ? "income" : "expense"})
-              </option>
+            <option value="">{W.allCategories}</option>
+            {(["income", "cost"] as const).map((side) => (
+              <optgroup key={side} label={side === "income" ? W.kinds.in : W.kinds.out}>
+                {categories
+                  .filter((c) => c.type === side && (c.active || c.id === category))
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+              </optgroup>
             ))}
           </Select>
         </div>
-        <div className="flex w-44 flex-col gap-1.5">
-          <Label htmlFor="from">From</Label>
+        <div className="flex w-40 flex-col gap-1.5">
+          <Label htmlFor="from">{W.from}</Label>
           <Input id="from" name="from" type="date" defaultValue={period.from} />
         </div>
-        <div className="flex w-44 flex-col gap-1.5">
-          <Label htmlFor="to">To</Label>
+        <div className="flex w-40 flex-col gap-1.5">
+          <Label htmlFor="to">{W.to}</Label>
           <Input id="to" name="to" type="date" defaultValue={period.to} />
         </div>
       </Filters>
 
       {entries.length === 0 ? (
-        <EmptyState
-          icon={<ArrowLeftRight />}
-          title="No transactions"
-          description="Nothing matches these filters. Record income or an expense to start."
-        />
+        <Card className="p-6">
+          <h2 className="font-display text-[19px] font-bold">{W.none}</h2>
+          <p className="mt-1 text-muted">{W.noneAbout}</p>
+        </Card>
       ) : (
-        <>
-          <TableScroll
-            label="Transactions"
-            foot={<Pages label="Transactions" page={page} total={total} hrefFor={hrefFor} />}
-          >
-            <Table>
-              <thead>
-                <tr>
-                  <Th>Date</Th>
-                  <Th>Details</Th>
-                  <Th>Account</Th>
-                  <Th className="text-right">Amount</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {entries.map((t) => {
-                  const kind =
-                    t.kind === "in" ? "income" : t.kind === "out" ? "expense" : "transfer";
-                  const what =
-                    kind === "transfer"
-                      ? `Transfer to ${accountName.get(t.to_account_id ?? "") ?? ""}`
-                      : [
-                          t.for_kind === "sales_payment"
-                            ? "Payment of an invoice"
-                            : t.money_entry_parts
-                                .map((p) => categoryName.get(p.account_id))
-                                .filter(Boolean)
-                                .join(", "),
-                          t.counterparties?.name,
-                        ]
-                          .filter(Boolean)
-                          .join(", ");
-                  const sign = kind === "expense" ? "−" : "";
-                  return (
-                    <tr key={t.id}>
-                      <Td className="whitespace-nowrap">{show.day(t.entry_date)}</Td>
-                      <Td>
-                        <Link
-                          className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline"
-                          href={`/transactions/${t.id}`}
-                        >
-                          {what || TYPES[kind]}
-                        </Link>
-                        {t.status === "void" ? (
-                          <Badge variant="danger" className="ml-2">
-                            Void
-                          </Badge>
+        <TableScroll
+          label={W.title}
+          foot={<Pages label={W.title} page={page} total={total} hrefFor={hrefFor} />}
+        >
+          <Table>
+            <thead>
+              <tr>
+                <Th>{W.day}</Th>
+                <Th>{W.what}</Th>
+                <Th className="max-md:hidden">{W.account}</Th>
+                <Th numeric className="max-sm:hidden">
+                  {W.columnIn}
+                </Th>
+                <Th numeric className="max-sm:hidden">
+                  {W.columnOut}
+                </Th>
+                <Th numeric className="sm:hidden">
+                  {W.amount}
+                </Th>
+              </tr>
+            </thead>
+            <tbody>
+              {entries.map((t) => {
+                const kind = t.kind as keyof typeof W.kinds;
+                const moved = kind === "transfer";
+                const what =
+                  t.for_kind === "sales_payment"
+                    ? W.invoicePaid
+                    : t.money_entry_parts
+                        .sort((a, b) => a.line_no - b.line_no)
+                        .map((p) => p.chart_accounts?.name)
+                        .filter(Boolean)
+                        .join(", ");
+                const place = moved
+                  ? W.movedTo(t.account?.name ?? "", t.to_account?.name ?? "")
+                  : t.account?.name;
+                const amount = (
+                  <span className={cn(t.status === "void" && "text-muted line-through")}>
+                    {show.money(t.amount_minor, t.currency)}
+                  </span>
+                );
+                return (
+                  <tr key={t.id}>
+                    <Td className="pt-4 align-top whitespace-nowrap">
+                      <span className="max-sm:hidden">{show.day(t.entry_date)}</span>
+                      <span className="sm:hidden">{show.shortDay(t.entry_date)}</span>
+                    </Td>
+                    <Td className="py-1 align-top">
+                      <Link
+                        className="inline-flex min-h-11 min-w-11 items-center gap-2 py-2 leading-snug font-medium text-primary underline-offset-[3px] hover:underline"
+                        href={`/transactions/${t.id}`}
+                      >
+                        {t.counterparties?.name ?? (what || W.kinds[kind])}
+                        {t.money_files.length > 0 ? (
+                          <Paperclip
+                            className="size-4 shrink-0 text-muted"
+                            role="img"
+                            aria-label={W.photo}
+                          />
                         ) : null}
-                        {t.memo ? <p className="text-sm text-muted">{t.memo}</p> : null}
-                      </Td>
-                      <Td>{accountName.get(t.account_id)}</Td>
-                      <Td className="text-right whitespace-nowrap">
-                        <span className="sr-only">{TYPES[kind]} </span>
-                        {sign}
-                        {show.money(t.amount_minor, t.currency)}
-                      </Td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </Table>
-          </TableScroll>
-        </>
+                      </Link>
+                      {t.status === "void" ? (
+                        <State look="wrong" className="ml-2">
+                          {W.cancelled}
+                        </State>
+                      ) : null}
+                      <span className="-mt-1.5 block pb-1.5 text-sm text-muted">
+                        {[moved ? place : t.counterparties ? what : "", t.memo]
+                          .filter(Boolean)
+                          .join(". ")}
+                      </span>
+                    </Td>
+                    <Td className="pt-4 align-top max-md:hidden">{moved ? "" : place}</Td>
+                    <Td numeric className="pt-4 align-top whitespace-nowrap max-sm:hidden">
+                      {kind === "in" ? amount : null}
+                    </Td>
+                    <Td numeric className="pt-4 align-top whitespace-nowrap max-sm:hidden">
+                      {kind === "out" ? amount : null}
+                      {moved ? <span className="text-muted">{amount}</span> : null}
+                    </Td>
+                    <Td numeric className="pt-4 align-top whitespace-nowrap sm:hidden">
+                      {amount}
+                      <span className="block text-sm text-muted">{W.kinds[kind]}</span>
+                    </Td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
+        </TableScroll>
       )}
     </>
   );

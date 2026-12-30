@@ -3,19 +3,17 @@ import { z } from "zod";
 import { rows, selectAll } from "@corex/product/queries";
 import type { FinanceDb } from "./supabase";
 
-export const ACCOUNT_TYPES = { cash: "Cash", bank: "Bank", mobile_money: "Mobile money" } as const;
 export const METHODS = {
   cash: "Cash",
   bank: "Bank transfer",
   mobile_money: "Mobile money",
   other: "Other",
 } as const;
-export const COUNTERPARTY_TYPES = { customer: "Customer", vendor: "Vendor", both: "Both" } as const;
 
 export type AccountRow = {
   id: string;
   name: string;
-  type: keyof typeof ACCOUNT_TYPES;
+  type: "cash" | "bank" | "mobile_money";
   currency: Currency;
   opening_balance_minor: number;
   opened_on: string;
@@ -28,12 +26,13 @@ export type AccountRow = {
 
 const numberOrNull = (v: number | null) => (v === null ? null : Number(v));
 
-/** Accounts with their computed balances, by name. */
+/** Cash boxes, banks and mobile money with their balances, by name. Not what staff hold. */
 export async function loadAccounts(db: FinanceDb): Promise<AccountRow[]> {
   const [accounts, balances] = await Promise.all([
     db
       .from("accounts")
       .select("id, name, type, currency, opening_balance_minor, opened_on, active")
+      .neq("type", "staff")
       .order("name")
       .then(rows),
     db.from("account_balances").select("account_id, balance_minor, base_minor").then(rows),
@@ -52,6 +51,21 @@ export async function loadAccounts(db: FinanceDb): Promise<AccountRow[]> {
     balance_minor: byId.get(a.id)?.balance ?? null,
     base_minor: byId.get(a.id)?.base ?? null,
   }));
+}
+
+/** Money a person holds to buy something, in one currency (FIN-72). */
+export type StaffMoneyRow = {
+  id: string;
+  person: string;
+  holder: string | null;
+  currency: string;
+  balance: number;
+  base: number;
+};
+
+/** What people hold now, by name. Staff see only their own. */
+export async function loadStaffMoney(db: FinanceDb): Promise<StaffMoneyRow[]> {
+  return selectAll((from, to) => db.rpc("staff_money").order("person").order("id").range(from, to));
 }
 
 export type CategoryRow = {
@@ -83,16 +97,21 @@ export async function loadCategories(db: FinanceDb): Promise<CategoryRow[]> {
 export type CounterpartyRow = {
   id: string;
   name: string;
-  type: keyof typeof COUNTERPARTY_TYPES;
+  type: "customer" | "vendor" | "both";
   phone: string | null;
   email: string | null;
+  address: string | null;
+  tax_number: string | null;
+  note: string | null;
+  /** Offered in the forms. */
+  active: boolean;
 };
 
 export async function loadCounterparties(db: FinanceDb): Promise<CounterpartyRow[]> {
   const data = await selectAll((from, to) =>
     db
       .from("counterparties")
-      .select("id, name, type, phone, email")
+      .select("id, name, type, phone, email, address, tax_number, note, active")
       .order("name")
       .order("id")
       .range(from, to),

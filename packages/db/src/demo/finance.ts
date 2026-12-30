@@ -442,6 +442,14 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
       random.chance(0.5) ? `TRX${random.int(100_000, 999_999)}` : null,
     ]);
   }
+  // The accountant valued the foreign money of every month but the last one, which still waits.
+  await asUser(ctx, accountant, async () => {
+    const waiting = await tx.unsafe<{ month: string }[]>(
+      `select month::text from ${s}.months_to_value()`,
+    );
+    for (const { month } of waiting.slice(0, -1))
+      await tx.unsafe(`select ${s}.value_month($1)`, [month]);
+  });
   // Both sides of every entry are checked now, so the rebuild can go on changing tables.
   await tx.unsafe("set constraints all immediate");
   await tx.unsafe("set constraints all deferred");

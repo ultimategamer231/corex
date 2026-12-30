@@ -109,23 +109,23 @@ test("Staff cannot open the books", async ({ page }) => {
 
 test("a button says that it works and cannot be pressed twice", async ({ page }) => {
   await signInAs(page, "accountant");
-  await open(page, "/counterparties");
+  await open(page, "/counterparties/new");
   let sent = 0;
-  await page.route("**/counterparties", async (route) => {
+  await page.route("**/counterparties/new", async (route) => {
     if (route.request().method() === "POST") {
       sent += 1;
       await new Promise((done) => setTimeout(done, 800));
     }
     await route.continue();
   });
-  const form = page.getByRole("form", { name: "Add a customer or vendor" });
+  const form = page.getByRole("form", { name: "Add a customer or supplier" });
   const name = `Sinkor Traders ${Date.now()}`;
   await form.getByLabel(/^Name/).fill(name);
-  await form.getByLabel(/^Type/).selectOption("customer");
-  await form.getByRole("button", { name: "Add" }).dblclick();
+  await form.getByLabel(/^What they are|^Kind/).selectOption("customer");
+  await form.getByRole("button", { name: "Add a customer or supplier" }).dblclick();
   const button = form.getByRole("button", { name: "Saving" });
   await expect(button).toBeVisible();
   await expect(button).toBeDisabled();
-  await expect(form.getByRole("button", { name: "Add" })).toBeEnabled({ timeout: 10_000 });
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible({ timeout: 10_000 });
   expect(sent).toBe(1);
 });

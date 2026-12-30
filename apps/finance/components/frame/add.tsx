@@ -12,6 +12,7 @@ import {
   ArrowLeftRight,
   ArrowUpFromLine,
   FileText,
+  HandCoins,
   Plus,
   UserPlus,
 } from "lucide-react";
@@ -29,7 +30,8 @@ const THINGS = [
     icon: <ArrowLeftRight />,
     office: true,
   },
-  { href: "/counterparties#add", label: W.adding.contact, icon: <UserPlus /> },
+  { href: "/transactions/new?type=give", label: W.adding.give, icon: <HandCoins />, office: true },
+  { href: "/counterparties/new", label: W.adding.contact, icon: <UserPlus /> },
 ];
 
 /** "New": everything a person can add, from any page. */

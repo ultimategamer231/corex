@@ -12,12 +12,6 @@ const APP = join(__dirname, "..");
  * takes them off this list; it is empty when the first release is handed over.
  */
 const STILL_TO_MOVE = [
-  // F4
-  "app/(app)/transactions",
-  "app/(app)/accounts",
-  "app/(app)/counterparties",
-  "components/pending.tsx",
-  "components/rate-field.tsx",
   // F5
   "app/(app)/invoices",
   // F8

@@ -42,11 +42,36 @@ async function sameAsServer(page: Page) {
   await page.getByLabel("Count sales").selectOption("billed");
 }
 
+/**
+ * Playwright's switch does not always reach the service worker: the worker then calls itself
+ * offline and still gets answers from the server. So its own way out is closed too.
+ */
+async function cutWorkers(page: Page, cut: boolean) {
+  for (const worker of page.context().serviceWorkers())
+    await worker.evaluate(async (cut) => {
+      const scope = globalThis as unknown as {
+        fetch?: typeof fetch;
+        registration: ServiceWorkerRegistration;
+      };
+      if (cut) {
+        scope.fetch = () => Promise.reject(new TypeError("Failed to fetch"));
+        await scope.registration.navigationPreload.disable();
+      } else {
+        delete scope.fetch;
+        await scope.registration.navigationPreload.enable();
+      }
+    }, cut);
+}
+
 /** Without internet the device answers itself: the page has no menu of the server. */
 async function openCut(page: Page) {
-  await page.goto("/device");
-  await expect(page.getByRole("heading", { level: 1, name: "On this device" })).toBeVisible();
-  await expect(page.getByRole("navigation")).toHaveCount(0);
+  // A worker that rested starts anew in between, so it is closed again before each try.
+  await expect(async () => {
+    await cutWorkers(page, true);
+    await page.goto("/device");
+    await expect(page.getByRole("heading", { level: 1, name: "On this device" })).toBeVisible();
+    await expect(page.getByRole("navigation")).toHaveCount(0, { timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
 }
 
 test("a device goes on without internet and sends everything once", async ({ page, context }) => {
@@ -99,6 +124,7 @@ test("a device goes on without internet and sends everything once", async ({ pag
   }
   await expectNoSeriousA11yViolations(page);
 
+  await cutWorkers(page, false);
   await context.setOffline(false);
   await expect.poll(() => outboxItems(page, "finance"), { timeout: 20_000 }).toHaveLength(0);
   await page.getByRole("button", { name: "Go on with internet" }).click();

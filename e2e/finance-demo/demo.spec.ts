@@ -17,15 +17,15 @@ const logInAs = demoLogin(demo);
 
 demoTests(demo);
 
-test("sample entries cannot be voided, the visitor's own can", async ({ page }) => {
+test("sample entries cannot be cancelled, the visitor's own can", async ({ page }) => {
   await logInAs(page, "Accountant");
   await open(page, "/transactions?type=expense");
   await page.getByRole("table").getByRole("link").first().click();
   await page.waitForLoadState("networkidle");
-  await page.getByRole("button", { name: "Void entry", exact: true }).click();
+  await page.getByRole("button", { name: "Cancel entry", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel(/Reason/).fill("Trying it out");
-  await dialog.getByRole("button", { name: "Void entry", exact: true }).click();
+  await dialog.getByRole("button", { name: "Cancel entry", exact: true }).click();
   await expect(dialog.getByText(/cannot change sample records/)).toBeVisible();
   await page.keyboard.press("Escape");
 
@@ -33,15 +33,15 @@ test("sample entries cannot be voided, the visitor's own can", async ({ page }) 
   const form = page.getByRole("form");
   await form.getByRole("textbox", { name: "Amount" }).fill("15");
   await form
-    .getByRole("combobox", { name: "Account", exact: true })
+    .getByRole("combobox", { name: "Paid from", exact: true })
     .selectOption({ label: "Cash box (USD)" });
   await form
-    .getByRole("combobox", { name: "Category", exact: true })
+    .getByRole("combobox", { name: "What it was for", exact: true })
     .selectOption({ label: "Transport and travel" });
-  await form.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Entry saved.")).toBeVisible();
-  await confirm(page, "Void entry", "Void entry", "Visitor test");
-  await expect(page.getByText("Void: Visitor test")).toBeVisible();
+  await form.getByRole("button", { name: /^Save/ }).click();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+  await confirm(page, "Cancel entry", "Cancel entry", "Visitor test");
+  await expect(page.getByText("Visitor test")).toBeVisible();
 });
 
 test("a new entry does not push a row to the next page while pages are turned", async ({
@@ -61,16 +61,16 @@ test("a new entry does not push a row to the next page while pages are turned", 
   const form = other.getByRole("form");
   await form.getByRole("textbox", { name: "Amount" }).fill("7");
   await form
-    .getByRole("combobox", { name: "Account", exact: true })
+    .getByRole("combobox", { name: "Paid into", exact: true })
     .selectOption({ label: "Cash box (USD)" });
   await form
-    .getByRole("combobox", { name: "Category", exact: true })
+    .getByRole("combobox", { name: "What it was for", exact: true })
     .selectOption({ label: "Sales" });
   await form.getByRole("button", { name: /^Save|^Record/ }).click();
   await expect(other).toHaveURL(/\/transactions(\/[\w-]+)?(\?.*)?$/);
   await other.waitForLoadState("networkidle");
 
-  const pages = page.getByRole("navigation", { name: "Pages of Transactions" });
+  const pages = page.getByRole("navigation", { name: "Pages of Money in and out" });
   await pages.getByRole("link", { name: "Next" }).click();
   await expect(pages).toContainText("11 to 20");
   const second = await links();
@@ -104,7 +104,7 @@ const screens: { role: string; path: string; heading: string | RegExp }[] = [
   { role: "Owner", path: "/invoices", heading: "Invoices" },
   { role: "Owner", path: "/payroll", heading: "Payroll" },
   { role: "Accountant", path: "/reports", heading: "Reports" },
-  { role: "Staff", path: "/transactions", heading: "Transactions" },
+  { role: "Staff", path: "/transactions", heading: "Money in and out" },
 ];
 
 for (const screen of screens) {

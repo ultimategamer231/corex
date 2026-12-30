@@ -191,12 +191,20 @@ export const POINT: NumberStyle = { thousands: ",", decimal: "." };
 
 /**
  * "1,250.50" as minor units of `code`. More decimals than the currency has are refused
- * instead of rounded, so nobody books something else than they typed.
+ * instead of rounded, and so is a sign for thousands at another place ("12,50"), so nobody
+ * books something else than they typed.
  */
 export function parseAmount(input: string, code: string, style: NumberStyle = POINT): bigint {
   const { decimals } = currencyInfo(code);
-  const text = input.trim().replaceAll(style.thousands, "").replace(/\s/g, "");
-  const [whole = "", fraction = "", ...rest] = text.split(style.decimal);
+  // Where thousands are parted by a space, people type an ordinary one, or none at all.
+  const spaced = /\s/.test(style.thousands);
+  const [grouped = "", fraction = "", ...rest] = input.trim().split(style.decimal);
+  const groups = grouped.split(spaced ? /\s/ : style.thousands);
+  // 1,250,000 and 12,50,000: the last group has three digits, those before it two or three.
+  const right = groups.every((g, i) =>
+    i === 0 ? /^-?\d+$/.test(g) : i === groups.length - 1 ? /^\d{3}$/.test(g) : /^\d{2,3}$/.test(g),
+  );
+  const whole = right ? groups.join("") : "";
   if (rest.length > 0 || !/^-?\d+$/.test(whole) || !/^\d*$/.test(fraction)) {
     throw new MoneyError(`"${input}" is not an amount`);
   }

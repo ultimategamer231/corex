@@ -20,6 +20,7 @@ export function ReportView({
   exportHref,
   demo,
   page,
+  hrefFor,
 }: {
   table: ReportTable;
   /** The address of the files without the format; the same choices as the screen. */
@@ -27,6 +28,8 @@ export function ReportView({
   /** On a public demo, long files are refused (SPEC.md 11.3). */
   demo: boolean;
   page: number;
+  /** Another page of the same report, where it is not on the page of reports. */
+  hrefFor?: (page: number) => string;
 }) {
   const cells = (row: Cell[]) =>
     row.map((cell, i) => (
@@ -79,11 +82,14 @@ export function ReportView({
             label={table.title}
             page={page}
             total={table.rows.length}
-            hrefFor={(p) => {
-              const to = new URLSearchParams(query);
-              if (p > 1) to.set("page", String(p));
-              return `/reports?${to.toString()}`;
-            }}
+            hrefFor={
+              hrefFor ??
+              ((p) => {
+                const to = new URLSearchParams(query);
+                if (p > 1) to.set("page", String(p));
+                return `/reports?${to.toString()}`;
+              })
+            }
           />
         }
       >

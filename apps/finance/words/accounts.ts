@@ -1,0 +1,71 @@
+/** Cash boxes, banks, mobile money, what staff hold, and foreign money at a month's end. */
+export const accounts = {
+  title: "Cash and bank",
+  about: "What is in each cash box, bank account and mobile money, worked out from your entries.",
+  add: "Add an account",
+  kinds: { cash: "Cash", bank: "Bank", mobile_money: "Mobile money" },
+  account: "Account",
+  kind: "Kind",
+  balance: "Balance",
+  inMain: (currency: string) => `In ${currency}`,
+  closed: "Closed",
+  total: "All together",
+  none: "There is no account yet",
+  noneAbout: "Add your first cash box or bank account.",
+
+  // One account
+  name: "Name",
+  nameHint: "For example Cash box or the name of your bank",
+  currency: "Currency",
+  opening: "How much is in it on the first day",
+  openingHint: "Write 0 for an empty one. A minus in front means you owe the bank.",
+  openedOn: "First day",
+  choose: "Choose one",
+  addAbout: "One for each place your money is.",
+  added: (name: string) => `${name} is added.`,
+  rename: "Change the name",
+  renamed: "Saved.",
+  close: "Close this account",
+  closeAsk: (name: string) => `Close ${name}?`,
+  closeAbout: "Nobody can use it for new entries. Its history and balance stay.",
+  reopen: "Open it again",
+  reopenAsk: (name: string) => `Open ${name} again?`,
+  reopenAbout: "It can be used for new entries again.",
+  closedDone: "The account is closed.",
+  reopenedDone: "The account is open again.",
+  filter: "Choose the days",
+  from: "From",
+  to: "To",
+
+  // Staff
+  staff: "Money with staff",
+  staffAbout: "Given to buy something. It stays here until receipts or change come back.",
+  staffNone: "Nobody holds money right now.",
+  give: "Give money",
+  person: "Who",
+  holds: "Holds",
+  youOwe: (amount: string) => `You owe them ${amount}`,
+  receipt: "Add a receipt",
+  change: "Change came back",
+  payBack: "Pay them back",
+  forPerson: (name: string) => ` for ${name}`,
+  see: "See everything",
+
+  // The end of a month
+  monthEnd: (month: string) => `Exchange rate at the end of ${month}`,
+  monthEndAbout: (currencies: string, day: string) =>
+    `You had money or open invoices in ${currencies}. With the rate of ${day} the books show what they were worth.`,
+  monthsAfter: (n: number) =>
+    n === 1 ? "1 more month waits after it." : `${n} more months wait after it.`,
+  saveRate: "Save the rate",
+  rateSaved: (month: string) => `The rate for ${month} is saved.`,
+
+  errors: {
+    kind: "Choose the kind",
+    currency: "Choose the currency",
+    name: "Enter a name",
+    opening: "Enter an amount like 1250.50",
+    day: "Choose the first day",
+    rate: "Enter a rate like 190 or 0.0053",
+  },
+};

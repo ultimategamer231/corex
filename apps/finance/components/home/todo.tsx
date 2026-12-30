@@ -1,6 +1,6 @@
 import { buttonVariants } from "@corex/ui/components/button";
 import { cn } from "@corex/ui/lib/utils";
-import { CircleAlert, FileText, WalletMinimal } from "lucide-react";
+import { CircleAlert, Coins, FileText, HandCoins, WalletMinimal } from "lucide-react";
 import Link from "next/link";
 import type * as React from "react";
 import { Card, CardHead } from "@/components/card";
@@ -20,8 +20,15 @@ type Thing = {
 };
 
 /** What waits, the most pressing first. */
-function thingsFor(work: WaitingWork, owner: boolean, currency: string, show: Show): Thing[] {
+function thingsFor(
+  work: WaitingWork,
+  owner: boolean,
+  currency: string,
+  show: Show,
+  today: string,
+): Thing[] {
   const things: Thing[] = [];
+  const weekAgo = new Date(Date.parse(today) - 7 * 86_400_000).toISOString().slice(0, 10);
   for (const run of work.payrolls) {
     // Only the owner approves a payroll; the accountant prepares and pays it.
     if (run.status === "draft" && !owner) continue;
@@ -43,6 +50,26 @@ function thingsFor(work: WaitingWork, owner: boolean, currency: string, show: Sh
       icon: <CircleAlert />,
       wrong: true,
     });
+  const [month] = work.values;
+  if (month)
+    things.push({
+      key: "rate",
+      href: "/accounts",
+      title: W.rateOf(show.month(month)),
+      about: W.rateAbout,
+      icon: <Coins />,
+    });
+  if (work.staff.since && work.staff.since < weekAgo)
+    things.push({
+      key: "staff",
+      href: "/accounts#staff-money",
+      title: W.staffHold(work.staff.people),
+      about: W.staffHoldAbout(
+        show.money(work.staff.base, currency),
+        show.shortDay(work.staff.since),
+      ),
+      icon: <HandCoins />,
+    });
   if (work.drafts > 0)
     things.push({
       key: "drafts",
@@ -60,14 +87,16 @@ export function Todo({
   owner,
   currency,
   show,
+  today,
 }: {
   title: string;
   work: WaitingWork;
   owner: boolean;
   currency: string;
   show: Show;
+  today: string;
 }) {
-  const things = thingsFor(work, owner, currency, show);
+  const things = thingsFor(work, owner, currency, show, today);
   return (
     <Card aria-labelledby="todo-title">
       <CardHead id="todo-title" title={title} line />
