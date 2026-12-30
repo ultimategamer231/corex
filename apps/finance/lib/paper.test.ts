@@ -105,7 +105,8 @@ const sold: InvoiceDoc = {
   settled: [{ date: "2026-12-10", amount: 20_000, kind: "payment", number: "RCT-000004" }],
   mark: { number: "TX-998", code: "https://example.com/check/TX-998", at: "2026-12-01T10:00:00Z" },
 };
-describe("documents", () => {
+// Every document is really printed, with its fonts: that takes seconds on a slow computer.
+describe("documents", { timeout: 30_000 }, () => {
   it("writes an invoice with its tax, payment and what is still open", () => {
     const p = paperFor(sold, null);
     expect(p.title).toBe("Tax invoice");
