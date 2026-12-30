@@ -11,7 +11,7 @@ import { FittedName, initials } from "@corex/ui/shell";
 import { cn } from "@corex/ui/lib/utils";
 import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { LogoMark } from "@/components/logo-mark";
-import { mayInvoice, type MenuGroup } from "@/lib/shell";
+import { rightsIn, type MenuGroup } from "@/lib/shell";
 import type { View } from "@/lib/view";
 import { words } from "@/words";
 import { Add } from "./add";
@@ -86,7 +86,7 @@ export function SideMenu({
           </div>
         ) : null}
         <div className="pr-3.5">
-          <Add office={view !== "staff"} sells={mayInvoice(groups)} folded={folded} />
+          <Add office={view !== "staff"} may={rightsIn(groups)} folded={folded} />
         </div>
         <nav
           aria-label={W.main}

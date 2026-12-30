@@ -5,11 +5,13 @@ import { words } from "@/words";
 import type { SearchHit } from "@corex/ui/shell";
 import { rows } from "@corex/product/queries";
 import { fullName, invoiceName } from "@/lib/invoice-name";
+import { mayBuy } from "@/lib/buying";
 import { maySell } from "@/lib/selling";
 import { getSession } from "@/lib/session";
 import { navFor } from "@/lib/shell";
 
 const S = words.selling;
+const B = words.buying;
 
 /** Characters with a meaning in a PostgREST filter are dropped from the search text. */
 function clean(text: string): string {
@@ -21,15 +23,15 @@ function clean(text: string): string {
 
 /**
  * Top bar search as the signed-in member; row-level security applies. Customers and
- * vendors by name, invoices by number or customer, and the pages in the member's menu.
+ * suppliers by name, invoices and bills by number or name, and the pages in the member's menu.
  */
 export async function searchAll(text: string): Promise<SearchHit[]> {
   const term = clean(text);
   if (term.length < 2) return [];
   const { supabase, member } = await getSession();
   const lower = term.toLowerCase();
-  const sells = await maySell();
-  const pages: SearchHit[] = navFor(member.roles, sells)
+  const [sells, buys] = await Promise.all([maySell(), mayBuy()]);
+  const pages: SearchHit[] = navFor(member.roles, { sell: sells, buy: buys })
     .filter((n) => n.label.toLowerCase().includes(lower))
     .map((n) => ({
       kind: "page",
@@ -103,6 +105,41 @@ export async function searchAll(text: string): Promise<SearchHit[]> {
               },
             ],
       ),
+    );
+  }
+  if (buys) {
+    const inBills = supabase
+      .from("bills")
+      .select("id, number, status, counterparties(name)")
+      .order("bill_date", { ascending: false, nullsFirst: false })
+      .order("id")
+      .limit(4);
+    const found = await Promise.all([
+      inBills.ilike("number", `%${term}%`).then(rows),
+      parties.length > 0
+        ? supabase
+            .from("bills")
+            .select("id, number, status, counterparties(name)")
+            .in(
+              "contact_id",
+              parties.map((c) => c.id),
+            )
+            .order("bill_date", { ascending: false, nullsFirst: false })
+            .order("id")
+            .limit(4)
+            .then(rows)
+        : [],
+    ]);
+    hits.push(
+      ...[...new Map(found.flat().map((b) => [b.id, b])).values()].map((b) => ({
+        kind: "invoice",
+        id: b.id,
+        title: b.number ? B.bill(b.number) : `${B.title}: ${B.noNumber}`,
+        detail: [b.counterparties?.name, B.state[b.status as keyof typeof B.state]]
+          .filter(Boolean)
+          .join(", "),
+        href: `/bills/${b.id}`,
+      })),
     );
   }
   return [...hits, ...pages];

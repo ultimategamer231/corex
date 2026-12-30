@@ -40,12 +40,10 @@ export default async function ContactsPage({ searchParams }: Props) {
     if (kind === "customer" || kind === "vendor") query = query.in("type", [kind, "both"]);
     return query.order("name").order("id").range(from, to);
   });
-  const open = office
-    ? await openFor(
-        supabase,
-        list.map((c) => c.id),
-      )
-    : new Map<string, never>();
+  const ids = list.map((c) => c.id);
+  const sides = office
+    ? await Promise.all([openFor(supabase, ids), openFor(supabase, ids, "supplier")])
+    : [];
   const chosen = Boolean(name || kind);
   return (
     <>
@@ -98,7 +96,8 @@ export default async function ContactsPage({ searchParams }: Props) {
                 <Th>{W.name}</Th>
                 <Th className="max-md:hidden">{W.kind}</Th>
                 <Th className="max-sm:hidden">{W.contact}</Th>
-                {office ? <Th numeric>{W.owes}</Th> : null}
+                {office ? <Th numeric>{W.owesYou}</Th> : null}
+                {office ? <Th numeric>{W.youOwe}</Th> : null}
               </tr>
             </thead>
             <tbody>
@@ -121,15 +120,15 @@ export default async function ContactsPage({ searchParams }: Props) {
                   <Td className="text-ink-soft max-sm:hidden">
                     {[c.phone, c.email].filter(Boolean).join(", ")}
                   </Td>
-                  {office ? (
-                    <Td numeric className="whitespace-nowrap">
+                  {sides.map((open, i) => (
+                    <Td key={i} numeric>
                       {[...(open.get(c.id) ?? [])].map(([currency, { minor }]) => (
                         <span key={currency} className="block">
                           {show.money(minor, currency)}
                         </span>
                       ))}
                     </Td>
-                  ) : null}
+                  ))}
                 </tr>
               ))}
             </tbody>

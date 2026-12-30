@@ -1,6 +1,12 @@
 // The form shows a total while somebody types (packages/core/src/pricing.ts), and the database
 // works it out again when it saves. Both must always say the same, to the cent (FIN-16, FIN-18).
-import { creditPart, priceLines, type PriceLine, type TaxRate } from "@corex/core/pricing";
+import {
+  creditPart,
+  lineAmount,
+  priceLines,
+  type PriceLine,
+  type TaxRate,
+} from "@corex/core/pricing";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { seededRandom } from "../src/demo/random.ts";
@@ -9,6 +15,7 @@ import { type Business, openBusiness } from "./finance-helpers.ts";
 let b: Business;
 let customer: string;
 let sales: string;
+let cost: string;
 const taxes: TaxRate[] = [];
 const random = seededRandom(20_270_115);
 
@@ -18,6 +25,7 @@ beforeAll(async () => {
     `insert into {s}.counterparties (name, type) values ('Price Tester', 'customer') returning id`,
   );
   sales = await b.account("sales");
+  cost = await b.value(`select id from {s}.chart_accounts where name = 'Rent'`);
   for (const [name, percent] of [
     ["VAT", "16"],
     ["GST", "7.5"],
@@ -38,7 +46,7 @@ function lines(): PriceLine[] {
     tax: random.pick([null, ...taxes]),
   }));
 }
-const forDatabase = (list: PriceLine[]) =>
+const forDatabase = (list: PriceLine[], account = sales) =>
   JSON.stringify(
     list.map((l) => ({
       description: "Something",
@@ -46,7 +54,8 @@ const forDatabase = (list: PriceLine[]) =>
       price: l.price,
       discount: l.discount,
       tax: l.tax?.id ?? null,
-      account: sales,
+      ...(l.tax && l.taxGiven !== undefined ? { tax_amount: l.taxGiven } : {}),
+      account,
     })),
   );
 
@@ -56,13 +65,19 @@ describe("a total in the form", () => {
     async (rounding) => {
       await b.call("owner", "save_selling_settings", [rounding, false, 30, 90]);
       for (let i = 0; i < 150; i++) {
-        const list = lines();
         const included = random.chance(0.5);
+        // Every second one is a bill: some of its taxes are typed the way the supplier wrote them.
+        const bill = i % 2 === 1;
+        const list = lines().map((l) =>
+          bill && l.tax && random.chance(0.4)
+            ? { ...l, taxGiven: random.int(0, included ? Number(lineAmount(l)) : 5_000) }
+            : l,
+        );
         const mine = priceLines(list, included, rounding);
         const theirs = await b.rows<{ amount: string; tax: string }>(
           `select amount_minor::text as amount, tax_minor::text as tax
-           from {s}.price_lines($1::text::jsonb, '2027-01-15', $2) order by line_no`,
-          [forDatabase(list), included],
+           from {s}.price_lines($1::text::jsonb, '2027-01-15', $2, $3) order by line_no`,
+          [forDatabase(list, bill ? cost : sales), included, bill],
         );
         expect(
           mine.lines.map((l) => [l.shown - (included ? l.tax : 0), l.tax]),

@@ -266,7 +266,7 @@ describe("FIN-16, prices, discounts and taxes", () => {
     expect(await state(before)).toMatchObject({ tax: 100 });
     expect(await state(after)).toMatchObject({ tax: 150 });
     await expect(b.call("owner", "save_tax", [tax, "Levy", 20, "2027-01-08"])).rejects.toThrow(
-      /on invoices already/,
+      /on invoices or bills already/,
     );
     await expect(invoice([{ price: 1000, tax }], { date: "2025-12-01" })).rejects.toThrow(
       /no rate on the day/,
@@ -1060,11 +1060,13 @@ describe("who may sell", () => {
     await expect(draft([{ price: 1 }], { who: "staff" })).rejects.toThrow(
       /cannot do this with invoices/,
     );
-    await expect(b.call("admin", "set_staff_right", [b.users.staff, true])).rejects.toThrow(/role/);
-    await expect(b.call("owner", "set_staff_right", [b.users.auditor, true])).rejects.toThrow(
-      /staff/,
+    await expect(b.call("admin", "set_staff_right", [b.users.staff, "sell", true])).rejects.toThrow(
+      /role/,
     );
-    await b.call("owner", "set_staff_right", [b.users.staff, true]);
+    await expect(
+      b.call("owner", "set_staff_right", [b.users.auditor, "sell", true]),
+    ).rejects.toThrow(/staff/);
+    await b.call("owner", "set_staff_right", [b.users.staff, "sell", true]);
     const a = await invoice([{ price: 1000 }], { who: "staff" });
     const id = await receive(1000, [{ invoice: a, amount: 1000 }], { who: "staff" });
     expect((await doc("receipt", id, {}, "staff")).total).toBe(1000);
@@ -1091,7 +1093,7 @@ describe("who may sell", () => {
         await b.as("staff2", (tx) => tx.unsafe(`select 1 from ${b.s}.${table} limit 1`)),
         table,
       ).toHaveLength(0);
-    await b.call("owner", "set_staff_right", [b.users.staff, false]);
+    await b.call("owner", "set_staff_right", [b.users.staff, "sell", false]);
     await expect(draft([{ price: 1 }], { who: "staff" })).rejects.toThrow(/cannot do this/);
   });
 

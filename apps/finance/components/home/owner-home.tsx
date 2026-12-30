@@ -17,6 +17,7 @@ import { InOutChart } from "./in-out-chart";
 import { ThreeSheets } from "./three-sheets";
 import { Todo } from "./todo";
 import { WhoOwes } from "./who-owes";
+import { YouOwe } from "./you-owe";
 
 const W = words.home;
 
@@ -173,6 +174,7 @@ export async function OwnerHomePage({
               ) : null}
             </div>
           </Card>
+          <YouOwe home={home} currency={currency} show={show} />
         </div>
         <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
           <Todo

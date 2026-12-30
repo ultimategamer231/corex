@@ -1,10 +1,10 @@
 "use client";
 
-import { type Priced, priceLines } from "@corex/core/pricing";
+import { priceLines } from "@corex/core/pricing";
 import { Input } from "@corex/ui/components/input";
 import { Select } from "@corex/ui/components/select";
 import { Textarea } from "@corex/ui/components/textarea";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import { customerNow, saveInvoice, saveQuote } from "@/app/(app)/invoices/actions";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { CARD } from "@/components/card";
@@ -13,10 +13,12 @@ import { type Choice } from "@/components/money/options";
 import { decimalOf, priceOf } from "@/lib/amounts";
 import type { TypedLine } from "@/lib/sale-schema";
 import type { Item } from "@/lib/selling";
-import { type Show, showFor } from "@/lib/show";
+import { showFor } from "@/lib/show";
 import { rateOn, type Tax } from "@/lib/tax-rates";
 import { words } from "@/words";
+import { ContactNow } from "./contact-now";
 import { type Line, SaleLines } from "./sale-lines";
+import { Totals } from "./totals";
 
 const W = words.selling;
 
@@ -117,7 +119,7 @@ export function SaleForm({
               onChange={setContact}
               required
             />
-            <CustomerNow contact={contact} />
+            <ContactNow contact={contact} ask={customerNow} />
           </div>
           <FormField name="date" label={invoice ? W.date : W.dateQuote} required>
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
@@ -194,70 +196,5 @@ export function SaleForm({
         </div>
       </div>
     </ActionForm>
-  );
-}
-
-function Totals({
-  priced,
-  currency,
-  included,
-  show,
-}: {
-  priced: Priced;
-  currency: string;
-  included: boolean;
-  show: Show;
-}) {
-  const money = (minor: number) => show.money(minor, currency);
-  const taxes = priced.taxes.map((t) => {
-    const name = W.taxOf(t.name, show.figure(t.percent));
-    return { label: included ? W.included(name) : name, value: money(t.tax) };
-  });
-  const rows = included
-    ? taxes
-    : taxes.length > 0
-      ? [{ label: W.beforeTax, value: money(priced.net) }, ...taxes]
-      : [];
-  return (
-    <div role="status">
-      <dl className="grid gap-2 tabular-nums">
-        {rows.map((r) => (
-          <div key={r.label} className="flex justify-between gap-4 text-ink-soft">
-            <dt>{r.label}</dt>
-            <dd>{r.value}</dd>
-          </div>
-        ))}
-        <div className="flex items-baseline justify-between gap-4 border-t border-border-strong pt-2.5 first:border-t-0 first:pt-0">
-          <dt className="font-semibold">{W.total}</dt>
-          <dd className="font-display text-[26px] leading-tight font-bold">
-            {money(priced.total)}
-          </dd>
-        </div>
-      </dl>
-    </div>
-  );
-}
-
-/** What this customer still owes, so nobody sells on without knowing it. */
-function CustomerNow({ contact }: { contact: string }) {
-  const [now, setNow] = useState<{ contact: string; says: string[] }>({ contact: "", says: [] });
-  const [, start] = useTransition();
-  useEffect(() => {
-    if (!contact || contact === "new") return;
-    let left = false;
-    start(async () => {
-      // Without internet the form still works; only this hint is missing.
-      const says = await customerNow(contact).catch(() => []);
-      if (!left) setNow({ contact, says });
-    });
-    return () => {
-      left = true;
-    };
-  }, [contact]);
-  if (now.contact !== contact || now.says.length === 0) return null;
-  return (
-    <p role="status" className="mt-2 text-sm text-ink-soft">
-      {now.says.join(" ")}
-    </p>
   );
 }

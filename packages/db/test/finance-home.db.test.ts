@@ -182,9 +182,16 @@ describe("what waits", () => {
       ).toBe(true);
       expect(home.owed.total, who).toBe(0);
       expect(home.latest, who).toEqual([]);
+      expect(home.owe, who).toEqual({ total: 0, late: 0 });
+      expect(home.next, who).toEqual([]);
       expect(await b.call<Work>(who, "waiting_work", []), who).toEqual({
         late: { count: 0, base: 0 },
         drafts: 0,
+        bills: { late: 0, late_base: 0, soon: 0, soon_base: 0 },
+        bill_drafts: 0,
+        reminders: 0,
+        failed: 0,
+        stuck: 0,
         messages: 0,
         pay_details: 0,
         payrolls: [],

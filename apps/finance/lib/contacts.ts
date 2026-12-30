@@ -11,7 +11,7 @@ export type Side = "customer" | "supplier";
 export async function loadContact(db: FinanceDb, id: string) {
   const contact = await db
     .from("counterparties")
-    .select("id, name, type, phone, email, address, tax_number, note, active")
+    .select("id, name, type, phone, email, address, tax_number, note, active, remind")
     .eq("id", id)
     .maybeSingle()
     .then(rows);
@@ -19,13 +19,13 @@ export async function loadContact(db: FinanceDb, id: string) {
 }
 export type Contact = NonNullable<Awaited<ReturnType<typeof loadContact>>>;
 
-/** What is open for each of these customers, in each currency. */
-export async function openFor(db: FinanceDb, ids: string[]) {
+/** What is open for each of these customers, or with these suppliers, in each currency. */
+export async function openFor(db: FinanceDb, ids: string[], side: Side = "customer") {
   const open = new Map<string, Map<string, { minor: number; count: number }>>();
   if (ids.length === 0) return open;
   const invoices = await selectAll((from, to) =>
     db
-      .from("open_invoices")
+      .from(side === "customer" ? "open_invoices" : "open_bills")
       .select("id, contact_id, currency, open_minor")
       .in("contact_id", ids)
       .order("id")
@@ -41,7 +41,7 @@ export async function openFor(db: FinanceDb, ids: string[]) {
   return open;
 }
 
-/** Everything one customer bought and paid, one table for each currency (FIN-29). */
+/** Everything one customer or supplier was billed and paid, one table for each currency (FIN-29). */
 export async function contactStatements(
   db: FinanceDb,
   contact: { id: string; name: string },
@@ -67,7 +67,7 @@ export async function contactStatements(
     return {
       currency,
       table: {
-        slug: `statement-${contact.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${currency.toLowerCase()}`,
+        slug: `${side === "customer" ? "statement" : "supplier"}-${contact.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${currency.toLowerCase()}`,
         title: W.statementOf(contact.name, currency),
         subtitle: W.statementAbout(show.day(period.from), show.day(period.to)),
         columns: [

@@ -1,11 +1,15 @@
 import { buttonVariants } from "@corex/ui/components/button";
 import { cn } from "@corex/ui/lib/utils";
 import {
+  BellRing,
   CircleAlert,
   Coins,
   FileText,
   HandCoins,
+  MailWarning,
   MessageSquareText,
+  ReceiptText,
+  Repeat,
   ShieldCheck,
   WalletMinimal,
 } from "lucide-react";
@@ -58,6 +62,49 @@ function thingsFor(
       icon: <CircleAlert />,
       wrong: true,
     });
+  if (work.bills.late > 0)
+    things.push({
+      key: "late-bills",
+      href: "/bills?status=overdue",
+      title: W.lateBills(work.bills.late),
+      about: W.lateBillsAbout(show.money(work.bills.late_base, currency)),
+      icon: <CircleAlert />,
+      wrong: true,
+    });
+  if (work.failed > 0)
+    things.push({
+      key: "failed",
+      href: "/invoices/reminders#sent",
+      title: W.failed(work.failed),
+      about: W.failedAbout,
+      icon: <MailWarning />,
+      wrong: true,
+    });
+  if (work.stuck > 0)
+    things.push({
+      key: "stuck",
+      href: "/invoices/repeating?state=stuck",
+      title: W.stuck(work.stuck),
+      about: W.stuckAbout,
+      icon: <Repeat />,
+      wrong: true,
+    });
+  if (work.bills.soon > 0)
+    things.push({
+      key: "soon-bills",
+      href: "/bills?status=soon",
+      title: W.soonBills(work.bills.soon),
+      about: W.soonBillsAbout(show.money(work.bills.soon_base, currency)),
+      icon: <ReceiptText />,
+    });
+  if (work.reminders > 0)
+    things.push({
+      key: "reminders",
+      href: "/invoices/reminders",
+      title: W.remind(work.reminders),
+      about: W.remindAbout,
+      icon: <BellRing />,
+    });
   if (work.messages > 0)
     things.push({
       key: "messages",
@@ -101,6 +148,14 @@ function thingsFor(
       title: W.drafts(work.drafts),
       about: W.draftsAbout,
       icon: <FileText />,
+    });
+  if (work.bill_drafts > 0)
+    things.push({
+      key: "bill-drafts",
+      href: "/bills?status=draft",
+      title: W.billDrafts(work.bill_drafts),
+      about: W.billDraftsAbout,
+      icon: <ReceiptText />,
     });
   return things;
 }

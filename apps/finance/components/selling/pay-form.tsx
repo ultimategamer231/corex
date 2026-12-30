@@ -4,6 +4,7 @@ import { Input } from "@corex/ui/components/input";
 import { Select } from "@corex/ui/components/select";
 import { cn } from "@corex/ui/lib/utils";
 import { useMemo, useState } from "react";
+import { paySupplier } from "@/app/(app)/bills/actions";
 import { receivePayment } from "@/app/(app)/invoices/actions";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { CARD } from "@/components/card";
@@ -22,7 +23,11 @@ import { words } from "@/words";
 import { METHODS } from "./methods";
 
 const W = words.selling;
-const P = W.pay;
+/** Money that comes in from a customer, or goes out to a supplier. */
+const SIDES = {
+  customer: { action: receivePayment, P: W.pay },
+  supplier: { action: paySupplier, P: { ...W.pay, ...words.buying.paying } },
+};
 
 export type OpenInvoice = {
   id: string;
@@ -33,8 +38,9 @@ export type OpenInvoice = {
   late: boolean;
 };
 
-/** Money of one customer: for their invoices, the oldest first, and the rest as credit (FIN-20). */
+/** One payment for several invoices or bills, the oldest first, and the rest as credit (FIN-20). */
 export function PayForm({
+  side = "customer",
   id,
   customer,
   invoices,
@@ -45,7 +51,9 @@ export function PayForm({
   country,
   today,
 }: {
+  side?: keyof typeof SIDES;
   id: string;
+  /** Or the supplier. */
   customer: string;
   invoices: OpenInvoice[];
   /** The invoice somebody came from. */
@@ -56,6 +64,7 @@ export function PayForm({
   country: string;
   today: string;
 }) {
+  const { action, P } = SIDES[side];
   const show = useMemo(() => showFor(country), [country]);
   const start = invoices.find((i) => i.id === first);
   const [place, setPlace] = useState(firstPlace);
@@ -91,12 +100,7 @@ export function PayForm({
   const { first: from, ...pages } = at;
 
   return (
-    <ActionForm
-      action={receivePayment}
-      resetOnSuccess={false}
-      aria-label={P.title}
-      className="max-w-4xl"
-    >
+    <ActionForm action={action} resetOnSuccess={false} aria-label={P.title} className="max-w-4xl">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="customer" value={customer} />
       <input type="hidden" name="uses" value={JSON.stringify(uses)} />

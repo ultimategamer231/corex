@@ -55,6 +55,22 @@ describe("tax", () => {
     expect(sum).toMatchObject({ net: 35_400, tax: 3_460, total: 38_860 });
   });
 
+  it("is taken as the supplier wrote it, also on a line that is only tax (FIN-66)", () => {
+    const sum = priceLines(
+      [
+        line(10_000, "1", { tax: vat }),
+        line(10_000, "1", { tax: vat, taxGiven: 1_601 }),
+        line(0, "1", { tax: vat, taxGiven: 48_000 }),
+        // Without a tax there is nothing it could be the amount of.
+        line(500, "1", { taxGiven: 7 }),
+      ],
+      false,
+      "invoice",
+    );
+    expect(sum.lines.map((l) => l.tax)).toEqual([1_600, 1_601, 48_000, 0]);
+    expect(sum).toMatchObject({ net: 20_500, tax: 51_201, total: 71_701 });
+  });
+
   it("does not change the total of prices that include it", () => {
     const sum = priceLines([line(11_600, "1", { tax: vat }), line(500)], true, "invoice");
     expect(sum).toMatchObject({ net: 10_500, tax: 1_600, total: 12_100 });

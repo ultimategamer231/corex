@@ -74,7 +74,7 @@ create table {{schema}}.money_entries (
   id uuid primary key,
   kind text not null check (kind in ('in', 'out', 'transfer')),
   -- What it belongs to; `direct` was entered by hand.
-  for_kind text not null default 'direct' check (for_kind in ('direct', 'sales_payment', 'refund', 'payroll')),
+  for_kind text not null default 'direct' check (for_kind in ('direct', 'sales_payment', 'refund', 'supplier_payment', 'supplier_refund', 'payroll')),
   entry_date date not null,
   account_id uuid not null references {{schema}}.accounts (id),
   amount_minor bigint not null check (amount_minor between 1 and 9007199254740991),
@@ -463,8 +463,10 @@ begin
   if (select auth.uid()) is not null and not {{schema}}.is_finance_manager() then
     raise exception 'Only the Owner or Accountant can cancel an entry' using errcode = '42501';
   end if;
-  if exists (select 1 from {{schema}}.money_entries where id = p_id and for_kind = 'sales_payment') then
-    raise exception 'This is the payment of an invoice. Cancel it on the invoice.' using errcode = '23514';
+  -- Money that settles something is taken back where it was entered, so that both sides change.
+  if exists (select 1 from {{schema}}.money_entries where id = p_id
+    and for_kind in ('sales_payment', 'refund', 'supplier_payment', 'supplier_refund')) then
+    raise exception 'This belongs to an invoice or a bill. Cancel it there.' using errcode = '23514';
   end if;
   perform {{schema}}.undo_money(p_id, p_reason);
 end;

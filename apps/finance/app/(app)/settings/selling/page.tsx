@@ -18,6 +18,7 @@ import { saveRules, setStaffRight } from "../selling-actions";
 
 const W = words.setup;
 const S = W.selling;
+const RIGHTS = ["sell", "buy"] as const;
 export const metadata: Metadata = { title: S.title };
 
 export default async function RulesPage() {
@@ -35,7 +36,7 @@ export default async function RulesPage() {
           .limit(500)
           .then(rows)
       : [],
-    owner ? supabase.from("staff_rights").select("user_id, sell").then(rows) : [],
+    owner ? supabase.from("staff_rights").select("user_id, sell, buy").then(rows) : [],
   ]);
   return (
     <>
@@ -91,34 +92,38 @@ export default async function RulesPage() {
                 <thead>
                   <tr>
                     <Th>{S.name}</Th>
-                    <Th>{W.taxes.state}</Th>
-                    <Th>
-                      <span className="sr-only">{words.menu.more}</span>
-                    </Th>
+                    {RIGHTS.map((right) => (
+                      <Th key={right}>{S.rights[right]}</Th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
                   {staff.map((m) => {
-                    const sells = rights.some((r) => r.user_id === m.user_id && r.sell);
                     const name = m.display_name ?? "";
+                    const mine = rights.find((r) => r.user_id === m.user_id);
                     return (
                       <tr key={m.user_id}>
                         <Td className="font-semibold">{name}</Td>
-                        <Td>
-                          <State look={sells ? "done" : "quiet"}>{sells ? S.may : S.mayNot}</State>
-                        </Td>
-                        <Td>
-                          <OnePress
-                            action={setStaffRight}
-                            fields={{ id: m.user_id, sell: sells ? "no" : "yes" }}
-                            variant="secondary"
-                          >
-                            <span aria-hidden="true">{sells ? S.take : S.give}</span>
-                            <span className="sr-only">
-                              {sells ? S.takeFrom(name) : S.giveTo(name)}
-                            </span>
-                          </OnePress>
-                        </Td>
+                        {RIGHTS.map((right) => {
+                          const on = mine?.[right] ?? false;
+                          return (
+                            <Td key={right}>
+                              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                                <State look={on ? "done" : "quiet"}>{on ? S.may : S.mayNot}</State>
+                                <OnePress
+                                  action={setStaffRight}
+                                  fields={{ id: m.user_id, right, on: on ? "no" : "yes" }}
+                                  variant="secondary"
+                                >
+                                  <span aria-hidden="true">{on ? S.take : S.give}</span>
+                                  <span className="sr-only">
+                                    {(on ? S.takeFrom : S.giveTo)(name, S.rights[right])}
+                                  </span>
+                                </OnePress>
+                              </div>
+                            </Td>
+                          );
+                        })}
                       </tr>
                     );
                   })}

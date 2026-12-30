@@ -10,6 +10,8 @@ create table {{schema}}.staff_rights (
   user_id uuid primary key,
   -- Quotes, invoices and payments received.
   sell boolean not null default false,
+  -- Bills of suppliers. Paying them stays with the office.
+  buy boolean not null default false,
   created_by uuid default auth.uid(),
   created_at timestamptz not null default now()
 );
@@ -34,15 +36,21 @@ begin
 end;
 $$;
 
-create function {{schema}}.set_staff_right(p_user_id uuid, p_sell boolean)
+create function {{schema}}.set_staff_right(p_user_id uuid, p_right text, p_on boolean)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   perform {{schema}}.require_role(array['owner']);
   if not exists (select 1 from {{schema}}.memberships m where m.user_id = p_user_id and m.role = 'staff') then
     raise exception 'Choose somebody of the staff' using errcode = '23514';
   end if;
-  insert into {{schema}}.staff_rights (user_id, sell) values (p_user_id, p_sell)
-  on conflict (user_id) do update set sell = excluded.sell;
+  if p_right not in ('sell', 'buy') or p_right is null or p_on is null then
+    raise exception 'Choose what this person may do' using errcode = '23514';
+  end if;
+  insert into {{schema}}.staff_rights as r (user_id, sell, buy)
+  values (p_user_id, p_right = 'sell' and p_on, p_right = 'buy' and p_on)
+  on conflict (user_id) do update set
+    sell = case when p_right = 'sell' then p_on else r.sell end,
+    buy = case when p_right = 'buy' then p_on else r.buy end;
 end;
 $$;
 
@@ -120,8 +128,10 @@ begin
       values (p_id, p_percent, coalesce(p_from, date '1990-01-01'));
     elsif v_rate.percent <> p_percent then
       if exists (select 1 from {{schema}}.sales_lines l join {{schema}}.sales_invoices i on i.id = l.invoice_id
-        where l.tax_rate_id = v_rate.id and i.status <> 'draft') then
-        raise exception 'This rate is on invoices already. Add the new rate with its first day.' using errcode = '23514';
+        where l.tax_rate_id = v_rate.id and i.status <> 'draft')
+        or exists (select 1 from {{schema}}.bill_lines l join {{schema}}.bills b on b.id = l.bill_id
+          where l.tax_rate_id = v_rate.id and b.status <> 'draft') then
+        raise exception 'This rate is on invoices or bills already. Add the new rate with its first day.' using errcode = '23514';
       end if;
       update {{schema}}.tax_rates set percent = p_percent where id = v_rate.id;
     end if;
@@ -177,11 +187,23 @@ alter table {{schema}}.sales_lines
   add foreign key (tax_id) references {{schema}}.taxes (id),
   add foreign key (tax_rate_id) references {{schema}}.tax_rates (id);
 
+-- Internal: the category of a line. What is sold is income; what is bought is a cost, or something
+-- the business has from then on. Staff choose from the everyday list only.
+create function {{schema}}.fits_line(p_account_id uuid, p_buying boolean)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select case when p_account_id is null then not p_buying else exists (
+    select 1 from {{schema}}.chart_accounts c where c.id = p_account_id and c.active and case
+      when not p_buying then c.type = 'income'
+      else (c.type = 'cost' or (c.type = 'asset' and c.section in ('stock', 'keep', 'other')
+          and c.key is distinct from 'value_lost_so_far'))
+        and (c.everyday or (select auth.uid()) is null or {{schema}}.is_finance_manager()) end) end;
+$$;
+
 -- Internal: works out the lines of a quote or invoice (FIN-16). `p_lines`: [{description, quantity,
 -- price, discount, tax, account, item, note}]. The amount is quantity times price less the discount,
 -- rounded once; the tax is rounded once for each rate, and its lines share it. With `p_included`
 -- the price already holds the tax, which is taken out of it. packages/core/src/pricing.ts gives the same.
-create function {{schema}}.price_lines(p_lines jsonb, p_date date, p_included boolean)
+create function {{schema}}.price_lines(p_lines jsonb, p_date date, p_included boolean, p_buying boolean default false)
 returns table (
   line_no int, item_id uuid, description text, note text, quantity numeric, unit_price_minor bigint,
   discount_percent numeric, tax_id uuid, tax_rate_id uuid, tax_name text, tax_percent numeric,
@@ -196,15 +218,17 @@ begin
     raise exception 'A document has at most 200 lines' using errcode = '23514';
   end if;
   select case
-      when length(trim(coalesce(l ->> 'description', ''))) = 0 then 'Write down what is sold in every line'
+      when length(trim(coalesce(l ->> 'description', ''))) = 0 then case when p_buying
+        then 'Write down what was bought in every line' else 'Write down what is sold in every line' end
       when coalesce((l ->> 'quantity')::numeric, 0) <= 0 then 'The quantity must be greater than zero'
       when (l ->> 'quantity')::numeric <> round((l ->> 'quantity')::numeric, 4) then 'A quantity has at most four decimals'
       when coalesce((l ->> 'price')::bigint, -1) < 0 then 'Enter the price of every line'
       when coalesce((l ->> 'discount')::numeric, 0) not between 0 and 100 then 'A discount is between 0 and 100 percent'
-      when (l ->> 'account') is not null and not exists (select 1 from {{schema}}.chart_accounts c
-        where c.id = (l ->> 'account')::uuid and c.type = 'income' and c.active) then 'Choose an income category'
+      when not {{schema}}.fits_line((l ->> 'account')::uuid, p_buying) then case when p_buying
+        then 'Choose a category for every line' else 'Choose an income category' end
       when (l ->> 'tax') is not null and not exists (select 1 from {{schema}}.tax_rates r
         where r.tax_id = (l ->> 'tax')::uuid and r.valid_from <= p_date) then 'This tax has no rate on the day of the document'
+      else 'The tax of a line is not right'
     end into v_bad
   from jsonb_array_elements(p_lines) with ordinality as x (l, n)
   where length(trim(coalesce(l ->> 'description', ''))) = 0
@@ -212,10 +236,14 @@ begin
     or (l ->> 'quantity')::numeric <> round((l ->> 'quantity')::numeric, 4)
     or coalesce((l ->> 'price')::bigint, -1) < 0
     or coalesce((l ->> 'discount')::numeric, 0) not between 0 and 100
-    or ((l ->> 'account') is not null and not exists (select 1 from {{schema}}.chart_accounts c
-      where c.id = (l ->> 'account')::uuid and c.type = 'income' and c.active))
+    or not {{schema}}.fits_line((l ->> 'account')::uuid, p_buying)
     or ((l ->> 'tax') is not null and not exists (select 1 from {{schema}}.tax_rates r
       where r.tax_id = (l ->> 'tax')::uuid and r.valid_from <= p_date))
+    -- The tax as the supplier wrote it, also a line that is only tax.
+    or ((l ->> 'tax_amount') is not null and (not p_buying or (l ->> 'tax') is null
+      or (l ->> 'tax_amount')::bigint not between 0 and 9007199254740991
+      or (p_included and (l ->> 'tax_amount')::bigint > {{schema}}.divide_rounded((l ->> 'quantity')::numeric
+        * (l ->> 'price')::bigint * (100 - round(coalesce((l ->> 'discount')::numeric, 0), 2)), 100))))
   order by n limit 1;
   if found then
     raise exception '%', v_bad using errcode = '23514';
@@ -224,7 +252,8 @@ begin
   with raw as materialized (
     select n::int as n, l, r.id as rate_id, r.name, r.percent,
       {{schema}}.check_minor({{schema}}.divide_rounded((l ->> 'quantity')::numeric * (l ->> 'price')::bigint
-        * (100 - round(coalesce((l ->> 'discount')::numeric, 0), 2)), 100)) as shown
+        * (100 - round(coalesce((l ->> 'discount')::numeric, 0), 2)), 100)) as shown,
+      (l ->> 'tax_amount')::bigint as given
     from jsonb_array_elements(p_lines) with ordinality as x (l, n)
     left join lateral (
       select r.id, r.percent, t.name from {{schema}}.tax_rates r join {{schema}}.taxes t on t.id = r.tax_id
@@ -237,12 +266,14 @@ begin
         {{schema}}.check_minor({{schema}}.divide_rounded(sum(w.shown) * w.percent,
           case when p_included then 100 + w.percent else 100 end)),
         array_agg(w.shown::numeric order by w.n)) as parts
-      from raw w where w.rate_id is not null and v_rounding = 'invoice' group by w.rate_id, w.percent
+      from raw w where w.rate_id is not null and w.given is null and v_rounding = 'invoice' group by w.rate_id, w.percent
     ) g, unnest(g.ns, g.parts) as u (n, tax)
     union all
     select w.n, {{schema}}.check_minor({{schema}}.divide_rounded(w.shown * w.percent,
       case when p_included then 100 + w.percent else 100 end))
-    from raw w where w.rate_id is not null and v_rounding = 'line'
+    from raw w where w.rate_id is not null and w.given is null and v_rounding = 'line'
+    union all
+    select w.n, w.given from raw w where w.given is not null
   )
   select w.n, (w.l ->> 'item')::uuid, trim(w.l ->> 'description'), nullif(trim(coalesce(w.l ->> 'note', '')), ''),
     (w.l ->> 'quantity')::numeric, (w.l ->> 'price')::bigint, round(coalesce((w.l ->> 'discount')::numeric, 0), 2),
@@ -763,33 +794,68 @@ create trigger credit_notes_fixed before update or delete on {{schema}}.credit_n
 create trigger credit_note_lines_fixed before update or delete on {{schema}}.credit_note_lines
   for each row execute function {{schema}}.never_change();
 
--- Internal: every line of an invoice in two parts, what was earned and its tax, less what was
--- credited, with what was paid of it. For the reports on paid basis (FIN-31).
-create function {{schema}}.invoice_parts(p_invoice_id uuid)
-returns table (n int, line_id uuid, account_id uuid, tax_rate_id uuid, was bigint, amount bigint, paid bigint, paid_base bigint)
-language sql stable security definer set search_path = '' as $$
-  select (row_number() over (order by l.line_no, x.is_tax))::int, l.id, x.account_id, x.tax_rate_id, x.amount,
-    x.amount - coalesce((select sum(case when x.is_tax then c.tax_minor else c.amount_minor end)
-      from {{schema}}.credit_note_lines c join {{schema}}.credit_notes k on k.id = c.credit_note_id
-      where c.sales_line_id = l.id and k.status = 'issued'), 0)::bigint,
-    coalesce(p.amount, 0)::bigint, coalesce(p.base, 0)::bigint
-  from {{schema}}.sales_lines l
-  cross join lateral (values
-    (false, l.account_id, null::uuid, l.amount_minor),
-    (true, {{schema}}.account_for('tax_collected'), l.tax_rate_id, l.tax_minor)
-  ) x (is_tax, account_id, tax_rate_id, amount)
-  left join lateral (
-    select sum(d.amount_minor) as amount, sum(d.base_credit_minor - d.base_debit_minor) as base
-    from {{schema}}.paid_lines d where d.source_line_id = l.id and (d.tax_rate_id is not null) = x.is_tax
-  ) p on true
-  where l.invoice_id = p_invoice_id and x.amount > 0;
+-- Internal: whose document it is, and whether it is a bill. Bills come with 0007.
+create function {{schema}}.document_owner(p_id uuid, out bill boolean, out contact_id uuid)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  select false, i.contact_id into bill, contact_id from {{schema}}.sales_invoices i where i.id = p_id;
+  if not found then
+    select true, b.contact_id into bill, contact_id from {{schema}}.bills b where b.id = p_id;
+  end if;
+end;
 $$;
 
--- Internal: money of `p_base` pays `p_amount_minor` of an invoice. What is still open of every part
--- decides its share, so each one ends at exactly its amount.
-create function {{schema}}.spread_paid(p_entry_id uuid, p_date date, p_invoice_id uuid, p_amount_minor bigint, p_base bigint)
+-- Internal: every line of an invoice or bill in two parts, what was earned or cost and its tax, less
+-- what was credited, with what was paid of it. For the reports on paid basis (FIN-31).
+create function {{schema}}.document_parts(p_id uuid)
+returns table (n int, line_id uuid, account_id uuid, tax_rate_id uuid, was bigint, amount bigint, paid bigint, paid_base bigint)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+begin
+  if not ({{schema}}.document_owner(p_id)).bill then
+    return query
+    select (row_number() over (order by l.line_no, x.is_tax))::int, l.id, x.account_id, x.tax_rate_id, x.amount,
+      x.amount - coalesce((select sum(case when x.is_tax then c.tax_minor else c.amount_minor end)
+        from {{schema}}.credit_note_lines c join {{schema}}.credit_notes k on k.id = c.credit_note_id
+        where c.sales_line_id = l.id and k.status = 'issued'), 0)::bigint,
+      coalesce(p.amount, 0)::bigint, coalesce(p.base, 0)::bigint
+    from {{schema}}.sales_lines l
+    cross join lateral (values
+      (false, l.account_id, null::uuid, l.amount_minor),
+      (true, {{schema}}.account_for('tax_collected'), l.tax_rate_id, l.tax_minor)
+    ) x (is_tax, account_id, tax_rate_id, amount)
+    left join lateral (
+      select sum(d.amount_minor) as amount, sum(d.base_credit_minor - d.base_debit_minor) as base
+      from {{schema}}.paid_lines d where d.source_line_id = l.id and (d.tax_rate_id is not null) = x.is_tax
+    ) p on true
+    where l.invoice_id = p_id and x.amount > 0;
+  else
+    -- Tax that may not be claimed back is a part of the cost.
+    return query
+    select (row_number() over (order by l.line_no, x.is_tax))::int, l.id, x.account_id, x.tax_rate_id, x.amount,
+      x.amount - coalesce((select sum(case when x.is_tax then c.tax_minor - c.cost_tax_minor else c.amount_minor + c.cost_tax_minor end)
+        from {{schema}}.supplier_note_lines c join {{schema}}.supplier_notes k on k.id = c.note_id
+        where c.bill_line_id = l.id and k.status = 'issued'), 0)::bigint,
+      coalesce(p.amount, 0)::bigint, coalesce(p.base, 0)::bigint
+    from {{schema}}.bill_lines l
+    cross join lateral (values
+      (false, l.account_id, null::uuid, l.amount_minor + l.cost_tax_minor),
+      (true, {{schema}}.account_for('tax_paid'), l.tax_rate_id, l.tax_minor - l.cost_tax_minor)
+    ) x (is_tax, account_id, tax_rate_id, amount)
+    left join lateral (
+      select sum(d.amount_minor) as amount, sum(d.base_debit_minor - d.base_credit_minor) as base
+      from {{schema}}.paid_lines d where d.source_line_id = l.id and (d.tax_rate_id is not null) = x.is_tax
+    ) p on true
+    where l.bill_id = p_id and x.amount > 0;
+  end if;
+end;
+$$;
+
+-- Internal: money of `p_base` pays `p_amount_minor` of an invoice or bill. What is still open of every
+-- part decides its share, so each one ends at exactly its amount.
+create function {{schema}}.spread_paid(p_entry_id uuid, p_date date, p_document_id uuid, p_amount_minor bigint, p_base bigint)
 returns void language sql security definer set search_path = '' as $$
-  with parts as materialized (select * from {{schema}}.invoice_parts(p_invoice_id)),
+  with parts as materialized (select * from {{schema}}.document_parts(p_document_id)),
   shares as (
     select u.n, u.amount from unnest(
       (select array_agg(p.n order by p.n) from parts p),
@@ -803,18 +869,20 @@ returns void language sql security definer set search_path = '' as $$
     ) as u (n, base)
   )
   insert into {{schema}}.paid_lines (
-    entry_id, line_no, entry_date, account_id, source_line_id, amount_minor, base_credit_minor, contact_id, tax_rate_id
+    entry_id, line_no, entry_date, account_id, source_line_id, amount_minor, base_debit_minor, base_credit_minor,
+    contact_id, tax_rate_id
   )
   select p_entry_id, coalesce((select max(d.line_no) from {{schema}}.paid_lines d where d.entry_id = p_entry_id), 0)
-      + row_number() over (order by p.n), p_date, p.account_id, p.line_id, s.amount, b.base,
-    (select i.contact_id from {{schema}}.sales_invoices i where i.id = p_invoice_id), p.tax_rate_id
+      + row_number() over (order by p.n), p_date, p.account_id, p.line_id, s.amount,
+    case when o.bill then b.base else 0 end, case when o.bill then 0 else b.base end, o.contact_id, p.tax_rate_id
   from parts p join shares s on s.n = p.n join bases b on b.n = p.n
+  cross join {{schema}}.document_owner(p_document_id) o
   where s.amount > 0 or b.base > 0;
 $$;
 
 -- Internal: after a credit note, or when one is taken back, what was paid is divided over the parts
--- again. `p_less` and `p_less_base` were paid but belong to the customer now.
-create function {{schema}}.spread_again(p_entry_id uuid, p_date date, p_invoice_id uuid, p_less bigint, p_less_base bigint)
+-- again. `p_less` and `p_less_base` were paid but are credit now.
+create function {{schema}}.spread_again(p_entry_id uuid, p_date date, p_document_id uuid, p_less bigint, p_less_base bigint)
 returns void language plpgsql security definer set search_path = '' as $$
 declare
   v_ns int[];
@@ -827,7 +895,7 @@ begin
   select array_agg(p.n order by p.n), array_agg(p.amount::numeric order by p.n), array_agg(p.was::numeric order by p.n),
       sum(p.paid)::bigint - p_less, sum(p.paid_base)::bigint - p_less_base, bool_and(p.paid between 0 and p.amount)
     into v_ns, v_weights, v_was, v_paid, v_base, v_fits
-  from {{schema}}.invoice_parts(p_invoice_id) p;
+  from {{schema}}.document_parts(p_document_id) p;
   if v_ns is null or (p_less = 0 and p_less_base = 0 and v_fits) then
     return;
   end if;
@@ -837,13 +905,14 @@ begin
   )
   select p_entry_id, coalesce((select max(d.line_no) from {{schema}}.paid_lines d where d.entry_id = p_entry_id), 0)
       + row_number() over (order by p.n), p_date, p.account_id, p.line_id, a.amount - p.paid,
-    greatest(p.paid_base - b.base, 0), greatest(b.base - p.paid_base, 0),
-    (select i.contact_id from {{schema}}.sales_invoices i where i.id = p_invoice_id), p.tax_rate_id
-  from {{schema}}.invoice_parts(p_invoice_id) p
+    greatest(case when o.bill then b.base - p.paid_base else p.paid_base - b.base end, 0),
+    greatest(case when o.bill then p.paid_base - b.base else b.base - p.paid_base end, 0), o.contact_id, p.tax_rate_id
+  from {{schema}}.document_parts(p_document_id) p
   join unnest(v_ns, {{schema}}.split_minor(v_paid, v_weights)) as a (n, amount) on a.n = p.n
   -- When all of it was credited, only a difference of the exchange rate can be left.
   join unnest(v_ns, {{schema}}.split_minor(v_base,
     case when (select sum(w) from unnest(v_weights) w) = 0 then v_was else v_weights end)) as b (n, base) on b.n = p.n
+  cross join {{schema}}.document_owner(p_document_id) o
   where a.amount <> p.paid or b.base <> p.paid_base;
 end;
 $$;
@@ -2109,7 +2178,7 @@ begin
   foreach f in array array[
     'may_sell()',
     'may_read_sales()',
-    'set_staff_right(uuid, boolean)',
+    'set_staff_right(uuid, text, boolean)',
     'save_selling_settings(text, boolean, int, int)',
     'set_one_person(boolean)',
     'save_tax(uuid, text, numeric, date, boolean)',

@@ -16,8 +16,10 @@ import { PageHeader } from "@/components/page-head";
 import { ReportView } from "@/components/report-view";
 import { SendDialog } from "@/components/selling/send-dialog";
 import { State } from "@/components/state";
+import { Tabs } from "@/components/tabs";
 import { getShow } from "@/lib/business";
-import { contactStatements, loadContact, openFor } from "@/lib/contacts";
+import { loadSupplierCredits, mayBuy } from "@/lib/buying";
+import { contactStatements, loadContact, openFor, type Side } from "@/lib/contacts";
 import { loadDocument } from "@/lib/documents";
 import { demoInstance } from "@/lib/demo";
 import { getSettings } from "@/lib/org";
@@ -31,11 +33,14 @@ import { words } from "@/words";
 
 const W = words.contacts;
 const S = words.selling;
+const B = words.buying;
 export const metadata: Metadata = { title: W.title };
 
 type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<Partial<Record<"from" | "to" | "currency" | "page" | "done", string>>>;
+  searchParams: Promise<
+    Partial<Record<"from" | "to" | "currency" | "page" | "side" | "done", string>>
+  >;
 };
 const DONE: Record<string, string> = { added: W.added, saved: W.saved };
 
@@ -51,15 +56,20 @@ export default async function ContactPage({ params, searchParams }: Props) {
   ]);
   const contact = isUuid(id) ? await loadContact(supabase, id) : null;
   if (!contact) notFound();
-  const customer = contact.type !== "vendor";
-  const sells = customer && (await maySell());
+  // Somebody who buys and sells is shown as one of the two at a time.
+  const side: Side =
+    contact.type === "vendor" || (contact.type === "both" && query.side === "supplier")
+      ? "supplier"
+      : "customer";
+  const customer = side === "customer";
+  const may = customer ? await maySell() : await mayBuy();
   const period = periodFrom(query, lastTwelveMonths(todayIso(settings.timezone)));
   const [open, credits, statements] = await Promise.all([
-    sells ? openFor(supabase, [id]) : new Map<string, never>(),
-    sells ? loadCredits(supabase, id) : [],
-    office && customer ? contactStatements(supabase, contact, "customer", period) : [],
+    may ? openFor(supabase, [id], side) : new Map<string, never>(),
+    may ? (customer ? loadCredits : loadSupplierCredits)(supabase, id) : [],
+    office ? contactStatements(supabase, contact, side, period) : [],
   ]);
-  const statement = sells ? await loadDocument(supabase, "statement", id, period) : null;
+  const statement = may && customer ? await loadDocument(supabase, "statement", id, period) : null;
   const shown = statements.find((s) => s.currency === query.currency) ?? statements[0];
   const owes = [...(open.get(id) ?? [])].map(([currency, o]) => ({ currency, ...o }));
   const facts: [string, React.ReactNode][] = [
@@ -68,8 +78,19 @@ export default async function ContactPage({ params, searchParams }: Props) {
     [W.address, contact.address],
     [W.taxNumber, contact.tax_number],
     [W.note, contact.note],
+    [W.remind, customer && !contact.remind ? W.remindNo : null],
   ];
-  const choices = { ...period, currency: shown?.currency };
+  const choices = { ...period, currency: shown?.currency, side };
+  const [add, pay] = customer
+    ? [
+        { href: `/invoices/new?customer=${id}`, label: W.newInvoice },
+        { href: `/invoices/pay?customer=${id}`, label: S.receive },
+      ]
+    : [
+        { href: `/bills/new?supplier=${id}`, label: W.newBill },
+        // Only the office pays.
+        office ? { href: `/bills/pay?supplier=${id}`, label: W.paySupplier } : null,
+      ];
   return (
     <>
       <PageHeader
@@ -79,20 +100,18 @@ export default async function ContactPage({ params, searchParams }: Props) {
         sign={contact.active ? null : <State look="quiet">{W.hidden}</State>}
         actions={
           <>
-            {sells && contact.active ? (
+            {may && contact.active ? (
               <>
-                <Link
-                  href={`/invoices/new?customer=${id}`}
-                  className={buttonVariants({ variant: "accent" })}
-                >
-                  {W.newInvoice}
-                </Link>
-                <Link
-                  href={`/invoices/pay?customer=${id}`}
-                  className={buttonVariants({ variant: "secondary" })}
-                >
-                  {S.receive}
-                </Link>
+                {add ? (
+                  <Link href={add.href} className={buttonVariants({ variant: "accent" })}>
+                    {add.label}
+                  </Link>
+                ) : null}
+                {pay ? (
+                  <Link href={pay.href} className={buttonVariants({ variant: "secondary" })}>
+                    {pay.label}
+                  </Link>
+                ) : null}
               </>
             ) : null}
             <Link
@@ -112,6 +131,16 @@ export default async function ContactPage({ params, searchParams }: Props) {
           </>
         }
       />
+      {contact.type === "both" ? (
+        <Tabs
+          label={W.side}
+          here={`/counterparties/${id}?side=${side}`}
+          tabs={(["customer", "supplier"] as const).map((s) => ({
+            href: `/counterparties/${id}?side=${s}`,
+            label: W.sides[s],
+          }))}
+        />
+      ) : null}
       <div className="flex flex-col gap-5">
         {query.done && DONE[query.done] ? <Alert tone="success">{DONE[query.done]}</Alert> : null}
         <Card>
@@ -119,11 +148,15 @@ export default async function ContactPage({ params, searchParams }: Props) {
             <div className="flex flex-wrap gap-x-10 gap-y-3 border-b border-border px-4 py-4 sm:px-6">
               {owes.map(({ currency, minor, count }) => (
                 <p key={currency}>
-                  <span className="block text-sm text-muted">{W.owes}</span>
+                  <span className="block text-sm text-muted">
+                    {customer ? W.owesYou : W.youOwe}
+                  </span>
                   <span className="block font-display text-[26px] leading-tight font-bold tabular-nums">
                     {show.money(minor, currency)}
                   </span>
-                  <span className="text-sm text-muted">{W.openInvoices(count)}</span>
+                  <span className="text-sm text-muted">
+                    {(customer ? W.openInvoices : W.openBills)(count)}
+                  </span>
                 </p>
               ))}
             </div>
@@ -141,8 +174,8 @@ export default async function ContactPage({ params, searchParams }: Props) {
         </Card>
         {credits.length > 0 ? (
           <Card className="px-4 py-4 sm:px-6">
-            <h2 className="text-[15px] font-semibold">{S.creditCard}</h2>
-            <p className="text-sm text-muted">{S.creditAbout}</p>
+            <h2 className="text-[15px] font-semibold">{customer ? S.creditCard : B.creditCard}</h2>
+            <p className="text-sm text-muted">{customer ? S.creditAbout : B.creditAbout}</p>
             <ul className="mt-2 divide-y divide-border">
               {credits.slice(0, 10).map((c) => (
                 <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
@@ -156,10 +189,10 @@ export default async function ContactPage({ params, searchParams }: Props) {
                   </p>
                   {office ? (
                     <Link
-                      href={`/invoices/refund/${c.id}`}
+                      href={`${customer ? "/invoices" : "/bills"}/refund/${c.id}`}
                       className={buttonVariants({ variant: "secondary", size: "sm" })}
                     >
-                      {S.refund.button}
+                      {customer ? S.refund.button : B.refund.button}
                     </Link>
                   ) : null}
                 </li>
@@ -177,9 +210,10 @@ export default async function ContactPage({ params, searchParams }: Props) {
             />
           </div>
         ) : null}
-        {office && customer ? (
+        {office ? (
           <div>
             <Filters label={W.period}>
+              <input type="hidden" name="side" value={side} />
               <div className="flex w-44 flex-col gap-1.5">
                 <Label htmlFor="from">{W.from}</Label>
                 <Input id="from" name="from" type="date" defaultValue={period.from} />

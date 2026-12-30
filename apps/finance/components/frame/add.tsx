@@ -16,16 +16,26 @@ import {
   FileText,
   HandCoins,
   Plus,
+  ReceiptText,
   UserPlus,
 } from "lucide-react";
 import Link from "next/link";
+import type * as React from "react";
+import type { StaffRights } from "@/lib/shell";
 import { words } from "@/words";
 
 const W = words.menu;
-const THINGS = [
-  { href: "/invoices/new", label: W.adding.invoice, icon: <FileText />, sells: true },
-  { href: "/invoices/quotes/new", label: W.adding.quote, icon: <FilePen />, sells: true },
-  { href: "/invoices/pay", label: W.adding.payment, icon: <Banknote />, sells: true },
+const THINGS: {
+  href: string;
+  label: string;
+  icon: React.ReactNode;
+  office?: boolean;
+  right?: keyof StaffRights;
+}[] = [
+  { href: "/invoices/new", label: W.adding.invoice, icon: <FileText />, right: "sell" },
+  { href: "/invoices/quotes/new", label: W.adding.quote, icon: <FilePen />, right: "sell" },
+  { href: "/invoices/pay", label: W.adding.payment, icon: <Banknote />, right: "sell" },
+  { href: "/bills/new", label: W.adding.bill, icon: <ReceiptText />, right: "buy" },
   { href: "/transactions/new?type=income", label: W.adding.income, icon: <ArrowDownToLine /> },
   { href: "/transactions/new?type=expense", label: W.adding.expense, icon: <ArrowUpFromLine /> },
   {
@@ -41,13 +51,12 @@ const THINGS = [
 /** "New": everything a person can add, from any page. */
 export function Add({
   office,
-  sells,
+  may,
   folded = false,
   bar = false,
 }: {
   office: boolean;
-  /** May write quotes and invoices. */
-  sells: boolean;
+  may: Required<StaffRights>;
   folded?: boolean;
   bar?: boolean;
 }) {
@@ -81,7 +90,7 @@ export function Add({
         aria-label={W.addWhat}
         className="w-[min(17rem,calc(100vw-1.5rem))]"
       >
-        {THINGS.filter((t) => (office || !t.office) && (sells || !t.sells)).map((thing) => (
+        {THINGS.filter((t) => (office || !t.office) && (!t.right || may[t.right])).map((thing) => (
           <DropdownMenuItem key={thing.href} asChild className="[&_svg]:text-primary">
             <Link href={thing.href}>
               <span aria-hidden="true">{thing.icon}</span>

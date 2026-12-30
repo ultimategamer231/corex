@@ -4,6 +4,7 @@ import {
   FileText,
   House,
   Landmark,
+  ReceiptText,
   ListTree,
   ArrowLeftRight,
   SlidersHorizontal,
@@ -28,10 +29,12 @@ export type MenuGroup = { label: string | null; pages: MenuPage[] };
 
 const { pages: P, groups: G } = words.menu;
 
+/** What the Owner lets one of the staff do beside their own entries (staff_rights). */
+export type StaffRights = { sell?: boolean; buy?: boolean };
 type Rights = {
   roles?: readonly Role[];
-  /** Also for staff the Owner lets sell (lib/selling.ts). */
-  sells?: boolean;
+  /** Also for staff with this right. */
+  right?: keyof StaffRights;
 };
 const PAGES = {
   home: { href: "/", label: P.home, icon: <House /> },
@@ -48,8 +51,9 @@ const PAGES = {
     label: P.invoices,
     icon: <FileText />,
     roles: MANAGER,
-    sells: true,
+    right: "sell",
   },
+  bills: { href: "/bills", label: P.bills, icon: <ReceiptText />, roles: MANAGER, right: "buy" },
   payroll: { href: "/payroll", label: P.payroll, icon: <WalletMinimal />, roles: MANAGER },
   reports: { href: "/reports", label: P.reports, icon: <ChartColumn />, roles: MANAGER },
   settings: { href: "/settings", label: P.settings, icon: <SlidersHorizontal />, roles: MANAGER },
@@ -62,7 +66,7 @@ type Layout = [label: string | null, pages: PageName[]][];
 const OWNER_MENU: Layout = [
   [null, ["home"]],
   [G.money, ["money", "accounts"]],
-  [G.people, ["contacts", "invoices", "payroll"]],
+  [G.people, ["contacts", "invoices", "bills", "payroll"]],
   [G.business, ["reports"]],
   [null, ["settings"]],
 ];
@@ -71,7 +75,7 @@ const MENUS: Record<View, Layout> = {
   staff: OWNER_MENU,
   accountant: [
     [null, ["home"]],
-    [G.daily, ["journal", "money", "invoices", "accounts", "contacts", "payroll"]],
+    [G.daily, ["journal", "money", "invoices", "bills", "accounts", "contacts", "payroll"]],
     [G.books, ["chart", "reports"]],
     [null, ["settings"]],
   ],
@@ -84,14 +88,14 @@ export function menuFor(
   view: View,
   roles: readonly string[],
   waiting: Waiting = {},
-  sells = false,
+  may: StaffRights = {},
 ): MenuGroup[] {
   return MENUS[view]
     .map(([label, names]) => ({
       label,
       pages: names.flatMap((name) => {
-        const { roles: allowed, sells: forSellers, ...page } = PAGES[name] as MenuPage & Rights;
-        if (allowed && !hasAnyRole(roles, allowed) && !(forSellers && sells)) return [];
+        const { roles: allowed, right, ...page } = PAGES[name] as MenuPage & Rights;
+        if (allowed && !hasAnyRole(roles, allowed) && !(right && may[right])) return [];
         return [waiting[name]?.count ? { ...page, waiting: waiting[name] } : page];
       }),
     }))
@@ -99,17 +103,19 @@ export function menuFor(
 }
 
 /** Every page this person may open, for the search. */
-export function navFor(roles: readonly string[], sells = false): MenuPage[] {
+export function navFor(roles: readonly string[], may: StaffRights = {}): MenuPage[] {
   const pages = [
-    ...menuFor("owner", roles, {}, sells),
-    ...menuFor("accountant", roles, {}, sells),
+    ...menuFor("owner", roles, {}, may),
+    ...menuFor("accountant", roles, {}, may),
   ].flatMap((g) => g.pages);
   return [...new Map(pages.map((p) => [p.href, p])).values()];
 }
 
-/** Whether this person may write invoices: then the page is in their menu. */
-export const mayInvoice = (groups: MenuGroup[]) =>
-  groups.some((g) => g.pages.some((p) => p.href === "/invoices"));
+/** What this person may write beside their entries: then the page is in their menu. */
+export function rightsIn(groups: MenuGroup[]): Required<StaffRights> {
+  const has = (href: string) => groups.some((g) => g.pages.some((p) => p.href === href));
+  return { sell: has("/invoices"), buy: has("/bills") };
+}
 
 /** The bar at the bottom of a phone: two pages on each side of "Add"; the last is "More". */
 export function barFor(groups: MenuGroup[]): MenuPage[] {

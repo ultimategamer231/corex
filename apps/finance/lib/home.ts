@@ -2,13 +2,16 @@ import { cache } from "react";
 import { rows } from "@corex/product/queries";
 import { getSession } from "./session";
 
-// What the database adds up for the home pages (packages/db/finance/migrations/0005_home.sql).
+// What the database adds up for the home pages (packages/db/finance/migrations/0009_home.sql).
 
 export type OwnerHome = {
   today: string;
   /** The last months, the newest at the end, in the main currency. */
   months: { month: string; in: number; out: number; have: number }[];
   owed: { total: number; parts: number[] };
+  /** What the business owes suppliers, and the bills to pay next. */
+  owe: { total: number; late: number };
+  next: { id: string; name: string; due_date: string; base: number }[];
   latest: {
     id: string;
     name: string;
@@ -22,6 +25,12 @@ export type OwnerHome = {
 export type WaitingWork = {
   late: { count: number; base: number };
   drafts: number;
+  bills: { late: number; late_base: number; soon: number; soon_base: number };
+  bill_drafts: number;
+  /** Customers to remind now, emails that did not go out, and what could not be repeated. */
+  reminders: number;
+  failed: number;
+  stuck: number;
   /** Customers who wrote "I have paid", and payment details to confirm. */
   messages: number;
   pay_details: number;

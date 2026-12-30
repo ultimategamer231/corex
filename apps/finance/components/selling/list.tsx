@@ -20,15 +20,18 @@ export type SaleRow = {
   state: { look: React.ComponentProps<typeof State>["look"]; label: string };
 };
 
-/** A list of invoices, quotes or credit notes. On a phone the customer stands under the number. */
+/** A list of invoices, quotes, credit notes or bills. On a phone the customer stands under the number. */
 export function SalesList({
   label,
+  who = W.customer,
   dayLabel,
   amountLabels,
   rows,
   pages,
 }: {
   label: string;
+  /** Whose documents they are. */
+  who?: string;
   dayLabel: string;
   amountLabels: string[];
   rows: SaleRow[];
@@ -40,7 +43,7 @@ export function SalesList({
         <thead>
           <tr>
             <Th>{W.number}</Th>
-            <Th className="max-md:hidden">{W.customer}</Th>
+            <Th className="max-md:hidden">{who}</Th>
             <Th className="max-lg:hidden">{dayLabel}</Th>
             {amountLabels.map((a, i) => (
               <Th key={a} numeric className={i < amountLabels.length - 1 ? "max-md:hidden" : ""}>

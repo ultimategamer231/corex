@@ -31,8 +31,13 @@ describe("the menu", () => {
   });
 
   it("shows the invoices to Staff only when the Owner lets them sell (FIN-96)", () => {
-    expect(hrefs(menuFor("staff", ["staff"], undefined, true))).toContain("/invoices");
-    expect(hrefs(menuFor("staff", ["staff"], undefined, false))).not.toContain("/invoices");
+    expect(hrefs(menuFor("staff", ["staff"], undefined, { sell: true }))).toContain("/invoices");
+    expect(hrefs(menuFor("staff", ["staff"], undefined, { buy: true }))).not.toContain("/invoices");
+  });
+
+  it("shows the bills to Staff only when the Owner lets them write bills down (FIN-96)", () => {
+    expect(hrefs(menuFor("staff", ["staff"], undefined, { buy: true }))).toContain("/bills");
+    expect(hrefs(menuFor("staff", ["staff"], undefined, { sell: true }))).not.toContain("/bills");
   });
 
   it("loses no page of the owner in the accountant's menu", () => {

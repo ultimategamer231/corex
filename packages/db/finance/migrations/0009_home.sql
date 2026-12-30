@@ -21,6 +21,17 @@ returns jsonb language sql stable security invoker set search_path = '' as $$
     'late', (select jsonb_build_object('count', count(*), 'base', coalesce(sum(o.open_base), 0))
       from {{schema}}.open_invoices o where o.due_date < {{schema}}.business_today()),
     'drafts', (select count(*) from {{schema}}.sales_invoices where status = 'draft'),
+    'bills', (select jsonb_build_object(
+        'late', count(*) filter (where o.due_date < t.today),
+        'late_base', coalesce(sum(o.open_base) filter (where o.due_date < t.today), 0),
+        'soon', count(*) filter (where o.due_date between t.today and t.today + 7),
+        'soon_base', coalesce(sum(o.open_base) filter (where o.due_date between t.today and t.today + 7), 0))
+      from {{schema}}.open_bills o cross join (select {{schema}}.business_today() as today) t),
+    'bill_drafts', (select count(*) from {{schema}}.bills where status = 'draft'),
+    -- Whom to remind now, emails that did not go out, and what could not be made by itself.
+    'reminders', (select count(*) from {{schema}}.due_reminders()),
+    'failed', (select count(*) from {{schema}}.messages where state = 'failed'),
+    'stuck', (select count(*) from {{schema}}.repeating where state = 'running' and problem is not null),
     -- Customers who wrote "I have paid", and payment details a second person has to confirm.
     'messages', (select count(*) from {{schema}}.paid_messages where done_at is null),
     'pay_details', (select count(*) from {{schema}}.pay_details where state = 'waiting'),
@@ -108,7 +119,17 @@ returns jsonb language sql stable security invoker set search_path = '' as $$
         where i.due_date < d.today
         group by i.contact_id, x.name
         order by late desc, x.name limit 3
-      ) c), '[]')
+      ) c), '[]'),
+    -- What the business owes suppliers, and the bills to pay next.
+    'owe', (select jsonb_build_object('total', coalesce(sum(o.open_base), 0),
+        'late', coalesce(sum(o.open_base) filter (where o.due_date < d.today), 0)) from {{schema}}.open_bills o),
+    'next', coalesce((
+      select jsonb_agg(to_jsonb(n) order by n.due_date, n.name, n.id)
+      from (
+        select o.id, x.name, o.due_date, o.open_base::bigint as base
+        from {{schema}}.open_bills o join {{schema}}.counterparties x on x.id = o.contact_id
+        where o.due_date is not null order by o.due_date, x.name, o.id limit 3
+      ) n), '[]')
   )
   from days d;
 $$;

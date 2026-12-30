@@ -1,6 +1,6 @@
 // What the lines of a quote or invoice come to, while somebody types. The database works it out
 // again and has the last word: price_lines() and credit_invoice() in
-// packages/db/finance/migrations/0006_selling.sql. packages/db/test/finance-pricing.db.test.ts
+// packages/db/finance/migrations/0006_selling.sql, credit_bill() in 0007_buying.sql. packages/db/test/finance-pricing.db.test.ts
 // runs both against each other (FIN-16).
 import { divideRounded, splitAmount } from "./money-any";
 
@@ -13,6 +13,8 @@ export type PriceLine = {
   /** Up to two decimals: "10". */
   discount?: string;
   tax?: TaxRate | null;
+  /** On a bill: the tax as the supplier wrote it, in the smallest unit, instead of worked out. */
+  taxGiven?: number | null;
 };
 export type Rounding = "invoice" | "line";
 export type Priced = {
@@ -53,7 +55,13 @@ export function priceLines(lines: PriceLine[], included: boolean, rounding: Roun
     group.at.push(i);
     groups.set(tax.id, group);
   });
-  for (const { tax, at } of groups.values()) {
+  for (const { tax, at: all } of groups.values()) {
+    const at = all.filter((i) => {
+      const given = lines[i]?.taxGiven;
+      if (given === null || given === undefined) return true;
+      taxes[i] = BigInt(given);
+      return false;
+    });
     const amounts = at.map((i) => shown[i] ?? 0n);
     const parts =
       rounding === "line"

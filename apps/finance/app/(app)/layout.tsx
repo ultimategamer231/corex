@@ -12,6 +12,7 @@ import { demoInstance } from "@/lib/demo";
 import { loadWaitingWork } from "@/lib/home";
 import { getSettings } from "@/lib/org";
 import { hasAnyRole, OWNER, roleLabel } from "@/lib/roles";
+import { mayBuy } from "@/lib/buying";
 import { maySell } from "@/lib/selling";
 import { getSession } from "@/lib/session";
 import { menuFor, type Waiting } from "@/lib/shell";
@@ -38,14 +39,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         work.messages > 0
           ? { count: work.messages, label: words.menu.waiting.messages }
           : { count: work.late.count, label: words.menu.waiting.overdue, wrong: true },
+      bills: { count: work.bills.late, label: words.menu.waiting.bills, wrong: true },
       payroll: {
         count: hasAnyRole(roles, OWNER) ? drafts : 0,
         label: words.menu.waiting.payrolls,
       },
     };
   }
-  const sells = await maySell();
-  const menu = (of: "owner" | "accountant" | "staff") => menuFor(of, roles, waiting, sells);
+  const [sell, buy] = await Promise.all([maySell(), mayBuy()]);
+  const menu = (of: "owner" | "accountant" | "staff") => menuFor(of, roles, waiting, { sell, buy });
   return (
     <>
       <Opener style="work" />

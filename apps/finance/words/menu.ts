@@ -28,6 +28,7 @@ export const menu = {
     contacts: "Customers and suppliers",
     contactsShort: "Customers",
     invoices: "Invoices",
+    bills: "Bills",
     payroll: "Payroll",
     reports: "Reports",
     settings: "Settings",
@@ -36,7 +37,7 @@ export const menu = {
   },
   found: {
     party: "Customers and suppliers",
-    invoice: "Invoices and quotes",
+    invoice: "Invoices, quotes and bills",
     page: "Pages",
   },
 
@@ -47,11 +48,12 @@ export const menu = {
     invoice: "Invoice",
     quote: "Quote",
     payment: "Payment of a customer",
+    bill: "Bill of a supplier",
     income: "Money in",
     expense: "Money out",
     transfer: "Between your own accounts",
     give: "Money for staff",
     contact: "Customer or supplier",
   },
-  waiting: { payrolls: "to approve", overdue: "late", messages: "say they paid" },
+  waiting: { payrolls: "to approve", overdue: "late", messages: "say they paid", bills: "late" },
 };

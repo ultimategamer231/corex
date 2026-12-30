@@ -49,6 +49,14 @@ export function ContactForm({ id, contact }: { id: string; contact?: Contact }) 
         <FormField name="tax_number" label={W.taxNumber}>
           <Input defaultValue={contact?.tax_number ?? ""} maxLength={60} autoComplete="off" />
         </FormField>
+        {contact && contact.type !== "vendor" ? (
+          <FormField name="remind" label={W.remind} className="sm:col-span-2">
+            <Select defaultValue={contact.remind ? "yes" : "no"}>
+              <option value="yes">{W.remindYes}</option>
+              <option value="no">{W.remindNo}</option>
+            </Select>
+          </FormField>
+        ) : null}
         <FormField name="note" label={W.note} hint={W.noteHint} className="sm:col-span-2">
           <Textarea rows={2} defaultValue={contact?.note ?? ""} maxLength={1000} />
         </FormField>

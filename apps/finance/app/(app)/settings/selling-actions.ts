@@ -217,9 +217,9 @@ export async function saveRules(_p: FormState, form: FormData): Promise<FormStat
   });
 }
 export async function setStaffRight(_p: FormState, form: FormData): Promise<FormState> {
-  const schema = one.extend({ sell: yes });
+  const schema = one.extend({ right: z.enum(["sell", "buy"]), on: yes });
   return runAction(form, options(schema), async (d, { supabase }) => {
-    must(await supabase.rpc("set_staff_right", { p_user_id: d.id, p_sell: d.sell }));
+    must(await supabase.rpc("set_staff_right", { p_user_id: d.id, p_right: d.right, p_on: d.on }));
     return W.saved;
   });
 }

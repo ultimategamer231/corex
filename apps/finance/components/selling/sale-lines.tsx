@@ -19,11 +19,15 @@ import { rateOn, type Tax } from "@/lib/tax-rates";
 import { words } from "@/words";
 
 const W = words.selling;
+const B = words.buying;
 export type Line = TypedLine & { key: number };
 const ICON =
   "grid size-11 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-muted hover:text-ink";
 
-/** What is sold, ten lines at a time. Choosing something from the list fills in its price. */
+/**
+ * What is sold or bought, ten lines at a time. Choosing something from the list fills in what is
+ * known of it. A line of a bill shows its category at once, because every one needs it.
+ */
 export function SaleLines({
   lines,
   onChange,
@@ -35,6 +39,7 @@ export function SaleLines({
   currency,
   country,
   show,
+  buying = false,
 }: {
   lines: Line[];
   onChange: (lines: Line[]) => void;
@@ -46,7 +51,9 @@ export function SaleLines({
   currency: string;
   country: string;
   show: Show;
+  buying?: boolean;
 }) {
+  const title = buying ? B.whatYouBought : W.whatYouSell;
   const list = useId();
   const [made, setMade] = useState(lines.length);
   const [opened, setOpened] = useState<number[]>([]);
@@ -58,6 +65,8 @@ export function SaleLines({
   function describe(line: Line, text: string) {
     const item = items.find((i) => i.name === text || (i.code !== null && i.code === text));
     if (!item) return put(line.key, { description: text, item: null });
+    // What it is sold for says nothing about what it cost.
+    if (buying) return put(line.key, { item: item.id, description: item.name, tax: item.tax_id });
     put(line.key, {
       item: item.id,
       description: item.name,
@@ -82,42 +91,66 @@ export function SaleLines({
         discount: "",
         // Most lines of one invoice have the same tax.
         tax: lines.at(-1)?.tax ?? null,
-        account: null,
+        account: buying ? (lines.at(-1)?.account ?? null) : null,
         note: "",
       },
     ]);
     setMade(made + 1);
     at.setPage(Math.ceil((lines.length + 1) / PAGE_ROWS));
   }
+  // The third one is the discount, or the category on a bill.
   const grid = withTax
-    ? "lg:grid-cols-[minmax(0,1fr)_5.5rem_8rem_6.5rem_9rem_8.5rem_5.75rem]"
-    : "lg:grid-cols-[minmax(0,1fr)_5.5rem_8rem_6.5rem_8.5rem_5.75rem]";
+    ? buying
+      ? "xl:grid-cols-[minmax(0,1fr)_4.75rem_7rem_10rem_8rem_7.5rem_5.75rem]"
+      : "xl:grid-cols-[minmax(0,1fr)_4.75rem_7rem_5.75rem_8rem_7.5rem_5.75rem]"
+    : buying
+      ? "xl:grid-cols-[minmax(0,1fr)_5.5rem_8rem_11rem_8.5rem_5.75rem]"
+      : "xl:grid-cols-[minmax(0,1fr)_5.5rem_8rem_6.5rem_8.5rem_5.75rem]";
+  const discount = (line: Line, n: number) => (
+    <Figure
+      label={W.inLine(W.discount, n)}
+      value={line.discount}
+      onChange={(value) => put(line.key, { discount: value })}
+    />
+  );
+  const category = (line: Line, n: number) => (
+    <Select
+      aria-label={W.inLine(W.category, n)}
+      value={line.account ?? (buying ? "" : categories[0]?.id)}
+      onChange={(e) => put(line.key, { account: e.target.value || null })}
+    >
+      {buying ? <option value="">{B.chooseCategory}</option> : null}
+      {options(categories)}
+    </Select>
+  );
   return (
     <section aria-labelledby={`${list}-title`} className={cn(CARD, "overflow-hidden")}>
       <h2
         id={`${list}-title`}
         className="px-4 pt-4 pb-3 font-display text-[19px] font-bold sm:px-6"
       >
-        {W.whatYouSell}
+        {title}
       </h2>
       <datalist id={list}>
         {items.map((i) => (
           <option key={i.id} value={i.name}>
-            {[i.code, show.money(i.price_minor, i.currency)].filter(Boolean).join(", ")}
+            {(buying ? [i.code] : [i.code, show.money(i.price_minor, i.currency)])
+              .filter(Boolean)
+              .join(", ")}
           </option>
         ))}
       </datalist>
       <div
         aria-hidden="true"
         className={cn(
-          "grid gap-2 border-b border-border-strong px-6 pb-2.5 text-[13px] font-semibold text-muted max-lg:hidden",
+          "grid gap-2 border-b border-border-strong px-6 pb-2.5 text-[13px] font-semibold text-muted max-xl:hidden",
           grid,
         )}
       >
         <span>{W.item}</span>
         <span className="text-right">{W.quantity}</span>
         <span className="text-right">{W.price}</span>
-        <span className="text-right">{W.discount}</span>
+        {buying ? <span>{W.category}</span> : <span className="text-right">{W.discount}</span>}
         {withTax ? <span>{W.tax}</span> : null}
         <span className="text-right">{W.amount}</span>
         <span />
@@ -129,7 +162,7 @@ export function SaleLines({
           const open = opened.includes(line.key);
           return (
             <li key={line.key} className="px-4 py-3 sm:px-6">
-              <div className={cn("grid grid-cols-2 gap-2 lg:items-center", grid)}>
+              <div className={cn("grid grid-cols-2 gap-2 xl:items-center", grid)}>
                 <Cell label={W.item} wide>
                   <Input
                     list={list}
@@ -154,12 +187,8 @@ export function SaleLines({
                     onChange={(price) => put(line.key, { price })}
                   />
                 </Cell>
-                <Cell label={W.discount}>
-                  <Figure
-                    label={W.inLine(W.discount, n)}
-                    value={line.discount}
-                    onChange={(discount) => put(line.key, { discount })}
-                  />
+                <Cell label={buying ? W.category : W.discount} wide={buying}>
+                  {buying ? category(line, n) : discount(line, n)}
                 </Cell>
                 {withTax ? (
                   <Cell label={W.tax}>
@@ -179,8 +208,8 @@ export function SaleLines({
                     </Select>
                   </Cell>
                 ) : null}
-                <p className="flex items-center justify-between gap-2 font-semibold tabular-nums max-lg:col-span-1 lg:justify-end">
-                  <span className="text-sm font-medium text-muted lg:hidden">{W.amount}</span>
+                <p className="flex items-center justify-between gap-2 font-semibold tabular-nums max-xl:col-span-1 xl:justify-end">
+                  <span className="text-sm font-medium text-muted xl:hidden">{W.amount}</span>
                   {show.amount(figures?.shown ?? 0, currency)}
                 </p>
                 <div className="flex justify-end">
@@ -222,15 +251,28 @@ export function SaleLines({
                       onChange={(e) => put(line.key, { note: e.target.value })}
                     />
                   </Always>
-                  <Always label={W.category}>
-                    <Select
-                      aria-label={W.inLine(W.category, n)}
-                      value={line.account ?? categories[0]?.id}
-                      onChange={(e) => put(line.key, { account: e.target.value })}
-                    >
-                      {options(categories)}
-                    </Select>
+                  <Always label={buying ? W.discount : W.category}>
+                    {buying ? discount(line, n) : category(line, n)}
                   </Always>
+                  {buying && line.tax ? (
+                    <>
+                      <Always label={B.taxAsWritten} hint={B.taxAsWrittenHint}>
+                        <Figure
+                          label={W.inLine(B.taxAsWritten, n)}
+                          value={line.taxAmount ?? ""}
+                          onChange={(taxAmount) => put(line.key, { taxAmount })}
+                        />
+                      </Always>
+                      <Always label={B.claim}>
+                        <Figure
+                          label={W.inLine(B.claim, n)}
+                          value={line.claim ?? ""}
+                          placeholder="100"
+                          onChange={(claim) => put(line.key, { claim })}
+                        />
+                      </Always>
+                    </>
+                  ) : null}
                 </div>
               ) : null}
             </li>
@@ -246,7 +288,7 @@ export function SaleLines({
           <Plus className="size-[18px]" aria-hidden="true" />
           {W.addLine}
         </button>
-        <LocalPages label={W.whatYouSell} {...at} />
+        <LocalPages label={title} {...at} />
       </div>
     </section>
   );
@@ -263,21 +305,30 @@ function Cell({
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn("min-w-0", wide && "max-lg:col-span-2")}>
-      <span aria-hidden="true" className="mb-1 block text-sm font-medium lg:hidden">
+    <div className={cn("min-w-0", wide && "max-xl:col-span-2")}>
+      <span aria-hidden="true" className="mb-1 block text-sm font-medium xl:hidden">
         {label}
       </span>
       {children}
     </div>
   );
 }
-function Always({ label, children }: { label: string; children: React.ReactNode }) {
+function Always({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="min-w-0">
       <span aria-hidden="true" className="mb-1 block text-sm font-medium">
         {label}
       </span>
       {children}
+      {hint ? <p className="mt-1 text-sm text-muted">{hint}</p> : null}
     </div>
   );
 }
@@ -285,13 +336,16 @@ function Figure({
   label,
   value,
   onChange,
+  placeholder,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  placeholder?: string;
 }) {
   return (
     <Input
+      placeholder={placeholder}
       aria-label={label}
       inputMode="decimal"
       autoComplete="off"

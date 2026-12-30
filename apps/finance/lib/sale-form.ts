@@ -6,12 +6,17 @@ import { getBusiness } from "./business";
 import { loadCategories, loadCounterparties } from "./finance";
 import { getSettings } from "./org";
 import { loadItems, loadSellingSettings, loadTaxes } from "./selling";
+import { numberStyle } from "./show";
 import type { FinanceDb } from "./supabase";
 import type { SaleValues } from "@/components/selling/sale-form";
 
 export function daysAfter(day: string, days: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
+
+/** A quantity or percentage for an input: 2.5, or 2,5 where people write it so. */
+export const plainNumber = (n: number, country: string) =>
+  String(Number(n)).replace(".", numberStyle(country).decimal);
 
 /** The currencies offered in the forms: the main one first. */
 export async function loadCurrencies(): Promise<string[]> {
@@ -108,8 +113,7 @@ export async function loadDraft(db: FinanceDb, kind: "invoice" | "quote", id: st
   const basics = await loadSaleBasics(db, { contact: read.contact_id, currency: read.currency });
   const { country } = basics.form;
   const date = read.issue_date ?? basics.today;
-  const plain = (n: number, style = forInput(15, "USD", country)) =>
-    String(Number(n)).replace(".", style.includes(",") ? "," : ".");
+  const plain = (n: number) => plainNumber(n, country);
   const start: SaleValues = {
     contact: read.contact_id,
     currency: read.currency,

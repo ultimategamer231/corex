@@ -36,6 +36,7 @@ const SHOW = {
   expense: { label: W.kinds.out, column: "kind", value: "out" },
   transfer: { label: W.kinds.transfer, column: "kind", value: "transfer" },
   invoices: { label: W.invoicePayments, column: "for_kind", value: "sales_payment" },
+  bills: { label: W.billPayments, column: "for_kind", value: "supplier_payment" },
 } as const;
 
 type Props = {
@@ -231,11 +232,13 @@ export default async function MoneyPage({ searchParams }: Props) {
                 const what =
                   t.for_kind === "sales_payment"
                     ? W.invoicePaid
-                    : t.money_entry_parts
-                        .sort((a, b) => a.line_no - b.line_no)
-                        .map((p) => p.chart_accounts?.name)
-                        .filter(Boolean)
-                        .join(", ");
+                    : t.for_kind === "supplier_payment"
+                      ? W.billPaid
+                      : t.money_entry_parts
+                          .sort((a, b) => a.line_no - b.line_no)
+                          .map((p) => p.chart_accounts?.name)
+                          .filter(Boolean)
+                          .join(", ");
                 const place = moved
                   ? W.movedTo(t.account?.name ?? "", t.to_account?.name ?? "")
                   : t.account?.name;

@@ -8,6 +8,7 @@ import { device } from "./device";
 import { guest } from "./guest";
 import { home } from "./home";
 import { books } from "./books";
+import { buying } from "./buying";
 import { menu } from "./menu";
 import { money } from "./money";
 import { papers } from "./papers";
@@ -24,6 +25,7 @@ const english = {
   contacts,
   books,
   buttons,
+  buying,
   device,
   guest,
   home,

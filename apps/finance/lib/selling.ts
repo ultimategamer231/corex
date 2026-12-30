@@ -22,7 +22,7 @@ export async function requireSelling(): Promise<Session> {
   return session;
 }
 
-type Look = "done" | "waits" | "wrong" | "quiet";
+export type Look = "done" | "waits" | "wrong" | "quiet";
 export function invoiceState(status: string, late: boolean): { look: Look; label: string } {
   if (late) return { look: "wrong", label: W.state.late };
   const label = W.state[status as keyof typeof W.state];

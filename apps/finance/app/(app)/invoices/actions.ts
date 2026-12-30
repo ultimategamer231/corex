@@ -3,15 +3,15 @@
 import type { FormState } from "@corex/product/form-state";
 import { appAddress } from "@corex/product/address";
 import { newSecret, secretHash } from "@corex/product/device-secret";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ActionError, must, runAction, uuid } from "@/lib/action";
 import { priceOf } from "@/lib/amounts";
 import { getBusiness, getShow } from "@/lib/business";
 import { DOCUMENTS } from "@/lib/document";
-import { amountIn, contactOf, currencyOf, FieldError, fieldState } from "@/lib/entries";
+import { amountIn, contactOf, currencyOf, FieldError } from "@/lib/entries";
+import { saveAndOpen } from "@/lib/save-and-open";
 import { rateArgs } from "@/lib/rates";
-import { MANAGER, type Role, RECORDERS } from "@/lib/roles";
+import { MANAGER, RECORDERS } from "@/lib/roles";
 import {
   creditNoteSchema,
   itemSchema,
@@ -28,36 +28,6 @@ import { words } from "@/words";
 
 const W = words.selling;
 const E = W.errors;
-type Work<T> = (d: T, ctx: { supabase: FinanceDb; country: string }) => Promise<string>;
-
-/**
- * Runs a save and opens the page it answers with; what is wrong with a field is shown beside
- * it. Staff may sell when the Owner allows it, which the database checks (may_sell).
- */
-async function saveAndOpen<T>(
-  form: FormData,
-  schema: z.ZodType<T>,
-  save: Work<T>,
-  roles: readonly Role[] = RECORDERS,
-): Promise<FormState> {
-  let page: string | null = null;
-  const result = await runAction(
-    form,
-    { roles, schema, revalidate: ["/"] },
-    async (d, { supabase }) => {
-      const { country } = await getBusiness();
-      try {
-        page = await save(d, { supabase, country });
-      } catch (error) {
-        if (error instanceof FieldError) return fieldState(error);
-        throw error;
-      }
-    },
-  );
-  if (page && result.status === "success") redirect(page);
-  return result;
-}
-
 async function partsOf(d: Sale, db: FinanceDb, country: string) {
   const read = linesFor(d.lines, d.currency, country);
   if ("wrong" in read) throw new FieldError("lines", read.wrong);
@@ -390,19 +360,12 @@ export async function customerNow(contact: string): Promise<string[]> {
     getShow(),
     supabase.rpc("business_today"),
   ]);
-  const sums = (list: { currency: string | null; minor: number }[]) => {
-    const by = new Map<string, number>();
-    for (const { currency, minor } of list)
-      if (currency) by.set(currency, (by.get(currency) ?? 0) + minor);
-    return [...by].map(([currency, minor]) => show.money(minor, currency)).join(", ");
-  };
-  const minor = open.map((o) => ({ ...o, minor: Number(o.open_minor) }));
-  const late = minor.filter((o) => o.due_date !== null && o.due_date < (today ?? ""));
+  const late = open.filter((o) => o.due_date !== null && o.due_date < (today ?? ""));
   return [
-    ...(open.length > 0 ? [W.owesAlready(sums(minor))] : []),
-    ...(late.length > 0 ? [W.owesLate(sums(late))] : []),
+    ...(open.length > 0 ? [W.owesAlready(show.sums(open))] : []),
+    ...(late.length > 0 ? [W.owesLate(show.sums(late))] : []),
     ...(credits.length > 0
-      ? [W.hasCredit(sums(credits.map((c) => ({ currency: c.currency, minor: c.left }))))]
+      ? [W.hasCredit(show.sums(credits.map((c) => ({ currency: c.currency, open_minor: c.left }))))]
       : []),
   ];
 }

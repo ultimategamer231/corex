@@ -13,7 +13,7 @@ import { cn } from "@corex/ui/lib/utils";
 import { Ellipsis } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { mayInvoice, barFor, type MenuGroup, type MenuPage } from "@/lib/shell";
+import { rightsIn, barFor, type MenuGroup, type MenuPage } from "@/lib/shell";
 import type { View } from "@/lib/view";
 import { words } from "@/words";
 import { Add } from "./add";
@@ -71,7 +71,7 @@ export function PhoneMenu({
         {item(home)}
         {item(money)}
         <li>
-          <Add office={view !== "staff"} sells={mayInvoice(groups)} bar />
+          <Add office={view !== "staff"} may={rightsIn(groups)} bar />
         </li>
         {rest.map(item)}
         <li>

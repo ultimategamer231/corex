@@ -31,17 +31,27 @@ export function receiptsOf(form: FormData): File[] {
  * `files` ids. Callers have checked the member's role; the service role writes the
  * files because storage has no per-role policies (SPEC.md 4.3.6).
  */
-export async function uploadReceipts(files: File[], ownerId: string, userId: string) {
+export async function uploadReceipts(
+  files: File[],
+  ownerId: string,
+  userId: string,
+  owner: "money_entries" | "bills" = "money_entries",
+) {
   // Look at all of them first, so nothing is stored for a form that is refused.
   for (const file of files) {
     if (!TYPES[file.type]) throw new ActionError(E.file);
     if (file.size > maxReceiptBytes())
       throw new ActionError(E.fileSize(maxReceiptBytes() / 1_000_000));
   }
-  return Promise.all(files.map((file) => uploadReceipt(file, ownerId, userId)));
+  return Promise.all(files.map((file) => uploadReceipt(file, ownerId, userId, owner)));
 }
 
-async function uploadReceipt(file: File, ownerId: string, userId: string): Promise<string> {
+async function uploadReceipt(
+  file: File,
+  ownerId: string,
+  userId: string,
+  owner: string,
+): Promise<string> {
   const admin = getAdminSupabase();
   const path = `receipts/${randomUUID()}.${TYPES[file.type]}`;
   const { error } = await admin.storage
@@ -52,7 +62,7 @@ async function uploadReceipt(file: File, ownerId: string, userId: string): Promi
     .from("files")
     .insert({
       bucket_path: path,
-      owner_table: "money_entries",
+      owner_table: owner,
       owner_id: ownerId,
       mime_type: file.type,
       size_bytes: file.size,
@@ -65,18 +75,26 @@ async function uploadReceipt(file: File, ownerId: string, userId: string): Promi
 }
 
 /** Short-lived links to stored files, for members who can see their record. */
-export async function signedFiles(ids: string[]): Promise<{ url: string; picture: boolean }[]> {
+export type StoredFile = { id: string; url: string; picture: boolean };
+export async function signedFiles(ids: string[]): Promise<StoredFile[]> {
   if (ids.length === 0) return [];
   const admin = getAdminSupabase();
-  const { data } = await admin.from("files").select("bucket_path, mime_type").in("id", ids);
+  const found = await admin.from("files").select("id, bucket_path, mime_type").in("id", ids);
+  const data = found.data?.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
   if (!data?.length) return [];
   const signed = await admin.storage.from(productEnv().bucket).createSignedUrls(
     data.map((f) => f.bucket_path),
     300,
   );
   return (signed.data ?? []).flatMap((s, i) =>
-    s.signedUrl
-      ? [{ url: s.signedUrl, picture: data[i]?.mime_type?.startsWith("image/") ?? false }]
+    s.signedUrl && data[i]
+      ? [
+          {
+            id: data[i].id,
+            url: s.signedUrl,
+            picture: data[i].mime_type?.startsWith("image/") ?? false,
+          },
+        ]
       : [],
   );
 }

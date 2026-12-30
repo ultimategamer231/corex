@@ -417,15 +417,17 @@ alter table {{schema}}.sales_invoices add column starting_id uuid
 
 -- Where the business stood on the first day of the books. `p_lines`: [{account, currency, debit
 -- or credit, base}], `base` for amounts in another currency. `p_open`: the invoices customers had
--- not paid yet, [{contact or name, number, date, due, currency, amount}]. Both sides must be equal
--- and the open invoices must make what customers owe, to the last cent.
-create function {{schema}}.book_starting_balances(p_id uuid, p_lines jsonb, p_open jsonb default '[]')
+-- not paid yet, [{contact or name, number, date, due, currency, amount}]; `p_bills`: the same for bills of
+-- suppliers. Both sides must be equal, and the open invoices and bills must make what customers owe and
+-- what suppliers are owed, to the last cent.
+create function {{schema}}.book_starting_balances(p_id uuid, p_lines jsonb, p_open jsonb default '[]', p_bills jsonb default '[]')
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare
-  v_print text := md5(p_lines::text || p_open::text);
+  v_print text := md5(p_lines::text || p_open::text || p_bills::text);
   v_main text := {{schema}}.main_currency();
   v_day date := (select books_start from {{schema}}.business);
   v_customers uuid := {{schema}}.account_for('customers');
+  v_suppliers uuid := {{schema}}.account_for('suppliers');
   v_old {{schema}}.starting_balances;
   v_bad record;
   v_lines jsonb;
@@ -445,8 +447,8 @@ begin
   if jsonb_typeof(p_lines) is distinct from 'array' or jsonb_array_length(p_lines) = 0 then
     raise exception 'Enter at least one balance' using errcode = '23514';
   end if;
-  if jsonb_array_length(p_lines) > 2000 or jsonb_array_length(p_open) > 5000 then
-    raise exception 'Enter at most 2,000 balances and 5,000 open invoices' using errcode = '23514';
+  if jsonb_array_length(p_lines) > 2000 or jsonb_array_length(p_open) > 5000 or jsonb_array_length(p_bills) > 5000 then
+    raise exception 'Enter at most 2,000 balances, 5,000 open invoices and 5,000 open bills' using errcode = '23514';
   end if;
 
   create temporary table starting_lines on commit drop as
@@ -473,30 +475,33 @@ begin
     raise exception 'The two sides are not equal.' using errcode = '23514',
       detail = jsonb_build_object('debit', coalesce(v_bad.debit, 0), 'credit', coalesce(v_bad.credit, 0))::text;
   end if;
-  if exists (select 1 from starting_lines s join {{schema}}.chart_accounts c on c.id = s.account_id
-    where c.key = 'suppliers') then
-    raise exception 'Enter what you owe suppliers as open bills.' using errcode = '23514';
-  end if;
 
   create temporary table starting_open on commit drop as
-  select n::int as n, gen_random_uuid() as id, (l ->> 'contact')::uuid as contact_id,
+  select x.side, x.n::int as n, gen_random_uuid() as id, (l ->> 'contact')::uuid as contact_id,
     nullif(trim(coalesce(l ->> 'name', '')), '') as name, trim(coalesce(l ->> 'number', '')) as number,
     (l ->> 'date')::date as issued, (l ->> 'due')::date as due, coalesce(l ->> 'currency', v_main) as currency,
     (l ->> 'amount')::bigint as amount, 0::bigint as base
-  from jsonb_array_elements(p_open) with ordinality as x (l, n);
-  select s.n into v_bad from starting_open s
+  from (select 'customer' as side, y.l, y.n from jsonb_array_elements(p_open) with ordinality as y (l, n)
+    union all select 'supplier', y.l, y.n from jsonb_array_elements(p_bills) with ordinality as y (l, n)) x;
+  select s.side, s.n into v_bad from starting_open s
   where (s.contact_id is null and s.name is null) or length(s.number) not between 1 and 40 or s.issued is null
     or s.issued > v_day or s.due < s.issued or coalesce(s.amount, 0) <= 0
-  order by s.n limit 1;
+  order by s.side, s.n limit 1;
   if found then
-    raise exception 'Open invoice % is not complete.', v_bad.n using errcode = '23514';
+    raise exception 'Open % % is not complete.', case v_bad.side when 'customer' then 'invoice' else 'bill' end, v_bad.n
+      using errcode = '23514';
   end if;
-  select coalesce(l.currency, x.currency) as currency, coalesce(l.amount, 0) as said, coalesce(x.amount, 0) as made into v_bad
-  from (select currency, sum(amount) as amount from starting_lines where account_id = v_customers group by currency) l
-  full join (select currency, sum(amount) as amount from starting_open group by currency) x on x.currency = l.currency
-  where l.amount is distinct from x.amount order by 1 limit 1;
+  select coalesce(l.side, x.side) as side, coalesce(l.currency, x.currency) as currency, coalesce(l.amount, 0) as said,
+    coalesce(x.amount, 0) as made into v_bad
+  from (select case account_id when v_customers then 'customer' else 'supplier' end as side, currency,
+      sum(case account_id when v_customers then amount else -amount end) as amount
+    from starting_lines where account_id in (v_customers, v_suppliers) group by 1, 2) l
+  full join (select side, currency, sum(amount) as amount from starting_open group by side, currency) x
+    on x.side = l.side and x.currency = l.currency
+  where l.amount is distinct from x.amount order by 1, 2 limit 1;
   if found then
-    raise exception 'The open invoices do not make what customers owe.' using errcode = '23514',
+    raise exception '%', case v_bad.side when 'customer' then 'The open invoices do not make what customers owe.'
+      else 'The open bills do not make what you owe suppliers.' end using errcode = '23514',
       detail = jsonb_build_object('currency', v_bad.currency, 'balance', v_bad.said, 'invoices', v_bad.made)::text;
   end if;
 
@@ -512,25 +517,38 @@ begin
   end if;
   perform {{schema}}.hold_month(v_day);
 
-  -- Each open invoice takes its part of the value.
+  -- Each open invoice or bill takes its part of the value.
   update starting_open t set base = p.base from (
     select u.id, u.base from (
       select array_agg(s.id order by s.n) as ids,
-        {{schema}}.split_minor((select sum(l.base)::bigint from starting_lines l
-          where l.account_id = v_customers and l.currency = s.currency), array_agg(s.amount::numeric order by s.n)) as bases
-      from starting_open s group by s.currency
+        {{schema}}.split_minor((select abs(sum(l.base))::bigint from starting_lines l
+          where l.account_id = case s.side when 'customer' then v_customers else v_suppliers end
+            and l.currency = s.currency), array_agg(s.amount::numeric order by s.n)) as bases
+      from starting_open s group by s.side, s.currency
     ) y, unnest(y.ids, y.bases) as u (id, base)
   ) p where p.id = t.id;
-  for o in select * from starting_open order by n loop
+  for o in select * from starting_open order by side, n loop
     v_contact := o.contact_id;
     if v_contact is null then
       select id into v_contact from {{schema}}.counterparties where lower(trim(name)) = lower(o.name)
-      order by (type = 'vendor'), created_at, id limit 1;
+      order by (type = case o.side when 'customer' then 'vendor' else 'customer' end), created_at, id limit 1;
       if not found then
-        insert into {{schema}}.counterparties (name, type) values (o.name, 'customer') returning id into v_contact;
+        insert into {{schema}}.counterparties (name, type) values (o.name, case o.side when 'customer' then 'customer' else 'vendor' end)
+        returning id into v_contact;
       end if;
     end if;
     update starting_open set contact_id = v_contact where id = o.id;
+    if o.side = 'supplier' then
+      insert into {{schema}}.bills (id, contact_id, number, number_key, currency, bill_date, due_date, total_minor, starting_id)
+      values (o.id, v_contact, o.number, {{schema}}.bill_key(o.number), o.currency, o.issued, o.due, o.amount, p_id);
+      insert into {{schema}}.bill_lines (bill_id, line_no, description, unit_price_minor, amount_minor, account_id)
+      values (o.id, 1, 'Open on the first day of these books', o.amount, o.amount, {{schema}}.account_for('other_costs'));
+      update {{schema}}.bills set status = 'booked', booked_on = v_day, base_minor = o.base,
+        rate = case when o.currency = v_main then 1 else {{schema}}.implied_rate(o.amount, o.currency, o.base) end,
+        rate_divides = o.currency <> v_main
+      where id = o.id;
+      continue;
+    end if;
     insert into {{schema}}.sales_invoices (id, contact_id, currency, due_date, total_minor, starting_id)
     values (o.id, v_contact, o.currency, o.due, o.amount, p_id);
     insert into {{schema}}.sales_lines (invoice_id, line_no, description, unit_price_minor, amount_minor, account_id)
@@ -553,7 +571,8 @@ begin
     select min(z.n) as n, z.account_id, z.currency, null::uuid as contact_id, null::uuid as document_id,
       sum(z.amount)::bigint as amount, sum(z.base)::bigint as base
     from (
-      select s.n, s.account_id, s.currency, s.amount, s.base from starting_lines s where s.account_id <> v_customers
+      select s.n, s.account_id, s.currency, s.amount, s.base from starting_lines s
+      where s.account_id not in (v_customers, v_suppliers)
       union all
       select 100000, l.account_id, l.currency, l.credit_minor - l.debit_minor, l.base_credit_minor - l.base_debit_minor
       from {{schema}}.journal_lines l join {{schema}}.journal_entries e on e.id = l.entry_id
@@ -562,6 +581,10 @@ begin
     group by z.account_id, z.currency having sum(z.amount) <> 0 or sum(z.base) <> 0
     union all
     select 200000 + t.n, v_customers, t.currency, t.contact_id, t.id, t.amount, t.base from starting_open t
+    where t.side = 'customer'
+    union all
+    select 300000 + t.n, v_suppliers, t.currency, t.contact_id, t.id, -t.amount, -t.base from starting_open t
+    where t.side = 'supplier'
   ) x;
   if v_lines is null then
     raise exception 'These balances are in the books already.' using errcode = '23505';
@@ -591,10 +614,17 @@ begin
     raise exception 'These starting balances were already taken back.' using errcode = '23514';
   end if;
   perform 1 from {{schema}}.sales_invoices where starting_id = p_id order by id for update;
-  if exists (select 1 from {{schema}}.sales_invoices where starting_id = p_id and paid_minor > 0) then
+  if exists (select 1 from {{schema}}.sales_invoices where starting_id = p_id and paid_minor + credited_minor > 0) then
     raise exception 'One of the open invoices was paid. Cancel its payments first.' using errcode = '23514';
   end if;
+  perform 1 from {{schema}}.bills where starting_id = p_id order by id for update;
+  if exists (select 1 from {{schema}}.bills where starting_id = p_id and paid_minor + credited_minor > 0) then
+    raise exception 'One of the open bills was paid. Cancel its payments first.' using errcode = '23514';
+  end if;
   update {{schema}}.sales_invoices set status = 'void', void_reason = trim(p_reason),
+    voided_at = {{schema}}.clock(), voided_by = auth.uid()
+  where starting_id = p_id;
+  update {{schema}}.bills set status = 'void', void_reason = trim(p_reason),
     voided_at = {{schema}}.clock(), voided_by = auth.uid()
   where starting_id = p_id;
   update {{schema}}.starting_balances set taken_back_at = {{schema}}.clock() where id = p_id;
@@ -618,5 +648,5 @@ grant execute on function {{schema}}.correct_money(uuid, text, jsonb) to authent
 grant execute on function {{schema}}.value_month(date, jsonb) to authenticated, service_role;
 grant execute on function {{schema}}.months_to_value() to authenticated, service_role;
 grant execute on function {{schema}}.contact_statement(uuid, date, date, text) to authenticated, service_role;
-grant execute on function {{schema}}.book_starting_balances(uuid, jsonb, jsonb) to authenticated, service_role;
+grant execute on function {{schema}}.book_starting_balances(uuid, jsonb, jsonb, jsonb) to authenticated, service_role;
 grant execute on function {{schema}}.take_back_starting_balances(uuid, text) to authenticated, service_role;

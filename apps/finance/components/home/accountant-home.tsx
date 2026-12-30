@@ -76,7 +76,7 @@ export async function AccountantHomePage({
       wrong: debit !== credit,
     },
     { label: W.entries, value: show.count(inMonth), about: W.entriesIn(show.month(`${month}-01`)) },
-    { label: W.drafts, value: show.count(work.drafts), about: W.draftsAbout },
+    { label: W.drafts, value: show.count(work.drafts + work.bill_drafts), about: W.draftsAbout },
     { label: W.payrolls, value: show.count(work.payrolls.length), about: W.payrollsAbout },
   ];
   return (

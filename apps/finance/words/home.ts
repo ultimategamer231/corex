@@ -47,6 +47,14 @@ export const home = {
   open: "Open",
   openInvoice: (name: string) => `Open the oldest invoice of ${name}`,
 
+  // Whom you owe
+  youOwe: "What you owe",
+  youOweNobody: "You have no open bills.",
+  allBills: "All bills",
+  billDue: (day: string) => `To be paid by ${day}`,
+  billLate: (day: string) => `Late since ${day}`,
+  openBill: (name: string) => `Open the bill of ${name}`,
+
   // What waits for this person
   todo: "For you to do",
   todoNone: "Nothing waits for you.",
@@ -63,6 +71,22 @@ export const home = {
   payDetailsAbout: "Compare them before they stand on your invoices.",
   drafts: (n: number) => (n === 1 ? "1 invoice is not finished" : `${n} invoices are not finished`),
   draftsAbout: "Customers have not received them yet.",
+  lateBills: (n: number) => (n === 1 ? "1 bill is late" : `${n} bills are late`),
+  lateBillsAbout: (amount: string) => `${amount} should be paid already.`,
+  soonBills: (n: number) =>
+    n === 1 ? "1 bill to pay in the next 7 days" : `${n} bills to pay in the next 7 days`,
+  soonBillsAbout: (amount: string) => `${amount} together.`,
+  billDrafts: (n: number) => (n === 1 ? "1 bill is not finished" : `${n} bills are not finished`),
+  billDraftsAbout: "They are not in the books yet.",
+  remind: (n: number) => (n === 1 ? "1 customer to remind" : `${n} customers to remind`),
+  remindAbout: "The reminder is written already. You only send it.",
+  failed: (n: number) => (n === 1 ? "1 email did not go out" : `${n} emails did not go out`),
+  failedAbout: "See why, and send it again.",
+  stuck: (n: number) =>
+    n === 1
+      ? "1 repeating document could not be made"
+      : `${n} repeating documents could not be made`,
+  stuckAbout: "See what is missing.",
   rateOf: (month: string) => `Exchange rate at the end of ${month}`,
   rateAbout: "Your foreign money needs it.",
   staffHold: (n: number) =>

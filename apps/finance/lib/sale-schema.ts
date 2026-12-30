@@ -8,9 +8,10 @@ import { decimalOf, priceOf, typedAmount } from "./amounts";
 import { rateDivides, rateText } from "./rates";
 
 const E = words.selling.errors;
+const B = words.buying.errors;
 export const PAY_METHODS = ["cash", "mobile_money", "bank", "other"] as const;
-const day = (message = E.date) => z.iso.date({ error: message });
-const json = <T>(schema: z.ZodType<T>, message: string) =>
+export const day = (message = E.date) => z.iso.date({ error: message });
+export const jsonField = <T>(schema: z.ZodType<T>, message: string) =>
   z.string({ error: message }).transform((text, ctx) => {
     try {
       const read = schema.safeParse(JSON.parse(text));
@@ -32,8 +33,13 @@ const lineSchema = z.object({
   tax: z.uuid().nullable(),
   account: z.uuid().nullable(),
   note: z.string().trim().max(1000),
+  // On a bill: the tax as the supplier wrote it, and how much of it may be claimed back.
+  taxAmount: typed.default(""),
+  claim: typed.default(""),
 });
 export type TypedLine = z.input<typeof lineSchema>;
+
+export const typedLines = (message: string) => jsonField(z.array(lineSchema).max(200), message);
 
 export const saleSchema = z
   .object({
@@ -49,7 +55,7 @@ export const saleSchema = z
       .optional()
       .transform((v) => v === "true"),
     notes: optionalText.pipe(z.string().max(2000).nullable()),
-    lines: json(z.array(lineSchema).max(200), E.lines),
+    lines: typedLines(E.lines),
     revision: z.coerce.number().int().optional(),
     fx_rate: rateText,
     fx_divides: rateDivides,
@@ -63,20 +69,25 @@ export const saleSchema = z
 export type Sale = z.output<typeof saleSchema>;
 
 /** Nothing was written in it: such a line is left out without a word. */
-export const emptyLine = (l: Pick<TypedLine, "description" | "price">) =>
-  !l.description.trim() && !l.price.trim();
+export const emptyLine = (l: Pick<TypedLine, "description" | "price" | "taxAmount">) =>
+  !l.description.trim() && !l.price.trim() && !l.taxAmount?.trim();
 
 /** The lines for the database, or what is wrong with the first one that is not right. */
 export function linesFor(
   lines: readonly TypedLine[],
   currency: string,
   country: string,
+  /** On a bill every line needs its category, and can be only tax, as at customs (FIN-66). */
+  buying = false,
 ): { lines: Json[] } | { wrong: string } {
   const out: Json[] = [];
   for (const [i, l] of lines.entries()) {
     if (emptyLine(l)) continue;
     const quantity = decimalOf(l.quantity, country, 4);
-    const price = priceOf(l.price, currency, country);
+    const written = buying ? (l.taxAmount ?? "").trim() : "";
+    const taxAmount = written ? priceOf(written, currency, country) : null;
+    const price = written && !l.price.trim() ? 0 : priceOf(l.price, currency, country);
+    const claim = buying && l.claim?.trim() ? decimalOf(l.claim, country, 2) : "100";
     const discount = l.discount.trim() ? decimalOf(l.discount, country, 2) : "0";
     const wrong = !l.description.trim()
       ? E.lineName
@@ -86,7 +97,15 @@ export function linesFor(
           ? E.linePrice
           : discount === null || Number(discount) > 100
             ? E.lineDiscount
-            : null;
+            : written && taxAmount === null
+              ? B.taxAmount
+              : written && !l.tax
+                ? B.tax
+                : claim === null || Number(claim) > 100
+                  ? B.claim
+                  : buying && !l.account
+                    ? B.category
+                    : null;
     if (wrong) return { wrong: E.line(i + 1, wrong) };
     out.push({
       item: l.item,
@@ -97,6 +116,8 @@ export function linesFor(
       tax: l.tax,
       account: l.account,
       note: l.note.trim() || null,
+      ...(written ? { tax_amount: taxAmount } : {}),
+      ...(claim === "100" ? {} : { claim }),
     });
   }
   return { lines: out };
@@ -112,7 +133,7 @@ export const paymentSchema = z.object({
   account_id: account,
   date: day(),
   reference: optionalText.pipe(z.string().max(120).nullable()),
-  uses: json(z.array(z.object({ invoice: z.uuid(), amount: typed })).max(500), E.settles),
+  uses: jsonField(z.array(z.object({ invoice: z.uuid(), amount: typed })).max(500), E.settles),
   /** The currency of the invoices, when the money came in another one. */
   other: z.string().optional(),
   keep: z.string().optional(),
@@ -138,7 +159,7 @@ export const creditNoteSchema = z.object({
   invoice: z.uuid(),
   date: day(),
   reason: z.string({ error: E.reason }).trim().min(1, E.reason).max(500),
-  lines: json(
+  lines: jsonField(
     z
       .array(
         z.union([

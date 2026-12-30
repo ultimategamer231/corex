@@ -4,6 +4,7 @@ import { type CreditLine, creditPart } from "@corex/core/pricing";
 import { Input } from "@corex/ui/components/input";
 import { cn } from "@corex/ui/lib/utils";
 import { useMemo, useState } from "react";
+import { creditBill } from "@/app/(app)/bills/actions";
 import { creditInvoice } from "@/app/(app)/invoices/actions";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { CARD } from "@/components/card";
@@ -13,13 +14,25 @@ import { decimalOf, minorOf } from "@/lib/amounts";
 import { showFor } from "@/lib/show";
 import { words } from "@/words";
 
-const W = words.selling.crediting;
-export type Creditable = CreditLine & { id: string; description: string };
+const SIDES = {
+  customer: { action: creditInvoice, W: words.selling.crediting },
+  supplier: { action: creditBill, W: { ...words.selling.crediting, ...words.buying.crediting } },
+};
+export type Creditable = CreditLine & {
+  id: string;
+  description: string;
+  /** Set when this line shows its tax inside, whatever the others do: it is only tax. */
+  included?: boolean;
+};
 type Part = { line: Creditable; ask: { quantity: string } | { amount: number } };
 type Typed = { quantity: string; amount: string };
 
-/** Takes all or a part of an invoice back (FIN-18). The database works the sums out again. */
+/**
+ * Takes all or a part of an invoice or bill back (FIN-18). The database works the sums out again.
+ * A supplier credits amounts; how many went back is only a way to type one.
+ */
 export function CreditForm({
+  side = "customer",
   id,
   invoice,
   lines,
@@ -29,7 +42,9 @@ export function CreditForm({
   country,
   today,
 }: {
+  side?: keyof typeof SIDES;
   id: string;
+  /** Or the bill. */
   invoice: string;
   /** Only lines with something left. */
   lines: Creditable[];
@@ -40,6 +55,8 @@ export function CreditForm({
   country: string;
   today: string;
 }) {
+  const { action, W } = SIDES[side];
+  const buying = side === "supplier";
   const [all, setAll] = useState(true);
   const [typed, setTyped] = useState<Record<string, Typed>>({});
   const show = useMemo(() => showFor(country), [country]);
@@ -54,7 +71,10 @@ export function CreditForm({
     if (amount.trim()) return [{ line, ask: { amount: minorOf(amount, currency, country) ?? 0 } }];
     return [];
   });
-  const worked = parts.map((p) => ({ ...p, sum: creditPart(p.line, p.ask, included) }));
+  const worked = parts.map((p) => ({
+    ...p,
+    sum: creditPart(p.line, p.ask, p.line.included ?? included),
+  }));
   const wrong = worked.find((p) => p.sum === null);
   const total = worked.reduce((sum, p) => sum + (p.sum?.total ?? 0), 0);
   const put = (line: string, change: Partial<Typed>) =>
@@ -64,9 +84,9 @@ export function CreditForm({
     }));
   return (
     <ActionForm
-      action={creditInvoice}
+      action={action}
       resetOnSuccess={false}
-      aria-label={words.selling.credit}
+      aria-label={buying ? words.buying.credit : words.selling.credit}
       className="max-w-4xl"
     >
       <input type="hidden" name="id" value={id} />
@@ -74,7 +94,14 @@ export function CreditForm({
       <input
         type="hidden"
         name="lines"
-        value={JSON.stringify(wrong ? [] : worked.map((p) => ({ line: p.line.id, ...p.ask })))}
+        value={JSON.stringify(
+          wrong
+            ? []
+            : worked.map((p) => ({
+                line: p.line.id,
+                ...(buying ? { amount: p.sum?.shown ?? 0 } : p.ask),
+              })),
+        )}
       />
       <div className={cn(CARD, "overflow-hidden")}>
         <fieldset className="px-4 pt-4 pb-3 sm:px-6">
@@ -157,6 +184,11 @@ export function CreditForm({
           <FormField name="date" label={W.date} required>
             <Input type="date" defaultValue={today} max={today} />
           </FormField>
+          {buying ? (
+            <FormField name="number" label={words.buying.crediting.number}>
+              <Input maxLength={60} autoComplete="off" />
+            </FormField>
+          ) : null}
           <div role="status" className="sm:col-span-2">
             {wrong ? (
               <p className="font-medium text-danger">

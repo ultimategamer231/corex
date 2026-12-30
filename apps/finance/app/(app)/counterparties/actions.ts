@@ -25,6 +25,11 @@ const contactSchema = z.object({
   address: text(300),
   tax_number: text(60),
   note: text(1000),
+  /** Asked only for a customer who is here already; without it nothing changes. */
+  remind: z
+    .enum(["yes", "no"])
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === "yes")),
 });
 
 export async function createCounterparty(_p: FormState, formData: FormData): Promise<FormState> {

@@ -6,6 +6,8 @@ export const selling = {
   tab: {
     invoices: "Invoices",
     quotes: "Quotes",
+    repeating: "Repeating",
+    reminders: "Reminders",
     creditNotes: "Credit notes",
     items: "What you sell",
   },

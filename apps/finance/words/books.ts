@@ -11,7 +11,7 @@ export const books = {
   balanceOffBy: (amount: string) => `The sides differ by ${amount}`,
   entries: "Journal entries",
   entriesIn: (month: string) => `In ${month}`,
-  drafts: "Invoices not finished",
+  drafts: "Invoices and bills not finished",
   draftsAbout: "Not in the books yet",
   payrolls: "Payrolls open",
   payrollsAbout: "Not paid yet",

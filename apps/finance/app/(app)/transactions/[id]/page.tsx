@@ -2,22 +2,24 @@ import { isUuid } from "@corex/product/ids";
 import { rows } from "@corex/product/queries";
 import { Alert } from "@corex/ui/components/alert";
 import { buttonVariants } from "@corex/ui/components/button";
-import { FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type * as React from "react";
 import { ConfirmAction } from "@/components/action-form";
-import { CARD, Card } from "@/components/card";
+import { Card } from "@/components/card";
+import { PhotoList } from "@/components/money/photo-list";
 import { PageHeader } from "@/components/page-head";
 import { State } from "@/components/state";
 import { getBusiness, getShow } from "@/lib/business";
 import { signedFiles } from "@/lib/files";
 import { loadEntry } from "@/lib/money-forms";
 import { MANAGER, RECORDERS } from "@/lib/roles";
+import { mayBuy } from "@/lib/buying";
 import { maySell } from "@/lib/selling";
 import { memberHas, requireRoles } from "@/lib/session";
 import { words } from "@/words";
+import { cancelBuying } from "../../bills/actions";
 import { cancelSelling } from "../../invoices/actions";
 import { cancelEntry } from "../actions";
 
@@ -30,6 +32,7 @@ const DONE: Record<string, string> = {
   corrected: W.corrected,
   given: W.given,
   refunded: words.selling.done.refunded,
+  back: words.buying.done.back,
 };
 const link = "inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline";
 
@@ -69,6 +72,7 @@ export default async function EntryPage({ params, searchParams }: Props) {
   ]);
   // Money of customers has pages of its own, where it is also cancelled.
   const refund = t.for_kind === "refund";
+  const settles = t.for_kind === "sales_payment" || t.for_kind === "supplier_payment";
   const main = business.main_currency;
   const cancelled = t.status === "void";
   const rate = String(Number(t.rate));
@@ -93,7 +97,11 @@ export default async function EntryPage({ params, searchParams }: Props) {
           ? t.invoiceId
             ? W.invoicePaid
             : words.papers.deposit
-          : t.parts[0]?.chart_accounts?.name,
+          : t.for_kind === "supplier_payment"
+            ? W.billPaid
+            : t.for_kind === "supplier_refund"
+              ? words.buying.refund.title
+              : t.parts[0]?.chart_accounts?.name,
       ]);
     facts.push([t.kind === "in" ? W.receivedFrom : W.paidTo, t.counterparties?.name]);
     if (t.reference) facts.push([W.reference, t.reference]);
@@ -121,7 +129,7 @@ export default async function EntryPage({ params, searchParams }: Props) {
           )
         }
         actions={
-          manager && !cancelled && t.for_kind !== "sales_payment" ? (
+          manager && !cancelled && !settles ? (
             <>
               {t.for_kind === "direct" ? (
                 <Link
@@ -132,8 +140,16 @@ export default async function EntryPage({ params, searchParams }: Props) {
                 </Link>
               ) : null}
               <ConfirmAction
-                action={refund ? cancelSelling : cancelEntry}
-                fields={refund ? { id, what: "refund" } : { id }}
+                action={
+                  refund
+                    ? cancelSelling
+                    : t.for_kind === "supplier_refund"
+                      ? cancelBuying
+                      : cancelEntry
+                }
+                fields={
+                  refund || t.for_kind === "supplier_refund" ? { id, what: "refund" } : { id }
+                }
                 triggerLabel={W.cancel}
                 title={W.cancelAsk}
                 description={W.cancelAbout}
@@ -185,34 +201,19 @@ export default async function EntryPage({ params, searchParams }: Props) {
             </div>
           ) : null}
         </Card>
-        {files.length > 0 ? (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {files.map((file, i) => (
-              <li key={file.url}>
-                <a
-                  href={file.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={files.length > 1 ? W.photoOpen(i + 1) : W.openPhoto}
-                  className={`${CARD} grid aspect-[4/3] place-items-center overflow-hidden transition-colors hover:border-primary`}
-                >
-                  {file.picture ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- a private file with an address for five minutes
-                    <img src={file.url} alt="" className="size-full object-cover" />
-                  ) : (
-                    <FileText className="size-10 text-primary" aria-hidden="true" />
-                  )}
-                </a>
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        <PhotoList files={files} />
         {t.for_kind === "sales_payment" ? <p className="text-muted">{W.invoiceNote}</p> : null}
+        {t.for_kind === "supplier_payment" ? <p className="text-muted">{W.billNote}</p> : null}
         {t.for_kind === "payroll" ? <p className="text-muted">{W.payrollNote}</p> : null}
         <p className="flex flex-wrap gap-x-6">
           {t.for_kind === "sales_payment" && (await maySell()) ? (
             <Link className={link} href={`/invoices/payments/${id}`}>
               {W.openReceipt}
+            </Link>
+          ) : null}
+          {t.for_kind === "supplier_payment" && (await mayBuy()) ? (
+            <Link className={link} href={`/bills/payments/${id}`}>
+              {W.openPayment}
             </Link>
           ) : null}
           {t.replaces_id ? (

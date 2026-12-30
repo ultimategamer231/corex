@@ -27,9 +27,18 @@ export function showFor(country: string) {
       locale === "en-GB" ? text.replace(",", "").replace(/\bSept\b/, "Sep") : text;
     return (day: string) => tidy(formatter.format(new Date(`${day.slice(0, 10)}T00:00:00Z`)));
   };
+  const money = (minor: Digits, currency: string) =>
+    formatAmount(BigInt(minor ?? 0), currency, style);
   return {
     /** "US$1,250.50" */
-    money: (minor: Digits, currency: string) => formatAmount(BigInt(minor ?? 0), currency, style),
+    money,
+    /** "US$1,250.50, L$900.00": what is open in each currency. */
+    sums(list: readonly { currency: string | null; open_minor: Digits }[]) {
+      const by = new Map<string, bigint>();
+      for (const { currency, open_minor } of list)
+        if (currency) by.set(currency, (by.get(currency) ?? 0n) + BigInt(open_minor ?? 0));
+      return [...by].map(([currency, minor]) => money(minor, currency)).join(", ");
+    },
     /** "1,250.50", where the currency is said elsewhere. */
     amount: (minor: Digits, currency: string) => amountText(BigInt(minor ?? 0), currency, style),
     /** "1,204" */
