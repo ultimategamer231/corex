@@ -1,28 +1,17 @@
 // The entries that make one figure of a report (FIN-30), a page at a time from the database.
 import { rows } from "@corex/product/queries";
-import type { Period } from "@corex/product/report-table";
 import { readPage } from "../read-page";
-import type { Basis, ReportKind } from "../report-request";
+import type { ReportKind } from "../report-request";
+import { type BehindRequest, OPENS } from "./behind-request";
 import type { FinanceDb } from "../supabase";
 import { words } from "@/words";
 
 const W = words.reports;
 
-/** What the database calls the reports whose figures open. */
-export const OPENS: Partial<Record<ReportKind, string>> = {
-  profit: "profit",
-  balance: "balance",
-  cash: "cash",
-  owed: "customers",
-  owing: "suppliers",
-  customers: "sales_customer",
-  products: "sales_item",
-};
-
 export async function entriesBehind(
   db: FinanceDb,
   kind: ReportKind,
-  asked: { id: string | null; period: Period; basis: Basis; part: string | null },
+  asked: BehindRequest,
   page: number,
 ) {
   const report = OPENS[kind];

@@ -1,34 +1,8 @@
 // The journal, as the accountant reads it: entries with both sides (docs/finance-plan.md, F3).
 import { rows } from "@corex/product/queries";
+import { documentOf, type JournalEntry, kindName } from "./journal-entry";
 import { readPage } from "./read-page";
 import type { FinanceDb } from "./supabase";
-import { words } from "@/words";
-
-export type JournalLine = {
-  line_no: number;
-  account: string;
-  code: string;
-  contact: string | null;
-  debit: number;
-  credit: number;
-  currency: string;
-  /** The amount in its own currency. */
-  minor: number;
-};
-export type JournalEntry = {
-  id: string;
-  number: number;
-  date: string;
-  madeAt: string;
-  what: string;
-  source: string;
-  sourceId: string;
-  reason: string | null;
-  corrects: { id: string; number: number } | null;
-  lines: JournalLine[];
-  /** One side, in the main currency. */
-  amount: number;
-};
 
 const FIELDS =
   "id, entry_no, entry_date, created_at, memo, source_kind, source_id, reason, corrects_id, journal_lines(line_no, debit_minor, credit_minor, base_debit_minor, base_credit_minor, currency, chart_accounts(code, name, section), counterparties(name))" as const;
@@ -55,17 +29,14 @@ type Raw = {
   }[];
 };
 
-const K = words.books.kinds;
-
 /** What an entry without a note is about. */
-function kindOf(raw: Raw): string {
-  if (raw.source_kind !== "money")
-    return raw.source_kind in K ? K[raw.source_kind as keyof typeof K] : K.other;
-  const own = raw.journal_lines.filter((l) => l.chart_accounts?.section === "money");
-  const came = own.some((l) => Number(l.base_debit_minor) > 0);
-  const went = own.some((l) => Number(l.base_credit_minor) > 0);
-  return came && went ? K.transfer : came ? K.in : K.out;
-}
+const kindOf = (raw: Raw) =>
+  kindName(
+    raw.source_kind,
+    raw.journal_lines
+      .filter((l) => l.chart_accounts?.section === "money")
+      .map((l) => Number(l.base_debit_minor) - Number(l.base_credit_minor)),
+  );
 
 function entryFrom(raw: Raw, numbers: Map<string, number>): JournalEntry {
   const lines = raw.journal_lines
@@ -86,8 +57,7 @@ function entryFrom(raw: Raw, numbers: Map<string, number>): JournalEntry {
     date: raw.entry_date,
     madeAt: raw.created_at,
     what: raw.memo ?? lines.find((l) => l.contact)?.contact ?? kindOf(raw),
-    source: raw.source_kind,
-    sourceId: raw.source_id,
+    document: documentOf({ source: raw.source_kind, sourceId: raw.source_id }),
     reason: raw.reason,
     corrects: raw.corrects_id
       ? { id: raw.corrects_id, number: numbers.get(raw.corrects_id) ?? 0 }
@@ -123,8 +93,17 @@ export async function journalPage(
   return { entries: await complete(db, list), total, page };
 }
 
-export async function journalEntry(db: FinanceDb, id: string): Promise<JournalEntry | null> {
-  const found = rows(await db.from("journal_entries").select(FIELDS).eq("id", id).maybeSingle());
+export async function journalEntry(
+  db: FinanceDb,
+  /** Its id or its number. */
+  asked: string | number,
+): Promise<JournalEntry | null> {
+  const query = db.from("journal_entries").select(FIELDS);
+  const found = rows(
+    await (
+      typeof asked === "number" ? query.eq("entry_no", asked) : query.eq("id", asked)
+    ).maybeSingle(),
+  );
   return found ? ((await complete(db, [found]))[0] ?? null) : null;
 }
 
@@ -132,17 +111,4 @@ export async function journalEntry(db: FinanceDb, id: string): Promise<JournalEn
 export function nextMonth(month: string): string {
   const [y = 0, m = 1] = month.split("-").map(Number);
   return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
-}
-
-/** Where the document behind an entry is. */
-export function documentOf(entry: Pick<JournalEntry, "source" | "sourceId">): string | null {
-  if (entry.source === "money") return `/transactions/${entry.sourceId}`;
-  if (entry.source === "sales_invoice") return `/invoices/${entry.sourceId}`;
-  if (entry.source === "credit_note") return `/invoices/credit-notes/${entry.sourceId}`;
-  if (entry.source === "money_account") return "/accounts";
-  if (entry.source === "bill") return `/bills/${entry.sourceId}`;
-  if (entry.source === "tax_return") return `/taxes/${entry.sourceId}`;
-  if (entry.source === "by_hand") return `/journal/by-hand/${entry.sourceId}`;
-  if (entry.source === "day_total") return `/day-totals/${entry.sourceId}`;
-  return null;
 }

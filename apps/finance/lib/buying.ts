@@ -2,13 +2,12 @@
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { rows, selectAll } from "@corex/product/queries";
-import { words } from "@/words";
 import { RECORDERS } from "./roles";
-import type { Look } from "./selling";
+import { billName, type BillStatus, billState, waitsForMoney } from "./doc-state";
 import { getSession, requireRoles, type Session } from "./session";
 import type { FinanceDb } from "./supabase";
 
-const W = words.buying;
+export { billName, type BillStatus, billState, waitsForMoney };
 
 /** True for the office, and for staff the Owner lets write down bills (staff_rights). */
 export const mayBuy = cache(async (): Promise<boolean> => {
@@ -21,17 +20,6 @@ export async function requireBuying(): Promise<Session> {
   if (!(await mayBuy())) redirect("/");
   return session;
 }
-
-export type BillStatus = Exclude<keyof typeof W.state, "late">;
-export function billState(status: string, late: boolean): { look: Look; label: string } {
-  if (late) return { look: "wrong", label: W.state.late };
-  const look: Record<string, Look> = { paid: "done", booked: "waits", partially_paid: "waits" };
-  return { look: look[status] ?? "quiet", label: W.state[status as BillStatus] };
-}
-export const waitsForMoney = (status: string) => status === "booked" || status === "partially_paid";
-
-/** What a bill is called in a list: the number of the supplier, or that it has none. */
-export const billName = (number: string | null) => number ?? W.noNumber;
 
 export async function loadBill(db: FinanceDb, id: string) {
   const bill = await db

@@ -1,6 +1,6 @@
 import { cn } from "@corex/ui/lib/utils";
 import Link from "next/link";
-import type { JournalEntry, JournalLine } from "@/lib/journal";
+import type { JournalEntry, JournalLine } from "@/lib/journal-entry";
 import type { Show } from "@/lib/show";
 import { words } from "@/words";
 import { Table, Td, Th } from "./table";
@@ -55,7 +55,7 @@ export function JournalTable({
               </Td>
               <Td className="py-0">
                 <Link
-                  href={`/journal/${e.id}`}
+                  href={`/journal/${e.number}`}
                   aria-label={W.entry(String(e.number))}
                   className={numberLink}
                 >

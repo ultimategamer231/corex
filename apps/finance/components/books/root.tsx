@@ -7,6 +7,7 @@ import { Wifi } from "lucide-react";
 import type * as React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PhoneMenu } from "@/components/frame/phone-menu";
+import { FrameSearch } from "@/components/frame/search";
 import { SideMenu } from "@/components/frame/side-menu";
 import { Status } from "@/components/frame/status";
 import { LogoMark } from "@/components/logo-mark";
@@ -23,13 +24,15 @@ import {
 } from "@/lib/books/device";
 import type { Person } from "@/lib/books/line";
 import type { Lists } from "@/lib/books/lists";
+import { searchBooks } from "@/lib/books/search";
+import { type Books, readBooks } from "@/lib/books/shelf";
 import { LEFT_COOKIE } from "@/lib/books/worker";
 import { roleLabel } from "@/lib/roles";
 import { menuFor } from "@/lib/shell";
 import { canSwitch, FOLD_COOKIE, type View } from "@/lib/view";
 import { words } from "@/words";
 import { DeskProvider, useDesk } from "./desk";
-import { type DeskPage, pageAt } from "./pages";
+import { type DeskPage, isForm, pageAt } from "./pages";
 import { Front, SignInLink, Unlock } from "./unlock";
 
 const W = words.device;
@@ -74,7 +77,13 @@ export function OfflineRoot() {
     [],
   );
   const moved = useCallback(
-    () => setAt({ url: new URL(location.href), id: crypto.randomUUID() }),
+    () =>
+      setAt((old) => {
+        const url = new URL(location.href);
+        // Another page of a list or another choice: the page stays, only its figures change.
+        const same = old && old.url.pathname === url.pathname && !isForm(url.pathname);
+        return { url, id: same ? old.id : crypto.randomUUID() };
+      }),
     [],
   );
   useEffect(() => {
@@ -103,8 +112,10 @@ export function OfflineRoot() {
   }, [lookAgain, open]);
   const go = useCallback(
     (path: string) => {
+      const before = location.pathname;
       history.pushState(null, "", path);
       moved();
+      if (location.pathname === before && !isForm(before)) return;
       window.scrollTo(0, 0);
       document.getElementById("main")?.focus({ preventScroll: true });
     },
@@ -253,6 +264,17 @@ function Frame({
     return me.roles.includes("accountant") ? "accountant" : "owner";
   });
   const [folded, setFolded] = useState(() => document.cookie.includes(`${FOLD_COOKIE}=folded`));
+  const search = useCallback(
+    async (text: string) => {
+      if (!desk?.lists || !desk.raw) return [];
+      const { lists, raw, waiting, today, reports } = desk;
+      const read = (books: Books | null) => searchBooks(text, lists, today(), books);
+      if (!reports) return read(null);
+      const found = await readBooks(me.id, { raw, lists, waiting }, read);
+      return found ? found.found : read(null);
+    },
+    [desk, me.id],
+  );
   const groups = menuFor(view, me.roles, {}, { sell: me.sell, buy: me.buy });
   async function leave() {
     const mine = desk?.count.mine ?? 0;
@@ -281,13 +303,14 @@ function Frame({
           onFold={() => setFolded(!folded)}
         />
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="bg-menu flex items-center justify-between gap-2.5 px-4 py-2 md:justify-end md:bg-transparent md:px-6 md:pt-4 md:pb-0 lg:px-9">
+          <header className="bg-menu flex items-center justify-between gap-2.5 px-4 py-2 md:gap-5 md:bg-transparent md:px-6 md:pt-4 md:pb-0 lg:px-9">
             <div className="flex min-w-0 flex-1 items-center gap-2.5 md:hidden">
               <LogoMark className="size-[30px] shrink-0" />
               <p className="line-clamp-2 min-w-0 font-display text-[17px] leading-tight font-bold">
                 {org.name}
               </p>
             </div>
+            <FrameSearch search={search} onOpen={(hit) => desk?.open(hit.href)} />
             <Status />
           </header>
           <main

@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type * as React from "react";
 import { useEffect, useRef, useTransition } from "react";
 import { words } from "@/words";
+import { useDesk } from "./books/desk";
 import { Spinner } from "./spinner";
 
 /** So long after the last key a typed day counts; a choice from a list counts at once. */
@@ -24,6 +25,7 @@ export function Filters({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const desk = useDesk();
   const pathname = usePathname();
   const params = useSearchParams();
   const [working, start] = useTransition();
@@ -48,9 +50,10 @@ export function Filters({
     const query = new URLSearchParams();
     for (const [key, value] of new FormData(form.current))
       if (typeof value === "string" && value) query.set(key, value);
-    start(() =>
-      router.push(query.size ? `${pathname}?${query.toString()}` : pathname, { scroll: false }),
-    );
+    const path = query.size ? `${pathname}?${query.toString()}` : pathname;
+    // Without internet the page is here already.
+    if (desk?.inside) desk.open(path);
+    else start(() => router.push(path, { scroll: false }));
   }
   return (
     <form

@@ -7,6 +7,9 @@ import { getSession, requireRoles, type Session } from "./session";
 import type { FinanceDb } from "./supabase";
 import type { Tax } from "./tax-rates";
 import { RECORDERS } from "./roles";
+import { invoiceState, type Look } from "./doc-state";
+
+export { invoiceState, type Look };
 
 const W = words.selling;
 
@@ -20,19 +23,6 @@ export async function requireSelling(): Promise<Session> {
   const session = await requireRoles(RECORDERS);
   if (!(await maySell())) redirect("/");
   return session;
-}
-
-export type Look = "done" | "waits" | "wrong" | "quiet";
-export function invoiceState(status: string, late: boolean): { look: Look; label: string } {
-  if (late) return { look: "wrong", label: W.state.late };
-  const label = W.state[status as keyof typeof W.state];
-  const look: Record<string, Look> = {
-    paid: "done",
-    issued: "waits",
-    partially_paid: "waits",
-    void: "quiet",
-  };
-  return { look: look[status] ?? "quiet", label };
 }
 
 export function quoteState(

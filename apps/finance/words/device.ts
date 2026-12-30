@@ -166,10 +166,31 @@ export const device = {
       bank: "The lines of your bank are not kept on devices.",
       cancel: "So that nobody takes something back while nobody can see it.",
       settings: "So that everybody works with the same settings.",
+      payroll: "What each person earns is not kept on devices.",
     },
     home: "To the start page",
     countWhich: "Which cash box?",
-    noInvoices: "Quotes and invoices made on this device, until they are sent.",
+    booksCopied: (when: string) => `The books as of ${when}`,
+    preparing: "Adding it up",
+    noBooks:
+      "The books are not on this device yet. Open the app with internet for a few minutes, then they are.",
+    failed: "This could not be read. Please open the page again.",
+    counted: (n: number) =>
+      n === 1
+        ? "1 entry that waits on this device is counted too."
+        : `${n} entries that wait on this device are counted too.`,
+    countedLater: (n: number) =>
+      n === 1
+        ? "1 entry waits on this device. It counts here when it is sent."
+        : `${n} entries wait on this device. They count here when they are sent.`,
+    countedPaid: "Payments for invoices count here when they are sent.",
+    accounts: "Your accounts",
+    history: "What happened",
+    unknownInvoice: "This invoice is not on this device. It opens again with internet.",
+    unknownBill: "This bill is not on this device. It opens again with internet.",
+    unknownContact: "This name is not on this device. It opens again with internet.",
+    unknownEntry: "This entry is not on this device. It opens again with internet.",
+    openInvoices: "Invoices that are not paid yet, and what was made on this device.",
     nothing: "Nothing was made here since the internet is gone.",
     money: "Money written down on this device, until it is sent.",
     bills: "Bills written down on this device, until they are sent.",
@@ -180,24 +201,6 @@ export const device = {
     share: "Share",
     working: "Making the PDF",
     cannot: "The PDF could not be made. Please try again.",
-  },
-
-  profit: {
-    title: "Profit and loss",
-    copied: (when: string) => `The books as of ${when}`,
-    from: "From",
-    to: "To",
-    basis: "Count sales",
-    basisBilled: "When the invoice is sent",
-    basisPaid: "When the money arrives",
-    account: "Account",
-    amount: "Amount",
-    income: "Income",
-    costs: "Costs",
-    result: "Profit",
-    loss: "Loss",
-    nothing: "Nothing in this period.",
-    withWaiting: "Money, invoices and bills that wait on this device are counted.",
   },
 
   errors: {

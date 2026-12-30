@@ -141,6 +141,12 @@ export async function loadLists({ supabase, member }: Session): Promise<Lists> {
         ? [{ id: a.id, name: a.name, currency: a.currency, books: a.balance_minor ?? 0 }]
         : [],
     ),
+    others: office
+      ? {
+          contacts: contacts.flatMap((c) => (c.active ? [] : [[c.id, c.name]])),
+          items: items.flatMap((i) => (i.active ? [] : [[i.id, i.name]])),
+        }
+      : null,
   };
 }
 

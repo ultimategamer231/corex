@@ -3,7 +3,16 @@
 import type { z } from "zod";
 import type { InvoiceDoc, QuoteDoc } from "@/lib/document";
 import { fullName } from "@/lib/invoice-name";
-import { type Answer, addAnswer, EMPTY, type Month, type Overview } from "./copy";
+import {
+  type Answer,
+  COPY_VERSION,
+  type Docs,
+  EMPTY,
+  joinDocs,
+  type Month,
+  type Overview,
+  readAnswer,
+} from "./copy";
 import {
   type DeviceFile,
   inOrder,
@@ -42,6 +51,7 @@ import {
   unseal,
   unsealBytes,
 } from "./store";
+import { addSums, noSums, type Sums } from "./sums";
 import type { About, NewWork, Written } from "./translate";
 import {
   type BackupFile,
@@ -189,11 +199,17 @@ const pieceChange = async (user: string, name: string, value: unknown): Promise<
 type KeptLists = { mark: string; at: number; lists: Lists };
 export const readLists = async (user: string): Promise<Lists | null> =>
   (await pieceOf<KeptLists>(user, "lists"))?.lists ?? null;
-export const readOverview = (user: string) => pieceOf<Overview>(user, "overview");
-export async function readMonths(user: string, names: readonly string[]) {
-  const months = await Promise.all(names.map((n) => pieceOf<Month>(user, `month:${n}`)));
-  return new Map(names.map((name, i) => [name, months[i] ?? []]));
+/** What the copy of the books holds; null before there is one, or when it is of an older kind. */
+export async function readOverview(user: string): Promise<Overview | null> {
+  const book = await pieceOf<Overview>(user, "overview");
+  return book?.version === COPY_VERSION ? book : null;
 }
+export const readMonth = async (user: string, month: string) =>
+  (await pieceOf<Month>(user, `month:${month}`)) ?? [];
+export const readSums = async (user: string, month: string) =>
+  (await pieceOf<Sums>(user, `sums:${month}`)) ?? noSums();
+export const readDocs = async (user: string, month: string) =>
+  (await pieceOf<Docs>(user, `docs:${month}`)) ?? {};
 
 /** Removes the copy of everybody and how it opened. Work that was not sent stays, locked. */
 export async function forgetCopy(only?: (user: string) => boolean): Promise<void> {
@@ -599,19 +615,40 @@ export async function getNews(user: string): Promise<Link> {
     if (link !== "ok") return link;
     const books = body as Answer;
     const more = await alone(async () => {
-      const old = (await readOverview(user)) ?? EMPTY;
+      const old = await readOverview(user);
       // Another window was faster.
-      if (old.last !== after) return true;
-      const { overview, months } = addAnswer(old, books);
-      if (books.entries.length === 0 && old.last > 0) return false;
-      const before = await readMonths(user, [...months.keys()]);
+      if ((old?.last ?? 0) !== after) return true;
+      if (books.entries.length === 0 && old) return false;
+      const { overview, months, sums, docs } = readAnswer(old ?? EMPTY, books);
+      // What an older kind of copy left behind does not count any more.
+      const stale = old
+        ? []
+        : (await namesIn("pieces")).filter(
+            (n) => n.startsWith(`${user}:`) && n !== `${user}:lists`,
+          );
       await change([
+        ...stale.map((name): Change => ({ box: "pieces", name, remove: true })),
         await pieceChange(user, "overview", overview),
-        ...(await Promise.all(
-          [...months].map(([month, entries]) =>
-            pieceChange(user, `month:${month}`, [...(before.get(month) ?? []), ...entries]),
+        ...(await Promise.all([
+          ...[...months].map(async ([month, entries]) =>
+            pieceChange(user, `month:${month}`, [
+              ...(old ? await readMonth(user, month) : []),
+              ...entries,
+            ]),
           ),
-        )),
+          ...[...sums].map(async ([month, sum]) => {
+            const all = old ? await readSums(user, month) : noSums();
+            addSums(all, sum);
+            return pieceChange(user, `sums:${month}`, all);
+          }),
+          ...[...docs].map(async ([month, some]) =>
+            pieceChange(
+              user,
+              `docs:${month}`,
+              joinDocs(old ? await readDocs(user, month) : {}, some),
+            ),
+          ),
+        ])),
       ]);
       return overview.last < books.last && books.entries.length > 0;
     });

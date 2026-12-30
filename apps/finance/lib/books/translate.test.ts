@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { withWaiting } from "@/components/books/desk";
+import type { Account } from "./copy";
 import type { Waiting } from "./device";
 import type { Lists } from "./lists";
 import { pdfOf } from "./paper-pdf";
 import { type Written, writtenIn } from "./translate";
-import { waitingEntries } from "./waiting";
+import { waitingWork } from "./waiting";
 import type { WorkKind } from "./work";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -69,6 +70,7 @@ const lists: Lists = {
   },
   buying: { rounding: "line", categories: [{ id: FUEL, name: "Fuel" }], goods: [] },
   boxes: [{ id: CASH, name: "Cash box", currency: "USD", books: 10_000 }],
+  others: null,
 };
 function write(kind: WorkKind, fields: Record<string, string | File>): Written {
   const form = new FormData();
@@ -166,6 +168,26 @@ describe("what was typed without internet, as the server gets it (FIN-38)", () =
   });
 });
 
+const own = (key: string | null, id: string, currency: string | null = null): Account => ({
+  id,
+  code: "",
+  name: "",
+  type: "asset",
+  section: "",
+  key,
+  currency,
+});
+const book = {
+  accounts: [
+    own(null, CASH, "USD"),
+    own(null, LRD, "LRD"),
+    own("customers", "owed"),
+    own("tax_collected", "tax"),
+    own(null, FUEL),
+    own("sales", SALES),
+  ],
+};
+
 describe("the lists while work waits", () => {
   it("shows the new customer, the open invoice and what is left of it", () => {
     const made = waits(write("invoice", invoice)).map((w) => ({
@@ -192,12 +214,25 @@ describe("the lists while work waits", () => {
   });
   it("counts money in another currency with the latest rate", () => {
     const lrd = waits(write("money", { ...spent, account_id: LRD, tax: "", amount: "4000" }));
-    expect(waitingEntries(lrd, lists)[0]?.lines).toEqual([[FUEL, 2_000, 0]]);
-    // An invoice counts on paid basis only when somebody pays it.
-    expect(waitingEntries(waits(write("invoice", invoice)), lists)[0]?.lines).toEqual([
-      [SALES, -3_015, 1],
+    const entry = (waiting: Waiting[], from = lists) =>
+      waitingWork(waiting, from, book).entries.map((e) =>
+        e.lines.map((l) => [l.account, l.base, l.onlyBilled, l.minor]),
+      );
+    expect(entry(lrd)).toEqual([
+      [
+        [LRD, -2_000, false, -400_000],
+        [FUEL, 2_000, false, undefined],
+      ],
     ]);
-    expect(waitingEntries(lrd, { ...lists, rates: [] })[0]?.lines).toEqual([]);
+    // An invoice counts on paid basis only when somebody pays it, and its tax is nobody's income.
+    expect(entry(waits(write("invoice", invoice)))).toEqual([
+      [
+        ["owed", 3_317, false, undefined],
+        [SALES, -3_015, true, undefined],
+        ["tax", -302, false, undefined],
+      ],
+    ]);
+    expect(entry(lrd, { ...lists, rates: [] })).toEqual([]);
   });
 });
 

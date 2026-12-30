@@ -1,13 +1,13 @@
 import type { Period } from "@corex/product/report-table";
 import { rows, selectAll } from "@corex/product/queries";
-import { words } from "@/words";
+import type { words } from "@/words";
 import { getShow } from "./business";
-import { fileName, money, type Sheet, some } from "./report/sheet";
+import type { Sheet } from "./report/sheet";
+import { type Side, statementSheets } from "./report/statement";
 import type { FinanceDb } from "./supabase";
 
-const W = words.contacts;
-export type ContactKind = keyof typeof W.kinds;
-export type Side = "customer" | "supplier";
+export type ContactKind = keyof typeof words.contacts.kinds;
+export type { Side };
 
 export async function loadContact(db: FinanceDb, id: string) {
   const contact = await db
@@ -49,7 +49,6 @@ export async function contactStatements(
   side: Side,
   period: Period,
 ): Promise<{ currency: string; sheet: Sheet }[]> {
-  const show = await getShow();
   const lines = await selectAll((from, to) =>
     db
       .rpc("contact_statement", {
@@ -62,56 +61,20 @@ export async function contactStatements(
       .order("line")
       .range(from, to),
   );
-  return [...new Set(lines.map((l) => l.currency))].map((currency) => {
-    const all = lines.filter((l) => l.currency === currency);
-    const sum = (key: "charged" | "paid") => all.reduce((s, l) => s + Number(l[key]), 0);
-    const sheet: Sheet = {
-      slug: fileName(
-        `${side === "customer" ? "statement" : "supplier"} ${contact.name} ${currency}`,
-      ),
-      title: W.statementOf(contact.name, currency),
-      when: W.statementAbout(show.day(period.from), show.day(period.to)),
-      how: words.reports.inCurrency(currency),
-      currency,
-      columns: [
-        { label: W.day, kind: "day" },
-        { label: W.what, kind: "text" },
-        { label: side === "customer" ? W.invoiced : W.billed, kind: "money", wide: true },
-        { label: W.paid, kind: "money", wide: true },
-        { label: W.open, kind: "money" },
-      ],
-      oneOnPhone: [2, 3],
-      rows: all.map((l) =>
-        l.line === 0
-          ? {
-              look: "sum",
-              cells: [{ day: period.from }, W.before, null, null, money(Number(l.open))],
-            }
-          : {
-              look: "line",
-              cells: [
-                { day: l.entry_date },
-                l.source_kind === "money" ? W.payment(l.what) : l.what,
-                some(Number(l.charged)),
-                some(Number(l.paid)),
-                money(Number(l.open)),
-              ],
-            },
-      ),
-      foot: [
-        {
-          look: "result",
-          cells: [
-            { day: period.to },
-            W.now,
-            some(sum("charged")),
-            some(sum("paid")),
-            money(Number(all.at(-1)?.open ?? 0)),
-          ],
-        },
-      ],
-      list: true,
-    };
-    return { currency, sheet };
-  });
+  return statementSheets(
+    lines.map((l) => ({
+      currency: l.currency,
+      line: l.line,
+      date: l.entry_date,
+      what: l.source_kind,
+      memo: l.what,
+      charged: Number(l.charged),
+      paid: Number(l.paid),
+      open: Number(l.open),
+    })),
+    contact,
+    side,
+    period,
+    await getShow(),
+  );
 }

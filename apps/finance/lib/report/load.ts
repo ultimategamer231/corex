@@ -11,6 +11,8 @@ import { getSettings, letterhead } from "../org";
 import { PAPER_FONTS } from "../paper-fonts";
 import type { FinanceDb } from "../supabase";
 import { buildSheet } from "../reports";
+import { payrollSheet } from "./payroll";
+import { serverSource } from "./source-server";
 import { reportExcel } from "./excel";
 import { reportPaper } from "./paper";
 import { type ReportKind, type ReportParams, readRequest } from "../report-request";
@@ -20,7 +22,12 @@ import type { Sheet } from "./sheet";
 export async function loadReport(db: FinanceDb, kind: ReportKind, params: ReportParams) {
   const [business, settings, show] = await Promise.all([getBusiness(), getSettings(), getShow()]);
   const request = readRequest(kind, params, todayIso(settings.timezone), business);
-  return { request, business, show, sheet: await buildSheet({ db, request, business, show }) };
+  const about = { request, business, show };
+  const sheet =
+    kind === "payroll"
+      ? await payrollSheet(db, about)
+      : await buildSheet({ source: serverSource(db), ...about });
+  return { ...about, sheet };
 }
 
 /** A report as a PDF or Excel file, never kept by a browser. */

@@ -1674,6 +1674,7 @@ export type Database = {
       device_entries: {
         Row: {
           after_closing: boolean;
+          booked_as: Json | null;
           cause: string | null;
           clock_off: string;
           clock_wrong: boolean;
@@ -1688,13 +1689,19 @@ export type Database = {
           made_name: string;
           payload: NonNullable<Json>;
           problem: string | null;
+          question: string | null;
+          reason: string | null;
           seq: number;
+          settled_at: string | null;
+          settled_by: string | null;
+          settled_name: string | null;
           state: string;
           way: string;
         };
         ComputedFields: never;
         Insert: {
           after_closing?: boolean;
+          booked_as?: Json | null;
           cause?: string | null;
           clock_off: string;
           clock_wrong?: boolean;
@@ -1709,12 +1716,18 @@ export type Database = {
           made_name?: string;
           payload: NonNullable<Json>;
           problem?: string | null;
+          question?: string | null;
+          reason?: string | null;
           seq: number;
+          settled_at?: string | null;
+          settled_by?: string | null;
+          settled_name?: string | null;
           state: string;
           way?: string;
         };
         Update: {
           after_closing?: boolean;
+          booked_as?: Json | null;
           cause?: string | null;
           clock_off?: string;
           clock_wrong?: boolean;
@@ -1729,7 +1742,12 @@ export type Database = {
           made_name?: string;
           payload?: NonNullable<Json>;
           problem?: string | null;
+          question?: string | null;
+          reason?: string | null;
           seq?: number;
+          settled_at?: string | null;
+          settled_by?: string | null;
+          settled_name?: string | null;
           state?: string;
           way?: string;
         };
@@ -2104,6 +2122,43 @@ export type Database = {
         };
         Relationships: [];
       };
+      draft_versions: {
+        Row: {
+          created_at: string;
+          draft_id: string;
+          id: string;
+          kind: string;
+          made_by: string | null;
+          made_name: string;
+          settled_at: string | null;
+          settled_by: string | null;
+          typed: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          draft_id: string;
+          id: string;
+          kind: string;
+          made_by?: string | null;
+          made_name?: string;
+          settled_at?: string | null;
+          settled_by?: string | null;
+          typed: NonNullable<Json>;
+        };
+        Update: {
+          created_at?: string;
+          draft_id?: string;
+          id?: string;
+          kind?: string;
+          made_by?: string | null;
+          made_name?: string;
+          settled_at?: string | null;
+          settled_by?: string | null;
+          typed?: NonNullable<Json>;
+        };
+        Relationships: [];
+      };
       employee_components: {
         Row: {
           employee_id: string;
@@ -2237,6 +2292,55 @@ export type Database = {
             referencedColumns: ["code"];
           },
         ];
+      };
+      field_conflicts: {
+        Row: {
+          created_at: string;
+          field: string;
+          id: string;
+          kept: NonNullable<Json>;
+          kept_name: string | null;
+          offered: NonNullable<Json>;
+          offered_by: string | null;
+          offered_name: string;
+          record: string;
+          record_id: string;
+          settled_at: string | null;
+          settled_by: string | null;
+          used: boolean | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          field: string;
+          id?: string;
+          kept: NonNullable<Json>;
+          kept_name?: string | null;
+          offered: NonNullable<Json>;
+          offered_by?: string | null;
+          offered_name?: string;
+          record: string;
+          record_id: string;
+          settled_at?: string | null;
+          settled_by?: string | null;
+          used?: boolean | null;
+        };
+        Update: {
+          created_at?: string;
+          field?: string;
+          id?: string;
+          kept?: NonNullable<Json>;
+          kept_name?: string | null;
+          offered?: NonNullable<Json>;
+          offered_by?: string | null;
+          offered_name?: string;
+          record?: string;
+          record_id?: string;
+          settled_at?: string | null;
+          settled_by?: string | null;
+          used?: boolean | null;
+        };
+        Relationships: [];
       };
       files: {
         Row: {
@@ -5918,6 +6022,7 @@ export type Database = {
       after_count: { Args: { p_id: string }; Returns: Json };
       answer_device: { Args: { p_id: string; p_yes: boolean }; Returns: undefined };
       answer_quote: { Args: { p_accepted: boolean; p_id: string }; Returns: undefined };
+      answer_work_question: { Args: { p_id: string }; Returns: undefined };
       approve_entry: { Args: { p_id: string }; Returns: string };
       approve_payroll_run: { Args: { p_run_id: string }; Returns: number };
       ask_password: {
@@ -5928,6 +6033,7 @@ export type Database = {
         Args: { p_id: string; p_month: string; p_reason: string };
         Returns: undefined;
       };
+      attention_count: { Args: Record<PropertyKey, never>; Returns: number };
       audit_row_visible: { Args: { p_table_name: string }; Returns: boolean };
       balance_lines: {
         Args: { p_date: string };
@@ -6092,6 +6198,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      book_waiting_work: { Args: { p_change?: Json; p_id: string }; Returns: undefined };
       books_since: { Args: { p_after: number; p_limit?: number; p_secret: string }; Returns: Json };
       business_day: { Args: { p_at: string }; Returns: string };
       business_today: { Args: Record<PropertyKey, never>; Returns: string };
@@ -6132,6 +6239,10 @@ export type Database = {
       change_money_account: {
         Args: { p_active: boolean; p_id: string; p_name: string };
         Returns: undefined;
+      };
+      change_record: {
+        Args: { p_id: string; p_new: Json; p_record: string; p_was: Json };
+        Returns: Json;
       };
       chart_template: {
         Args: { p_kind: string };
@@ -6511,6 +6622,11 @@ export type Database = {
         Args: { p_date?: string; p_id: string; p_rate?: number; p_rate_divides?: boolean };
         Returns: number;
       };
+      join_photos: { Args: { p_work_id: string }; Returns: undefined };
+      keep_draft_version: {
+        Args: { p_draft_id: string; p_id: string; p_kind: string; p_typed: Json };
+        Returns: undefined;
+      };
       keep_month: {
         Args: { p_cause: string; p_entry_id?: string; p_exceptions?: Json; p_month: string };
         Returns: string;
@@ -6626,9 +6742,14 @@ export type Database = {
       match_sure: { Args: { p_account_id: string }; Returns: number };
       matched_up_to: { Args: { p_account_id: string }; Returns: string };
       may_buy: { Args: Record<PropertyKey, never>; Returns: boolean };
+      may_draft: { Args: { p_kind: string }; Returns: boolean };
       may_read_bills: { Args: Record<PropertyKey, never>; Returns: boolean };
       may_read_sales: { Args: Record<PropertyKey, never>; Returns: boolean };
       may_sell: { Args: Record<PropertyKey, never>; Returns: boolean };
+      merge_change: {
+        Args: { p_id: string; p_new: Json; p_now: Json; p_record: string; p_was: Json };
+        Returns: Json;
+      };
       month_figures: { Args: { p_month: string }; Returns: Json };
       month_is_open: { Args: { p_month: string }; Returns: boolean };
       month_now: { Args: { p_month: string }; Returns: Json };
@@ -6772,6 +6893,7 @@ export type Database = {
         Args: { p_work_id: string };
         Returns: {
           after_closing: boolean;
+          booked_as: Json | null;
           cause: string | null;
           clock_off: string;
           clock_wrong: boolean;
@@ -6786,7 +6908,12 @@ export type Database = {
           made_name: string;
           payload: NonNullable<Json>;
           problem: string | null;
+          question: string | null;
+          reason: string | null;
           seq: number;
+          settled_at: string | null;
+          settled_by: string | null;
+          settled_name: string | null;
           state: string;
           way: string;
         };
@@ -6849,6 +6976,7 @@ export type Database = {
           entry_id: string;
         }[];
       };
+      put_work_aside: { Args: { p_id: string; p_reason: string }; Returns: undefined };
       quote_to_invoice: { Args: { p_id: string; p_invoice_id: string }; Returns: string };
       rate_of_tax: {
         Args: { p_date: string; p_tax_id: string };
@@ -6925,6 +7053,7 @@ export type Database = {
         };
         Returns: string;
       };
+      record_now: { Args: { p_id: string; p_record: string }; Returns: Json };
       record_payment: {
         Args: {
           p_amount_minor: number;
@@ -7122,6 +7251,8 @@ export type Database = {
         Args: { p_bill_id: string; p_credited: number; p_paid: number };
         Returns: undefined;
       };
+      settle_conflict: { Args: { p_id: string; p_use: boolean }; Returns: undefined };
+      settle_draft_version: { Args: { p_id: string }; Returns: undefined };
       settle_months: { Args: Record<PropertyKey, never>; Returns: number };
       settle_state: {
         Args: { p_credited: number; p_invoice_id: string; p_paid: number };
@@ -7338,6 +7469,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      uses_left: { Args: { p_uses: Json }; Returns: Json };
       value_account: {
         Args: { p_account_id: string; p_date: string; p_kind: string };
         Returns: undefined;

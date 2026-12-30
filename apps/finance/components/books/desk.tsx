@@ -37,6 +37,8 @@ export type Desk = {
   file: DeviceFile | null | undefined;
   /** The copy is open: work can be written down here. */
   lists: Lists | null;
+  /** The lists as the server sent them, without what waits here. */
+  raw: Lists | null;
   waiting: Waiting[];
   /** What waits of everybody who worked here, also while it is locked. */
   count: { work: number; photos: number; mine: number };
@@ -207,6 +209,7 @@ export function DeskProvider({
       reports,
       file,
       lists,
+      raw: data.lists,
       waiting,
       count: { work, photos, mine },
       link,
@@ -242,6 +245,7 @@ export function DeskProvider({
   }, [
     attention,
     busy,
+    data.lists,
     file,
     go,
     inside,

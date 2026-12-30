@@ -15,22 +15,32 @@ import { THINGS } from "@/components/frame/add";
 import { MoneyForm } from "@/components/money/money-form";
 import { options } from "@/components/money/options";
 import { PageHeader } from "@/components/page-head";
+import { ReportsList } from "@/components/reports-list";
 import { PayForm } from "@/components/selling/pay-form";
 import { SaleForm } from "@/components/selling/sale-form";
 import { piecesOf } from "@/lib/bank/cash";
 import type { Lists } from "@/lib/books/lists";
 import type { WorkKind } from "@/lib/books/work";
 import { newBill, newSale } from "@/lib/form-starts";
+import { isReport } from "@/lib/report-request";
 import { hasAnyRole, MANAGER } from "@/lib/roles";
 import { showFor } from "@/lib/show";
 import { words } from "@/words";
 import type { Desk } from "./desk";
 import { DevicePanel } from "./panel";
-import { DeviceProfit } from "./profit";
+import {
+  DeviceAccounts,
+  DeviceContact,
+  DeviceContacts,
+  DeviceDocument,
+  DeviceDocuments,
+  DeviceFigures,
+} from "./read-people";
+import { behindAt, DeviceEntry, DeviceJournal, DeviceReport, heardAt } from "./read-reports";
 import { WaitingList } from "./waiting-list";
 
 const D = words.device.desk;
-const { money: M, selling: S, buying: B, bank: K, contacts: C } = words;
+const { money: M, selling: S, buying: B, bank: K, contacts: C, reports: R } = words;
 
 type Open = { desk: Desk; lists: Lists };
 type PageProps = Open & {
@@ -38,6 +48,10 @@ type PageProps = Open & {
   /** Of what is written in the form of this page. */
   id: string;
 };
+const idIn = (path: string, place: string) =>
+  new RegExp(`^/${place}/([0-9a-f]{8}-[0-9a-f-]{27})$`).exec(path)?.[1];
+/** Pages where somebody types: the next one never takes over what stands in the last one. */
+export const isForm = (path: string) => /\/(new|pay|count)$/.test(path);
 export type DeskPage = {
   title: string;
   /** Somebody may be typing here: the page is never taken away. */
@@ -93,13 +107,18 @@ export function pageAt({ url, id, desk, lists }: PageProps): DeskPage {
     if (path === "/invoices/pay")
       return { title: S.pay.title, form: true, body: <Pay {...props} /> };
     if (path === "/invoices" || path === "/invoices/quotes")
-      return list(words.menu.pages.invoices, D.noInvoices, ["invoice", "quote", "payment"], desk, [
-        ["/invoices/new", S.form.invoice],
-        ["/invoices/quotes/new", S.form.quote],
-      ]);
+      return { title: S.title, body: <DeviceDocuments {...props} side="customer" /> };
+    const invoice = idIn(path, "invoices");
+    if (invoice)
+      return { title: S.title, body: <DeviceDocument {...props} id={invoice} side="customer" /> };
   }
   if (buy && lists.buying) {
     if (path === "/bills/new") return { title: B.form.add, form: true, body: <Bill {...props} /> };
+    if (office && path === "/bills")
+      return { title: B.title, body: <DeviceDocuments {...props} side="supplier" /> };
+    const bill = idIn(path, "bills");
+    if (office && bill)
+      return { title: B.title, body: <DeviceDocument {...props} id={bill} side="supplier" /> };
     if (path === "/bills")
       return list(words.menu.pages.bills, D.bills, ["bill"], desk, [["/bills/new", B.form.add]]);
   }
@@ -111,30 +130,49 @@ export function pageAt({ url, id, desk, lists }: PageProps): DeskPage {
   if (office && path === "/accounts")
     return { title: words.menu.pages.accounts, body: <Boxes desk={desk} lists={lists} /> };
   if (office && box) return { title: K.count, form: true, body: <Count {...props} box={box} /> };
-  if (office && (path === "/reports" || path === "/reports/profit"))
-    return {
-      title: words.menu.pages.reports,
-      body: (
-        <>
-          <PageHeader title={words.menu.pages.reports} description={copied(desk, lists)} />
-          <DeviceProfit desk={desk} lists={lists} />
-        </>
-      ),
-    };
+  if (path === "/counterparties") return { title: C.title, body: <DeviceContacts {...props} /> };
+  const contact = idIn(path, "counterparties");
+  if (contact) return { title: C.title, body: <DeviceContact {...props} id={contact} /> };
+  if (office) {
+    const account = idIn(path, "accounts");
+    if (account)
+      return {
+        title: R.names.account,
+        body: <DeviceReport {...props} kind="account" account={account} />,
+      };
+    if (path === "/reports")
+      return {
+        title: R.title,
+        body: (
+          <>
+            <PageHeader title={R.title} description={R.about} />
+            <ReportsList />
+          </>
+        ),
+      };
+    const [report = "", entries] = /^\/reports\/([a-z]+)(\/entries)?$/.exec(path)?.slice(1) ?? [];
+    if (isReport(report) && report !== "payroll") {
+      const body = entries ? (
+        behindAt({ ...props, report })
+      ) : (
+        <DeviceReport {...props} kind={report} />
+      );
+      if (body) return { title: R.names[report], body };
+    }
+    if (path === "/journal")
+      return { title: words.books.journal, body: <DeviceJournal {...props} /> };
+    const number = /^\/journal\/(\d{1,9})$/.exec(path)?.[1];
+    if (number)
+      return {
+        title: words.books.journal,
+        body: <DeviceEntry desk={desk} lists={lists} number={Number(number)} />,
+      };
+  }
   return { title: D.needs, body: <Needs path={path} /> };
 }
 
 const HOME = { href: "/", label: words.menu.pages.home };
-const copied = ({ file }: Desk, { timezone }: Lists) =>
-  D.copied(
-    new Intl.DateTimeFormat("en-GB", {
-      timeZone: timezone,
-      day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date(file?.heard ?? 0)),
-  );
+const copied = (desk: Desk, lists: Lists) => D.copied(heardAt(desk, lists));
 
 function list(
   title: string,
@@ -199,7 +237,8 @@ function Home({ desk, lists }: Open) {
           ))}
         </ul>
       </nav>
-      <div className="mt-5">
+      <div className="mt-5 flex flex-col gap-5">
+        {office ? <DeviceFigures desk={desk} lists={lists} /> : null}
         <WaitingList desk={desk} />
       </div>
     </>
@@ -354,6 +393,9 @@ function Boxes({ desk, lists }: Open) {
   return (
     <>
       <PageHeader title={words.menu.pages.accounts} description={copied(desk, lists)} />
+      <div className="mb-5">
+        <DeviceAccounts desk={desk} lists={lists} />
+      </div>
       <Card aria-labelledby="boxes" className="max-w-3xl">
         <CardHead id="boxes" title={D.countWhich} line />
         <ul className="divide-y divide-border">
@@ -400,6 +442,7 @@ function Count({ desk, lists, id, box }: PageProps & { box: Lists["boxes"][numbe
 
 const REASONS: [start: string, reason: keyof typeof D.needsAbout][] = [
   ["/payroll", "approve"],
+  ["/reports/payroll", "payroll"],
   ["/closing", "closing"],
   ["/accounts", "bank"],
   ["/settings", "settings"],

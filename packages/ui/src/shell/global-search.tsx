@@ -33,6 +33,8 @@ export type GlobalSearchProps = {
   placeholder: string;
   /** Another button that opens the search, for a product with its own page frame. */
   trigger?: React.ReactElement;
+  /** Opens a result itself, for pages that work without internet. */
+  onOpen?: (hit: SearchHit) => void;
 };
 
 /**
@@ -45,6 +47,7 @@ export function GlobalSearch({
   description,
   placeholder,
   trigger,
+  onOpen,
 }: GlobalSearchProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -101,7 +104,8 @@ export function GlobalSearch({
   const go = (result: SearchHit | undefined) => {
     if (!result) return;
     setOpen(false);
-    router.push(result.href);
+    if (onOpen) onOpen(result);
+    else router.push(result.href);
   };
 
   const reset = (next: boolean) => {

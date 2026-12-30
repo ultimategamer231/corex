@@ -1,16 +1,16 @@
-// The reports of the business (FIN-73 to FIN-84). The database adds everything up from the
-// ledger; this puts the figures in the order people read them.
-import { rows, selectAll } from "@corex/product/queries";
+// The reports of the business (FIN-73 to FIN-84): the figures of the ledger in the order people read
+// them. Where the figures come from does not matter here, so the same report is made on the server and
+// on a device without internet (FIN-39).
 import type { Period } from "@corex/product/report-table";
 import { words } from "@/words";
+import type { Account } from "./books/copy";
+import { type OpenDoc, WAITING_NO } from "./books/figures";
 import type { Business } from "./business";
-import { loadAccounts } from "./finance";
-import { monthOf, monthsBetween } from "./ledger";
+import { monthsBetween } from "./ledger";
 import type { Show } from "./show";
-import type { FinanceDb } from "./supabase";
-import { yearStart } from "./report/period";
-import { profitBy } from "./report/profit";
-import { type Basis, CHOICES, choicesOf, type ReportRequest } from "./report-request";
+import { dayBefore, monthEnd, yearStart } from "./report/period";
+import type { Source } from "./report/source";
+import { CHOICES, choicesOf, type ReportRequest } from "./report-request";
 import {
   type Column,
   fileName,
@@ -22,31 +22,14 @@ import {
 } from "./report/sheet";
 
 const W = words.reports;
-type Context = {
-  db: FinanceDb;
+export type ReportContext = {
+  source: Source;
   request: ReportRequest;
-  business: Business;
+  business: Pick<Business, "main_currency" | "kind" | "year_first_month">;
   show: Show;
 };
+type Context = ReportContext;
 type Section = keyof typeof W.sections;
-type Account = {
-  id: string;
-  code: string;
-  name: string;
-  type: "asset" | "liability" | "equity" | "income" | "cost";
-  section: string;
-  key: string | null;
-};
-
-export const loadChart = async (db: FinanceDb) =>
-  (await selectAll((from, to) =>
-    db
-      .from("chart_accounts")
-      .select("id, code, name, type, section, key")
-      .order("code")
-      .order("id")
-      .range(from, to),
-  )) as Account[];
 
 /** The page that lists the entries behind a figure. */
 export function behind(
@@ -151,7 +134,10 @@ function aboutOf({ request, business, show }: Context, basis = false): Pick<Shee
   };
 }
 
-const base = (c: Context, about: Pick<Sheet, "when" | "how">) => ({
+export const base = (
+  c: Pick<Context, "request" | "business">,
+  about: Pick<Sheet, "when" | "how">,
+) => ({
   slug: fileName(W.names[c.request.kind]),
   title: W.names[c.request.kind],
   ...about,
@@ -162,45 +148,30 @@ const base = (c: Context, about: Pick<Sheet, "when" | "how">) => ({
 
 /** Takes the year-end entries between two days out of a list of balances (FIN-85). */
 async function takeOut(
-  { db, request }: Context,
+  { source, request }: Context,
   figures: Map<string, number>,
   p: Period,
   sign: (account: string) => 1 | -1 = () => 1,
 ): Promise<Map<string, number>> {
   if (!request.withoutYearEnd) return figures;
-  const entries = await selectAll((from, to) =>
-    db.rpc("year_end_amounts", { p_from: p.from, p_to: p.to }).order("account_id").range(from, to),
-  );
-  for (const e of entries) {
-    const left = (figures.get(e.account_id) ?? 0) - sign(e.account_id) * Number(e.amount);
-    if (left === 0) figures.delete(e.account_id);
-    else figures.set(e.account_id, left);
+  for (const [id, amount] of await source.yearEndAmounts(p)) {
+    const left = (figures.get(id) ?? 0) - sign(id) * amount;
+    if (left === 0) figures.delete(id);
+    else figures.set(id, left);
   }
   return figures;
 }
 
 // Profit and loss --------------------------------------------------------------------------
 
-const profitOf = async (db: FinanceDb, p: Period, basis: Basis) =>
-  new Map(
-    (
-      await selectAll((from, to) =>
-        db
-          .rpc("profit_and_loss", { p_from: p.from, p_to: p.to, p_basis: basis })
-          .order("account_id")
-          .range(from, to),
-      )
-    ).map((r) => [r.account_id, Number(r.amount)]),
-  );
-
 async function profit(c: Context): Promise<Sheet> {
-  const { db, request, show } = c;
+  const { source, request, show } = c;
   const beside = new Beside(request, show, W.amount);
-  const chart = await loadChart(db);
+  const chart = await source.chart();
   const types = new Map(chart.map((a) => [a.id, a.type]));
   // Income is counted as earned, so its entries stand the other way round.
   const read = async (p: Period) => {
-    const figures = await takeOut(c, await profitOf(db, p, request.basis), p, (id) =>
+    const figures = await takeOut(c, await source.profitAndLoss(p, request.basis), p, (id) =>
       types.get(id) === "income" ? -1 : 1,
     );
     // An entry also moves accounts that are not in this report.
@@ -208,27 +179,14 @@ async function profit(c: Context): Promise<Sheet> {
   };
   const [[now, before], difference] = await Promise.all([
     twice(request, read),
-    request.basis === "paid"
-      ? db
-          .rpc("basis_difference", { p_from: request.period.from, p_to: request.period.to })
-          .single()
-          .then(rows)
-      : null,
+    request.basis === "paid" ? source.basisDifference(request.period) : null,
   ]);
   const columns = beside.columns(W.accountName);
   // The two ways to count both have the year-end entries, or both have not.
   const leftOut =
     difference && request.withoutYearEnd
-      ? (
-          await selectAll((from, to) =>
-            db
-              .rpc("year_end_amounts", { p_from: request.period.from, p_to: request.period.to })
-              .order("account_id")
-              .range(from, to),
-          )
-        ).reduce(
-          (sum, e) =>
-            /^(income|cost)$/.test(types.get(e.account_id) ?? "") ? sum + Number(e.amount) : sum,
+      ? [...(await source.yearEndAmounts(request.period))].reduce(
+          (sum, [id, n]) => (/^(income|cost)$/.test(types.get(id) ?? "") ? sum + n : sum),
           0,
         )
       : 0;
@@ -274,15 +232,13 @@ async function profit(c: Context): Promise<Sheet> {
           extra: {
             title: W.why.title,
             rows: [
-              [W.why.billed, Number(difference.billed) + leftOut, true],
-              [W.why.invoicesBilled, -Number(difference.invoices_billed)],
-              [W.why.invoicesPaid, Number(difference.invoices_paid)],
-              [W.why.billsBilled, Number(difference.bills_billed)],
-              [W.why.billsPaid, -Number(difference.bills_paid)],
-              ...(Number(difference.rates)
-                ? [[W.why.rates, -Number(difference.rates)] as [string, number]]
-                : []),
-              [W.why.paid, Number(difference.paid) + leftOut, true],
+              [W.why.billed, difference.billed + leftOut, true],
+              [W.why.invoicesBilled, -difference.invoices_billed],
+              [W.why.invoicesPaid, difference.invoices_paid],
+              [W.why.billsBilled, difference.bills_billed],
+              [W.why.billsPaid, -difference.bills_paid],
+              ...(difference.rates ? [[W.why.rates, -difference.rates] as [string, number]] : []),
+              [W.why.paid, difference.paid + leftOut, true],
             ] as [string, number, boolean?][],
           },
         }
@@ -292,27 +248,18 @@ async function profit(c: Context): Promise<Sheet> {
 
 // Balance sheet ----------------------------------------------------------------------------
 
-const balancesOn = async (db: FinanceDb, day: string) =>
-  new Map(
-    (
-      await selectAll((from, to) =>
-        db.rpc("balances_on", { p_date: day }).order("account_id").range(from, to),
-      )
-    ).map((r) => [r.account_id, Number(r.balance)]),
-  );
-
 /** The balances of a day, with or without the year-end entries of the year it is in. */
 const balancesAt = async (c: Context, day: string) =>
-  takeOut(c, await balancesOn(c.db, day), {
+  takeOut(c, await c.source.balancesOn(day), {
     from: yearStart(day, c.business.year_first_month),
     to: day,
   });
 
 async function balance(c: Context): Promise<Sheet> {
-  const { db, request, show, business } = c;
+  const { source, request, show, business } = c;
   const beside = new Beside(request, show, W.amount);
   const [chart, [now, before]] = await Promise.all([
-    loadChart(db),
+    source.chart(),
     twice(request, (p) => balancesAt(c, p.to)),
   ]);
   const columns = beside.columns(W.accountName);
@@ -389,19 +336,13 @@ async function balance(c: Context): Promise<Sheet> {
 // Cash flow --------------------------------------------------------------------------------
 
 async function cash(c: Context): Promise<Sheet> {
-  const { db, request, show, business } = c;
+  const { source, request, show, business } = c;
   const beside = new Beside(request, show, W.amount);
   const read = async (p: Period) => {
     const [flow, chart, balances] = await Promise.all([
-      selectAll((from, to) =>
-        db
-          .rpc("cash_flow", { p_from: p.from, p_to: p.to })
-          .order("part")
-          .order("account_id")
-          .range(from, to),
-      ),
-      loadChart(db),
-      balancesOn(db, new Date(Date.parse(p.from) - 86_400_000).toISOString().slice(0, 10)),
+      source.cashFlow(p),
+      source.chart(),
+      source.balancesOn(dayBefore(p.from)),
     ]);
     const start = sumOf(
       chart.filter((a) => a.section === "money"),
@@ -410,7 +351,7 @@ async function cash(c: Context): Promise<Sheet> {
     return {
       chart,
       start,
-      parts: new Map(flow.map((f) => [`${f.part} ${f.account_id}`, Number(f.amount)])),
+      parts: new Map(flow.map((f) => [`${f.part} ${f.account_id}`, f.amount])),
     };
   };
   const [now, before] = await Promise.all([
@@ -485,15 +426,11 @@ async function cash(c: Context): Promise<Sheet> {
 // Month by month ---------------------------------------------------------------------------
 
 async function months(c: Context): Promise<Sheet> {
-  const { db, request, show } = c;
+  const { source, request, show } = c;
   const { period, basis } = request;
-  const lines = await profitBy(db, period, ["month"], basis);
   const all = new Map(monthsBetween(period.from, period.to).map((m) => [m, [0, 0]]));
-  for (const l of lines) {
-    const sums = all.get(monthOf(l.month ?? ""));
-    if (sums)
-      sums[l.type === "income" ? 0 : 1] = (sums[l.type === "income" ? 0 : 1] ?? 0) + l.amount;
-  }
+  for (const { month, income, costs } of await source.profitMonths(period, basis))
+    if (all.has(month)) all.set(month, [income, costs]);
   const cells = (label: string, [income = 0, costs = 0]: number[]): Value[] => [
     label,
     money(income),
@@ -502,8 +439,7 @@ async function months(c: Context): Promise<Sheet> {
   ];
   const total = [0, 1].map((i) => [...all.values()].reduce((s, m) => s + (m[i] ?? 0), 0));
   const link = (month: string) => {
-    const [y = 0, m = 1] = month.split("-").map(Number);
-    const last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+    const last = monthEnd(`${month}-01`);
     const from = `${month}-01` < period.from ? period.from : `${month}-01`;
     const query = new URLSearchParams({
       period: "own",
@@ -532,33 +468,12 @@ async function months(c: Context): Promise<Sheet> {
 
 // Who owes whom ----------------------------------------------------------------------------
 
-type Open = {
-  document_id: string | null;
-  contact_id: string | null;
-  contact: string | null;
-  number: string | null;
-  issued: string | null;
-  due: string | null;
-  late: number;
-  currency: string;
-  open_minor: number;
-  open_base: number;
-};
-
 async function open(c: Context): Promise<Sheet> {
-  const { db, request, business } = c;
+  const { source, request, business } = c;
   const customers = request.kind === "owed";
   const day = request.period.to;
-  const all = (
-    (await selectAll((from, to) =>
-      db
-        .rpc("open_on", { p_date: day, p_side: customers ? "customer" : "supplier" })
-        .order("due", { nullsFirst: true })
-        .order("document_id")
-        .range(from, to),
-    )) as Open[]
-  ).map((o) => ({ ...o, open_minor: Number(o.open_minor), open_base: Number(o.open_base) }));
-  const bucket = (o: Open) => (o.late <= 0 ? 0 : Math.min(4, Math.ceil(o.late / 30)));
+  const all = await source.openOn(day, customers ? "customer" : "supplier");
+  const bucket = (o: OpenDoc) => (o.late <= 0 ? 0 : Math.min(4, Math.ceil(o.late / 30)));
   const total = all.reduce((s, o) => s + o.open_base, 0);
   const shared = base(c, aboutOf(c));
   const nameColumn: Column = { label: customers ? W.customer : W.supplier, kind: "text" };
@@ -597,7 +512,7 @@ async function open(c: Context): Promise<Sheet> {
             ],
             [
               null,
-              o.number && o.document_id ? `${path}/${o.document_id}` : null,
+              o.number ? `${path}/${o.document_id}` : null,
               null,
               null,
               ...(others ? [null] : []),
@@ -656,34 +571,14 @@ async function open(c: Context): Promise<Sheet> {
 // What was sold ----------------------------------------------------------------------------
 
 async function sales(c: Context): Promise<Sheet> {
-  const { db, request } = c;
+  const { source, request } = c;
   const item = request.kind === "products";
   const read = async (p: Period) =>
     new Map(
-      (
-        await selectAll((from, to) =>
-          db
-            .rpc("sales_by", {
-              p_from: p.from,
-              p_to: p.to,
-              p_basis: request.basis,
-              p_by: item ? "item" : "contact",
-            })
-            .order("id")
-            .range(from, to),
-        )
-      ).map((r) => {
-        const id = r.id as string | null;
-        return [
-          id ?? "none",
-          {
-            id,
-            name: (r.name as string | null) ?? (item ? W.noProduct : W.noName),
-            quantity: r.quantity === null ? null : Number(r.quantity),
-            amount: Number(r.amount),
-          },
-        ];
-      }),
+      (await source.salesBy(p, request.basis, item ? "item" : "contact")).map((r) => [
+        r.id ?? "none",
+        { ...r, name: r.name ?? (item ? W.noProduct : W.noName) },
+      ]),
     );
   const [now, before] = await Promise.all([
     read(request.period),
@@ -746,17 +641,8 @@ async function sales(c: Context): Promise<Sheet> {
 // Tax --------------------------------------------------------------------------------------
 
 async function tax(c: Context): Promise<Sheet> {
-  const { db, request } = c;
-  const all = await selectAll((from, to) =>
-    db
-      .rpc("tax_summary", { p_from: request.period.from, p_to: request.period.to })
-      .order("side", { ascending: false })
-      .order("percent", { ascending: false, nullsFirst: false })
-      .order("tax_rate_id")
-      .order("source", { nullsFirst: true })
-      .range(from, to),
-  );
-  const costs = all.some((l) => Number(l.cost) !== 0);
+  const all = await c.source.taxSummary(c.request.period);
+  const costs = all.some((l) => l.cost !== 0);
   const columns: Column[] = [
     { label: W.tax, kind: "text" },
     { label: W.rate, kind: "share" },
@@ -772,17 +658,16 @@ async function tax(c: Context): Promise<Sheet> {
     list.push(head(W[side], columns));
     let [net, cost] = [0, 0];
     for (const l of own) {
-      net += Number(l.net);
-      cost += Number(l.cost);
-      sums[side] += Number(l.tax);
-      const percent = l.percent as number | null;
+      net += l.net;
+      cost += l.cost;
+      sums[side] += l.tax;
       list.push(
         line([
-          (l.name as string | null) ?? (l.source ? W.otherTax : W.noTax),
-          percent === null ? null : { percent: Number(percent) },
-          some(Number(l.net)),
-          money(Number(l.tax)),
-          ...(costs ? [some(Number(l.cost))] : []),
+          l.name ?? (l.source ? W.otherTax : W.noTax),
+          l.percent === null ? null : { percent: l.percent },
+          some(l.net),
+          money(l.tax),
+          ...(costs ? [some(l.cost)] : []),
         ]),
       );
     }
@@ -812,94 +697,11 @@ async function tax(c: Context): Promise<Sheet> {
   return { ...base(c, aboutOf(c)), columns, rows: list, note: W.taxNote };
 }
 
-// Payroll ----------------------------------------------------------------------------------
-
-/** Approved and paid payrolls, each currency by itself. */
-async function payroll(c: Context): Promise<Sheet> {
-  const { db, request, show } = c;
-  const { period } = request;
-  const runs = await selectAll((from, to) =>
-    db
-      .from("payroll_runs")
-      .select(
-        "id, period_month, status, payslips(currency, gross_minor, total_deductions_minor, net_minor)",
-      )
-      .gte("period_month", `${period.from.slice(0, 7)}-01`)
-      .lte("period_month", period.to)
-      .neq("status", "draft")
-      .order("period_month")
-      .order("id")
-      .range(from, to),
-  );
-  type Sums = { people: number; gross: number; deductions: number; net: number };
-  const add = (into: Map<string, Sums>, currency: string, s: Sums) => {
-    const t = into.get(currency) ?? { people: 0, gross: 0, deductions: 0, net: 0 };
-    into.set(currency, {
-      people: t.people + s.people,
-      gross: t.gross + s.gross,
-      deductions: t.deductions + s.deductions,
-      net: t.net + s.net,
-    });
-  };
-  const cells = (currency: string, s: Sums): Value[] => [
-    money(s.gross, currency),
-    money(s.deductions, currency),
-    money(s.net, currency),
-  ];
-  const totals = new Map<string, Sums>();
-  const list: Row[] = [];
-  for (const run of runs) {
-    const by = new Map<string, Sums>();
-    for (const p of run.payslips)
-      add(by, p.currency, {
-        people: 1,
-        gross: Number(p.gross_minor),
-        deductions: Number(p.total_deductions_minor),
-        net: Number(p.net_minor),
-      });
-    for (const [currency, s] of [...by].sort()) {
-      add(totals, currency, s);
-      list.push(
-        line(
-          [
-            show.month(run.period_month),
-            run.status === "paid" ? W.payrollStates.paid : W.payrollStates.approved,
-            { count: s.people },
-            ...cells(currency, s),
-          ],
-          [`/payroll/runs/${run.id}`],
-        ),
-      );
-    }
-  }
-  return {
-    ...base(c, {
-      when: W.between(show.day(period.from), show.day(period.to)),
-      how: W.ownCurrencies,
-    }),
-    columns: [
-      { label: W.month, kind: "text" },
-      { label: W.status, kind: "text", wide: true },
-      { label: W.payslips, kind: "count", wide: true },
-      { label: W.gross, kind: "money", wide: true },
-      { label: W.deductions, kind: "money", wide: true },
-      { label: W.netPay, kind: "money" },
-    ],
-    rows: list,
-    foot: [...totals].sort().map(([currency, s]) => ({
-      look: "result" as const,
-      cells: [W.payrollTotal(currency), null, null, ...cells(currency, s)],
-    })),
-    list: true,
-  };
-}
-
 // For the accountant -----------------------------------------------------------------------
 
 async function trial(c: Context): Promise<Sheet> {
-  const { db, request } = c;
-  const day = request.period.to;
-  const [chart, balances] = await Promise.all([loadChart(db), balancesAt(c, day)]);
+  const day = c.request.period.to;
+  const [chart, balances] = await Promise.all([c.source.chart(), balancesAt(c, day)]);
   const own = chart.filter((a) => balances.has(a.id));
   const side = (minor: number): Value[] =>
     minor > 0 ? [money(minor), null] : [null, money(-minor)];
@@ -924,23 +726,14 @@ async function trial(c: Context): Promise<Sheet> {
 }
 
 async function ledger(c: Context): Promise<Sheet> {
-  const { db, request } = c;
+  const { source, request } = c;
   const { period } = request;
-  const chart = await loadChart(db);
+  const chart = await source.chart();
   const account = chart.find((a) => a.id === request.account);
   if (account) {
-    const lines = await selectAll((from, to) =>
-      db
-        .rpc("ledger_lines", {
-          p_account_id: account.id,
-          p_from: period.from,
-          p_to: period.to,
-        })
-        .order("line")
-        .range(from, to),
-    );
-    const last = Number(lines.at(-1)?.balance ?? 0);
-    const sum = (key: "debit" | "credit") => lines.reduce((s, l) => s + Number(l[key]), 0);
+    const lines = await source.ledgerLines(account.id, period);
+    const last = lines.at(-1)?.balance ?? 0;
+    const sum = (key: "debit" | "credit") => lines.reduce((s, l) => s + l[key], 0);
     return {
       ...base(c, aboutOf(c)),
       slug: fileName(`ledger ${account.code} ${account.name}`),
@@ -957,29 +750,21 @@ async function ledger(c: Context): Promise<Sheet> {
         if (l.line === 0)
           return {
             look: "sum",
-            cells: [
-              { day: period.from },
-              W.startBalance,
-              null,
-              null,
-              null,
-              money(Number(l.balance)),
-            ],
+            cells: [{ day: period.from }, W.startBalance, null, null, null, money(l.balance)],
           };
-        const memo = l.memo as string | null;
         const kinds: Record<string, string> = words.books.kinds;
         return line(
           [
-            { day: l.entry_date },
-            l.source_kind === "new_year"
+            { day: l.date },
+            l.what === "new_year"
               ? W.newYear
-              : (memo ?? kinds[l.source_kind] ?? words.books.kinds.other),
-            (l.contact as string | null) ?? null,
-            some(Number(l.debit)),
-            some(Number(l.credit)),
-            money(Number(l.balance)),
+              : (l.memo ?? kinds[l.what ?? ""] ?? words.books.kinds.other),
+            l.contact,
+            some(l.debit),
+            some(l.credit),
+            money(l.balance),
           ],
-          [null, l.entry_id ? `/journal/${l.entry_id}` : null],
+          [null, entryLink(l.entry)],
         );
       }),
       foot: [
@@ -998,19 +783,10 @@ async function ledger(c: Context): Promise<Sheet> {
       list: true,
     };
   }
-  const all = new Map(
-    (
-      await selectAll((from, to) =>
-        db
-          .rpc("ledger_accounts", { p_from: period.from, p_to: period.to })
-          .order("account_id")
-          .range(from, to),
-      )
-    ).map((r) => [r.account_id, r]),
-  );
+  const all = await source.ledgerAccounts(period);
   const used = chart.filter((a) => all.has(a.id));
   const total = (key: "debit" | "credit") =>
-    used.reduce((s, a) => s + Number(all.get(a.id)?.[key]), 0);
+    used.reduce((s, a) => s + (all.get(a.id)?.[key] ?? 0), 0);
   return {
     ...base(c, aboutOf(c)),
     columns: [
@@ -1030,10 +806,10 @@ async function ledger(c: Context): Promise<Sheet> {
         [
           a.code,
           a.name,
-          some(Number(r?.before)),
-          some(Number(r?.debit)),
-          some(Number(r?.credit)),
-          money(Number(r?.after)),
+          some(r?.before ?? 0),
+          some(r?.debit ?? 0),
+          some(r?.credit ?? 0),
+          money(r?.after ?? 0),
         ],
         [null, `/reports/ledger?${query.toString()}`],
       );
@@ -1050,22 +826,16 @@ async function ledger(c: Context): Promise<Sheet> {
 
 /** One cash box, bank or mobile money, in its own currency, with a running balance (FIN-84). */
 export async function accountStatement(
-  db: FinanceDb,
+  source: Source,
   id: string,
   period: Period,
   show: Show,
 ): Promise<Sheet | null> {
-  const account = (await loadAccounts(db)).find((a) => a.id === id);
-  if (!account) return null;
-  const lines = await selectAll((from, to) =>
-    db
-      .rpc("account_statement", { p_account_id: id, p_from: period.from, p_to: period.to })
-      .order("line")
-      .range(from, to),
-  );
+  const account = (await source.chart()).find((a) => a.id === id && a.section === "money");
+  if (!account?.currency) return null;
   const { currency } = account;
-  const sum = (key: "money_in" | "money_out") =>
-    lines.slice(1).reduce((s, l) => s + Number(l[key]), 0);
+  const lines = await source.accountStatement(id, period);
+  const sum = (key: "money_in" | "money_out") => lines.slice(1).reduce((s, l) => s + l[key], 0);
   return {
     slug: fileName(`statement ${account.name}`),
     title: W.accountOf(account.name),
@@ -1084,25 +854,19 @@ export async function accountStatement(
       if (i === 0)
         return {
           look: "sum",
-          cells: [{ day: period.from }, W.startBalance, null, null, money(Number(l.balance))],
+          cells: [{ day: period.from }, W.startBalance, null, null, money(l.balance)],
         };
       // What somebody wrote says more than the accounts on the other side.
       const other = [l.memo ?? l.other_side, l.contact].filter(Boolean).join(", ");
       const what =
-        l.source_kind === "money_account"
+        l.what === "money_account"
           ? W.startingBalance
           : l.kind === "correction"
             ? W.takenBack(other)
             : other;
       return line(
-        [
-          { day: l.entry_date },
-          what,
-          some(Number(l.money_in)),
-          some(Number(l.money_out)),
-          money(Number(l.balance)),
-        ],
-        [null, l.entry_id ? `/journal/${l.entry_id}` : null],
+        [{ day: l.date }, what, some(l.money_in), some(l.money_out), money(l.balance)],
+        [null, entryLink(l.entry)],
       );
     }),
     foot: [
@@ -1113,7 +877,7 @@ export async function accountStatement(
           W.endBalance,
           some(sum("money_in")),
           some(sum("money_out")),
-          money(Number(lines.at(-1)?.balance ?? 0)),
+          money(lines.at(-1)?.balance ?? 0),
         ],
       },
     ],
@@ -1121,9 +885,13 @@ export async function accountStatement(
   };
 }
 
-/** The report somebody asked for, or null when an account still has to be chosen. */
+/** Work that waits on a device has no entry yet, and no page of its own. */
+export const entryLink = (entry: number | string | null) =>
+  entry && (typeof entry === "string" || entry < WAITING_NO) ? `/journal/${entry}` : null;
+
+/** The report somebody asked for, or null when an account still has to be chosen. Not payroll. */
 export async function buildSheet(c: Context): Promise<Sheet | null> {
-  const { request, db, show } = c;
+  const { request, source, show } = c;
   switch (request.kind) {
     case "profit":
       return profit(c);
@@ -1141,13 +909,15 @@ export async function buildSheet(c: Context): Promise<Sheet | null> {
       return sales(c);
     case "tax":
       return tax(c);
-    case "payroll":
-      return payroll(c);
     case "trial":
       return trial(c);
     case "ledger":
       return ledger(c);
     case "account":
-      return request.account ? accountStatement(db, request.account, request.period, show) : null;
+      return request.account
+        ? accountStatement(source, request.account, request.period, show)
+        : null;
+    case "payroll":
+      return null;
   }
 }

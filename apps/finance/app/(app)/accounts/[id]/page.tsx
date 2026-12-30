@@ -19,6 +19,7 @@ import { loadAccounts } from "@/lib/finance";
 import { getSettings } from "@/lib/org";
 import { pageFrom } from "@/lib/pages";
 import { pageHref } from "@/lib/read-page";
+import { serverSource } from "@/lib/report/source-server";
 import { accountStatement } from "@/lib/reports";
 import { MANAGER } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
@@ -46,7 +47,7 @@ export default async function AccountPage({ params, searchParams }: Props) {
   const period = periodFrom(query, monthToDate(todayIso(settings.timezone)));
   const [accounts, sheet] = await Promise.all([
     loadAccounts(supabase),
-    accountStatement(supabase, id, period, show),
+    accountStatement(serverSource(supabase), id, period, show),
   ]);
   const account = accounts.find((a) => a.id === id);
   if (!account || !sheet) notFound();

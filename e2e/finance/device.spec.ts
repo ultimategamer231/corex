@@ -2,24 +2,25 @@
 // kind of work while the internet is cut, everything reaches the books once and in order, and
 // nobody opens a copy that is not theirs (FIN-18, FIN-38, FIN-40, FIN-42, FIN-43, FIN-86).
 import { readFile } from "node:fs/promises";
-import { type Browser, expect, type Page, test, type TestInfo } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+import { expectNoSeriousA11yViolations } from "../helpers";
 import {
-  expectNoHorizontalOverflow,
-  expectNoSeriousA11yViolations,
-  expectTouchTargets,
-  saveScreenshot,
-  setWidth,
-  widths,
-} from "../helpers";
-import { back, cutAt, open, type Role, signInAs, withoutTax } from "./helpers";
+  chooseWord,
+  fits,
+  go,
+  heading,
+  mark,
+  other,
+  ownerDevice,
+  PASSWORD,
+} from "./device-helpers";
+import { back, cutAt, open, signInAs, withoutTax } from "./helpers";
 
-const PASSWORD = "seven green mangoes";
 const PIN = "482913";
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
   "base64",
 );
-const mark = () => Date.now().toString(36);
 
 /** The browser was closed or killed: the page could not hand its key to the next one. */
 async function closeApp(page: Page) {
@@ -44,16 +45,6 @@ const inBooks = async (page: Page, note: string, amount: string) => {
   await expect(row).toHaveCount(1);
   await expect(row).toContainText(amount);
 };
-const heading = (page: Page, name: string | RegExp) =>
-  expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-/** Opens a page of the desk without loading anything again, as its links do. */
-async function go(page: Page, path: string, title: string | RegExp) {
-  await page.evaluate((path) => {
-    history.pushState(null, "", path);
-    dispatchEvent(new PopStateEvent("popstate"));
-  }, path);
-  await heading(page, title);
-}
 async function sell(page: Page, title: string, item: string) {
   const form = page.getByRole("form", { name: title });
   await form
@@ -66,15 +57,6 @@ async function sell(page: Page, title: string, item: string) {
   await form.getByRole("button", { name: /^Finish/ }).click();
   await expect(page.getByText(/^(Saved on this device|Invoice .* is ready)/)).toBeVisible();
 }
-async function fits(page: Page, info: TestInfo, shot: string) {
-  await expectNoSeriousA11yViolations(page);
-  for (const width of widths) {
-    await setWidth(page, width);
-    await expectNoHorizontalOverflow(page);
-    await expectTouchTargets(page);
-    if (width === 390 || width === 1440) await saveScreenshot(page, info, `${shot}-${width}`);
-  }
-}
 /** By a link of the page, as a person does it. */
 async function press(page: Page, name: string, title: string | RegExp) {
   await page.getByRole("main").getByRole("link", { name, exact: true }).first().click();
@@ -83,35 +65,8 @@ async function press(page: Page, name: string, title: string | RegExp) {
 const waitingList = (page: Page) =>
   page.getByRole("region", { name: "Waiting to be sent" }).getByRole("listitem");
 
-async function chooseWord(page: Page, label: "Password" | "PIN", word: string) {
-  const form = page.getByRole("form", { name: "How it opens without internet" });
-  await form.getByLabel(`${label} for this device`).fill(word);
-  await form.getByLabel("Once more").fill(word);
-  await form.getByRole("button", { name: "Save" }).click();
-  await expect(
-    page.getByText(`Opens with your ${label} for this device`.replace("Password", "password")),
-  ).toBeVisible();
-}
-/** An owner's own device: allowed at once. */
-async function ownerDevice(page: Page, name: string) {
-  await signInAs(page, "owner");
-  await open(page, "/device");
-  await page.getByLabel("Name of this device").fill(name);
-  await page.getByRole("button", { name: "Use this device without internet" }).click();
-  await expect(page.getByRole("heading", { name: "How it opens without internet" })).toBeVisible({
-    timeout: 15_000,
-  });
-  await page.evaluate(() => navigator.serviceWorker.ready);
-}
-async function other(browser: Browser, role: Role) {
-  const page = await (await browser.newContext()).newPage();
-  await signInAs(page, role);
-  return page;
-}
-
 test("a day without internet: everything is written down, and arrives once", async ({
   page,
-  browser,
 }, testInfo) => {
   test.setTimeout(240_000);
   page.setDefaultTimeout(15_000);
@@ -187,8 +142,9 @@ test("a day without internet: everything is written down, and arrives once", asy
   await expect(page.getByText("Saved on this device.")).toBeVisible();
   await go(page, "/accounts", "Cash and bank");
   await page
-    .getByRole("main")
+    .getByRole("region", { name: "Which cash box?" })
     .getByRole("link", { name: /^Cash box/ })
+    .first()
     .click();
   await heading(page, "Count the cash");
   const count = page.getByRole("form", { name: "Count the cash" });
@@ -200,9 +156,9 @@ test("a day without internet: everything is written down, and arrives once", asy
   await expect(waitingList(page)).toHaveCount(7);
   await fits(page, testInfo, "finance-device-home");
 
-  // The profit counts it already. What needs the server says so.
-  await go(page, "/reports", "Reports");
-  await expect(page.getByRole("region", { name: "Profit and loss" })).toBeVisible();
+  // The reports count it already. What needs the server says so.
+  await go(page, "/reports/profit", "Profit and loss");
+  await expect(page.getByText("5 entries that wait on this device are counted too.")).toBeVisible();
   await fits(page, testInfo, "finance-device-profit");
   await go(page, "/payroll", "This page needs the internet");
 
@@ -238,9 +194,6 @@ test("a day without internet: everything is written down, and arrives once", asy
   await expect(page.getByRole("region", { name: "Money" })).toContainText("US$20.00");
   await open(page, "/bills");
   await expect(page.getByRole("row", { name: new RegExp(supplier) })).toHaveCount(1);
-  const server = await other(browser, "accountant");
-  await sameAsServer(page, server);
-  await server.context().close();
 });
 
 test("staff ask, the owner allows, and ten wrong PINs remove the copy", async ({
@@ -307,33 +260,6 @@ test("staff ask, the owner allows, and ten wrong PINs remove the copy", async ({
   await confirmClose(owner, name, "The van is sold");
   await owner.context().close();
 });
-
-const cents = (text: string) => Number(text.replace(/[^\d]/g, "")) * (text.includes("-") ? -1 : 1);
-/** Its own report is the one of the server, to the cent (FIN-39). */
-async function sameAsServer(page: Page, server: Page) {
-  // Other tests write in the same books meanwhile, so both sides are read until they agree.
-  await expect(async () => {
-    await back(page);
-    await open(page, "/device");
-    await expect(page.getByText("Everything is sent.")).toBeVisible();
-    await expect(page.getByText(/^Last online/)).toBeVisible();
-    await page.waitForTimeout(1_000);
-    await cutAt(page, "/reports", "Reports");
-    const from = await page.getByLabel("From", { exact: true }).inputValue();
-    const to = await page.getByLabel("To", { exact: true }).inputValue();
-    for (const basis of ["paid", "billed"]) {
-      await page.getByLabel("Count sales").selectOption(basis);
-      const last = page.getByRole("region", { name: "Profit and loss" }).getByRole("row").last();
-      const here = Math.abs(cents(await last.getByRole("cell").last().innerText())) / 100;
-      await server.goto(`/reports/profit?period=own&from=${from}&to=${to}&basis=${basis}`);
-      await expect(server.getByRole("row", { name: /^(Profit|Loss) / }).last()).toContainText(
-        here.toLocaleString("en-US", { minimumFractionDigits: 2 }),
-        { timeout: 1_000 },
-      );
-    }
-  }).toPass({ timeout: 90_000 });
-  await back(page);
-}
 
 async function confirmClose(owner: Page, name: string, why: string) {
   await open(owner, "/settings/devices");

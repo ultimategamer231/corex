@@ -9,6 +9,7 @@ import type { Item, SellingSettings } from "../selling";
 import type { Tax } from "../tax-rates";
 
 export type ListContact = Omit<CounterpartyRow, "note" | "active">;
+type Named = [id: string, name: string];
 export type OpenBill = {
   id: string;
   contact: string;
@@ -45,4 +46,6 @@ export type Lists = {
   buying: null | { rounding: "invoice" | "line"; categories: Choice[]; goods: Choice[] };
   /** Cash boxes with what the books say, for the office. */
   boxes: { id: string; name: string; currency: string; books: number }[];
+  /** For the office: names in the reports that no form offers any more. */
+  others: null | { contacts: Named[]; items: Named[] };
 };

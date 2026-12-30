@@ -1,6 +1,8 @@
 import { rows } from "@corex/product/queries";
 import { rangeOf } from "./pages";
 
+export { pageHref } from "./page-href";
+
 type Counted<T> =
   | { data: T[]; error: null; count: number | null }
   | { data: null; error: { message: string; code?: string }; count: number | null };
@@ -17,23 +19,6 @@ export async function readPage<T>(
   if (page > 1 && (result.error?.code === "PGRST103" || result.data?.length === 0))
     return readPage(1, read);
   return { list: rows(result), total: result.count ?? 0, page };
-}
-
-/** The address of a page of a list, with the choices above it. */
-export function pageHref(
-  path: string,
-  choices: Record<string, string | undefined>,
-  { name = "page", at }: { name?: string; /** openedAt() */ at?: string } = {},
-) {
-  return (page: number) => {
-    const query = new URLSearchParams();
-    for (const [key, value] of Object.entries(choices)) if (value) query.set(key, value);
-    if (page > 1) {
-      query.set(name, String(page));
-      if (at) query.set("at", at);
-    }
-    return query.size ? `${path}?${query.toString()}` : path;
-  };
 }
 
 /**

@@ -11,6 +11,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type * as React from "react";
 import { Card } from "@/components/card";
+import { ContactCard } from "@/components/contacts-view";
 import { Filters } from "@/components/filters";
 import { PageHeader } from "@/components/page-head";
 import { ReportSheet } from "@/components/report-view";
@@ -142,35 +143,7 @@ export default async function ContactPage({ params, searchParams }: Props) {
       ) : null}
       <div className="flex flex-col gap-5">
         {query.done && DONE[query.done] ? <Alert tone="success">{DONE[query.done]}</Alert> : null}
-        <Card>
-          {owes.length > 0 ? (
-            <div className="flex flex-wrap gap-x-10 gap-y-3 border-b border-border px-4 py-4 sm:px-6">
-              {owes.map(({ currency, minor, count }) => (
-                <p key={currency}>
-                  <span className="block text-sm text-muted">
-                    {customer ? W.owesYou : W.youOwe}
-                  </span>
-                  <span className="block font-display text-[26px] leading-tight font-bold tabular-nums">
-                    {show.money(minor, currency)}
-                  </span>
-                  <span className="text-sm text-muted">
-                    {(customer ? W.openInvoices : W.openBills)(count)}
-                  </span>
-                </p>
-              ))}
-            </div>
-          ) : null}
-          <dl className="grid gap-x-6 gap-y-3 px-4 py-4 sm:grid-cols-[10rem_1fr] sm:px-6">
-            {facts
-              .filter(([label, value]) => Boolean(value) || label === W.phone || label === W.email)
-              .map(([label, value]) => (
-                <div key={label} className="contents">
-                  <dt className="text-muted max-sm:-mb-2.5 max-sm:text-sm">{label}</dt>
-                  <dd className="min-w-0 break-words whitespace-pre-line">{value ?? W.empty}</dd>
-                </div>
-              ))}
-          </dl>
-        </Card>
+        <ContactCard customer={customer} owes={owes} facts={facts} show={show} />
         {credits.length > 0 ? (
           <Card className="px-4 py-4 sm:px-6">
             <h2 className="text-[15px] font-semibold">{customer ? S.creditCard : B.creditCard}</h2>

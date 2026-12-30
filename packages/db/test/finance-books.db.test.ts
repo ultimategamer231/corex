@@ -130,7 +130,8 @@ describe("FIN-15 any currency, FIN-16 the last cent", () => {
       ]);
       expect(three).not.toBe("");
     } finally {
-      await other.close();
+      // Twice the largest amount is more than any device can add up.
+      await other.close({ copy: false });
     }
   });
 });

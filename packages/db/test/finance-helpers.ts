@@ -3,6 +3,16 @@
 import { randomUUID } from "node:crypto";
 import type { Sql, TransactionSql } from "postgres";
 import { expect } from "vitest";
+import {
+  type Answer,
+  type Docs,
+  EMPTY,
+  joinDocs,
+  type Month,
+  readAnswer,
+} from "../../../apps/finance/lib/books/copy.ts";
+import { type Figures, figures } from "../../../apps/finance/lib/books/figures.ts";
+import { addSums, noSums, type Sums } from "../../../apps/finance/lib/books/sums.ts";
 import { migrateSchema } from "../src/migrations.ts";
 import {
   asUser,
@@ -127,17 +137,20 @@ export async function openBusiness(prefix: string, start: Start = {}) {
     return row?.id ?? "";
   };
 
-  const close = async () => {
+  /** `copy`: false for amounts so large that no device could add them up. */
+  const close = async ({ copy = true } = {}) => {
     // Whatever a test did, the reports of its books must be right.
     const [days] = await rows<{ first: string | null; last: string }>(
       `select min(entry_date)::text as first, max(entry_date)::text as last from {s}.journal_lines`,
     );
     const wrong =
       days?.first &&
-      (await checkReports({ rows }, days.first, days.last).then(
-        () => null,
-        (e: unknown) => e,
-      ));
+      (await checkReports({ rows }, days.first, days.last)
+        .then(() => copy && checkCopy({ rows, call, value }, days.first ?? "", days.last))
+        .then(
+          () => null,
+          (e: unknown) => e,
+        ));
     await dropSchemas(sql, s);
     await deleteTestUsers(keys, ...Object.values(users));
     await Promise.all([sql, ...others].map((c) => c.end()));
@@ -250,4 +263,226 @@ export async function checkReports(b: Pick<Business, "rows">, from: string, to: 
       [from, to],
     ),
   ).toEqual([]);
+}
+
+/** The books as a device has them (lib/books/copy.ts), fetched in pieces of `limit` entries. */
+export async function copyOf(
+  { rows, call }: Pick<Business, "rows" | "call">,
+  limit = 40,
+): Promise<Figures> {
+  const secret = randomUUID().repeat(2);
+  await rows(`update {s}.device_rules set most = 99 where id`);
+  await rows(`insert into {s}.devices (name, series, secret_hash, asked_name, answered_at)
+    values ('Copy', {s}.free_series(), {s}.secret_hash('${secret}'), 'test', now())`);
+  let book = EMPTY;
+  const months = new Map<string, Month>();
+  const sums = new Map<string, Sums>();
+  const docs = new Map<string, Docs>();
+  for (;;) {
+    const answer = await call<Answer>("accountant", "books_since", [secret, book.last, limit]);
+    const news = readAnswer(book, answer);
+    for (const [m, list] of news.months) months.set(m, [...(months.get(m) ?? []), ...list]);
+    for (const [m, sum] of news.sums) {
+      const all = sums.get(m) ?? noSums();
+      addSums(all, sum);
+      sums.set(m, all);
+    }
+    for (const [m, some] of news.docs) docs.set(m, joinDocs(docs.get(m) ?? {}, some));
+    book = news.overview;
+    if (book.last >= answer.last) break;
+  }
+  const names = async (table: string) =>
+    new Map(
+      (await rows<{ id: string; name: string }>(`select id, name from {s}.${table}`)).map((r) => [
+        r.id,
+        r.name,
+      ]),
+    );
+  return figures({
+    book,
+    month: (m) => Promise.resolve(months.get(m) ?? []),
+    sums: (m) => Promise.resolve(sums.get(m) ?? noSums()),
+    docs: (m) => Promise.resolve(docs.get(m) ?? {}),
+    contacts: await names("counterparties"),
+    items: await names("items"),
+  });
+}
+
+/**
+ * FIN-39: a device without internet shows the same figures as the server, to the cent, in every
+ * report, for whole years, for days in the middle of a month and for every account.
+ */
+export async function checkCopy(
+  b: Pick<Business, "rows" | "call" | "value">,
+  from: string,
+  to: string,
+) {
+  const copy = await copyOf(b);
+  const day = (d: string, n: number) =>
+    new Date(Date.parse(d) + n * 86_400_000).toISOString().slice(0, 10);
+  const middle = day(from, Math.floor((Date.parse(to) - Date.parse(from)) / 86_400_000 / 2));
+  const numbers = (list: Row[]) =>
+    list.map((r) =>
+      Object.fromEntries(
+        Object.entries(r).map(([k, v]) => [
+          k,
+          k !== "number" && k !== "memo" && typeof v === "string" && /^-?\d+(\.\d+)?$/.test(v)
+            ? Number(v)
+            : v,
+        ]),
+      ),
+    );
+  const sorted = (list: unknown[]) => list.map((r) => JSON.stringify(r)).sort();
+  const same = async (what: string, query: string, params: unknown[], own: Promise<Row[]>) => {
+    const theirs = numbers(await b.rows(query, params));
+    const keys = (r: Row) => Object.fromEntries(Object.entries(r).sort());
+    expect(sorted((await own).map(keys)), what).toEqual(sorted(theirs.map(keys)));
+  };
+  const pairs = (map: Map<string, number>, name: string) =>
+    [...map].map(([account_id, n]) => ({ account_id, [name]: n }));
+  const accounts = await b.rows<{ id: string; section: string }>(
+    `select c.id, c.section from {s}.chart_accounts c
+     where exists (select 1 from {s}.journal_lines l where l.account_id = c.id)`,
+  );
+  const contacts = await b.rows<{ id: string }>(
+    `select distinct contact_id as id from {s}.journal_lines where contact_id is not null order by 1 limit 12`,
+  );
+  for (const p of [
+    { from, to },
+    { from: middle, to },
+    { from: day(from, 9), to: day(middle, 3) },
+    { from: `${middle.slice(0, 7)}-01`, to: middle },
+  ]) {
+    const both = [p.from, p.to];
+    const name = `${p.from} to ${p.to}`;
+    for (const basis of ["billed", "paid"] as const) {
+      await same(
+        `profit ${basis} ${name}`,
+        `select * from {s}.profit_and_loss($1::date, $2::date, $3)`,
+        [...both, basis],
+        copy.profitAndLoss(p, basis).then((m) => pairs(m, "amount")),
+      );
+      for (const by of ["contact", "item"] as const)
+        await same(
+          `sales by ${by} ${basis} ${name}`,
+          `select id, name, case when $3 = 'billed' then quantity end as quantity, amount
+           from {s}.sales_by($1::date, $2::date, $3, $4)`,
+          [...both, basis, by],
+          copy.salesBy(p, basis, by),
+        );
+      await same(
+        `months ${basis} ${name}`,
+        `select to_char(month, 'YYYY-MM') as month,
+           coalesce(sum(amount_minor) filter (where type = 'income'), 0) as income,
+           coalesce(sum(amount_minor) filter (where type = 'cost'), 0) as costs
+         from {s}.profit_by($1::date, $2::date, $3, array['month']) group by month
+         having sum(amount_minor) filter (where type = 'income') <> 0 or sum(amount_minor) filter (where type = 'cost') <> 0`,
+        [...both, basis],
+        copy
+          .profitMonths(p, basis)
+          .then((all) => all.filter((m) => m.income !== 0 || m.costs !== 0)),
+      );
+    }
+    await same(
+      `two bases ${name}`,
+      `select * from {s}.basis_difference($1::date, $2::date)`,
+      both,
+      copy.basisDifference(p).then((d) => [d]),
+    );
+    await same(
+      `year end ${name}`,
+      `select * from {s}.year_end_amounts($1::date, $2::date)`,
+      both,
+      copy.yearEndAmounts(p).then((m) => pairs(m, "amount")),
+    );
+    await same(
+      `balances ${p.to}`,
+      `select * from {s}.balances_on($1::date)`,
+      [p.to],
+      copy.balancesOn(p.to).then((m) => pairs(m, "balance")),
+    );
+    await same(
+      `cash flow ${name}`,
+      `select * from {s}.cash_flow($1::date, $2::date)`,
+      both,
+      copy.cashFlow(p),
+    );
+    await same(
+      `tax ${name}`,
+      `select * from {s}.tax_summary($1::date, $2::date)`,
+      both,
+      copy.taxSummary(p),
+    );
+    await same(
+      `ledger ${name}`,
+      `select * from {s}.ledger_accounts($1::date, $2::date)
+       where before <> 0 or debit <> 0 or credit <> 0`,
+      both,
+      copy
+        .ledgerAccounts(p)
+        .then((all) => [...all].map(([account_id, r]) => ({ account_id, ...r }))),
+    );
+    for (const side of ["customer", "supplier"] as const)
+      await same(
+        `open ${side} ${p.to}`,
+        // Every invoice and bill has its document; only a test books a debt without one.
+        `select document_id, contact_id, contact, case when issued is not null then number end as number, issued::text,
+           due::text, late, currency, open_minor, open_base
+         from {s}.open_on($1::date, $2) where document_id is not null`,
+        [p.to, side],
+        copy.openOn(p.to, side),
+      );
+    for (const { id } of contacts)
+      for (const side of ["customer", "supplier"] as const)
+        await same(
+          `statement of the ${side} ${id} ${name}`,
+          `select currency, line, entry_date::text as date, source_kind as what, what as memo, charged, paid, open
+           from {s}.contact_statement($1, $2::date, $3::date, $4)`,
+          [id, ...both, side],
+          copy.contactStatement(id, p, side),
+        );
+    for (const { id, section } of accounts) {
+      await same(
+        `lines of ${id} ${name}`,
+        `select x.line, x.entry_no as entry, x.entry_date::text as date, x.source_kind as what, x.memo, x.contact, x.debit,
+           x.credit, x.balance from {s}.ledger_lines($1, $2::date, $3::date) x`,
+        [id, ...both],
+        copy.ledgerLines(id, p),
+      );
+      if (section === "money")
+        await same(
+          `statement of ${id} ${name}`,
+          `select x.line, e.entry_no as entry, x.entry_date::text as date, x.kind, x.source_kind as what, x.other_side,
+             x.contact, x.memo, x.money_in, x.money_out, x.balance
+           from {s}.account_statement($1, $2::date, $3::date) x left join {s}.journal_entries e on e.id = x.entry_id`,
+          [id, ...both],
+          copy.accountStatement(id, p),
+        );
+    }
+    // What stands behind each number, with the entries themselves.
+    const behind = async (report: string, id: string | null, basis: string, part: string | null) =>
+      same(
+        `behind ${report} ${id} ${basis} ${part} ${name}`,
+        `select entry_no as entry, amount from {s}.entries_behind($1, $2, $3::date, $4::date, $5, $6)`,
+        [report, id, ...both, basis, part],
+        copy
+          .entriesBehind(report, id, p, basis as "billed" | "paid", part)
+          .then((all) => all.map(({ entry, amount }) => ({ entry, amount }))),
+      );
+    for (const basis of ["billed", "paid"] as const) {
+      for (const id of (await copy.profitAndLoss(p, basis)).keys())
+        await behind("profit", id, basis, null);
+      for (const by of ["contact", "item"] as const)
+        for (const { id } of await copy.salesBy(p, basis, by))
+          await behind(`sales_${by === "item" ? "item" : "customer"}`, id, basis, null);
+    }
+    for (const id of (await copy.balancesOn(p.to)).keys()) {
+      await behind("balance", id, "billed", null);
+      await behind("balance", id, "billed", "without_year_end");
+    }
+    for (const c of await copy.cashFlow(p)) await behind("cash", c.account_id, "billed", c.part);
+    for (const side of ["customer", "supplier"] as const)
+      for (const o of await copy.openOn(p.to, side))
+        await behind(`${side}s`, o.document_id, "billed", null);
+  }
 }

@@ -9,8 +9,8 @@ import { loadAccounts } from "@/lib/finance";
 import { pageFrom } from "@/lib/pages";
 import { pageHref } from "@/lib/read-page";
 import { loadReport } from "@/lib/report/load";
+import { serverSource } from "@/lib/report/source-server";
 import { CHOICES, choicesOf, isReport, type ReportParams } from "@/lib/report-request";
-import { loadChart } from "@/lib/reports";
 import { MANAGER } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { words } from "@/words";
@@ -33,9 +33,9 @@ export default async function ReportPage({ params, searchParams }: Props) {
     account === "own"
       ? loadAccounts(supabase)
       : account === "any"
-        ? loadChart(supabase).then((all) =>
-            all.map((a) => ({ id: a.id, name: W.ledgerOf(a.code, a.name) })),
-          )
+        ? serverSource(supabase)
+            .chart()
+            .then((all) => all.map((a) => ({ id: a.id, name: W.ledgerOf(a.code, a.name) })))
         : [],
     yearEnd
       ? supabase

@@ -59,6 +59,11 @@ create table {{schema}}.device_people (
 alter table {{schema}}.device_entries
   drop constraint device_entries_device_id_seq_key,
   drop constraint device_entries_kind_check,
+  drop constraint device_entries_state_check,
+  drop constraint device_entries_check,
+  -- 'aside': the office decided not to book it. It stays here with the reason.
+  add constraint device_entries_state_check check (state in ('booked', 'waiting', 'aside')),
+  add constraint device_entries_why_check check (state = 'booked' or problem is not null),
   add constraint device_entries_kind_check check (kind in
     ('money', 'count', 'contact', 'quote', 'invoice', 'payment', 'bill')),
   -- Whose line it is. Sent by the Owner from a backup file, `created_by` is the Owner.
@@ -72,8 +77,18 @@ alter table {{schema}}.device_entries
   add column clock_wrong boolean not null default false,
   -- An invoice number of a device that was already closed.
   add column after_closing boolean not null default false,
+  -- It is booked, and the office should look at it: for example a payment of an invoice that
+  -- somebody else had already paid (FIN-41).
+  add column question text,
+  -- Who decided about it, why, and what was booked when it was corrected first.
+  add column settled_by uuid,
+  add column settled_name text,
+  add column settled_at timestamptz,
+  add column reason text,
+  add column booked_as jsonb,
   add constraint device_entries_line_key unique (device_id, made_by, seq);
-create index device_entries_waiting_idx on {{schema}}.device_entries (created_at) where state = 'waiting';
+create index device_entries_waiting_idx on {{schema}}.device_entries (created_at)
+  where state = 'waiting' or question is not null;
 
 -- An invoice that is finished and gets its number from the device that holds the series.
 create table {{schema}}.waiting_numbers (
@@ -519,6 +534,17 @@ $$;
 -- Work that arrives ---------------------------------------------------------------------------------
 
 -- Internal: books one piece of work by the same rules as everything else, or says what is wrong.
+-- FIN-41: somebody else may have received money for the same invoice meanwhile. The money is
+-- there all the same: what an invoice does not need any more becomes credit of the customer.
+create function {{schema}}.uses_left(p_uses jsonb)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('invoice', x.u ->> 'invoice', 'amount',
+    least((x.u ->> 'amount')::bigint, i.total_minor - i.paid_minor - i.credited_minor)) order by x.n), '[]')
+  from jsonb_array_elements(coalesce(p_uses, '[]')) with ordinality as x (u, n)
+  join {{schema}}.sales_invoices i on i.id = (x.u ->> 'invoice')::uuid
+  where i.status in ('issued', 'partially_paid') and i.total_minor - i.paid_minor - i.credited_minor > 0;
+$$;
+
 create function {{schema}}.book_device_work(d {{schema}}.devices, p_id uuid, p_kind text, p jsonb)
 returns void language plpgsql security definer set search_path = '' as $$
 declare
@@ -529,6 +555,7 @@ declare
   v_number bigint := case when p_kind = 'invoice' then (p ->> 'number')::bigint end;
   v_series text := coalesce(p ->> 'series', '');
   v_total bigint;
+  v_uses jsonb;
 begin
   if p_kind <> 'contact' then
     if v_date is null then
@@ -553,8 +580,22 @@ begin
     perform {{schema}}.count_cash(p_id, (p ->> 'account')::uuid, v_date, (p ->> 'counted')::bigint, (p ->> 'seen')::bigint,
       p ->> 'reason', nullif(p -> 'pieces', 'null'::jsonb), v_rate, v_divides);
   elsif p_kind = 'payment' then
+    -- Two devices at the same moment: the second one waits here and then sees the first.
+    perform 1 from {{schema}}.sales_invoices i
+    where i.id in (select (x ->> 'invoice')::uuid from jsonb_array_elements(p -> 'uses') x) order by i.id for update;
+    v_uses := {{schema}}.uses_left(p -> 'uses');
+    if (select coalesce(sum((x ->> 'amount')::bigint), 0) from jsonb_array_elements(v_uses) x)
+      < (select coalesce(sum((x ->> 'amount')::bigint), 0) from jsonb_array_elements(p -> 'uses') x) then
+      perform set_config('corex.question', 'paid_twice', true);
+      -- An invoice in another currency is paid whole or not at all.
+      if exists (select 1 from jsonb_array_elements(p -> 'uses') x
+        join {{schema}}.sales_invoices i on i.id = (x ->> 'invoice')::uuid
+        join {{schema}}.accounts a on a.id = (p ->> 'account')::uuid where i.currency <> a.currency) then
+        v_uses := '[]';
+      end if;
+    end if;
     perform {{schema}}.receive_customer_money(p_id, (p ->> 'contact')::uuid, (p ->> 'amount')::bigint, p ->> 'method',
-      (p ->> 'account')::uuid, v_date, p -> 'uses', p ->> 'reference', v_rate, v_divides);
+      (p ->> 'account')::uuid, v_date, v_uses, p ->> 'reference', v_rate, v_divides);
   elsif p_kind = 'quote' then
     perform {{schema}}.save_quote(p_id, (p ->> 'contact')::uuid, p ->> 'currency', (p ->> 'until')::date, p ->> 'notes',
       p -> 'lines', jsonb_build_object('date', v_date, 'reference', p ->> 'reference', 'tax_included', p -> 'tax_included'));
@@ -563,9 +604,10 @@ begin
     end if;
     select total_minor into v_total from {{schema}}.quotes where id = p_id;
   elsif p_kind = 'bill' then
-    perform {{schema}}.save_bill(p_id, p - array['finish', 'rate', 'divides', 'total']);
+    perform {{schema}}.save_bill(p_id, p - array['finish', 'rate', 'divides', 'total', 'sure']);
     if v_finish then
-      perform {{schema}}.book_bill(p_id, false, v_rate, v_divides);
+      -- Only the office says that a bill much like another one is a bill of its own (0018).
+      perform {{schema}}.book_bill(p_id, coalesce((p ->> 'sure')::boolean, false), v_rate, v_divides);
     end if;
     select total_minor into v_total from {{schema}}.bills where id = p_id;
   elsif p_kind = 'invoice' then
@@ -617,6 +659,7 @@ declare
   v_clock text;
   v_problem text := left(p_problem, 500);
   v_cause text;
+  v_question text;
   v_number bigint;
 begin
   select * into o from {{schema}}.device_entries where id = p_id;
@@ -624,7 +667,8 @@ begin
     if o.device_id <> d.id or o.made_by <> p_user_id or o.kind <> p_kind or o.payload <> p_payload then
       raise exception 'This work already arrived with other details.' using errcode = '23505';
     end if;
-    return jsonb_build_object('state', o.state, 'problem', o.problem);
+    -- An old version of the app on a device knows these two answers.
+    return jsonb_build_object('state', case o.state when 'booked' then 'booked' else 'waiting' end, 'problem', o.problem);
   end if;
   l := {{schema}}.device_line(d.id, p_user_id);
   if p_seq is distinct from l.last_seq + 1 then
@@ -648,7 +692,9 @@ begin
     begin
       perform set_config('corex.device_id', d.id::text, true);
       perform set_config('corex.happened_at', v_happened::text, true);
-      perform {{schema}}.book_device_work(d, p_id, p_kind, p_payload);
+      perform set_config('corex.question', '', true);
+      perform {{schema}}.book_device_work(d, p_id, p_kind, p_payload - 'sure');
+      v_question := nullif(current_setting('corex.question', true), '');
     exception
       -- These pass when it is tried again, so the device keeps the work and sends it once more.
       when serialization_failure or deadlock_detected or lock_not_available or query_canceled
@@ -668,11 +714,11 @@ begin
     v_number := (p_payload ->> 'number')::bigint;
   end if;
   insert into {{schema}}.device_entries (id, device_id, seq, kind, payload, made_at, clock_off, state, problem, made_by,
-    made_name, way, happened_at, clock_wrong, after_closing, cause)
+    made_name, way, happened_at, clock_wrong, after_closing, cause, question)
   values (p_id, d.id, p_seq, p_kind, p_payload, p_made_at, p_clock_off,
     case when v_problem is null then 'booked' else 'waiting' end, v_problem, p_user_id, l.name, p_way,
     coalesce(v_happened, v_now), v_clock is not null,
-    d.blocked_at is not null and coalesce(v_number > d.closed_invoice, false), v_cause);
+    d.blocked_at is not null and coalesce(v_number > d.closed_invoice, false), v_cause, v_question);
   update {{schema}}.device_people set last_seq = p_seq, waiting = greatest(waiting - 1, 0),
     last_happened = case when v_clock is null then v_happened else last_happened end
   where device_id = d.id and user_id = p_user_id;
@@ -777,6 +823,19 @@ returns text language sql stable security definer set search_path = '' as $$
   select encode(string_agg(x.data, ''::bytea order by x.part), 'base64') from {{schema}}.device_photo_parts x where x.photo_id = p_id;
 $$;
 
+-- Internal: the photos of work that is booked belong to its entry or bill.
+create function {{schema}}.join_photos(p_work_id uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  insert into {{schema}}.money_files (entry_id, file_id)
+  select m.id, f.file_id from {{schema}}.device_photos f join {{schema}}.money_entries m on m.id = f.work_id
+  where f.work_id = p_work_id and f.file_id is not null on conflict do nothing;
+  insert into {{schema}}.bill_files (bill_id, file_id)
+  select b.id, f.file_id from {{schema}}.device_photos f join {{schema}}.bills b on b.id = f.work_id
+  where f.work_id = p_work_id and f.file_id is not null on conflict do nothing;
+end;
+$$;
+
 -- For the server: the photo is a file now and belongs to its entry. Of work that still waits, it waits too.
 create function {{schema}}.finish_photo(p_id uuid, p_file_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -791,12 +850,7 @@ begin
   select * into e from {{schema}}.device_entries where id = f.work_id;
   update {{schema}}.device_photos set file_id = p_file_id where id = p_id;
   delete from {{schema}}.device_photo_parts where photo_id = p_id;
-  if e.state = 'booked' and e.kind = 'money' then
-    insert into {{schema}}.money_files (entry_id, file_id) values (e.id, p_file_id) on conflict do nothing;
-  elsif e.state = 'booked' and e.kind = 'bill' then
-    insert into {{schema}}.bill_files (bill_id, file_id)
-    select e.id, p_file_id where exists (select 1 from {{schema}}.bills where id = e.id) on conflict do nothing;
-  end if;
+  perform {{schema}}.join_photos(e.id);
 end;
 $$;
 
@@ -863,7 +917,7 @@ create policy waiting_numbers_read on {{schema}}.waiting_numbers for select to a
 grant select (state, asked_name, answered_by, answered_at, heard_at, closed_reason, closed_invoice) on {{schema}}.devices to authenticated, service_role;
 revoke select on {{schema}}.device_entries from authenticated, service_role;
 grant select (id, device_id, seq, kind, payload, made_at, happened_at, clock_wrong, after_closing, state, problem, made_by, made_name, way,
-  created_by, created_at) on {{schema}}.device_entries to authenticated, service_role;
+  created_by, created_at, question, settled_by, settled_name, settled_at, reason, booked_as) on {{schema}}.device_entries to authenticated, service_role;
 drop policy device_entries_read on {{schema}}.device_entries;
 create policy device_entries_read on {{schema}}.device_entries for select to authenticated
   using ((select {{schema}}.can_read_books()) or (made_by = (select auth.uid()) and (select {{schema}}.is_member())));
