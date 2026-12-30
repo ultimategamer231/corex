@@ -356,7 +356,7 @@ About 20 minutes. The live database is ready for it.
     - `SUPABASE_SERVICE_ROLE_KEY`: **API Keys**, the **secret** key. Not the publishable one
     - `RESEND_API_KEY`: make a new key in Resend, only for sending. Name it `corex-tools`
   - Then **Deployments**, the three dots next to the newest one, **Redeploy**. Settings work only after that.
-  - **30 December: the tools work, but the accounts are off,** most likely because Supabase refuses one of these settings. Check them in this order: the secret key, the address, `NEXT_PUBLIC_DB_SCHEMA`. Then **Redeploy**
+  - **30 December: the database settings are right now. The email with the code is still refused.** Check `RESEND_API_KEY` (starts with `re_`) and `EMAIL_FROM` (exactly as above, without quotes), both ticked for **Production**. Then **Redeploy** and wait until it says **Ready**
 - [x] **Step 3. Give it its address**
   - In Vercel: the project, **Settings**, **Domains**, add `tools.corexlr.com`.
   - In Cloudflare: add a **CNAME** named `tools` to the address Vercel shows, with a grey cloud.
@@ -365,6 +365,7 @@ About 20 minutes. The live database is ready for it.
 
 ### When it is online
 
+- [ ] **Add one record in Cloudflare,** so that fewer emails land in Spam: type **TXT**, name `_dmarc`, content `v=DMARC1; p=none;`. It is missing today, and it helps the emails of all systems
 - [ ] **Send a link to a tool to yourself on WhatsApp** and look at the picture that comes with it
 - [ ] **Try the account:** make one with your own email, look whether the code lands in the inbox or in Spam, and tell Claude
 - [ ] **Read the privacy page** (tools.corexlr.com/privacy) once and say whether anything in it should be different

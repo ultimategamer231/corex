@@ -217,6 +217,31 @@ describe("without its settings", () => {
     written.mockRestore();
   });
 
+  it("logs why an email was not sent, without the address, the code or the key", async () => {
+    const written = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    const refused = (status: number, body: string) =>
+      vi.fn<typeof fetch>(() => Promise.resolve(new Response(body, { status })));
+    const env = { NODE_ENV: "production", RESEND_API_KEY: "re_secret", EMAIL_FROM: "f" };
+    const message = "a@example.com 123456 re_secret";
+    const tries: [Record<string, string>, typeof fetch, string][] = [
+      [{ ...env, RESEND_API_KEY: "" }, fetch, "RESEND_API_KEY is empty"],
+      [{ ...env, EMAIL_FROM: "" }, fetch, "EMAIL_FROM is empty"],
+      [
+        env,
+        refused(401, JSON.stringify({ name: "invalid_api_key", message })),
+        "401 invalid_api_key",
+      ],
+      [env, refused(403, JSON.stringify({ name: message })), "403"],
+      [env, refused(500, message), "500"],
+      [env, vi.fn<typeof fetch>(() => Promise.reject(new Error(message))), "Resend did not answer"],
+    ];
+    for (const [settings, send, why] of tries) {
+      expect(await sendCode("a@example.com", "123456", settings, send)).toBe(false);
+      expect(written).toHaveBeenLastCalledWith(`[accounts] email not sent: ${why}\n`);
+    }
+    written.mockRestore();
+  });
+
   it("sends the mail key to Resend only", async () => {
     const env = { RESEND_API_KEY: "k", EMAIL_FROM: "f" };
     for (const [server, expected] of [
