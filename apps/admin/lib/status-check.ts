@@ -40,6 +40,7 @@ export function publicTargets(
     { target: "Loyalty demo", url: `https://demo-loyalty.${root}`, deploymentId: null },
     { target: "Church demo", url: `https://demo-church.${root}`, deploymentId: null },
     { target: "Hotel demo", url: `https://demo-hotel.${root}`, deploymentId: null },
+    { target: "Corex Tools", url: `https://tools.${root}`, deploymentId: null },
   ];
 }
 

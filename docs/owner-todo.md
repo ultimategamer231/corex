@@ -2,7 +2,7 @@
 
 Only the things that need you. Claude updates this list after every block of work.
 
-**Last updated:** 29 December 2026
+**Last updated:** 30 December 2026
 
 ## At a glance
 
@@ -19,7 +19,7 @@ Only the things that need you. Claude updates this list after every block of wor
 | 9. Monthly billing        | Today                                    | Ready for you |
 | 10. New designs and rules | Today                                    | Ready for you |
 | 11. The review session    | Now: Hotel and Tools are finished        | Ready for you |
-| 12. Corex Tools           | When you have 20 minutes                 | Ready for you |
+| 12. Corex Tools           | Online. Repair the accounts (step 2)     | Ready for you |
 | 13. Susu & Savings        | Waits until the point of sale is shown   | On hold       |
 | 14. Point of sale         | First now, for a client's demo           | Ready for you |
 | 15. New Finance system    | Beside the point of sale                 | Ready for you |
@@ -351,15 +351,17 @@ About 20 minutes. The live database is ready for it.
     - `NEXT_PUBLIC_ROOT_DOMAIN` = `corexlr.com`
     - `NEXT_PUBLIC_DB_SCHEMA` = `corex_web`
     - `EMAIL_FROM` = `Corex Tools <tools@corexlr.com>`
-  - Copy these three from the project of Corex Admin; they are the same there. Turn on **Sensitive** for the last two, and never send them to anyone.
-    - `NEXT_PUBLIC_SUPABASE_URL`
-    - `SUPABASE_SERVICE_ROLE_KEY`
-    - `RESEND_API_KEY`
+  - Three more. Vercel does not show a secret value again, so take the first two from Supabase: open the project of the **website** (not the demo project), then **Project Settings**. Turn on **Sensitive** for the last two, and never send them to anyone.
+    - `NEXT_PUBLIC_SUPABASE_URL`: **Data API**, **Project URL**
+    - `SUPABASE_SERVICE_ROLE_KEY`: **API Keys**, the **secret** key. Not the publishable one
+    - `RESEND_API_KEY`: make a new key in Resend, only for sending. Name it `corex-tools`
   - Then **Deployments**, the three dots next to the newest one, **Redeploy**. Settings work only after that.
-- [ ] **Step 3. Give it its address**
+  - **30 December: the tools work, but the accounts are off,** most likely because Supabase refuses one of these settings. Check them in this order: the secret key, the address, `NEXT_PUBLIC_DB_SCHEMA`. Then **Redeploy**
+- [x] **Step 3. Give it its address**
   - In Vercel: the project, **Settings**, **Domains**, add `tools.corexlr.com`.
-  - In Cloudflare: add a **CNAME** named `tools` to the address Vercel shows, with a grey cloud. On 29 December this one was not there yet
-- [ ] **Step 4. Tell Claude it is online.** Then the website and the Business Hub show their links to the tools
+  - In Cloudflare: add a **CNAME** named `tools` to the address Vercel shows, with a grey cloud.
+  - Supabase needs no address for Tools: it has a sign-in of its own, with a code by email
+- [ ] **Step 4. Tell Claude that the accounts are repaired.** Then the website and the Business Hub show their links to the tools
 
 ### When it is online
 
