@@ -40,6 +40,12 @@ const config = [
             "JSXOpeningElement[name.name='form']:has(> JSXAttribute[name.name='onSubmit']):not(:has(> JSXAttribute[name.name='method']))",
           message: 'A form with onSubmit needs method="post".',
         },
+        {
+          // It throws away the finished service worker too (packages/product/src/refresh.ts).
+          selector:
+            "CallExpression[callee.name='revalidatePath'][arguments.0.value='/'][arguments.1.value='layout']",
+          message: 'Use refreshPages("/") from @corex/product/refresh.',
+        },
       ],
       eqeqeq: ["error", "smart"],
       "@typescript-eslint/no-explicit-any": "error",

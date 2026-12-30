@@ -1,6 +1,6 @@
 # Decisions Claude made for you
 
-**29 major** and **256 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church, the hospital and clinic upgrade, the new sidebar, monthly billing, the end of a subscription, and the hotel's release.
+**29 major** and **257 minor** decisions, from the School demo work, the release that followed it, Corex Loyalty, Corex Church, the hospital and clinic upgrade, the new sidebar, monthly billing, the end of a subscription, and the hotel's release.
 
 **How to use this list:** read the major ones. If you disagree with one, tell Claude its number and what you want instead. If you say nothing, it stays as it is.
 
@@ -507,6 +507,7 @@ Read these only if something in the demo looks odd.
 258.  **Signing in to a demo no longer shows "The demo could not be reached" on the way.** The message flashed at every sign-in and change of role, for about two seconds on a slow connection. The card now says "Signing in..." until the dashboard is there.
 259.  **What somebody types no longer ends in the web address.** When a button was pressed before a page had finished loading, on slow internet for example, the browser put the whole form in the address, a password too. It now sends it hidden, in every system, and a rule in the code checks every new form.
 260.  **The hotel and the hospital load each page once.** The part that keeps pages for work without internet loaded every page a second time, also the pages it never keeps. That cost mobile data and time.
+261.  **A save leaves the offline part alone.** Every save also threw away the finished file that lets a system work without internet, and the server had to make it again. A page could then stand still, and on a client's own server the file could be missing until the next release. A save now refreshes the pages of the system only.
 
 ---
 

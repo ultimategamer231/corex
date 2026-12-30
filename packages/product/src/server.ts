@@ -13,7 +13,6 @@ import type { SyncResponse } from "@corex/core/offline/transport";
 import { loadSettings, type OrgSettings, type SettingsClient } from "@corex/core/settings";
 import { type CookieStore, createServerSupabase } from "@corex/core/supabase/server";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
@@ -23,6 +22,7 @@ import { productEnv } from "./env";
 import { ActionError, type DbError, dbMessage, fieldErrorsOf } from "./errors";
 import { formObject } from "./fields";
 import type { FormState } from "./form-state";
+import { refreshPages } from "./refresh";
 import { requireNotClosed, whyNotSaved } from "./subscription";
 import { createMemberUser, type NewMember } from "./users";
 
@@ -187,7 +187,7 @@ export function createProduct<Db, Role extends string>({
     }
     try {
       const result = await handler(parsed.data, { supabase, member, formData });
-      for (const path of options.revalidate ?? []) revalidatePath(path, "layout");
+      refreshPages(...(options.revalidate ?? []));
       if (typeof result === "string") return { status: "success", message: result };
       return result ?? { status: "success", message: "Saved." };
     } catch (error) {
@@ -244,7 +244,7 @@ export function createProduct<Db, Role extends string>({
       },
     });
     const result = await receiveOutboxItem(form, handlers);
-    if (revalidate && result.status === "created") revalidatePath("/", "layout");
+    if (revalidate && result.status === "created") refreshPages("/");
     return result;
   }
 

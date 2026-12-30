@@ -2,7 +2,7 @@
 
 import type { FormState } from "@corex/product/form-state";
 import { personName, todayIso } from "@corex/product/format";
-import { revalidatePath } from "next/cache";
+import { refreshPages } from "@corex/product/refresh";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ActionError, must, runAction, uuid } from "@/lib/action";
@@ -81,7 +81,7 @@ export async function saveAdmissionStep(
     },
   );
   if (result.status === "success" && next) {
-    revalidatePath("/admissions", "layout");
+    refreshPages("/admissions");
     redirect(next);
   }
   return result;
@@ -136,7 +136,7 @@ export async function finishAdmission(
     },
   );
   if (result.status === "success" && studentId) {
-    revalidatePath("/", "layout");
+    refreshPages("/");
     redirect(`/students/${studentId}?admitted=1`);
   }
   return result;

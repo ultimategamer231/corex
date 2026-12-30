@@ -2,7 +2,7 @@
 
 import type { FormState } from "@corex/product/form-state";
 import { rows } from "@corex/product/queries";
-import { revalidatePath } from "next/cache";
+import { refreshPages } from "@corex/product/refresh";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { must, runAction, uuid } from "@/lib/action";
@@ -28,7 +28,7 @@ export async function chooseBranch(id: string | null): Promise<void> {
       maxAge: YEAR,
     });
   else store.delete(BRANCH_COOKIE);
-  revalidatePath("/", "layout");
+  refreshPages("/");
 }
 
 /** Asks another branch to receive a member. */
