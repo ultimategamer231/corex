@@ -1,22 +1,25 @@
 import { Badge } from "@corex/ui/components/badge";
-import { Button, buttonVariants } from "@corex/ui/components/button";
+import { buttonVariants } from "@corex/ui/components/button";
 import { EmptyState } from "@corex/ui/components/empty-state";
 import { Input } from "@corex/ui/components/input";
 import { Label } from "@corex/ui/components/label";
-import { PageHeader } from "@corex/ui/components/page-header";
-import { PAGE_SIZE, Pagination, pageFrom } from "@corex/ui/components/pagination";
+import { PageHeader } from "@/components/page-head";
+import { Filters } from "@/components/filters";
+import { Pages } from "@/components/pages";
 import { Select } from "@corex/ui/components/select";
-import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
+import { Table, TableScroll, Td, Th } from "@/components/table";
 import { ArrowLeftRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PendingEntries } from "@/components/pending";
-import { date, money, todayIso } from "@corex/product/format";
+import { todayIso } from "@corex/product/format";
 import { loadAccounts, loadCategories } from "@/lib/finance";
 import { isUuid } from "@corex/product/ids";
 import { getSettings } from "@/lib/org";
 import { lastTwelveMonths, periodFrom } from "@corex/product/period";
-import { rows } from "@corex/product/queries";
+import { getShow } from "@/lib/business";
+import { pageFrom } from "@/lib/pages";
+import { openedAt, pageHref, readPage } from "@/lib/read-page";
 import { MANAGER, RECORDERS } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 
@@ -33,6 +36,7 @@ type Props = {
     from?: string;
     to?: string;
     page?: string;
+    at?: string;
   }>;
 };
 
@@ -45,38 +49,34 @@ export default async function TransactionsPage({ searchParams }: Props) {
   const type = (Object.keys(TYPES) as (keyof typeof TYPES)[]).find((t) => t === params.type);
   const account = isUuid(params.account) ? params.account : undefined;
   const category = isUuid(params.category) ? params.category : undefined;
-  const page = pageFrom(params.page);
-
-  let query = supabase
-    .from("money_entries")
-    .select(
-      `id, kind, for_kind, entry_date, amount_minor, currency, memo, status, account_id, to_account_id, money_entry_parts${category ? "!inner" : ""}(account_id), counterparties(name)`,
-      { count: "exact" },
-    )
-    .gte("entry_date", period.from)
-    .lte("entry_date", period.to)
-    .order("entry_date", { ascending: false })
-    .order("created_at", { ascending: false })
-    .order("id")
-    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
-  if (type) query = query.eq("kind", KINDS[type]);
-  if (account) query = query.or(`account_id.eq.${account},to_account_id.eq.${account}`);
-  if (category) query = query.eq("money_entry_parts.account_id", category);
-  const [result, accounts, categories] = await Promise.all([
-    query,
+  const at = openedAt(params.at);
+  const [show, { list: entries, total, page }, accounts, categories] = await Promise.all([
+    getShow(),
+    readPage(pageFrom(params.page), (first, last) => {
+      let query = supabase
+        .from("money_entries")
+        .select(
+          `id, kind, for_kind, entry_date, amount_minor, currency, memo, status, account_id, to_account_id, money_entry_parts${category ? "!inner" : ""}(account_id), counterparties(name)`,
+          { count: "exact" },
+        )
+        .gte("entry_date", period.from)
+        .lte("entry_date", period.to)
+        .lte("created_at", at);
+      if (type) query = query.eq("kind", KINDS[type]);
+      if (account) query = query.or(`account_id.eq.${account},to_account_id.eq.${account}`);
+      if (category) query = query.eq("money_entry_parts.account_id", category);
+      return query
+        .order("entry_date", { ascending: false })
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(first, last);
+    }),
     loadAccounts(supabase),
     loadCategories(supabase),
   ]);
-  const entries = rows(result);
   const accountName = new Map(accounts.map((a) => [a.id, a.name]));
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));
-  const filters = {
-    ...(type ? { type } : {}),
-    ...(account ? { account } : {}),
-    ...(category ? { category } : {}),
-    from: period.from,
-    to: period.to,
-  };
+  const hrefFor = pageHref("/transactions", { type, account, category, ...period }, { at });
 
   return (
     <>
@@ -113,7 +113,7 @@ export default async function TransactionsPage({ searchParams }: Props) {
       <div className="mb-5">
         <PendingEntries label="Recorded on this device, waiting to sync" />
       </div>
-      <form className="mb-5 flex flex-wrap items-end gap-3" aria-label="Filter transactions">
+      <Filters label="Filter transactions">
         <div className="flex w-40 flex-col gap-1.5">
           <Label htmlFor="type">Type</Label>
           <Select id="type" name="type" defaultValue={type ?? ""}>
@@ -155,10 +155,7 @@ export default async function TransactionsPage({ searchParams }: Props) {
           <Label htmlFor="to">To</Label>
           <Input id="to" name="to" type="date" defaultValue={period.to} />
         </div>
-        <Button type="submit" variant="secondary">
-          Filter
-        </Button>
-      </form>
+      </Filters>
 
       {entries.length === 0 ? (
         <EmptyState
@@ -168,7 +165,10 @@ export default async function TransactionsPage({ searchParams }: Props) {
         />
       ) : (
         <>
-          <TableScroll label="Transactions">
+          <TableScroll
+            label="Transactions"
+            foot={<Pages label="Transactions" page={page} total={total} hrefFor={hrefFor} />}
+          >
             <Table>
               <thead>
                 <tr>
@@ -199,7 +199,7 @@ export default async function TransactionsPage({ searchParams }: Props) {
                   const sign = kind === "expense" ? "−" : "";
                   return (
                     <tr key={t.id}>
-                      <Td className="whitespace-nowrap">{date(t.entry_date, settings.timezone)}</Td>
+                      <Td className="whitespace-nowrap">{show.day(t.entry_date)}</Td>
                       <Td>
                         <Link
                           className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline"
@@ -218,7 +218,7 @@ export default async function TransactionsPage({ searchParams }: Props) {
                       <Td className="text-right whitespace-nowrap">
                         <span className="sr-only">{TYPES[kind]} </span>
                         {sign}
-                        {money(t.amount_minor, t.currency)}
+                        {show.money(t.amount_minor, t.currency)}
                       </Td>
                     </tr>
                   );
@@ -226,13 +226,6 @@ export default async function TransactionsPage({ searchParams }: Props) {
               </tbody>
             </Table>
           </TableScroll>
-          <Pagination
-            page={page}
-            total={result.count ?? 0}
-            hrefFor={(p) =>
-              `/transactions?${new URLSearchParams({ ...filters, page: String(p) }).toString()}`
-            }
-          />
         </>
       )}
     </>

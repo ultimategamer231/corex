@@ -1,14 +1,15 @@
 import { Badge } from "@corex/ui/components/badge";
 import { buttonVariants } from "@corex/ui/components/button";
 import { Input } from "@corex/ui/components/input";
-import { PageHeader } from "@corex/ui/components/page-header";
+import { PageHeader } from "@/components/page-head";
+import { Pages } from "@/components/pages";
 import { Select } from "@corex/ui/components/select";
-import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
+import { Table, TableScroll, Td, Th } from "@/components/table";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { RateField } from "@/components/rate-field";
-import { ConfirmAction } from "@corex/product/components/confirm-action";
+import { ConfirmAction } from "@/components/action-form";
 import { Section } from "@corex/product/components/section";
 import { loadAccounts, loadCategories, METHODS } from "@/lib/finance";
 import { date, money, todayIso } from "@corex/product/format";
@@ -16,6 +17,8 @@ import { isUuid } from "@corex/product/ids";
 import { invoiceStatus } from "@corex/product/invoices";
 import { getSettings } from "@/lib/org";
 import { rows } from "@corex/product/queries";
+import { pageFrom, pageOf } from "@/lib/pages";
+import { pageHref } from "@/lib/read-page";
 import { MANAGER } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import {
@@ -29,12 +32,15 @@ import {
 
 export const metadata: Metadata = { title: "Invoice" };
 
-type Props = { params: Promise<{ id: string }> };
+type At = { lines?: string; payments?: string };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<At> };
 
-export default async function InvoicePage({ params }: Props) {
+export default async function InvoicePage({ params, searchParams }: Props) {
   const { supabase } = await requireRoles(MANAGER);
   const { id } = await params;
   if (!isUuid(id)) notFound();
+  const { lines: linePage, payments: paymentPage } = await searchParams;
+  const at: At = { lines: linePage, payments: paymentPage };
   const settings = await getSettings();
   const invoice = await supabase
     .from("sales_invoices")
@@ -96,7 +102,17 @@ export default async function InvoicePage({ params }: Props) {
           {lines.length === 0 ? (
             <p className="text-muted">No lines yet. Add what you are billing for below.</p>
           ) : (
-            <TableScroll label="Invoice lines">
+            <TableScroll
+              label="Invoice lines"
+              foot={
+                <Pages
+                  label="Invoice lines"
+                  page={pageFrom(at.lines)}
+                  total={lines.length}
+                  hrefFor={pageHref(`/invoices/${id}`, at, { name: "lines" })}
+                />
+              }
+            >
               <Table>
                 <thead>
                   <tr>
@@ -112,7 +128,7 @@ export default async function InvoicePage({ params }: Props) {
                   </tr>
                 </thead>
                 <tbody>
-                  {lines.map((l) => (
+                  {pageOf(lines, pageFrom(at.lines)).map((l) => (
                     <tr key={l.id}>
                       <Td>{l.description}</Td>
                       <Td className="text-right">{Number(l.quantity)}</Td>
@@ -134,7 +150,9 @@ export default async function InvoicePage({ params }: Props) {
                       ) : null}
                     </tr>
                   ))}
-                  <tr className="font-bold">
+                </tbody>
+                <tfoot>
+                  <tr>
                     <Td>Total</Td>
                     <Td />
                     <Td />
@@ -149,7 +167,7 @@ export default async function InvoicePage({ params }: Props) {
                         <Td />
                         <Td className="text-right whitespace-nowrap">{money(paid, c)}</Td>
                       </tr>
-                      <tr className="font-bold">
+                      <tr>
                         <Td>Balance due</Td>
                         <Td />
                         <Td />
@@ -159,7 +177,7 @@ export default async function InvoicePage({ params }: Props) {
                       </tr>
                     </>
                   )}
-                </tbody>
+                </tfoot>
               </Table>
             </TableScroll>
           )}
@@ -220,7 +238,17 @@ export default async function InvoicePage({ params }: Props) {
             {payments.length === 0 ? (
               <p className="text-muted">No payments yet.</p>
             ) : (
-              <TableScroll label="Payments">
+              <TableScroll
+                label="Payments"
+                foot={
+                  <Pages
+                    label="Payments"
+                    page={pageFrom(at.payments)}
+                    total={payments.length}
+                    hrefFor={pageHref(`/invoices/${id}`, at, { name: "payments" })}
+                  />
+                }
+              >
                 <Table>
                   <thead>
                     <tr>
@@ -234,46 +262,48 @@ export default async function InvoicePage({ params }: Props) {
                     </tr>
                   </thead>
                   <tbody>
-                    {payments.map(({ amount_minor, sales_payments: p }) => (
-                      <tr key={p.id}>
-                        <Td className="whitespace-nowrap">
-                          {date(p.money_entries.entry_date, settings.timezone)}
-                        </Td>
-                        <Td>
-                          {METHODS[p.method as keyof typeof METHODS] ?? p.method}
-                          {p.money_entries.reference ? (
-                            <p className="text-sm text-muted">{p.money_entries.reference}</p>
-                          ) : null}
-                        </Td>
-                        <Td className="text-right whitespace-nowrap">{money(amount_minor, c)}</Td>
-                        <Td>
-                          <a
-                            className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline"
-                            href={`/invoices/receipts/${p.receipt_id}/pdf`}
-                          >
-                            RCT-{String(p.receipt_number).padStart(6, "0")}
-                          </a>
-                          {p.status === "void" ? (
-                            <Badge variant="danger" className="ml-2">
-                              Void
-                            </Badge>
-                          ) : null}
-                        </Td>
-                        <Td className="text-right">
-                          {p.status === "posted" ? (
-                            <ConfirmAction
-                              action={voidPayment}
-                              fields={{ id: p.id }}
-                              triggerLabel="Void payment"
-                              title="Void this payment?"
-                              description="The receipt stays on record marked void, the invoice balance goes back up and the money is booked back."
-                              confirmLabel="Void payment"
-                              reasonLabel="Reason"
-                            />
-                          ) : null}
-                        </Td>
-                      </tr>
-                    ))}
+                    {pageOf(payments, pageFrom(at.payments)).map(
+                      ({ amount_minor, sales_payments: p }) => (
+                        <tr key={p.id}>
+                          <Td className="whitespace-nowrap">
+                            {date(p.money_entries.entry_date, settings.timezone)}
+                          </Td>
+                          <Td>
+                            {METHODS[p.method as keyof typeof METHODS] ?? p.method}
+                            {p.money_entries.reference ? (
+                              <p className="text-sm text-muted">{p.money_entries.reference}</p>
+                            ) : null}
+                          </Td>
+                          <Td className="text-right whitespace-nowrap">{money(amount_minor, c)}</Td>
+                          <Td>
+                            <a
+                              className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline"
+                              href={`/invoices/receipts/${p.receipt_id}/pdf`}
+                            >
+                              RCT-{String(p.receipt_number).padStart(6, "0")}
+                            </a>
+                            {p.status === "void" ? (
+                              <Badge variant="danger" className="ml-2">
+                                Void
+                              </Badge>
+                            ) : null}
+                          </Td>
+                          <Td className="text-right">
+                            {p.status === "posted" ? (
+                              <ConfirmAction
+                                action={voidPayment}
+                                fields={{ id: p.id }}
+                                triggerLabel="Void payment"
+                                title="Void this payment?"
+                                description="The receipt stays on record marked void, the invoice balance goes back up and the money is booked back."
+                                confirmLabel="Void payment"
+                                reasonLabel="Reason"
+                              />
+                            ) : null}
+                          </Td>
+                        </tr>
+                      ),
+                    )}
                   </tbody>
                 </Table>
               </TableScroll>
@@ -343,7 +373,7 @@ export default async function InvoicePage({ params }: Props) {
                     )}
                   </div>
                   <div>
-                    <SubmitButton variant="accent" pendingLabel="Recording...">
+                    <SubmitButton variant="accent" pendingLabel="Recording">
                       Record payment
                     </SubmitButton>
                   </div>

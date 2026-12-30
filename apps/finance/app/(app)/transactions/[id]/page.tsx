@@ -1,10 +1,10 @@
 import { Alert } from "@corex/ui/components/alert";
 import { Badge } from "@corex/ui/components/badge";
-import { PageHeader } from "@corex/ui/components/page-header";
+import { PageHeader } from "@/components/page-head";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ConfirmAction } from "@corex/product/components/confirm-action";
+import { ConfirmAction } from "@/components/action-form";
 import { date, money } from "@corex/product/format";
 import { signedFileUrl } from "@/lib/files";
 import { isUuid } from "@corex/product/ids";

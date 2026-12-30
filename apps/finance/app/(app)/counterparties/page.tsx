@@ -1,11 +1,14 @@
 import { Input } from "@corex/ui/components/input";
-import { PageHeader } from "@corex/ui/components/page-header";
+import { PageHeader } from "@/components/page-head";
+import { Pages } from "@/components/pages";
 import { Select } from "@corex/ui/components/select";
-import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
+import { Table, TableScroll, Td, Th } from "@/components/table";
 import type { Metadata } from "next";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { Section } from "@corex/product/components/section";
 import { COUNTERPARTY_TYPES, type CounterpartyRow, loadCounterparties } from "@/lib/finance";
+import { pageFrom, pageOf } from "@/lib/pages";
+import { pageHref } from "@/lib/read-page";
 import { MANAGER, RECORDERS } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 import { createCounterparty, updateCounterparty } from "./actions";
@@ -39,9 +42,12 @@ function Fields({ c }: { c?: CounterpartyRow }) {
   );
 }
 
-export default async function CounterpartiesPage() {
+type Props = { searchParams: Promise<{ page?: string }> };
+
+export default async function CounterpartiesPage({ searchParams }: Props) {
   const { supabase, member } = await requireRoles(RECORDERS);
   const manager = memberHas(member, MANAGER);
+  const page = pageFrom((await searchParams).page);
   const list = await loadCounterparties(supabase);
   return (
     <>
@@ -53,7 +59,17 @@ export default async function CounterpartiesPage() {
         {list.length === 0 ? (
           <p className="text-muted">None yet. Add your first customer or vendor below.</p>
         ) : (
-          <TableScroll label="Customers and vendors">
+          <TableScroll
+            label="Customers and vendors"
+            foot={
+              <Pages
+                label="Customers and vendors"
+                page={page}
+                total={list.length}
+                hrefFor={pageHref("/counterparties", {})}
+              />
+            }
+          >
             <Table>
               <thead>
                 <tr>
@@ -68,7 +84,7 @@ export default async function CounterpartiesPage() {
                 </tr>
               </thead>
               <tbody>
-                {list.map((c) => (
+                {pageOf(list, page).map((c) => (
                   <tr key={c.id}>
                     <Td className="font-semibold">{c.name}</Td>
                     <Td>{COUNTERPARTY_TYPES[c.type]}</Td>

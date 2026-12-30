@@ -1,6 +1,7 @@
 import { Badge } from "@corex/ui/components/badge";
-import { PageHeader } from "@corex/ui/components/page-header";
-import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
+import { PageHeader } from "@/components/page-head";
+import { Pages } from "@/components/pages";
+import { Table, TableScroll, Td, Th } from "@/components/table";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -8,6 +9,8 @@ import { Section } from "@corex/product/components/section";
 import { money } from "@corex/product/format";
 import { getSettings } from "@/lib/org";
 import { rows } from "@corex/product/queries";
+import { pageFrom, pageOf } from "@/lib/pages";
+import { pageHref } from "@/lib/read-page";
 import { MANAGER } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { createEmployee } from "../actions";
@@ -15,9 +18,12 @@ import { EmployeeFields } from "../employee-fields";
 
 export const metadata: Metadata = { title: "Employees" };
 
-export default async function EmployeesPage() {
+type Props = { searchParams: Promise<{ page?: string }> };
+
+export default async function EmployeesPage({ searchParams }: Props) {
   const { supabase } = await requireRoles(MANAGER);
   const settings = await getSettings();
+  const page = pageFrom((await searchParams).page);
   const employees = rows(
     await supabase
       .from("employees")
@@ -33,7 +39,17 @@ export default async function EmployeesPage() {
         {employees.length === 0 ? (
           <p className="text-muted">No employees yet.</p>
         ) : (
-          <TableScroll label="Employees">
+          <TableScroll
+            label="Employees"
+            foot={
+              <Pages
+                label="Employees"
+                page={page}
+                total={employees.length}
+                hrefFor={pageHref("/payroll/employees", {})}
+              />
+            }
+          >
             <Table>
               <thead>
                 <tr>
@@ -44,7 +60,7 @@ export default async function EmployeesPage() {
                 </tr>
               </thead>
               <tbody>
-                {employees.map((e) => (
+                {pageOf(employees, page).map((e) => (
                   <tr key={e.id}>
                     <Td>
                       <Link

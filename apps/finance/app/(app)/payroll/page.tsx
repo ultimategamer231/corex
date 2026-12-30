@@ -1,7 +1,8 @@
 import { Badge } from "@corex/ui/components/badge";
 import { Input } from "@corex/ui/components/input";
-import { PageHeader } from "@corex/ui/components/page-header";
-import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
+import { PageHeader } from "@/components/page-head";
+import { Pages } from "@/components/pages";
+import { Table, TableScroll, Td, Th } from "@/components/table";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
@@ -10,21 +11,25 @@ import { money, todayIso } from "@corex/product/format";
 import { getSettings } from "@/lib/org";
 import { monthLabel, runStatus, totalsByCurrency } from "@/lib/payroll";
 import { rows } from "@corex/product/queries";
+import { pageFrom, pageOf } from "@/lib/pages";
+import { pageHref } from "@/lib/read-page";
 import { MANAGER } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { prepareRun } from "./actions";
 
 export const metadata: Metadata = { title: "Payroll" };
 
-export default async function PayrollPage() {
+type Props = { searchParams: Promise<{ page?: string }> };
+
+export default async function PayrollPage({ searchParams }: Props) {
   const { supabase } = await requireRoles(MANAGER);
   const settings = await getSettings();
+  const page = pageFrom((await searchParams).page);
   const runs = rows(
     await supabase
       .from("payroll_runs")
       .select("id, period_month, status, payslips(currency, net_minor)")
-      .order("period_month", { ascending: false })
-      .limit(24),
+      .order("period_month", { ascending: false }),
   );
   return (
     <>
@@ -33,7 +38,17 @@ export default async function PayrollPage() {
         {runs.length === 0 ? (
           <p className="text-muted">No payroll runs yet. Prepare the first month below.</p>
         ) : (
-          <TableScroll label="Payroll runs">
+          <TableScroll
+            label="Payroll runs"
+            foot={
+              <Pages
+                label="Payroll runs"
+                page={page}
+                total={runs.length}
+                hrefFor={pageHref("/payroll", {})}
+              />
+            }
+          >
             <Table>
               <thead>
                 <tr>
@@ -44,7 +59,7 @@ export default async function PayrollPage() {
                 </tr>
               </thead>
               <tbody>
-                {runs.map((r) => {
+                {pageOf(runs, page).map((r) => {
                   const s = runStatus(r.status);
                   return (
                     <tr key={r.id}>
@@ -86,7 +101,7 @@ export default async function PayrollPage() {
             <FormField name="month" label="Month" required className="w-52">
               <Input type="month" defaultValue={todayIso(settings.timezone).slice(0, 7)} />
             </FormField>
-            <SubmitButton variant="accent" pendingLabel="Calculating...">
+            <SubmitButton variant="accent" pendingLabel="Calculating">
               Prepare payroll
             </SubmitButton>
           </ActionForm>

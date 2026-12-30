@@ -1,10 +1,10 @@
-import { Button } from "@corex/ui/components/button";
+import { Filters } from "@/components/filters";
 import { Input } from "@corex/ui/components/input";
 import { Label } from "@corex/ui/components/label";
-import { PageHeader } from "@corex/ui/components/page-header";
+import { PageHeader } from "@/components/page-head";
 import { Select } from "@corex/ui/components/select";
 import type { Metadata } from "next";
-import { ReportView } from "@corex/product/components/report-view";
+import { ReportView } from "@/components/report-view";
 import { demoInstance } from "@/lib/demo";
 import { loadAccounts } from "@/lib/finance";
 import { todayIso } from "@corex/product/format";
@@ -16,17 +16,19 @@ import {
   reportQuery,
 } from "@/lib/report-request";
 import { REPORTS } from "@/lib/reports";
+import { pageFrom } from "@/lib/pages";
 import { MANAGER } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Reports" };
 
-type Props = { searchParams: Promise<ReportParams> };
+type Props = { searchParams: Promise<ReportParams & { page?: string }> };
 
 export default async function ReportsPage({ searchParams }: Props) {
   const { supabase } = await requireRoles(MANAGER);
   const settings = await getSettings();
-  const request = readReportRequest(await searchParams, todayIso(settings.timezone));
+  const params = await searchParams;
+  const request = readReportRequest(params, todayIso(settings.timezone));
   const [accounts, table] = await Promise.all([
     loadAccounts(supabase),
     buildReport(supabase, request, settings.baseCurrency),
@@ -38,7 +40,7 @@ export default async function ReportsPage({ searchParams }: Props) {
         title="Reports"
         description="Cash basis: money in and out when it was received or paid."
       />
-      <form className="mb-6 flex flex-wrap items-end gap-3" aria-label="Choose a report">
+      <Filters label="Choose a report">
         <div className="flex w-72 max-w-full flex-col gap-1.5">
           <Label htmlFor="report">Report</Label>
           <Select id="report" name="report" defaultValue={request.kind}>
@@ -68,10 +70,7 @@ export default async function ReportsPage({ searchParams }: Props) {
           <Label htmlFor="to">To</Label>
           <Input id="to" name="to" type="date" defaultValue={request.period.to} />
         </div>
-        <Button type="submit" variant="secondary">
-          Show report
-        </Button>
-      </form>
+      </Filters>
 
       {!table ? (
         <p className="text-muted">Choose an account to see its statement.</p>
@@ -80,6 +79,7 @@ export default async function ReportsPage({ searchParams }: Props) {
           table={table}
           exportHref={`/reports/export?${query}`}
           demo={demoInstance() !== null}
+          page={pageFrom(params.page)}
         />
       )}
     </>

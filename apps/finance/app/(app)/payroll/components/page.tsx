@@ -1,21 +1,27 @@
 import { Badge } from "@corex/ui/components/badge";
 import { Input } from "@corex/ui/components/input";
-import { PageHeader } from "@corex/ui/components/page-header";
+import { PageHeader } from "@/components/page-head";
+import { Pages } from "@/components/pages";
 import { Select } from "@corex/ui/components/select";
-import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
+import { Table, TableScroll, Td, Th } from "@/components/table";
 import type { Metadata } from "next";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { Section } from "@corex/product/components/section";
 import { componentValue } from "@/lib/payroll";
 import { rows } from "@corex/product/queries";
+import { pageFrom, pageOf } from "@/lib/pages";
+import { pageHref } from "@/lib/read-page";
 import { MANAGER } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { createComponent, updateComponent } from "../actions";
 
 export const metadata: Metadata = { title: "Pay components" };
 
-export default async function ComponentsPage() {
+type Props = { searchParams: Promise<{ page?: string }> };
+
+export default async function ComponentsPage({ searchParams }: Props) {
   const { supabase } = await requireRoles(MANAGER);
+  const page = pageFrom((await searchParams).page);
   const components = rows(
     await supabase
       .from("pay_components")
@@ -33,7 +39,17 @@ export default async function ComponentsPage() {
         {components.length === 0 ? (
           <p className="text-muted">No components yet.</p>
         ) : (
-          <TableScroll label="Pay components">
+          <TableScroll
+            label="Pay components"
+            foot={
+              <Pages
+                label="Pay components"
+                page={page}
+                total={components.length}
+                hrefFor={pageHref("/payroll/components", {})}
+              />
+            }
+          >
             <Table>
               <thead>
                 <tr>
@@ -46,7 +62,7 @@ export default async function ComponentsPage() {
                 </tr>
               </thead>
               <tbody>
-                {components.map((c) => (
+                {pageOf(components, page).map((c) => (
                   <tr key={c.id}>
                     <Td className="font-semibold">
                       {c.name}

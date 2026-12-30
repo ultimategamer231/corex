@@ -1,27 +1,33 @@
 import { Badge } from "@corex/ui/components/badge";
 import { buttonVariants } from "@corex/ui/components/button";
 import { Input } from "@corex/ui/components/input";
-import { PageHeader } from "@corex/ui/components/page-header";
+import { PageHeader } from "@/components/page-head";
+import { Pages } from "@/components/pages";
 import { Select } from "@corex/ui/components/select";
-import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
+import { Table, TableScroll, Td, Th } from "@/components/table";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { RateField } from "@/components/rate-field";
-import { ConfirmAction } from "@corex/product/components/confirm-action";
+import { ConfirmAction } from "@/components/action-form";
 import { Section } from "@corex/product/components/section";
 import { ACCOUNT_TYPES, loadAccounts } from "@/lib/finance";
 import { date, money, todayIso } from "@corex/product/format";
 import { getSettings } from "@/lib/org";
+import { pageFrom, pageOf } from "@/lib/pages";
+import { pageHref } from "@/lib/read-page";
 import { MANAGER } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { createAccount, setAccountActive } from "./actions";
 
 export const metadata: Metadata = { title: "Accounts" };
 
-export default async function AccountsPage() {
+type Props = { searchParams: Promise<{ page?: string }> };
+
+export default async function AccountsPage({ searchParams }: Props) {
   const { supabase } = await requireRoles(MANAGER);
   const settings = await getSettings();
+  const page = pageFrom((await searchParams).page);
   const accounts = await loadAccounts(supabase);
   const foreign = settings.enabledCurrencies.find((c) => c !== settings.baseCurrency);
   return (
@@ -31,7 +37,17 @@ export default async function AccountsPage() {
         description="Balance = opening balance plus every entry; it is worked out, never typed in."
       />
       <div className="flex flex-col gap-10">
-        <TableScroll label="Accounts">
+        <TableScroll
+          label="Accounts"
+          foot={
+            <Pages
+              label="Accounts"
+              page={page}
+              total={accounts.length}
+              hrefFor={pageHref("/accounts", {})}
+            />
+          }
+        >
           <Table>
             <thead>
               <tr>
@@ -45,7 +61,7 @@ export default async function AccountsPage() {
               </tr>
             </thead>
             <tbody>
-              {accounts.map((a) => (
+              {pageOf(accounts, page).map((a) => (
                 <tr key={a.id}>
                   <Td>
                     <span className="font-semibold">{a.name}</span>

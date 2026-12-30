@@ -1,17 +1,18 @@
 import { Toaster } from "@corex/ui/components/sonner";
-import { fontVariables } from "@corex/ui/fonts";
 import { SerwistProvider } from "@serwist/turbopack/react";
 import type { Metadata, Viewport } from "next";
 import type * as React from "react";
+import { fontVariables } from "@/lib/fonts";
+import { words } from "@/words";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Financial Management", template: "%s | Financial Management" },
-  description: "Financial Management by Corex Digital Solutions.",
+  title: { default: words.app.name, template: `%s | ${words.app.name}` },
+  description: words.app.about,
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: "#064644" };
+export const viewport: Viewport = { themeColor: "#E3E6F5" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

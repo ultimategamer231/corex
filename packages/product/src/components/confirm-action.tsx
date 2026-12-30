@@ -30,6 +30,7 @@ export function ConfirmAction({
   variant = "danger",
   triggerVariant = "secondary",
   triggerSize = "sm",
+  pendingLabel = "Working...",
 }: {
   action: (previous: FormState, formData: FormData) => Promise<FormState>;
   fields: Record<string, string>;
@@ -42,6 +43,8 @@ export function ConfirmAction({
   variant?: ButtonProps["variant"];
   triggerVariant?: ButtonProps["variant"];
   triggerSize?: ButtonProps["size"];
+  /** What the button shows while it works. */
+  pendingLabel?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -67,7 +70,7 @@ export function ConfirmAction({
             <Button variant="secondary" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <SubmitButton variant={variant} pendingLabel="Working...">
+            <SubmitButton variant={variant} pendingLabel={pendingLabel}>
               {confirmLabel}
             </SubmitButton>
           </div>

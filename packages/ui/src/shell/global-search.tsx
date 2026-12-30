@@ -1,10 +1,17 @@
 "use client";
 
 import { Button } from "../components/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../components/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "../components/dialog";
 import { cn } from "../lib/utils";
 import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
+import type * as React from "react";
 import { useEffect, useId, useRef, useState } from "react";
 
 export type SearchHit = {
@@ -24,13 +31,21 @@ export type GlobalSearchProps = {
   /** One line on what can be found, read out with the dialog. */
   description: string;
   placeholder: string;
+  /** Another button that opens the search, for a product with its own page frame. */
+  trigger?: React.ReactElement;
 };
 
 /**
  * Search from the top bar: Ctrl K or Cmd K, the button, or a link ending in #search.
  * Results are grouped by type; arrow keys move, Enter opens.
  */
-export function GlobalSearch({ search, groups, description, placeholder }: GlobalSearchProps) {
+export function GlobalSearch({
+  search,
+  groups,
+  description,
+  placeholder,
+  trigger,
+}: GlobalSearchProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
@@ -100,19 +115,23 @@ export function GlobalSearch({ search, groups, description, placeholder }: Globa
 
   return (
     <Dialog open={open} onOpenChange={reset}>
-      <Button
-        variant="secondary"
-        size="sm"
-        onClick={() => setOpen(true)}
-        aria-keyshortcuts="Control+K Meta+K"
-        className="min-w-11 gap-2"
-      >
-        <Search aria-hidden="true" />
-        <span className="sr-only sm:not-sr-only">Search</span>
-        <kbd className="hidden rounded border border-border px-1.5 text-xs text-muted lg:inline">
-          Ctrl K
-        </kbd>
-      </Button>
+      {trigger ? (
+        <DialogTrigger asChild>{trigger}</DialogTrigger>
+      ) : (
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => setOpen(true)}
+          aria-keyshortcuts="Control+K Meta+K"
+          className="min-w-11 gap-2"
+        >
+          <Search aria-hidden="true" />
+          <span className="sr-only sm:not-sr-only">Search</span>
+          <kbd className="hidden rounded border border-border px-1.5 text-xs text-muted lg:inline">
+            Ctrl K
+          </kbd>
+        </Button>
+      )}
       <DialogContent className="top-[10vh] max-h-[calc(90dvh-1rem)] translate-y-0 gap-3 sm:max-w-xl">
         <DialogTitle>Search</DialogTitle>
         <DialogDescription>{description}</DialogDescription>

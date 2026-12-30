@@ -1,5 +1,5 @@
 import { Input } from "@corex/ui/components/input";
-import { PageHeader } from "@corex/ui/components/page-header";
+import { PageHeader } from "@/components/page-head";
 import { Select } from "@corex/ui/components/select";
 import { Textarea } from "@corex/ui/components/textarea";
 import type { Metadata } from "next";
@@ -156,7 +156,7 @@ export default async function NewEntryPage({ searchParams }: Props) {
           </FormField>
         )}
         <div>
-          <SubmitButton variant="accent" pendingLabel="Saving...">
+          <SubmitButton variant="accent" pendingLabel="Saving">
             Save
           </SubmitButton>
         </div>

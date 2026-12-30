@@ -1,19 +1,22 @@
 import { Alert } from "@corex/ui/components/alert";
 import { Badge } from "@corex/ui/components/badge";
 import { Input } from "@corex/ui/components/input";
-import { PageHeader } from "@corex/ui/components/page-header";
+import { PageHeader } from "@/components/page-head";
+import { Pages } from "@/components/pages";
 import { Select } from "@corex/ui/components/select";
-import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
+import { Table, TableScroll, Td, Th } from "@/components/table";
 import { Textarea } from "@corex/ui/components/textarea";
 import type { Metadata } from "next";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
-import { ConfirmAction } from "@corex/product/components/confirm-action";
+import { ConfirmAction } from "@/components/action-form";
 import { Section } from "@corex/product/components/section";
 import { loadCategories } from "@/lib/finance";
 import { date, todayIso } from "@corex/product/format";
 import { demoInstance } from "@/lib/demo";
 import { getSettings } from "@/lib/org";
-import { rows } from "@corex/product/queries";
+import { rows, selectAll } from "@corex/product/queries";
+import { pageFrom, pageOf } from "@/lib/pages";
+import { pageHref } from "@/lib/read-page";
 import { MANAGER, OWNER, ROLE_LABEL, type Role } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 import {
@@ -27,7 +30,12 @@ import {
 
 export const metadata: Metadata = { title: "Settings" };
 
-export default async function SettingsPage() {
+type At = { categories?: string; rates?: string; users?: string };
+type Props = { searchParams: Promise<At> };
+
+export default async function SettingsPage({ searchParams }: Props) {
+  const { categories: categoryPage, rates: ratePage, users: userPage } = await searchParams;
+  const at: At = { categories: categoryPage, rates: ratePage, users: userPage };
   const { supabase, member } = await requireRoles(MANAGER);
   // The demo shows organization settings and users read-only (SPEC.md 11.3).
   const demo = demoInstance() !== null;
@@ -35,12 +43,14 @@ export default async function SettingsPage() {
   const settings = await getSettings();
   const [categories, rates, members] = await Promise.all([
     loadCategories(supabase),
-    supabase
-      .from("exchange_rates")
-      .select("id, date, from_currency, to_currency, rate")
-      .order("date", { ascending: false })
-      .limit(10)
-      .then(rows),
+    selectAll((from, to) =>
+      supabase
+        .from("exchange_rates")
+        .select("id, date, from_currency, to_currency, rate")
+        .order("date", { ascending: false })
+        .order("id")
+        .range(from, to),
+    ),
     owner
       ? supabase
           .from("memberships")
@@ -110,7 +120,17 @@ export default async function SettingsPage() {
           id="categories"
           description="Income and expense categories for entries and reports."
         >
-          <TableScroll label="Categories">
+          <TableScroll
+            label="Categories"
+            foot={
+              <Pages
+                label="Categories"
+                page={pageFrom(at.categories)}
+                total={categories.length}
+                hrefFor={pageHref("/settings", at, { name: "categories" })}
+              />
+            }
+          >
             <Table>
               <thead>
                 <tr>
@@ -122,7 +142,7 @@ export default async function SettingsPage() {
                 </tr>
               </thead>
               <tbody>
-                {categories.map((c) => (
+                {pageOf(categories, pageFrom(at.categories)).map((c) => (
                   <tr key={c.id}>
                     <Td className="font-semibold">
                       {c.name}
@@ -137,7 +157,12 @@ export default async function SettingsPage() {
                       <ConfirmAction
                         action={setCategoryActive}
                         fields={{ id: c.id, active: c.active ? "false" : "true" }}
-                        triggerLabel={c.active ? `Hide ${c.name}` : `Use ${c.name} again`}
+                        triggerLabel={
+                          <>
+                            {c.active ? "Hide" : "Use again"}
+                            <span className="sr-only">: {c.name}</span>
+                          </>
+                        }
                         title={c.active ? `Hide ${c.name}?` : `Use ${c.name} again?`}
                         description={
                           c.active
@@ -180,7 +205,17 @@ export default async function SettingsPage() {
           {rates.length === 0 ? (
             <p className="text-muted">No rates yet.</p>
           ) : (
-            <TableScroll label="Exchange rates">
+            <TableScroll
+              label="Exchange rates"
+              foot={
+                <Pages
+                  label="Exchange rates"
+                  page={pageFrom(at.rates)}
+                  total={rates.length}
+                  hrefFor={pageHref("/settings", at, { name: "rates" })}
+                />
+              }
+            >
               <Table>
                 <thead>
                   <tr>
@@ -189,7 +224,7 @@ export default async function SettingsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rates.map((r) => (
+                  {pageOf(rates, pageFrom(at.rates)).map((r) => (
                     <tr key={r.id}>
                       <Td className="whitespace-nowrap">{date(r.date, settings.timezone)}</Td>
                       <Td>
@@ -230,7 +265,17 @@ export default async function SettingsPage() {
 
         {owner && !demo ? (
           <Section title="Users" id="users" description="Sign-ins and their roles.">
-            <TableScroll label="Users">
+            <TableScroll
+              label="Users"
+              foot={
+                <Pages
+                  label="Users"
+                  page={pageFrom(at.users)}
+                  total={members.length}
+                  hrefFor={pageHref("/settings", at, { name: "users" })}
+                />
+              }
+            >
               <Table>
                 <thead>
                   <tr>
@@ -243,7 +288,7 @@ export default async function SettingsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {members.map((m) => (
+                  {pageOf(members, pageFrom(at.users)).map((m) => (
                     <tr key={`${m.user_id}-${m.role}`}>
                       <Td className="font-semibold">{m.display_name}</Td>
                       <Td>{ROLE_LABEL[m.role as Role] ?? m.role}</Td>

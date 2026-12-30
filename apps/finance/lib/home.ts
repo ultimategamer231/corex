@@ -1,0 +1,37 @@
+import { cache } from "react";
+import { rows } from "@corex/product/queries";
+import { getSession } from "./session";
+
+// What the database adds up for the home pages (packages/db/finance/migrations/0005_home.sql).
+
+export type OwnerHome = {
+  today: string;
+  /** The last months, the newest at the end, in the main currency. */
+  months: { month: string; in: number; out: number; have: number }[];
+  owed: { total: number; parts: number[] };
+  latest: {
+    id: string;
+    name: string;
+    base: number;
+    late: number;
+    invoices: number;
+    invoice: string;
+  }[];
+};
+
+export type WaitingWork = {
+  late: { count: number; base: number };
+  drafts: number;
+  payrolls: { id: string; month: string; status: "draft" | "approved"; people: number }[];
+};
+
+export async function loadOwnerHome(): Promise<OwnerHome> {
+  const { supabase } = await getSession();
+  return rows(await supabase.rpc("owner_home", { p_months: 6 })) as OwnerHome;
+}
+
+/** Asked once for each page: the signs in the menu and the lists on the home pages. */
+export const loadWaitingWork = cache(async (): Promise<WaitingWork> => {
+  const { supabase } = await getSession();
+  return rows(await supabase.rpc("waiting_work")) as WaitingWork;
+});

@@ -1,3 +1,130 @@
 @import "tailwindcss";
 @import "@corex/ui/styles/theme.css";
 @source "../../../packages/product/src";
+
+/*
+ * The look of Accounting & Finance: a receipt book (docs/finance-plan.md, "The look").
+ * The shared color names get this product's colors, so every shared part wears them too.
+ * White is booked, yellow waits, pink needs attention: always with a word and a sign.
+ * A new pair of colors belongs in lib/contrast.test.ts.
+ */
+@theme {
+  /* The blue of carbon paper */
+  --color-primary: #2b2f92;
+  --color-primary-dark: #1f2270;
+  --color-primary-darker: #171a55;
+  --color-accent: #2b2f92;
+  --color-accent-hover: #1f2270;
+  --color-accent-foreground: #ffffff;
+  --color-tint: #e4e6f8;
+
+  --color-ink: #191b38;
+  --color-ink-soft: #41466a;
+  --color-muted: #555a7c;
+  --color-border: #e2e5f0;
+  --color-border-subtle: #e2e5f0;
+  --color-border-strong: #7a80a3;
+  --color-surface: #f5f6fb;
+  --color-surface-muted: #e9ebf3;
+
+  --color-on-dark: #d9dbf6;
+  --color-on-dark-muted: #c3c6ee;
+
+  /* Yellow: it waits */
+  --color-warning: #4f4000;
+  --color-warning-subtle: #fff0a8;
+  --color-notice: #4f4000;
+  --color-notice-icon: #4f4000;
+  --color-notice-subtle: #fff0a8;
+  --color-notice-border: #d9b400;
+  --color-wait-edge: #d9b400;
+  /* Pink: it needs attention */
+  --color-danger: #7d1136;
+  --color-danger-subtle: #fbd9e2;
+  --color-danger-edge: #c95b80;
+  --color-info: #2b2f92;
+  --color-info-subtle: #e4e6f8;
+
+  /* Charts: money in, money out, checked with the dataviz palette validator */
+  --color-chart-1: #3f47c9;
+  --color-chart-2: #b57a00;
+  --color-data-1: #3f47c9;
+  --color-data-2: #b57a00;
+  /* How late a debt is, light to dark */
+  --color-late-0: #c5c8f0;
+  --color-late-1: #8b90df;
+  --color-late-2: #4a51c5;
+  --color-late-3: #1c1f6b;
+
+  /* The menu */
+  --color-menu: #e3e6f5;
+  --color-menu-line: #c9cee6;
+  --color-menu-text: #33385c;
+  --color-menu-switch: #d0d5ec;
+  --color-menu-count: #cdd2ee;
+  --color-button-edge: #a9aec9;
+  /* Panels inside the dark sheet */
+  --color-sheet-panel: #3b3fa3;
+  --color-sheet-line: #8b90df;
+
+  --color-ring: #2b2f92;
+
+  --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo), var(--font-plex), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-lg: 9px;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
+
+  --shadow-card: 0 1px 2px rgb(25 27 56 / 0.05), 0 6px 18px -12px rgb(25 27 56 / 0.18);
+  --shadow-button: 0 1px 2px rgb(25 27 56 / 0.25);
+  --shadow-pop: 0 10px 30px -6px rgb(25 27 56 / 0.22);
+  --shadow-preview: 0 18px 44px -8px rgb(25 27 56 / 0.26);
+}
+
+@layer base {
+  :root {
+    --tour-dim: rgb(25 27 56 / 0.55);
+  }
+
+  /* Figures line up under each other everywhere. */
+  body {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/*
+ * The shared secondary button has a green look elsewhere; here it is white with dark words
+ * and a thin edge. Outside the layers, so it wins over the button's own classes.
+ */
+.border-\[1\.5px\].border-border {
+  border-width: 1px;
+  border-color: var(--color-button-edge);
+  color: var(--color-ink);
+}
+.border-\[1\.5px\].border-border:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+/* The open page in the side menu is a binder tab: it runs into the page with two curves. */
+@utility menu-tab {
+  background-color: var(--color-surface);
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
+  }
+  &::before {
+    top: -14px;
+    background: radial-gradient(circle at 0 0, transparent 13.5px, var(--color-surface) 14px);
+  }
+  &::after {
+    bottom: -14px;
+    background: radial-gradient(circle at 0 100%, transparent 13.5px, var(--color-surface) 14px);
+  }
+}

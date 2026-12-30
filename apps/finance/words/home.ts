@@ -1,0 +1,70 @@
+export const home = {
+  morning: (name: string) => `Good morning, ${name}`,
+  afternoon: (name: string) => `Good afternoon, ${name}`,
+  evening: (name: string) => `Good evening, ${name}`,
+
+  // The three sheets
+  have: "Money you have now",
+  haveTrend: (from: string, first: string, last: string) =>
+    `Money you had at the end of each month since ${from}: from ${first} to ${last} now`,
+  now: "Now",
+  inMain: (amount: string) => `${amount} in the books`,
+  noAccounts: "Add a cash box or a bank account to see your money here.",
+  addAccount: "Add an account",
+  stillToCome: "Customers still owe you",
+  notLate: "Nothing is late.",
+  late: (amount: string) => `${amount} of it is late.`,
+
+  quick: "What do you want to do?",
+  newInvoice: "New invoice",
+  moneyIn: "Money in",
+  moneyOut: "Money out",
+  payment: "Payment received",
+
+  // Money in and money out
+  inOut: "Money in and money out",
+  in: "Money in",
+  out: "Money out",
+  soFar: "so far",
+  bar: (amountIn: string, amountOut: string) => `: money in ${amountIn}, money out ${amountOut}`,
+  hint: "Choose a month to see its figures.",
+  inOutNone: "Your first months will show here.",
+  asTable: "Show the figures",
+  month: "Month",
+  profit: (month: string) => `Profit in ${month}`,
+  loss: (month: string) => `Loss in ${month}`,
+  more: (amount: string, month: string) => `${amount} more than in ${month}.`,
+  less: (amount: string, month: string) => `${amount} less than in ${month}.`,
+  same: (month: string) => `The same as in ${month}.`,
+  seeWhy: "See why",
+
+  // Who owes you
+  owes: "Who owes you",
+  owesNobody: "Nobody owes you money.",
+  allInvoices: "All invoices",
+  buckets: ["Not due yet", "1 to 30 days late", "31 to 60 days late", "More than 60 days late"],
+  daysLate: (n: number) => (n === 1 ? "1 day late" : `${n} days late`),
+  open: "Open",
+  openInvoice: (name: string) => `Open the oldest invoice of ${name}`,
+
+  // What waits for this person
+  todo: "For you to do",
+  todoNone: "Nothing waits for you.",
+  look: "Look",
+  approvePayroll: (month: string) => `Payroll of ${month} waits for your approval`,
+  payPayroll: (month: string) => `Payroll of ${month} is approved`,
+  payPayrollAbout: "Pay it and write down from which account.",
+  lateInvoices: (n: number) => (n === 1 ? "1 invoice is late" : `${n} invoices are late`),
+  lateAbout: (amount: string) => `${amount} should have been paid`,
+  drafts: (n: number) => (n === 1 ? "1 invoice is not finished" : `${n} invoices are not finished`),
+  draftsAbout: "Customers have not received them yet.",
+  people: (n: number) => (n === 1 ? "1 person" : `${n} people`),
+
+  // Staff
+  yours: "What you wrote down",
+  yoursAll: "All your entries",
+  yoursNone: "Nothing yet. Start with money in or money out.",
+  date: "Date",
+  what: "What",
+  amount: "Amount",
+};

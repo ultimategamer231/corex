@@ -13,7 +13,7 @@ import { useOnlineStatus } from "./use-online-status";
 import { AccountItems, type UserMenuProps } from "./user-menu";
 
 /** A name on one line: in full when it fits, else the longest shorter form that does. */
-function FittedName({ name, className }: { name: string; className?: string }) {
+export function FittedName({ name, className }: { name: string; className?: string }) {
   const box = useRef<HTMLSpanElement>(null);
   const [fits, setFits] = useState(0);
   const forms = [name, ...shorterNames(name)];

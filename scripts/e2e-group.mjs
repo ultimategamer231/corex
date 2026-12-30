@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 
 const PARTS = {
   care: /^(clinic|loyalty)(-|$)/,
+  finance: /^finance(-|$)/,
   church: /^church(-|$)/,
   hotel: /^hotel(-|$)/,
   tools: /^tools(-|$)/,

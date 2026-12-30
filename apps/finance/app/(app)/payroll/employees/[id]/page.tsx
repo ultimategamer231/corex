@@ -1,16 +1,19 @@
 import { Input } from "@corex/ui/components/input";
-import { PageHeader } from "@corex/ui/components/page-header";
+import { PageHeader } from "@/components/page-head";
+import { Pages } from "@/components/pages";
 import { Select } from "@corex/ui/components/select";
-import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
+import { Table, TableScroll, Td, Th } from "@/components/table";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
-import { ConfirmAction } from "@corex/product/components/confirm-action";
+import { ConfirmAction } from "@/components/action-form";
 import { Section } from "@corex/product/components/section";
 import { isUuid } from "@corex/product/ids";
 import { getSettings } from "@/lib/org";
 import { componentValue } from "@/lib/payroll";
 import { rows } from "@corex/product/queries";
+import { pageFrom, pageOf } from "@/lib/pages";
+import { pageHref } from "@/lib/read-page";
 import { MANAGER } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { assignComponent, unassignComponent, updateEmployee } from "../../actions";
@@ -18,12 +21,13 @@ import { EmployeeFields } from "../../employee-fields";
 
 export const metadata: Metadata = { title: "Employee" };
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string }> };
 
-export default async function EmployeePage({ params }: Props) {
+export default async function EmployeePage({ params, searchParams }: Props) {
   const { supabase } = await requireRoles(MANAGER);
   const { id } = await params;
   if (!isUuid(id)) notFound();
+  const page = pageFrom((await searchParams).page);
   const settings = await getSettings();
   const employee = await supabase
     .from("employees")
@@ -82,7 +86,17 @@ export default async function EmployeePage({ params }: Props) {
           {assigned.length === 0 ? (
             <p className="text-muted">None. The payslip is the base salary only.</p>
           ) : (
-            <TableScroll label="Pay components">
+            <TableScroll
+              label="Pay components"
+              foot={
+                <Pages
+                  label="Pay components"
+                  page={page}
+                  total={assigned.length}
+                  hrefFor={pageHref(`/payroll/employees/${id}`, {})}
+                />
+              }
+            >
               <Table>
                 <thead>
                   <tr>
@@ -95,7 +109,7 @@ export default async function EmployeePage({ params }: Props) {
                   </tr>
                 </thead>
                 <tbody>
-                  {assigned.map((a) => {
+                  {pageOf(assigned, page).map((a) => {
                     const c = a.pay_components;
                     if (!c) return null;
                     return (

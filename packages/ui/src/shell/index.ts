@@ -6,6 +6,7 @@ export { GlobalSearch, type GlobalSearchProps, type SearchHit } from "./global-s
 export { bottomBarItems, initials, isNavItemActive } from "./nav-utils";
 export { OnlineStatus } from "./online-status";
 export { SidebarNav } from "./sidebar-nav";
+export { FittedName } from "./sidebar-user";
 export { SkipLink } from "./skip-link";
 export { TopBar } from "./top-bar";
 export type { ShellNavItem, ShellOrg, ShellUser } from "./types";

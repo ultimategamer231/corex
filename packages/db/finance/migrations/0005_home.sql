@@ -1,0 +1,104 @@
+-- Corex Finance, the figures of the home pages (docs/finance-plan.md, block F3). Each page
+-- asks once and gets everything added up here. The functions run with the rights of the
+-- reader: Staff, who do not see the books, get nothing.
+
+-- What was open on every sent invoice, also in the main currency at the rate of the invoice.
+-- Added up it is what the books say that customers owe.
+create view {{schema}}.open_invoices with (security_invoker = true) as
+select i.id, i.number, i.contact_id, i.currency, i.issue_date, i.due_date,
+  i.total_minor - i.paid_minor as open_minor,
+  i.base_minor - coalesce((select sum(a.base_minor) from {{schema}}.allocations a
+    where a.invoice_id = i.id and a.status = 'posted'), 0)::bigint as open_base
+from {{schema}}.sales_invoices i
+where i.status in ('issued', 'partially_paid');
+revoke all on {{schema}}.open_invoices from authenticated, service_role;
+grant select on {{schema}}.open_invoices to authenticated, service_role;
+
+-- What waits for the office: for the signs in the menu and the list "For you to do".
+create function {{schema}}.waiting_work()
+returns jsonb language sql stable security invoker set search_path = '' as $$
+  select jsonb_build_object(
+    'late', (select jsonb_build_object('count', count(*), 'base', coalesce(sum(o.open_base), 0))
+      from {{schema}}.open_invoices o where o.due_date < {{schema}}.business_today()),
+    'drafts', (select count(*) from {{schema}}.sales_invoices where status = 'draft'),
+    'payrolls', coalesce((
+      select jsonb_agg(jsonb_build_object('id', r.id, 'month', r.period_month, 'status', r.status,
+        'people', (select count(*) from {{schema}}.payslips p where p.payroll_run_id = r.id))
+        order by r.period_month)
+      from {{schema}}.payroll_runs r where r.status in ('draft', 'approved')), '[]')
+  );
+$$;
+
+-- The owner's home. Money of a month counts when it entered or left the business: moving it
+-- between two own accounts, starting balances and new values of a currency are neither. A
+-- cancelled entry makes the side smaller that it was on.
+create function {{schema}}.owner_home(p_months int default 6)
+returns jsonb language sql stable security invoker set search_path = '' as $$
+  with days as (
+    select {{schema}}.business_today() as today,
+      (date_trunc('month', {{schema}}.business_today())
+        - make_interval(months => least(greatest(p_months, 1), 24) - 1))::date as first
+  ),
+  months as (
+    select m::date as month from days, generate_series(days.first, days.today, interval '1 month') m
+  ),
+  entries as (
+    select l.entry_id, date_trunc('month', l.entry_date)::date as month, l.entry_date < d.first as before,
+      sum(l.base_debit_minor - l.base_credit_minor) as net
+    from {{schema}}.journal_lines l
+    join {{schema}}.accounts a on a.id = l.account_id
+    cross join days d
+    where l.entry_date <= d.today
+    group by 1, 2, 3
+  ),
+  moved as (
+    select x.month, sum(x.net) as net,
+      sum(case when e.kind in ('opening', 'revaluation') then 0
+        when (x.net > 0) <> (e.kind = 'correction') then abs(x.net) * sign(case when e.kind = 'correction' then -1 else 1 end)
+        else 0 end) as money_in,
+      sum(case when e.kind in ('opening', 'revaluation') then 0
+        when (x.net < 0) <> (e.kind = 'correction') then abs(x.net) * sign(case when e.kind = 'correction' then -1 else 1 end)
+        else 0 end) as money_out
+    from entries x
+    join {{schema}}.journal_entries e on e.id = x.entry_id
+    where not x.before
+    group by x.month
+  ),
+  start as (select coalesce(sum(net), 0) as net from entries where before)
+  select jsonb_build_object(
+    'today', d.today,
+    'months', (
+      select jsonb_agg(jsonb_build_object('month', y.month, 'in', y.money_in, 'out', y.money_out,
+        'have', y.have) order by y.month)
+      from (
+        select m.month, coalesce(v.money_in, 0)::bigint as money_in, coalesce(v.money_out, 0)::bigint as money_out,
+          ((select s.net from start s) + sum(coalesce(v.net, 0)) over (order by m.month))::bigint as have
+        from months m left join moved v on v.month = m.month
+      ) y),
+    'owed', (
+      select jsonb_build_object(
+        'total', coalesce(sum(o.open_base), 0),
+        'parts', jsonb_build_array(
+          coalesce(sum(o.open_base) filter (where o.late <= 0), 0),
+          coalesce(sum(o.open_base) filter (where o.late between 1 and 30), 0),
+          coalesce(sum(o.open_base) filter (where o.late between 31 and 60), 0),
+          coalesce(sum(o.open_base) filter (where o.late > 60), 0)))
+      from (select open_base, coalesce(d.today - due_date, 0) as late from {{schema}}.open_invoices) o),
+    'latest', coalesce((
+      select jsonb_agg(to_jsonb(c) order by c.late desc, c.name)
+      from (
+        select i.contact_id as id, x.name, sum(i.open_base)::bigint as base,
+          max(d.today - i.due_date) as late, count(*) as invoices,
+          (array_agg(i.id order by i.due_date, i.number))[1] as invoice
+        from {{schema}}.open_invoices i
+        join {{schema}}.counterparties x on x.id = i.contact_id
+        where i.due_date < d.today
+        group by i.contact_id, x.name
+        order by late desc, x.name limit 3
+      ) c), '[]')
+  )
+  from days d;
+$$;
+
+grant execute on function {{schema}}.waiting_work() to authenticated, service_role;
+grant execute on function {{schema}}.owner_home(int) to authenticated, service_role;

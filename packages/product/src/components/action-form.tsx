@@ -4,6 +4,7 @@ import { Alert } from "@corex/ui/components/alert";
 import { Button, type ButtonProps } from "@corex/ui/components/button";
 import { Field, type FieldProps } from "@corex/ui/components/field";
 import { cn } from "@corex/ui/lib/utils";
+import type * as React from "react";
 import {
   createContext,
   use,
@@ -156,7 +157,7 @@ export function SubmitButton({
   children,
   pendingLabel = "Saving...",
   ...props
-}: ButtonProps & { pendingLabel?: string }) {
+}: ButtonProps & { pendingLabel?: React.ReactNode }) {
   const { pending } = use(FormContext);
   return (
     <Button type="submit" {...props} disabled={pending || props.disabled}>

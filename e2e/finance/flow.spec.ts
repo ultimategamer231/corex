@@ -50,7 +50,6 @@ async function statementClosing(page: Page, account: string): Promise<string> {
   const form = page.getByRole("form", { name: "Choose a report" });
   await form.getByLabel("Report").selectOption({ label: "Account statement" });
   await form.getByLabel("Account (for statements)").selectOption({ label: account });
-  await form.getByRole("button", { name: "Show report" }).click();
   const row = page.getByRole("row", { name: /Closing balance/ });
   await expect(row).toBeVisible();
   return (await row.getByRole("cell").last().textContent()) ?? "";

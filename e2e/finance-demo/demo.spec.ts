@@ -12,7 +12,7 @@ import {
 } from "../helpers";
 import { confirm, open } from "../finance/helpers";
 
-const demo = { demo: "finance", home: "Overview", quote: "finance" } as const;
+const demo = { demo: "finance", home: /^(Good |The books)/, quote: "finance" } as const;
 const logInAs = demoLogin(demo);
 
 demoTests(demo);
@@ -44,6 +44,40 @@ test("sample entries cannot be voided, the visitor's own can", async ({ page }) 
   await expect(page.getByText("Void: Visitor test")).toBeVisible();
 });
 
+test("a new entry does not push a row to the next page while pages are turned", async ({
+  page,
+}) => {
+  await logInAs(page, "Accountant");
+  await open(page, "/transactions");
+  const links = () =>
+    page
+      .locator("table:visible tbody a")
+      .evaluateAll((all) => all.map((a) => a.getAttribute("href")));
+  const first = await links();
+  expect(first).toHaveLength(10);
+
+  const other = await page.context().newPage();
+  await open(other, "/transactions/new?type=income");
+  const form = other.getByRole("form");
+  await form.getByRole("textbox", { name: "Amount" }).fill("7");
+  await form
+    .getByRole("combobox", { name: "Account", exact: true })
+    .selectOption({ label: "Cash box (USD)" });
+  await form
+    .getByRole("combobox", { name: "Category", exact: true })
+    .selectOption({ label: "Sales" });
+  await form.getByRole("button", { name: /^Save|^Record/ }).click();
+  await expect(other).toHaveURL(/\/transactions(\/[\w-]+)?(\?.*)?$/);
+  await other.waitForLoadState("networkidle");
+
+  const pages = page.getByRole("navigation", { name: "Pages of Transactions" });
+  await pages.getByRole("link", { name: "Next" }).click();
+  await expect(pages).toContainText("11 to 20");
+  const second = await links();
+  expect(second).toHaveLength(10);
+  expect(second.filter((href) => first.includes(href))).toEqual([]);
+});
+
 test("organization settings and users are read-only, long exports are refused", async ({
   page,
 }) => {
@@ -59,15 +93,14 @@ test("organization settings and users are read-only, long exports are refused", 
   const form = page.getByRole("form", { name: "Choose a report" });
   await form.getByLabel("Account (for statements)").selectOption({ label: "Cash box" });
   await form.getByLabel("From").fill("2020-01-01");
-  await form.getByRole("button", { name: "Show report" }).click();
   await expect(
-    page.getByText("Demo exports are limited to 200 rows. Choose a shorter period."),
+    page.getByText("Files in the demo hold at most 200 rows. Choose a shorter period."),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Download Excel" })).toHaveCount(0);
 });
 
 const screens: { role: string; path: string; heading: string | RegExp }[] = [
-  { role: "Owner", path: "/", heading: "Overview" },
+  { role: "Owner", path: "/", heading: /^Good / },
   { role: "Owner", path: "/invoices", heading: "Invoices" },
   { role: "Owner", path: "/payroll", heading: "Payroll" },
   { role: "Accountant", path: "/reports", heading: "Reports" },

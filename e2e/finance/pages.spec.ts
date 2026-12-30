@@ -12,7 +12,10 @@ import {
 import { type Role, signInAs } from "./helpers";
 
 const screens: { role: Role; path: string; heading: string | RegExp }[] = [
-  { role: "owner", path: "/", heading: "Overview" },
+  { role: "owner", path: "/", heading: /^Good / },
+  { role: "owner", path: "/journal", heading: "Journal" },
+  { role: "owner", path: "/chart", heading: "Chart of accounts" },
+  { role: "accountant", path: "/", heading: "The books" },
   { role: "owner", path: "/transactions", heading: "Transactions" },
   { role: "owner", path: "/transactions/new?type=income", heading: "Record income" },
   { role: "owner", path: "/invoices", heading: "Invoices" },
@@ -24,7 +27,7 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "owner", path: "/payroll/components", heading: "Pay components" },
   { role: "owner", path: "/reports", heading: "Reports" },
   { role: "owner", path: "/settings", heading: "Settings" },
-  { role: "staff", path: "/", heading: "Overview" },
+  { role: "staff", path: "/", heading: /^Good / },
   { role: "staff", path: "/transactions/new?type=expense", heading: "Record an expense" },
 ];
 

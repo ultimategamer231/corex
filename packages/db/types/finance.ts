@@ -110,6 +110,13 @@ export type Database = {
             foreignKeyName: "allocations_invoice_id_fkey";
             columns: ["invoice_id"];
             isOneToOne: false;
+            referencedRelation: "open_invoices";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "allocations_invoice_id_fkey";
+            columns: ["invoice_id"];
+            isOneToOne: false;
             referencedRelation: "sales_invoices";
             referencedColumns: ["id"];
           },
@@ -1565,6 +1572,13 @@ export type Database = {
             foreignKeyName: "sales_lines_invoice_id_fkey";
             columns: ["invoice_id"];
             isOneToOne: false;
+            referencedRelation: "open_invoices";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sales_lines_invoice_id_fkey";
+            columns: ["invoice_id"];
+            isOneToOne: false;
             referencedRelation: "sales_invoices";
             referencedColumns: ["id"];
           },
@@ -1845,6 +1859,55 @@ export type Database = {
         };
         Relationships: [];
       };
+      open_invoices: {
+        Row: {
+          contact_id: string;
+          currency: string;
+          due_date: string | null;
+          id: string;
+          issue_date: string | null;
+          number: number | null;
+          open_base: number | null;
+          open_minor: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          contact_id?: string | null;
+          currency?: string | null;
+          due_date?: string | null;
+          id?: string | null;
+          issue_date?: string | null;
+          number?: number | null;
+          open_base?: never;
+          open_minor?: never;
+        };
+        Update: {
+          contact_id?: string | null;
+          currency?: string | null;
+          due_date?: string | null;
+          id?: string | null;
+          issue_date?: string | null;
+          number?: number | null;
+          open_base?: never;
+          open_minor?: never;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sales_invoices_contact_id_fkey";
+            columns: ["contact_id"];
+            isOneToOne: false;
+            referencedRelation: "counterparties";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sales_invoices_currency_fkey";
+            columns: ["currency"];
+            isOneToOne: false;
+            referencedRelation: "currencies";
+            referencedColumns: ["code"];
+          },
+        ];
+      };
     };
     Functions: {
       account_for: { Args: { p_key: string }; Returns: string };
@@ -2007,6 +2070,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      owner_home: { Args: { p_months?: number }; Returns: Json };
       pay_payroll_run: {
         Args: {
           p_accounts: Json;
@@ -2141,6 +2205,7 @@ export type Database = {
       use_currency: { Args: { p_code: string; p_used: boolean }; Returns: undefined };
       void_invoice: { Args: { p_invoice_id: string; p_reason: string }; Returns: undefined };
       void_payment: { Args: { p_payment_id: string; p_reason: string }; Returns: string };
+      waiting_work: { Args: Record<PropertyKey, never>; Returns: Json };
       year_start: { Args: { p_date: string }; Returns: string };
     };
     Enums: {

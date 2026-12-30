@@ -1,23 +1,68 @@
 import { DEMOS } from "@corex/core/demo";
 import { DEMO_TOURS } from "@corex/core/demo-tours";
 import { describe, expect, it } from "vitest";
-import { navFor } from "./shell";
+import { barFor, menuFor, navFor } from "./shell";
+import { viewCookie, viewFor } from "./view";
 
-describe("finance navigation", () => {
-  it("has unique, absolute links with labels for every role", () => {
-    for (const role of ["owner", "accountant", "staff"]) {
-      const nav = navFor([role]);
-      const hrefs = nav.map((item) => item.href);
-      expect(new Set(hrefs).size).toBe(hrefs.length);
-      for (const item of nav) expect(item.href.startsWith("/")).toBe(true);
-      expect(nav.filter((item) => item.primary).length).toBeLessThanOrEqual(4);
-    }
+const hrefs = (groups: ReturnType<typeof menuFor>) =>
+  groups.flatMap((g) => g.pages.map((p) => p.href));
+
+describe("the menu", () => {
+  it("has each page once, with a name, for every role and view", () => {
+    for (const role of ["owner", "admin", "accountant", "staff"])
+      for (const view of ["owner", "accountant", "staff"] as const) {
+        const pages = menuFor(view, [role]).flatMap((g) => g.pages);
+        expect(new Set(pages.map((p) => p.href)).size).toBe(pages.length);
+        for (const page of pages) {
+          expect(page.href).toMatch(/^\//);
+          expect(page.label.length).toBeGreaterThan(2);
+        }
+      }
   });
 
-  it("keeps payroll, reports and settings from Staff (SPEC.md 9.1)", () => {
-    const staff = navFor(["staff"]).map((i) => i.href);
-    expect(staff).toEqual(["/", "/transactions", "/counterparties"]);
-    expect(navFor(["accountant"]).map((i) => i.href)).toContain("/payroll");
+  it("shows Staff only what they may open, whatever view is asked for (SPEC.md 9.1)", () => {
+    for (const view of ["owner", "accountant", "staff"] as const)
+      expect(hrefs(menuFor(view, ["staff"])).sort()).toEqual([
+        "/",
+        "/counterparties",
+        "/transactions",
+      ]);
+    expect(navFor(["staff"]).map((p) => p.href)).not.toContain("/journal");
+  });
+
+  it("loses no page of the owner in the accountant's menu", () => {
+    const accountant = hrefs(menuFor("accountant", ["accountant"]));
+    for (const href of hrefs(menuFor("owner", ["owner"]))) expect(accountant).toContain(href);
+    expect(accountant).toEqual(expect.arrayContaining(["/journal", "/chart"]));
+  });
+
+  it("has three pages in the bar of a phone, beside Add and More", () => {
+    for (const role of ["owner", "accountant", "staff"])
+      expect(barFor(menuFor(viewFor([role], undefined), [role]))).toHaveLength(3);
+  });
+
+  it("shows a sign only where something waits", () => {
+    const pages = menuFor("owner", ["owner"], {
+      invoices: { count: 2, label: "late", wrong: true },
+      payroll: { count: 0, label: "to approve" },
+    }).flatMap((g) => g.pages);
+    expect(pages.filter((p) => p.waiting).map((p) => p.href)).toEqual(["/invoices"]);
+  });
+});
+
+describe("the two views", () => {
+  it("starts with the one of the role and remembers a choice for that role only", () => {
+    expect(viewFor(["owner"], undefined)).toBe("owner");
+    expect(viewFor(["accountant"], undefined)).toBe("accountant");
+    expect(viewFor(["owner"], viewCookie(["owner"], "accountant"))).toBe("accountant");
+    // The next person on this device starts with their own.
+    expect(viewFor(["accountant"], viewCookie(["owner"], "owner"))).toBe("accountant");
+    expect(viewFor(["owner"], "nonsense")).toBe("owner");
+  });
+
+  it("never gives Staff another view", () => {
+    for (const cookie of [undefined, "owner:owner", "accountant:accountant", "staff:owner"])
+      expect(viewFor(["staff"], cookie)).toBe("staff");
   });
 });
 

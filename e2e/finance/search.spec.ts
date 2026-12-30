@@ -13,7 +13,7 @@ test("search finds records and pages from the keyboard", async ({ page }) => {
   const box = dialog.getByRole("combobox", { name: "Search" });
   await box.fill("Kollie");
   const results = dialog.getByRole("listbox", { name: "Search results" });
-  await expect(results.getByRole("group", { name: "Customers and vendors" })).toContainText(
+  await expect(results.getByRole("group", { name: "Customers and suppliers" })).toContainText(
     "Kollie Supermarket",
   );
   await expectNoSeriousA11yViolations(page);

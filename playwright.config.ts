@@ -175,6 +175,14 @@ const apps: App[] = [
       FCM_TEST_SERVER: "http://127.0.0.1:4790",
     },
   },
+  // The same Finance build for a new client, whose owner answers the first questions.
+  {
+    name: "finance-start",
+    port: 3023,
+    testDir: "e2e/finance-start",
+    app: "finance",
+    env: { DB_SCHEMA: "e2e_finance_start", APP_URL: "http://localhost:3023" },
+  },
   // The Finance build as its public demo on the seeded demo_finance schema.
   {
     name: "finance-demo",
@@ -252,10 +260,16 @@ export default defineConfig({
       dependencies: ["school-hs-demo-setup"],
     },
     {
+      name: "finance-start-setup",
+      testDir: "e2e/finance-start",
+      testMatch: /setup\.ts$/,
+      dependencies: ["finance-setup"],
+    },
+    {
       name: "finance-demo-setup",
       testDir: "e2e/finance-demo",
       testMatch: /setup\.ts$/,
-      dependencies: ["finance-setup"],
+      dependencies: ["finance-start-setup"],
     },
     {
       name: "clinic-setup",

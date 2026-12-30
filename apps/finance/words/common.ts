@@ -1,0 +1,40 @@
+export const app = {
+  name: "Accounting & Finance Management",
+  short: "Accounting",
+  about: "Accounting & Finance Management by Corex Digital Solutions.",
+};
+
+export const buttons = {
+  save: "Save",
+  saving: "Saving",
+  cancel: "Cancel",
+  working: "Working",
+  close: "Close",
+};
+
+/** The connection, in the top bar. */
+export const status = {
+  online: "Online",
+  allSent: "Online, all sent",
+  sending: (n: number) => `Sending ${n}`,
+  offline: "No internet",
+  waiting: (n: number) => `No internet, ${n} waiting`,
+  waitingShort: (n: number) => `${n} waiting`,
+};
+
+/** Lists and their pages. */
+export const lists = {
+  pages: (list: string) => `Pages of ${list}`,
+  shown: (from: string, to: string, total: string) => `${from} to ${to} of ${total}`,
+  previous: "Previous",
+  next: "Next",
+  page: (n: number) => `Page ${n}`,
+};
+
+/** Shown for a page that is not on the device, without internet. */
+export const offlinePage = {
+  title: "No internet",
+  about:
+    "This page was not opened before, so it is not on this device. Pages you opened lately still work. What you write down is kept here and sent when the internet is back.",
+  again: "Try again",
+};

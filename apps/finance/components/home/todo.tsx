@@ -1,0 +1,109 @@
+import { buttonVariants } from "@corex/ui/components/button";
+import { cn } from "@corex/ui/lib/utils";
+import { CircleAlert, FileText, WalletMinimal } from "lucide-react";
+import Link from "next/link";
+import type * as React from "react";
+import { Card, CardHead } from "@/components/card";
+import type { WaitingWork } from "@/lib/home";
+import type { Show } from "@/lib/show";
+import { words } from "@/words";
+
+const W = words.home;
+
+type Thing = {
+  key: string;
+  href: string;
+  title: string;
+  about: string;
+  icon: React.ReactNode;
+  wrong?: boolean;
+};
+
+/** What waits, the most pressing first. */
+function thingsFor(work: WaitingWork, owner: boolean, currency: string, show: Show): Thing[] {
+  const things: Thing[] = [];
+  for (const run of work.payrolls) {
+    // Only the owner approves a payroll; the accountant prepares and pays it.
+    if (run.status === "draft" && !owner) continue;
+    const month = show.month(run.month);
+    things.push({
+      key: run.id,
+      href: `/payroll/runs/${run.id}`,
+      title: run.status === "draft" ? W.approvePayroll(month) : W.payPayroll(month),
+      about: run.status === "draft" ? W.people(run.people) : W.payPayrollAbout,
+      icon: <WalletMinimal />,
+    });
+  }
+  if (work.late.count > 0)
+    things.unshift({
+      key: "late",
+      href: "/invoices?status=overdue",
+      title: W.lateInvoices(work.late.count),
+      about: W.lateAbout(show.money(work.late.base, currency)),
+      icon: <CircleAlert />,
+      wrong: true,
+    });
+  if (work.drafts > 0)
+    things.push({
+      key: "drafts",
+      href: "/invoices?status=draft",
+      title: W.drafts(work.drafts),
+      about: W.draftsAbout,
+      icon: <FileText />,
+    });
+  return things;
+}
+
+export function Todo({
+  title,
+  work,
+  owner,
+  currency,
+  show,
+}: {
+  title: string;
+  work: WaitingWork;
+  owner: boolean;
+  currency: string;
+  show: Show;
+}) {
+  const things = thingsFor(work, owner, currency, show);
+  return (
+    <Card aria-labelledby="todo-title">
+      <CardHead id="todo-title" title={title} line />
+      {things.length === 0 ? (
+        <p className="px-4 py-5 text-muted sm:px-6">{W.todoNone}</p>
+      ) : (
+        <ul>
+          {things.map((thing) => (
+            <li
+              key={thing.key}
+              className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0 sm:px-6"
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "grid size-10 shrink-0 place-items-center rounded-lg [&_svg]:size-5",
+                  thing.wrong ? "bg-danger-subtle text-danger" : "bg-tint text-primary",
+                )}
+              >
+                {thing.icon}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="leading-snug font-semibold">{thing.title}</p>
+                <p className="text-[15px] text-muted">{thing.about}</p>
+              </div>
+              <Link
+                href={thing.href}
+                aria-label={`${W.look}: ${thing.title}`}
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
+              >
+                {W.look}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}

@@ -1,4 +1,4 @@
-// pnpm db:fixture --schema dev_school [--product school|finance|clinic|loyalty|church|church-branches|hotel|admin] [--out file.json]
+// pnpm db:fixture --schema dev_school [--product school|finance|finance-start|clinic|loyalty|church|church-branches|hotel|admin] [--out file.json]
 // Rebuilds a local fixture with one sign-in per role (password Test@2026pass):
 // a school (College and High School data), a finance business or a clinic. The admin
 // fixture prints its sign-ins and authenticator secrets, and writes them to --out.
@@ -19,13 +19,14 @@ import { localSupabaseStatus } from "../local-supabase.ts";
 import { parseOptions, run } from "./args.ts";
 
 const options = parseOptions(
-  "db:fixture --schema <name> [--product school|finance|clinic|loyalty|church|church-branches|hotel|admin] [--out file.json]",
+  "db:fixture --schema <name> [--product school|finance|finance-start|clinic|loyalty|church|church-branches|hotel|admin] [--out file.json]",
   {
     schema: z.string(),
     product: z
       .enum([
         "school",
         "finance",
+        "finance-start",
         "clinic",
         "loyalty",
         "church",
@@ -61,8 +62,10 @@ run(async () => {
       return;
     }
     const fixture =
-      options.product === "finance"
-        ? await seedFinanceFixture(sql, admin, options.schema)
+      options.product === "finance" || options.product === "finance-start"
+        ? await seedFinanceFixture(sql, admin, options.schema, {
+            started: options.product === "finance",
+          })
         : options.product === "clinic"
           ? await seedClinicFixture(sql, admin, options.schema)
           : options.product === "loyalty"

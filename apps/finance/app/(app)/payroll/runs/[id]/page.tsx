@@ -1,14 +1,15 @@
 import { Alert } from "@corex/ui/components/alert";
 import { Badge } from "@corex/ui/components/badge";
 import { Input } from "@corex/ui/components/input";
-import { PageHeader } from "@corex/ui/components/page-header";
+import { PageHeader } from "@/components/page-head";
+import { Pages } from "@/components/pages";
 import { Select } from "@corex/ui/components/select";
-import { Table, TableScroll, Td, Th } from "@corex/ui/components/table";
+import { Table, TableScroll, Td, Th } from "@/components/table";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { RateField } from "@/components/rate-field";
-import { ConfirmAction } from "@corex/product/components/confirm-action";
+import { ConfirmAction } from "@/components/action-form";
 import { Section } from "@corex/product/components/section";
 import { loadAccounts, loadCategories } from "@/lib/finance";
 import { date, money, todayIso } from "@corex/product/format";
@@ -16,18 +17,21 @@ import { isUuid } from "@corex/product/ids";
 import { getSettings } from "@/lib/org";
 import { monthLabel, runStatus, totalsByCurrency } from "@/lib/payroll";
 import { rows } from "@corex/product/queries";
+import { pageFrom, pageOf } from "@/lib/pages";
+import { pageHref } from "@/lib/read-page";
 import { MANAGER, OWNER } from "@/lib/roles";
 import { memberHas, requireRoles } from "@/lib/session";
 import { approveRun, payRun, recalculateRun } from "../../actions";
 
 export const metadata: Metadata = { title: "Payroll run" };
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string }> };
 
-export default async function PayrollRunPage({ params }: Props) {
+export default async function PayrollRunPage({ params, searchParams }: Props) {
   const { supabase, member } = await requireRoles(MANAGER);
   const { id } = await params;
   if (!isUuid(id)) notFound();
+  const page = pageFrom((await searchParams).page);
   const owner = memberHas(member, OWNER);
   const settings = await getSettings();
   const run = await supabase
@@ -81,7 +85,17 @@ export default async function PayrollRunPage({ params }: Props) {
           {slips.length === 0 ? (
             <p className="text-muted">No active employees. Add employees first.</p>
           ) : (
-            <TableScroll label="Payslips">
+            <TableScroll
+              label="Payslips"
+              foot={
+                <Pages
+                  label="Payslips"
+                  page={page}
+                  total={slips.length}
+                  hrefFor={pageHref(`/payroll/runs/${id}`, {})}
+                />
+              }
+            >
               <Table>
                 <thead>
                   <tr>
@@ -96,7 +110,7 @@ export default async function PayrollRunPage({ params }: Props) {
                   </tr>
                 </thead>
                 <tbody>
-                  {slips.map((p) => {
+                  {pageOf(slips, page).map((p) => {
                     const name = `${p.employees?.first_name ?? ""} ${p.employees?.last_name ?? ""}`;
                     return (
                       <tr key={p.id}>
@@ -127,8 +141,10 @@ export default async function PayrollRunPage({ params }: Props) {
                       </tr>
                     );
                   })}
+                </tbody>
+                <tfoot>
                   {totals.map(([c, v]) => (
-                    <tr key={c} className="font-bold">
+                    <tr key={c}>
                       <Td>Total net pay ({c})</Td>
                       <Td />
                       <Td />
@@ -137,7 +153,7 @@ export default async function PayrollRunPage({ params }: Props) {
                       <Td />
                     </tr>
                   ))}
-                </tbody>
+                </tfoot>
               </Table>
             </TableScroll>
           )}
@@ -152,7 +168,7 @@ export default async function PayrollRunPage({ params }: Props) {
             >
               <input type="hidden" name="id" value={id} />
               <input type="hidden" name="month" value={run.period_month} />
-              <SubmitButton variant="secondary" pendingLabel="Recalculating...">
+              <SubmitButton variant="secondary" pendingLabel="Recalculating">
                 Recalculate
               </SubmitButton>
             </ActionForm>
@@ -230,7 +246,7 @@ export default async function PayrollRunPage({ params }: Props) {
                   ) : null}
                 </div>
                 <div>
-                  <SubmitButton variant="accent" pendingLabel="Recording...">
+                  <SubmitButton variant="accent" pendingLabel="Recording">
                     Mark as paid
                   </SubmitButton>
                 </div>

@@ -34,6 +34,8 @@ export async function seedFinanceFixture(
   sql: Sql,
   admin: SupabaseClient,
   schemaName: string,
+  /** False: a new client, whose owner has not answered the first questions yet. */
+  { started = true }: { started?: boolean } = {},
 ): Promise<FinanceFixture> {
   const s = assertSchemaName(schemaName);
   const emails = FINANCE_ROLES.map((r) => financeEmail(s, r));
@@ -63,6 +65,11 @@ export async function seedFinanceFixture(
       `insert into ${s}.memberships (user_id, role, display_name) values ($1, $2, $3)`,
       [data.user.id, role, NAMES[role]],
     );
+  }
+
+  if (!started) {
+    await exposeSchemaLocally(sql, s);
+    return { schema: s, users };
   }
 
   await sql.unsafe(

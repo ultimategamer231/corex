@@ -1,34 +1,66 @@
 import { DEMO_TOURS } from "@corex/core/demo-tours";
+import { DemoBar } from "@corex/product/components/demo-bar";
+import { SubscriptionNotice } from "@corex/product/components/subscription-notice";
+import { quoteUrl } from "@corex/product/demo";
 import { Opener } from "@corex/ui/components/opener";
-import { GlobalSearch } from "@corex/ui/shell";
+import { cookies } from "next/headers";
 import type * as React from "react";
+import { Frame } from "@/components/frame/frame";
+import { getBusiness } from "@/lib/business";
+import { demoInstance } from "@/lib/demo";
+import { loadWaitingWork } from "@/lib/home";
+import { getSettings } from "@/lib/org";
+import { hasAnyRole, OWNER, roleLabel } from "@/lib/roles";
+import { getSession } from "@/lib/session";
+import { menuFor, type Waiting } from "@/lib/shell";
+import { canSwitch, FOLD_COOKIE, VIEW_COOKIE, viewCookie, viewFor } from "@/lib/view";
+import { words } from "@/words";
 import { enterDemo, signOut } from "../(auth)/actions";
 import { searchAll } from "./search-actions";
 import { syncOutbox } from "./sync-actions";
-import { DemoBar } from "@corex/product/components/demo-bar";
-import { OfflineShell } from "@corex/product/components/offline-shell";
-import { SubscriptionNotice } from "@corex/product/components/subscription-notice";
-import { quoteUrl } from "@corex/product/demo";
-import { demoInstance } from "@/lib/demo";
-import { getSettings } from "@/lib/org";
-import { roleLabel } from "@/lib/roles";
-import { getSession } from "@/lib/session";
-import { navFor } from "@/lib/shell";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { member } = await getSession();
-  const settings = await getSettings();
+  const { roles } = member;
+  const [settings, store] = await Promise.all([getSettings(), cookies(), getBusiness()]);
+  const view = viewFor(roles, store.get(VIEW_COOKIE)?.value);
   const demo = demoInstance();
-  const nav = navFor(member.roles);
-  const account = demo?.accounts.find((a) => member.roles.includes(a.role));
+  const account = demo?.accounts.find((a) => roles.includes(a.role));
+
+  let waiting: Waiting = {};
+  if (canSwitch(roles)) {
+    const work = await loadWaitingWork();
+    const drafts = work.payrolls.filter((p) => p.status === "draft").length;
+    waiting = {
+      invoices: { count: work.late.count, label: words.menu.waiting.overdue, wrong: true },
+      payroll: {
+        count: hasAnyRole(roles, OWNER) ? drafts : 0,
+        label: words.menu.waiting.payrolls,
+      },
+    };
+  }
+  const menu = (of: "owner" | "accountant" | "staff") => menuFor(of, roles, waiting);
   return (
     <>
       <Opener style="work" />
-      <OfflineShell
-        app="finance"
+      <Frame
         userId={member.userId}
         sync={syncOutbox}
         signOut={signOut}
+        search={searchAll}
+        org={{ name: settings.orgName, place: settings.address }}
+        user={{ name: member.displayName, role: roleLabel(roles) }}
+        view={view}
+        menus={
+          canSwitch(roles)
+            ? { owner: menu("owner"), accountant: menu("accountant") }
+            : { staff: menu("staff") }
+        }
+        viewCookies={{
+          owner: viewCookie(roles, "owner"),
+          accountant: viewCookie(roles, "accountant"),
+        }}
+        folded={store.get(FOLD_COOKIE)?.value === "folded"}
         banner={
           demo && account ? (
             <DemoBar
@@ -41,30 +73,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               enter={enterDemo}
             />
           ) : (
-            <SubscriptionNotice
-              isAdmin={member.roles.some((r) => r === "owner" || r === "admin")}
-              orgName={settings.orgName}
-            />
+            <SubscriptionNotice isAdmin={hasAnyRole(roles, OWNER)} orgName={settings.orgName} />
           )
         }
-        org={{ name: settings.orgName, logoUrl: null, corexBrand: Boolean(demo) }}
-        nav={nav}
-        topBarActions={
-          <GlobalSearch
-            search={searchAll}
-            groups={[
-              ["party", "Customers and vendors"],
-              ["invoice", "Invoices"],
-              ["page", "Pages"],
-            ]}
-            description="Customers, vendors, invoice numbers and pages."
-            placeholder="Name, invoice number or page"
-          />
-        }
-        user={{ displayName: member.displayName, roleLabel: roleLabel(member.roles) }}
       >
         {children}
-      </OfflineShell>
+      </Frame>
     </>
   );
 }

@@ -22,7 +22,11 @@ export type AccountRow = {
   active: boolean;
   /** Null when the member cannot see every entry (Staff). */
   balance_minor: number | null;
+  /** The same in the main currency, as it is in the books. */
+  base_minor: number | null;
 };
+
+const numberOrNull = (v: number | null) => (v === null ? null : Number(v));
 
 /** Accounts with their computed balances, by name. */
 export async function loadAccounts(db: FinanceDb): Promise<AccountRow[]> {
@@ -32,17 +36,21 @@ export async function loadAccounts(db: FinanceDb): Promise<AccountRow[]> {
       .select("id, name, type, currency, opening_balance_minor, opened_on, active")
       .order("name")
       .then(rows),
-    db.from("account_balances").select("account_id, balance_minor").then(rows),
+    db.from("account_balances").select("account_id, balance_minor, base_minor").then(rows),
   ]);
   const byId = new Map(
-    balances.map((b) => [b.account_id, b.balance_minor === null ? null : Number(b.balance_minor)]),
+    balances.map((b) => [
+      b.account_id,
+      { balance: numberOrNull(b.balance_minor), base: numberOrNull(b.base_minor) },
+    ]),
   );
   return accounts.map((a) => ({
     ...a,
     type: a.type as AccountRow["type"],
     currency: a.currency as Currency,
     opening_balance_minor: Number(a.opening_balance_minor),
-    balance_minor: byId.get(a.id) ?? null,
+    balance_minor: byId.get(a.id)?.balance ?? null,
+    base_minor: byId.get(a.id)?.base ?? null,
   }));
 }
 

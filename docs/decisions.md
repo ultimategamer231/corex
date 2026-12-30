@@ -950,6 +950,24 @@ The plan with the open decisions, each with my suggestion, is in [finance-plan.m
 
 **FINANCE-22. A rate is asked the way people say it:** "How many LRD for 1 USD?". Entries that wait on a phone since before the change still go through with their old way.
 
+**FINANCE-23. Lists show ten rows at a time, also inside a payroll or an invoice.** The totals under a list always count every row, and a PDF or Excel file holds everything. While somebody turns pages, new entries of others do not push rows to the next page: the list stays as it was when it was opened.
+
+**FINANCE-24. The Owner and the Accountant can both change the view.** It changes the menu and the first page only, never what a person may do. The choice is remembered on the device for each role. Staff have one view.
+
+**FINANCE-25. The Accountant's menu also has invoices, money in and out, and customers.** The mock-up left them out, but accountants can open them today and nothing may disappear.
+
+**FINANCE-26. The menu shows only pages that are ready.** Bank, bills, projects and tax appear when their block is built. Until then the right side of the big card says what customers still owe, instead of what is left after the bills.
+
+**FINANCE-27. Amounts keep "US$" and "L$".** A plain "$" would be unclear in a country that uses both dollars.
+
+**FINANCE-28. Days are written with the month as a word:** 4 Oct 2026, and Oct 4, 2026 in the United States. So nobody reads the fourth of October as the tenth of April. Thousands and decimals follow the country.
+
+**FINANCE-29. Money of a month counts when it enters or leaves the business.** Moving money between two own accounts, a starting balance and a new value of a currency are neither money in nor money out. A cancelled entry is taken out again.
+
+**FINANCE-30. A choice above a list counts at once.** There is no "Filter" button any more.
+
+**FINANCE-31. A new client's owner answers six questions first.** Kind of business, country, time zone, main currency, first month of the business year and the first day of the books. Until then nobody can enter anything.
+
 ## What Claude always leaves to you
 
 - Spending money
