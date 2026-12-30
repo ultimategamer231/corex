@@ -926,6 +926,14 @@ The plan with the open decisions, each with my suggestion, is in [finance-plan.m
 
 **FINANCE-10. The totals of the point of sale must add up to the last cent,** otherwise the day is refused with the difference. A wrong day is easier to correct before it is booked.
 
+**FINANCE-11. The books start on a date, and nothing can be entered before it.** What was there before comes in as starting balances. An entry can be at most one year ahead, which catches a wrong year.
+
+**FINANCE-12. The first month of the business year can change until a month was closed.** Only the owner can change it. After that it would move figures of a year that is already reported.
+
+**FINANCE-13. Gains and losses from exchange rates go to one account.** The accountant sees one figure for the year. The reports can split it later.
+
+**FINANCE-14. The lines of an entry are not in the activity log.** An entry can never be changed or deleted, and it names the person, the time and the device. Copying every line into the log would double the size of the books for nothing.
+
 ## What Claude always leaves to you
 
 - Spending money

@@ -45,7 +45,8 @@ if grep -q '^hooks:' "$T/SKILL.md"; then echo "taste-skill still has a hook" >&2
 add "$T" design-taste-frontend
 
 R="$(fetch trailofbits/skills c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5)"
-for s in differential-review sharp-edges variant-analysis fp-check supply-chain-risk-auditor; do
+for s in differential-review sharp-edges variant-analysis fp-check supply-chain-risk-auditor \
+  property-based-testing; do
   add "$R/plugins/$s/skills/$s" "$s"
 done
 # This one is a command with reference files, not a skill: keep the references.
@@ -85,3 +86,13 @@ R="$(fetch AgriciDaniel/claude-seo f599db7b1f4dbc3208ae0991792fc4b52181290a)"
 for s in seo seo-audit seo-content seo-local seo-page seo-schema seo-technical; do
   add "$R/skills/$s" "$s"
 done
+
+# Third group, chosen by the owner on 30 December 2026 for Accounting & Finance Management:
+# guidance on accounts, closing and Postgres. Text only.
+R="$(fetch anthropics/knowledge-work-plugins cda82fc853026cda5cfac488ea6d931cf5c89859)"
+for s in financial-statements reconciliation close-management journal-entry-prep; do
+  add "$R/finance/skills/$s" "$s"
+done
+
+R="$(fetch supabase/agent-skills c9be0e931b7930f7d02126d04774d904c381e7d7)"
+add "$R/skills/supabase-postgres-best-practices" supabase-postgres-best-practices

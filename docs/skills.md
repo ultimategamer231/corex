@@ -27,6 +27,18 @@ For the website and the Business Hub. The list was longer at first and was short
 | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) | Page text                   | `copywriting`, `copy-editing`                                                             |
 | [AgriciDaniel/claude-seo](https://github.com/AgriciDaniel/claude-seo)             | Search engines              | `seo`, `seo-audit`, `seo-content`, `seo-local`, `seo-page`, `seo-schema`, `seo-technical` |
 
+## Third group, chosen on 30 December 2026
+
+For Accounting & Finance Management. Text only: none of them has a script, a hook or a call to another service. Pinned like the others.
+
+| Source                                                                                    | What it is for              | Installed                                                                          | License      |
+| ----------------------------------------------------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------- | ------------ |
+| [anthropics/knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) | Accounts and closing        | `financial-statements`, `reconciliation`, `close-management`, `journal-entry-prep` | Apache-2.0   |
+| [supabase/agent-skills](https://github.com/supabase/agent-skills)                         | Fast and safe database work | `supabase-postgres-best-practices`                                                 | MIT          |
+| [trailofbits/skills](https://github.com/trailofbits/skills)                               | Tests with random numbers   | `property-based-testing`                                                           | CC BY-SA 4.0 |
+
+They are written for large American companies. The plan of the product and a real accountant come first.
+
 ## Left out on purpose
 
 - **All video skills.** No product needs them. One of them, `video-editor-skills`, is CC BY-NC 4.0 and may not be used in anything that is sold.
