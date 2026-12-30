@@ -6,23 +6,23 @@ Only the things that need you. Claude updates this list after every block of wor
 
 ## At a glance
 
-| Part                      | When                                        | Status         |
-| ------------------------- | ------------------------------------------- | -------------- |
-| 1. Check the School demo  | Now                                         | Ready for you  |
-| 2. Android app            | When you have time                          | Ready for you  |
-| 3. Small things           | No hurry                                    | Ready for you  |
-| 4. Corex Loyalty          | After part 1                                | Ready for you  |
-| 5. Corex Church           | With part 4                                 | Ready for you  |
-| 6. Hospital & Clinic      | After part 1                                | Ready for you  |
-| 7. Business Hub           | When you have time                          | Ready for you  |
-| 8. Hotel & Guesthouse     | Online. Try it and show it to two owners    | Ready for you  |
-| 9. Monthly billing        | Today                                       | Ready for you  |
-| 10. New designs and rules | Today                                       | Ready for you  |
-| 11. The review session    | Now: Hotel and Tools are finished           | Ready for you  |
-| 12. Corex Tools           | Online. Try it yourself, 15 minutes         | Ready for you  |
-| 13. Susu & Savings        | Waits until the point of sale is shown      | On hold        |
-| 14. Point of sale         | First now, for a client's demo              | Ready for you  |
-| 15. New Finance system    | Release 1 is ready to be checked and merged | You and Claude |
+| Part                      | When                                     | Status         |
+| ------------------------- | ---------------------------------------- | -------------- |
+| 1. Check the School demo  | Now                                      | Ready for you  |
+| 2. Android app            | When you have time                       | Ready for you  |
+| 3. Small things           | No hurry                                 | Ready for you  |
+| 4. Corex Loyalty          | After part 1                             | Ready for you  |
+| 5. Corex Church           | With part 4                              | Ready for you  |
+| 6. Hospital & Clinic      | After part 1                             | Ready for you  |
+| 7. Business Hub           | When you have time                       | Ready for you  |
+| 8. Hotel & Guesthouse     | Online. Try it and show it to two owners | Ready for you  |
+| 9. Monthly billing        | Today                                    | Ready for you  |
+| 10. New designs and rules | Today                                    | Ready for you  |
+| 11. The review session    | Now: Hotel and Tools are finished        | Ready for you  |
+| 12. Corex Tools           | Online. Try it yourself, 15 minutes      | Ready for you  |
+| 13. Susu & Savings        | Waits until the point of sale is shown   | On hold        |
+| 14. Point of sale         | First now, for a client's demo           | Ready for you  |
+| 15. New Finance system    | Releases 1 and 2 are ready to be checked | You and Claude |
 
 All seven demos are live: College, School, Hospital & Clinic, Finance, Loyalty, Church and, since 29 December, Hotel.
 
@@ -401,6 +401,9 @@ A complete accounting system that also works without internet, for clients in an
 - [x] Features, packages and the way to close a month decided (29 December)
 - [x] The mock-up, the plan, the name, the prices and the extra skills approved (30 December)
 - [ ] **Paste the handover of release 1** into the session that merges. It checks the work and puts it online. The order matters: first the new pages, then **Demo reset**
+- [ ] **Paste the handover of release 2** into the same session, after release 1 is online. It holds everything of release 1 too, so if release 1 was not merged yet, this one is enough
+- [ ] **Look at release 2 in the demo, 15 minutes,** after it is online: sign in as Auditor, open **Who did what**, then as Owner **Settings, Your package** and press **Show Basic**
+- [ ] **For each client of Finance, set the package** when they buy: `pnpm finance:package --schema <name> --set basic`. Without it a client has Business
 - [ ] **Say yes or no to the new name on the website.** The product calls itself Accounting & Finance Management. The website keeps today's name and prices until you say so
 - [ ] **Find a Liberian accountant for one hour.** Question 2 comes first. Everything for that hour is in [finance-accountant-hour.md](finance-accountant-hour.md), and the version with pictures was sent in the chat
 - [ ] **Before the first client files taxes with it:** let a licensed accountant in that country go through [finance-checklist.md](finance-checklist.md). It takes one hour

@@ -15,7 +15,6 @@ import {
 const logInAs = demoLogin({
   demo: "finance",
   home: /^(Good |The books)/,
-  quote: "finance",
 } as const);
 
 /** "/bills/3f2…?page=2" is the same kind of page as "/bills/9ab…". */

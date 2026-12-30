@@ -31,6 +31,11 @@ export async function loadReport(db: FinanceDb, kind: ReportKind, params: Report
   return { ...about, sheet };
 }
 
+/** About a hundred pages; longer ones take too long to make, and nobody reads them on paper. */
+const PDF_ROWS = 4_000;
+/** The most an answer of the server can carry. */
+const EXCEL_ROWS = 100_000;
+
 /** A report as a PDF or Excel file, never kept by a browser. */
 export async function reportFile(
   db: FinanceDb,
@@ -38,11 +43,13 @@ export async function reportFile(
   format: string | undefined,
   days: string[],
 ): Promise<Response> {
-  if (demoInstance() && sheet.rows.length > DEMO_EXPORT_ROWS)
-    return new Response(words.reports.demoLimit(DEMO_EXPORT_ROWS), {
-      status: 403,
-      headers: { "Content-Type": "text/plain; charset=utf-8" },
-    });
+  const refuse = (status: number, why: string) =>
+    new Response(why, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  const size = sheet.rows.length;
+  if (demoInstance() && size > DEMO_EXPORT_ROWS)
+    return refuse(403, words.reports.demoLimit(DEMO_EXPORT_ROWS));
+  if (format !== "xlsx" && size > PDF_ROWS) return refuse(413, words.reports.longPdf(size));
+  if (size > EXCEL_ROWS) return refuse(413, words.reports.longFile(size));
   await noteExport(db, sheet.title, format === "xlsx" ? "xlsx" : "pdf", days);
   const org = await letterhead();
   const name = [sheet.slug, ...new Set(days)].join("-").replace(/[^\w.-]/g, "_");

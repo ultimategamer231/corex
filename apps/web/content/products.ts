@@ -579,7 +579,7 @@ export const products: Record<ProductSlug, Product> = {
         title: "Finance demo",
         subdomain: "demo-finance",
         button: "Try the Finance demo",
-        roles: ["Owner", "Accountant", "Staff"],
+        roles: ["Owner", "Accountant", "Staff", "Auditor"],
       },
     ],
     priceIds: ["finance"],

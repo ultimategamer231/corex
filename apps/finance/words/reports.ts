@@ -249,6 +249,10 @@ export const reports = {
   noneDay: "Nothing to show on this day.",
   downloadAs: "Download",
   download: { pdf: "PDF", xlsx: "Excel" },
+  longPdf: (rows: number) =>
+    `This report has ${rows.toLocaleString("en-US")} lines, too many for a PDF. Take the Excel file, or choose a shorter period.`,
+  longFile: (rows: number) =>
+    `This file would have ${rows.toLocaleString("en-US")} lines, more than one file can hold. Choose a shorter period.`,
   demoLimit: (rows: number) =>
     `Files in the demo hold at most ${rows} rows. Choose a shorter period.`,
   madeOn: (when: string) => `Made on ${when}`,

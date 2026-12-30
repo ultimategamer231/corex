@@ -43,6 +43,14 @@ Use the demo, or a client's system before the first entry. Say yes or no, and wr
 - [ ] Profit and loss and balance sheet have a form the tax office and the bank accept.
 - [ ] "Whom we owe" and "Who owes us" match three real accounts.
 
+**Bank and closing (10 minutes)**
+
+- [ ] Bring in a real bank statement of one month. The difference is zero, or each difference has a reason.
+- [ ] Close one finished month. The page "Month end" lists what an accountant here checks before closing. Write down what is missing.
+- [ ] A mistake in a closed month is corrected in the open one. Is that right here, also for a tax return that was handed in?
+- [ ] The business may close its year by itself, or an outside accountant has to write the last entries. Both work: the Owner approves year-end entries.
+- [ ] The books may be kept on a computer, and for how many years. Take out the journal as an Excel file and see if the tax office would accept it.
+
 ## Liberia
 
 What was found on 30 December 2026. None of it is certain enough to file with.

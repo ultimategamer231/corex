@@ -106,7 +106,15 @@ describe("the files of a report", () => {
     expect(paper.rows[1]?.cells[2]).toContain("1,500");
     const pdf = await renderBusinessReport(paper, PAPER_FONTS);
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
-  });
+
+    // A long list is laid out in parts: each line once, one total, and in seconds, not minutes.
+    const long = { ...paper, rows: Array.from({ length: 750 }, () => paper.rows).flat() };
+    const from = performance.now();
+    const pages = await renderBusinessReport(long, PAPER_FONTS);
+    expect(pages.length).toBeGreaterThan(pdf.length * 5);
+    // One layout for all of them took 20 seconds and more.
+    expect(performance.now() - from).toBeLessThan(15_000);
+  }, 30_000);
 });
 
 describe("a payslip on paper", () => {

@@ -105,12 +105,12 @@ test("a file somebody takes out is in the history before they have it", async ({
   await page.context().clearCookies();
   await signInAs(page, "owner");
   await open(page, "/history?area=files");
-  const [first] = await page
+  const first = page
     .getByRole("region", { name: "Who did what" })
     .getByRole("row")
     .filter({ hasText: "Journal" })
-    .all();
-  await expect(first!).toContainText("Prince Kollie");
-  await expect(first!).toContainText("Taken out");
-  await expect(first!).toContainText("Excel");
+    .first();
+  await expect(first).toContainText("Prince Kollie");
+  await expect(first).toContainText("Taken out");
+  await expect(first).toContainText("Excel");
 });

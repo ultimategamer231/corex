@@ -12,6 +12,7 @@ import { JournalTable } from "@/components/journal-table";
 import { PageHeader } from "@/components/page-head";
 import { Pages } from "@/components/pages";
 import { TableScroll } from "@/components/table";
+import { demoInstance } from "@/lib/demo";
 import { getBusiness, getShow } from "@/lib/business";
 import { journalPage } from "@/lib/journal";
 import { getSettings } from "@/lib/org";
@@ -35,7 +36,9 @@ export default async function JournalPage({ searchParams }: Props) {
     getSettings(),
     searchParams,
   ]);
-  const year = namedPeriod("this-year", todayIso(settings.timezone), business.year_first_month);
+  const today = todayIso(settings.timezone);
+  const weekAgo = new Date(Date.parse(today) - 6 * 86_400_000).toISOString().slice(0, 10);
+  const year = namedPeriod("this-year", today, business.year_first_month);
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month ?? "") ? params.month : undefined;
   const at = openedAt(params.at);
   const { entries, total, page } = await journalPage(supabase, {
@@ -50,7 +53,8 @@ export default async function JournalPage({ searchParams }: Props) {
         description={W.journalAbout}
         actions={
           <>
-            <JournalFile {...year} />
+            {/* A file of the demo holds few lines, so it starts with a week. */}
+            <JournalFile {...(demoInstance() ? { from: weekAgo, to: today } : year)} />
             <WriteLink href="/journal/new" className={buttonVariants({ variant: "accent" })}>
               <Plus className="size-[18px]" aria-hidden="true" />
               {words.closing.hand.new}

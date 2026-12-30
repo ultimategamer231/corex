@@ -1,4 +1,44 @@
-# Audit of Corex Finance, release 1 (blocks F1 to F8)
+# Audit of Corex Finance
+
+Release 2 first, release 1 below it.
+
+# Release 2 (blocks F9 to F13)
+
+Date: 30 December 2026. Scope: bank statements and cash counts, closing months and years, work without internet on allowed devices, the packages, the outside accountant and the history. Only critical or important items are listed.
+
+## Result
+
+No critical defects. Nobody found a way to change a closed month without a trace, to read the books on a device without its password, or to see salaries without the right. Two faults were found in the figures and files of a big business, and one gap in the history. All are fixed and have a test.
+
+## Fixed during this audit
+
+1. **Half a copy showed figures** (important, money). A device gets a big business in pieces. When the internet broke in the middle, its reports added up only the part that had arrived, and did not say so. Now it says how much is here and adds nothing up until the rest came (`e2e/finance/reading.spec.ts`).
+2. **The history left things out** (important). Matching the bank, totals from a shop, private links, messages to customers, photos of receipts and tax settings were written down, but the page did not show them. A test now compares the page with every table that is written down (`packages/db/test/finance-packages.db.test.ts`).
+3. **Big businesses were slow** (a fault, no security). The signs in the menu looked at every open invoice on every page. With 5,000 open invoices each page took about a second; now 0.1 to 0.2. A PDF of an account with 2,700 lines took a minute and would have failed online. It takes about 10 seconds now, and a list of more than 4,000 lines asks for Excel or a shorter period.
+
+## What was tried, and held
+
+- **Changing last year's figures.** A closed month refuses every entry, from every role and from a device. The one exception is a year-end entry the Owner approves, and it stands apart in the reports. Only the Owner opens it again, with the password, only the latest one, for three days. The figures from before are kept beside the new ones, and a nightly check finds a difference.
+- **An old receipt from a phone** for a closed month waits for the office with its reason. It is not booked by itself, and not lost.
+- **A phone with a wrong date.** What it wrote waits for a person. A clock that is turned back gives nobody more days with the books.
+- **A stolen phone.** The copy is locked with a key that is not on the phone in readable form. Ten wrong tries remove it. The Owner closes the device, and it may not send any more.
+- **The same invoice number twice.** Two offices and a device at the same moment never share a number.
+- **A bank statement with a formula, a wrong form or too many lines** is read as text or refused. Bringing the same file in twice adds no line twice.
+- **Hiding a difference.** Leaving out a line of the bank, or a cash count that is short, needs a reason and a name. A finished report stays.
+- **The keys of a bank connection** are sealed on the server. No page, device, log or answer has them, and a demo cannot have a connection.
+- **An outside accountant** was tried on every page, table and function: 60 kinds of pages without one form or button that changes something, and every changing function refuses. After the last day nothing opens, also with a page that is still open.
+- **Single salaries.** Every table and list an outside accountant can read was searched for a name with a salary. There is none until the Owner shows them.
+- **A part that was not bought** is closed in the database too, not only in the menu.
+
+## Known limits
+
+- **Somebody who may read the books can copy them.** Files are written down, screens and photos of them are not.
+- **A PIN is short.** It is offered only to staff, whose copy has no reports. Everybody else needs a password, or the finger or face of the phone.
+- **The history of a very busy year** can take a few seconds to open when somebody asks for all of it at once.
+- **A real phone, a real bank file and a real bank connection** were not tried. The tests use a pretended fingerprint, made-up files and a pretended bank.
+- **Bank details of a supplier or employee** still change without a second person. That comes with paying in release 3 (block F14). Corex pays nobody until then.
+
+# Release 1 (blocks F1 to F8)
 
 Date: 30 December 2026. Scope: the new accounting system up to release 1: the books, moving over from the old Finance, everyday money, invoices, bills, sales tax, reports, payroll, private links, emails, totals from other systems, and the public demo. It was checked like somebody who wants to steal from the business or hide something. Only critical or important items are listed.
 
@@ -31,7 +71,7 @@ No critical defects. No way was found to change or delete an entry in the books,
 
 ## Known limits
 
-- **A month cannot be closed yet.** Closing comes with release 2 (block F10). Until then the office can write something down for an earlier month. It is never hidden: the entry has its real time of saving, and a tax return that was handed in keeps its figures and shows the difference.
+- **Closing a month** came with release 2. A client who closes no month can still get an entry for an earlier month. It is never hidden: the entry has its real time of saving, and a tax return that was handed in keeps its figures and shows the difference.
 - **An accountant can still choose a wrong exchange rate on purpose** by ticking the question. The rate stands on the document and in the journal.
 - **A cash sale that nobody writes down** is invisible to every system. Counting the cash box shows it when something is missing.
 - **A changed bank account of an employee or supplier** is in the activity log, but no second person has to confirm it yet. That comes with paying in release 3 (block F14). Corex pays nobody until then.
