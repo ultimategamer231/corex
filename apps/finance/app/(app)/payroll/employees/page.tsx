@@ -1,105 +1,105 @@
-import { Badge } from "@corex/ui/components/badge";
-import { PageHeader } from "@/components/page-head";
-import { Pages } from "@/components/pages";
-import { Table, TableScroll, Td, Th } from "@/components/table";
+import { buttonVariants } from "@corex/ui/components/button";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Section } from "@corex/product/components/section";
-import { money } from "@corex/product/format";
-import { getSettings } from "@/lib/org";
-import { rows } from "@corex/product/queries";
-import { pageFrom, pageOf } from "@/lib/pages";
-import { pageHref } from "@/lib/read-page";
+import { PageHeader } from "@/components/page-head";
+import { Pages } from "@/components/pages";
+import { PayrollTabs } from "@/components/payroll/tabs";
+import { NothingYet } from "@/components/selling/list";
+import { State } from "@/components/state";
+import { Table, TableScroll, Td, Th } from "@/components/table";
+import { getShow } from "@/lib/business";
+import { pageFrom } from "@/lib/pages";
+import { pageHref, readPage } from "@/lib/read-page";
 import { MANAGER } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
-import { createEmployee } from "../actions";
-import { EmployeeFields } from "../employee-fields";
+import { words } from "@/words";
 
-export const metadata: Metadata = { title: "Employees" };
+const W = words.payroll;
+export const metadata: Metadata = { title: W.employees };
 
 type Props = { searchParams: Promise<{ page?: string }> };
 
 export default async function EmployeesPage({ searchParams }: Props) {
   const { supabase } = await requireRoles(MANAGER);
-  const settings = await getSettings();
-  const page = pageFrom((await searchParams).page);
-  const employees = rows(
-    await supabase
+  const [show, params] = await Promise.all([getShow(), searchParams]);
+  const employees = await readPage(pageFrom(params.page), (from, to) =>
+    supabase
       .from("employees")
       .select(
         "id, first_name, last_name, employee_number, position, base_salary_minor, currency, status",
+        { count: "exact" },
       )
-      .order("employee_number"),
+      .order("status")
+      .order("employee_number")
+      .order("id")
+      .range(from, to),
+  );
+  const add = (
+    <Link href="/payroll/employees/new" className={buttonVariants({ variant: "accent" })}>
+      {W.addEmployee}
+    </Link>
   );
   return (
     <>
-      <PageHeader title="Employees" />
-      <div className="flex flex-col gap-10">
-        {employees.length === 0 ? (
-          <p className="text-muted">No employees yet.</p>
-        ) : (
-          <TableScroll
-            label="Employees"
-            foot={
-              <Pages
-                label="Employees"
-                page={page}
-                total={employees.length}
-                hrefFor={pageHref("/payroll/employees", {})}
-              />
-            }
-          >
-            <Table>
-              <thead>
-                <tr>
-                  <Th>Employee</Th>
-                  <Th>Position</Th>
-                  <Th className="text-right">Base salary</Th>
-                  <Th>Status</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {pageOf(employees, page).map((e) => (
+      <PageHeader
+        title={W.employees}
+        description={W.employeesAbout}
+        actions={employees.total > 0 ? add : null}
+      />
+      <PayrollTabs here="/payroll/employees" />
+      {employees.total === 0 ? (
+        <NothingYet title={W.noEmployees} about={W.noEmployeesAbout}>
+          {add}
+        </NothingYet>
+      ) : (
+        <TableScroll
+          label={W.employees}
+          foot={
+            <Pages
+              label={W.employees}
+              page={employees.page}
+              total={employees.total}
+              hrefFor={pageHref("/payroll/employees", {})}
+            />
+          }
+        >
+          <Table>
+            <thead>
+              <tr>
+                <Th>{W.employee}</Th>
+                <Th className="max-md:hidden">{W.position}</Th>
+                <Th className="max-sm:hidden">{W.state}</Th>
+                <Th numeric>{W.salary}</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {employees.list.map((e) => {
+                const active = e.status === "active";
+                return (
                   <tr key={e.id}>
-                    <Td>
+                    <Td className="py-1">
                       <Link
-                        className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline"
+                        className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline underline-offset-[3px] hover:decoration-2"
                         href={`/payroll/employees/${e.id}`}
                       >
                         {e.first_name} {e.last_name}
                       </Link>
-                      <p className="text-sm text-muted">{e.employee_number}</p>
+                      <span className="block text-sm text-muted">{e.employee_number}</span>
                     </Td>
-                    <Td>{e.position ?? "-"}</Td>
-                    <Td className="text-right whitespace-nowrap">
-                      {money(e.base_salary_minor, e.currency)}
+                    <Td className="max-md:hidden">{e.position}</Td>
+                    <Td className="max-sm:hidden">
+                      <State look={active ? "done" : "quiet"}>
+                        {active ? W.active : W.inactive}
+                      </State>
                     </Td>
-                    <Td>
-                      <Badge variant={e.status === "active" ? "brand" : "neutral"}>
-                        {e.status === "active" ? "Active" : "Inactive"}
-                      </Badge>
-                    </Td>
+                    <Td numeric>{show.money(e.base_salary_minor, e.currency)}</Td>
                   </tr>
-                ))}
-              </tbody>
-            </Table>
-          </TableScroll>
-        )}
-        <Section title="Add an employee" id="add">
-          <ActionForm
-            action={createEmployee}
-            resetOnSuccess={false}
-            aria-label="Add an employee"
-            className="max-w-3xl rounded-xl border border-border bg-background p-5"
-          >
-            <EmployeeFields currencies={settings.enabledCurrencies} />
-            <div>
-              <SubmitButton>Add employee</SubmitButton>
-            </div>
-          </ActionForm>
-        </Section>
-      </div>
+                );
+              })}
+            </tbody>
+          </Table>
+        </TableScroll>
+      )}
     </>
   );
 }

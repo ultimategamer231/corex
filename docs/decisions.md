@@ -1072,6 +1072,32 @@ To change it: nothing to set. Counting old invoices again would change returns t
 
 **FINANCE-82. Only the owner, an admin and the accountant see the tax page.** Staff can choose a tax when they write something down.
 
+**FINANCE-83. Reports count an invoice when it is sent, and the client can change that.** Every report has the choice "when it is sent" or "when it is paid", and the settings say which one comes first. A business that moved over from the old Finance keeps "when it is paid", because its reports always counted that way.
+
+**FINANCE-84. The balance sheet always counts invoices when they are sent.** Counted by payment, open invoices would be missing from what the business has. A new business year starts at zero by itself, and the profit of earlier years stands on one line.
+
+**FINANCE-85. Every number in a report opens what makes it.** From the number to the entry, from the entry to the document. Quantities of products are only shown when invoices count as they are sent.
+
+**FINANCE-86. A list in a report shows ten rows, its totals count every row.** Reports that are read as one page, such as profit and loss, are shown whole.
+
+**FINANCE-87. Totals of other Corex systems come in through one address with one key.** The key is a setting on the server, at least 24 characters. Without it nothing is taken. The first time, the accountant says which account each name belongs to; until then the day waits.
+
+**FINANCE-88. A day that was sent cannot be changed in silence.** The same day again changes nothing. Other figures are refused, unless the other system sends them as a correction. Then the first booking is taken back and both stay visible.
+
+**FINANCE-89. What a shop sold on credit is one amount for each shop.** The names of those customers stay in the other system. The cost of goods is only booked if the client switches it on.
+
+**FINANCE-90. The settings are pages now, not one long page.** Business, people, categories, currencies, documents, how customers pay, taxes, reminders and small rules. The list of currencies is the client's own choice.
+
+**FINANCE-91. The office can write down loans and money of the owner in the everyday form.** Before, that needed an entry with debit and credit.
+
+**FINANCE-92. Salaries only in currencies with as many decimals as the main one, until the new payroll (F17).** For example US and Liberian dollars together. The rules of payroll are the same as before; only the pages and the payslip look new.
+
+**FINANCE-93. Only an Owner can make, change or stop another Owner.** An Admin still manages everybody else. Before, an Admin could make themselves an Owner. If a client loses their only Owner, Corex can help from the server.
+
+To change it: this rule is in the Finance database only. School, Hospital, Church, Hotel and Loyalty have no such rule. Tell Claude if you want it there too.
+
+**FINANCE-94. An exchange rate that is more than a fifth away from the latest one asks first.** Most of these are typed the wrong way round. After a tick it is saved; the rate stands on the document.
+
 ## What Claude always leaves to you
 
 - Spending money

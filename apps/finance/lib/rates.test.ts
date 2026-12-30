@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rateArgs, rateDivides, rateQuestion, rateText } from "./rates";
+import { isFar, rateArgs, rateDivides, rateFrom, rateQuestion, rateText } from "./rates";
 
 describe("asking for a rate", () => {
   it("asks the way people say it, whichever currency is the main one", () => {
@@ -27,5 +27,17 @@ describe("asking for a rate", () => {
   it("refuses what is not a rate", () => {
     for (const bad of ["0", "-1", "abc", "1.2.3", "1e5"])
       expect(rateText.safeParse(bad).success, bad).toBe(false);
+  });
+
+  it("notices a rate that is far from the latest one", () => {
+    const latest = rateFrom({ currency: "LRD", rate: 190, divides: true }, true) ?? 0;
+    expect(latest).toBe(190);
+    expect(rateFrom({ currency: "LRD", rate: 190, divides: true }, false)).toBe(0.00526316);
+    expect(rateFrom(undefined, true)).toBeNull();
+    for (const fine of ["190", "228", "160", "", "abc", "0"])
+      expect(isFar(fine, latest), fine).toBe(false);
+    // The wrong way round, a digit too many, a digit missing.
+    for (const far of ["0.005263", "1,900", "19", "229", "158"])
+      expect(isFar(far, latest), far).toBe(true);
   });
 });

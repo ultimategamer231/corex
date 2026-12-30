@@ -42,6 +42,8 @@ export type WaitingWork = {
   staff: { people: number; base: number; since: string | null };
   /** The tax return; null in a business that makes none. */
   tax: TaxWork | null;
+  /** Days of other Corex systems that are not in the books yet (FIN-90). */
+  days: number;
 };
 
 export async function loadOwnerHome(): Promise<OwnerHome> {
@@ -52,9 +54,14 @@ export async function loadOwnerHome(): Promise<OwnerHome> {
 /** Asked once for each page: the signs in the menu and the lists on the home pages. */
 export const loadWaitingWork = cache(async (): Promise<WaitingWork> => {
   const { supabase } = await getSession();
-  const [work, tax] = await Promise.all([
+  const [work, tax, days] = await Promise.all([
     supabase.rpc("waiting_work").then(rows),
     loadTaxWork(supabase),
+    supabase
+      .from("day_totals")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "waiting")
+      .then(({ count }) => count ?? 0),
   ]);
-  return { ...(work as Omit<WaitingWork, "tax">), tax };
+  return { ...(work as Omit<WaitingWork, "tax" | "days">), tax, days };
 });

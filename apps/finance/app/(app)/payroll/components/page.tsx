@@ -1,176 +1,156 @@
-import { Badge } from "@corex/ui/components/badge";
+import { rows } from "@corex/product/queries";
 import { Input } from "@corex/ui/components/input";
+import { Select } from "@corex/ui/components/select";
+import type { Metadata } from "next";
+import { FormField } from "@/components/action-form";
 import { PageHeader } from "@/components/page-head";
 import { Pages } from "@/components/pages";
-import { Select } from "@corex/ui/components/select";
+import { PayrollTabs } from "@/components/payroll/tabs";
+import { NothingYet } from "@/components/selling/list";
+import { DialogForm } from "@/components/settings/dialog-form";
+import { State } from "@/components/state";
 import { Table, TableScroll, Td, Th } from "@/components/table";
-import type { Metadata } from "next";
-import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
-import { Section } from "@corex/product/components/section";
-import { componentValue } from "@/lib/payroll";
-import { rows } from "@corex/product/queries";
+import { getBusiness, getShow } from "@/lib/business";
 import { pageFrom, pageOf } from "@/lib/pages";
+import { partInput, partValue } from "@/lib/payroll";
 import { pageHref } from "@/lib/read-page";
 import { MANAGER } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
+import { words } from "@/words";
 import { createComponent, updateComponent } from "../actions";
 
-export const metadata: Metadata = { title: "Pay components" };
+const W = words.payroll;
+export const metadata: Metadata = { title: W.parts };
 
 type Props = { searchParams: Promise<{ page?: string }> };
 
-export default async function ComponentsPage({ searchParams }: Props) {
+/** Allowances and deductions. None are built in: every business sets its own (FIN-06). */
+export default async function PartsPage({ searchParams }: Props) {
   const { supabase } = await requireRoles(MANAGER);
-  const page = pageFrom((await searchParams).page);
-  const components = rows(
-    await supabase
-      .from("pay_components")
-      .select("id, name, kind, calc, default_value, active")
-      .order("kind")
-      .order("name"),
+  const [business, show, params] = await Promise.all([getBusiness(), getShow(), searchParams]);
+  const page = pageFrom(params.page);
+  const { main_currency: main, country } = business;
+  const parts = await supabase
+    .from("pay_components")
+    .select("id, name, kind, calc, default_value, active")
+    .order("kind")
+    .order("name")
+    .order("id")
+    .limit(1000)
+    .then(rows);
+  const add = (
+    <DialogForm action={createComponent} button={W.addPart} look="accent" title={W.addPart}>
+      <FormField name="name" label={W.part} hint={W.partHint} required>
+        <Input maxLength={80} />
+      </FormField>
+      <FormField name="kind" label={W.kind} required>
+        <Select defaultValue="">
+          <option value="">{W.errors.kind}</option>
+          <option value="allowance">{W.kindsLong.allowance}</option>
+          <option value="deduction">{W.kindsLong.deduction}</option>
+        </Select>
+      </FormField>
+      <FormField name="calc" label={W.calc} required>
+        <Select defaultValue="">
+          <option value="">{W.errors.calc}</option>
+          <option value="fixed">{W.calcs.fixed}</option>
+          <option value="percent_of_base">{W.calcs.percent_of_base}</option>
+        </Select>
+      </FormField>
+      <FormField name="default_value" label={W.value} required>
+        <Input inputMode="decimal" autoComplete="off" />
+      </FormField>
+      <label className="flex min-h-11 items-center gap-3">
+        <input
+          type="checkbox"
+          name="assign_all"
+          value="yes"
+          className="size-5 shrink-0 accent-primary"
+        />
+        {W.forAll}
+      </label>
+    </DialogForm>
   );
   return (
     <>
       <PageHeader
-        title="Pay components"
-        description="Allowances and deductions, including any tax or social security your organization applies. None are built in."
+        title={W.parts}
+        description={W.partsAbout}
+        actions={parts.length > 0 ? add : null}
       />
-      <div className="flex flex-col gap-10">
-        {components.length === 0 ? (
-          <p className="text-muted">No components yet.</p>
-        ) : (
-          <TableScroll
-            label="Pay components"
-            foot={
-              <Pages
-                label="Pay components"
-                page={page}
-                total={components.length}
-                hrefFor={pageHref("/payroll/components", {})}
-              />
-            }
-          >
-            <Table>
-              <thead>
-                <tr>
-                  <Th>Component</Th>
-                  <Th>Kind</Th>
-                  <Th>Default</Th>
-                  <Th>
-                    <span className="sr-only">Edit</span>
-                  </Th>
-                </tr>
-              </thead>
-              <tbody>
-                {pageOf(components, page).map((c) => (
+      <PayrollTabs here="/payroll/components" />
+      {parts.length === 0 ? (
+        <NothingYet title={W.noParts} about={W.noPartsAbout}>
+          {add}
+        </NothingYet>
+      ) : (
+        <TableScroll
+          label={W.parts}
+          foot={
+            <Pages
+              label={W.parts}
+              page={page}
+              total={parts.length}
+              hrefFor={pageHref("/payroll/components", {})}
+            />
+          }
+        >
+          <Table>
+            <thead>
+              <tr>
+                <Th>{W.part}</Th>
+                <Th className="max-sm:hidden">{W.kind}</Th>
+                <Th>{W.usual}</Th>
+                <Th>
+                  <span className="sr-only">{W.change}</span>
+                </Th>
+              </tr>
+            </thead>
+            <tbody>
+              {pageOf(parts, page).map((c) => {
+                const kind = c.kind as keyof typeof W.kinds;
+                return (
                   <tr key={c.id}>
                     <Td className="font-semibold">
-                      {c.name}
-                      {c.active ? null : (
-                        <Badge variant="neutral" className="ml-2">
-                          Not in use
-                        </Badge>
-                      )}
+                      <span className="mr-2">{c.name}</span>
+                      {c.active ? null : <State look="quiet">{W.notUsed}</State>}
+                      <span className="block text-sm font-normal text-muted sm:hidden">
+                        {W.kinds[kind]}
+                      </span>
                     </Td>
-                    <Td>{c.kind === "allowance" ? "Allowance" : "Deduction"}</Td>
-                    <Td className="whitespace-nowrap">
-                      {componentValue(c.calc, c.default_value)}
-                      {c.calc === "fixed" ? (
-                        <span className="text-sm text-muted"> in the salary currency</span>
-                      ) : null}
-                    </Td>
-                    <Td>
-                      <details>
-                        <summary className="min-h-11 cursor-pointer content-center font-semibold text-primary">
-                          Edit<span className="sr-only"> {c.name}</span>
-                        </summary>
-                        <ActionForm
-                          action={updateComponent}
-                          resetOnSuccess={false}
-                          aria-label={`Edit ${c.name}`}
-                          className="mt-2 w-72"
-                        >
-                          <input type="hidden" name="id" value={c.id} />
-                          <input type="hidden" name="calc" value={c.calc} />
-                          <FormField
-                            name="default_value"
-                            label={c.calc === "fixed" ? "Default amount" : "Default percent"}
-                            id={`value-${c.id}`}
-                            required
-                          >
-                            <Input
-                              inputMode="decimal"
-                              defaultValue={
-                                c.calc === "fixed"
-                                  ? (Number(c.default_value) / 100).toFixed(2)
-                                  : String(Number(c.default_value))
-                              }
-                            />
-                          </FormField>
-                          <FormField
-                            name="active"
-                            label="Use in payroll"
-                            id={`active-${c.id}`}
-                            required
-                          >
-                            <Select defaultValue={c.active ? "true" : "false"}>
-                              <option value="true">Yes</option>
-                              <option value="false">No</option>
-                            </Select>
-                          </FormField>
-                          <SubmitButton size="sm">Save</SubmitButton>
-                        </ActionForm>
-                      </details>
+                    <Td className="max-sm:hidden">{W.kinds[kind]}</Td>
+                    <Td>{partValue(c.calc, c.default_value, main, show)}</Td>
+                    <Td className="text-right">
+                      <DialogForm
+                        action={updateComponent}
+                        button={W.change}
+                        small
+                        title={W.changePart(c.name)}
+                      >
+                        <input type="hidden" name="id" value={c.id} />
+                        <input type="hidden" name="calc" value={c.calc} />
+                        <FormField name="default_value" label={W.value} required>
+                          <Input
+                            inputMode="decimal"
+                            autoComplete="off"
+                            defaultValue={partInput(c.calc, c.default_value, main, country)}
+                          />
+                        </FormField>
+                        <FormField name="active" label={W.use} required>
+                          <Select defaultValue={c.active ? "true" : "false"}>
+                            <option value="true">{W.yes}</option>
+                            <option value="false">{W.no}</option>
+                          </Select>
+                        </FormField>
+                      </DialogForm>
                     </Td>
                   </tr>
-                ))}
-              </tbody>
-            </Table>
-          </TableScroll>
-        )}
-        <Section title="Add a component" id="add">
-          <ActionForm
-            action={createComponent}
-            aria-label="Add a pay component"
-            className="max-w-3xl rounded-xl border border-border bg-background p-5"
-          >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField
-                name="name"
-                label="Name"
-                required
-                hint="For example Transport allowance or Income tax"
-              >
-                <Input />
-              </FormField>
-              <FormField name="kind" label="Kind" required>
-                <Select defaultValue="">
-                  <option value="">Choose the kind</option>
-                  <option value="allowance">Allowance (added to pay)</option>
-                  <option value="deduction">Deduction (taken from pay)</option>
-                </Select>
-              </FormField>
-              <FormField name="calc" label="Worked out as" required>
-                <Select defaultValue="">
-                  <option value="">Choose how</option>
-                  <option value="fixed">A fixed amount</option>
-                  <option value="percent_of_base">A percent of base salary</option>
-                </Select>
-              </FormField>
-              <FormField name="default_value" label="Default amount or percent" required>
-                <Input inputMode="decimal" />
-              </FormField>
-            </div>
-            <label className="flex min-h-11 items-center gap-3">
-              <input type="checkbox" name="assign_all" value="yes" className="size-5" />
-              Add it to every active employee
-            </label>
-            <div>
-              <SubmitButton>Add component</SubmitButton>
-            </div>
-          </ActionForm>
-        </Section>
-      </div>
+                );
+              })}
+            </tbody>
+          </Table>
+        </TableScroll>
+      )}
     </>
   );
 }

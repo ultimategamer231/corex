@@ -1,38 +1,48 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { CARD } from "@/components/card";
+import { Card, CardHead } from "@/components/card";
 import { words } from "@/words";
 
 const W = words.setup;
+type Page = keyof typeof W.pages;
+const GROUPS: Record<keyof typeof W.groups, Page[]> = {
+  business: ["business", "people", "categories", "currencies"],
+  selling: ["documents", "pay", "taxes", "reminders", "selling"],
+  more: ["days"],
+};
 /** Only the Owner and an Admin may open these; the others are for the accountant too. */
-const MANAGERS_ONLY = ["documents", "reminders", "selling"];
+const MANAGERS_ONLY: Page[] = ["people", "documents", "reminders", "selling"];
 
-/** The settings pages of selling. */
+/** Every settings page, by what it is about. */
 export function SettingsLinks({ manager }: { manager: boolean }) {
   return (
-    <section aria-labelledby="selling-settings">
-      <h2 id="selling-settings" className="font-display text-[19px] font-bold">
-        {W.title}
-      </h2>
-      <p className="mt-1 mb-4 text-muted">{W.about}</p>
-      <ul className={`${CARD} max-w-3xl divide-y divide-border overflow-hidden`}>
-        {Object.entries(W.pages)
-          .filter(([name]) => manager || !MANAGERS_ONLY.includes(name))
-          .map(([name, [title, about]]) => (
-            <li key={name}>
-              <Link
-                href={`/settings/${name}`}
-                className="flex min-h-16 items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-surface sm:px-5"
-              >
-                <span>
-                  <span className="block font-semibold text-primary">{title}</span>
-                  <span className="block text-sm text-muted">{about}</span>
-                </span>
-                <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden="true" />
-              </Link>
-            </li>
-          ))}
-      </ul>
-    </section>
+    <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-2">
+      {(Object.keys(GROUPS) as (keyof typeof GROUPS)[]).map((group) => (
+        <Card key={group} aria-labelledby={`settings-${group}`}>
+          <CardHead id={`settings-${group}`} title={W.groups[group]} line />
+          <ul className="divide-y divide-border">
+            {GROUPS[group]
+              .filter((page) => manager || !MANAGERS_ONLY.includes(page))
+              .map((page) => {
+                const [title, about] = W.pages[page];
+                return (
+                  <li key={page}>
+                    <Link
+                      href={page === "days" ? "/day-totals" : `/settings/${page}`}
+                      className="flex min-h-[62px] items-center justify-between gap-4 px-4 py-2.5 transition-colors duration-100 hover:bg-surface sm:px-6"
+                    >
+                      <span>
+                        <span className="block font-semibold text-primary">{title}</span>
+                        <span className="block text-[15px] text-muted">{about}</span>
+                      </span>
+                      <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden="true" />
+                    </Link>
+                  </li>
+                );
+              })}
+          </ul>
+        </Card>
+      ))}
+    </div>
   );
 }

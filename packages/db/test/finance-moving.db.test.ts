@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { seededRandom } from "../src/demo/random.ts";
 import { day } from "../src/demo/seed.ts";
 import { loadMigrations, migrateSchema } from "../src/migrations.ts";
+import { checkReports } from "./finance-helpers.ts";
 import { seedOldFinance } from "./finance-old.ts";
 import {
   createTestUser,
@@ -73,6 +74,11 @@ describe("the demo of before the ledger", () => {
        where type <> 'transfer' group by type order by type`,
     );
     await b.move();
+    // The reports of the moved books are right from the first day (FIN-73 to FIN-82).
+    const [days] = await b.rows<{ first: string; last: string }>(
+      `select min(entry_date)::text as first, max(entry_date)::text as last from {s}.journal_lines`,
+    );
+    await checkReports(b, days?.first ?? "", days?.last ?? "");
   }, 240_000);
 
   it("keeps the balance of every account", async () => {

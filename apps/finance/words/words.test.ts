@@ -7,22 +7,6 @@ import { describe, expect, it } from "vitest";
 
 const APP = join(__dirname, "..");
 
-/**
- * Pages from before the new look. Each block moves the texts of the pages it rebuilds and
- * takes them off this list; it is empty when the first release is handed over.
- */
-const STILL_TO_MOVE = [
-  // F5
-  // F8
-  "app/(app)/reports",
-  "app/(app)/settings",
-  "app/(app)/payroll",
-  "components/charts.tsx",
-  "app/(app)/error.tsx",
-  "app/(app)/not-found.tsx",
-  "app/(app)/search-actions.ts",
-];
-
 const READ_ATTRIBUTES =
   /^(label|title|description|placeholder|hint|alt|aria-label|triggerLabel|confirmLabel|pendingLabel|text)$/;
 
@@ -75,12 +59,10 @@ export function textsIn(source: string): string[] {
 }
 
 describe("the words of the app", () => {
-  it("are all in words/, but for the pages that still move", () => {
-    const rest = [...files("app"), ...files("components")].filter(
-      (path) => !STILL_TO_MOVE.some((old) => path.startsWith(old)),
-    );
-    expect(rest.length).toBeGreaterThan(20);
-    const texts = rest.flatMap((path) =>
+  it("are all in words/", () => {
+    const all = [...files("app"), ...files("components")];
+    expect(all.length).toBeGreaterThan(20);
+    const texts = all.flatMap((path) =>
       textsIn(readFileSync(join(APP, path), "utf8")).map(
         (text) => `${relative(".", path)}: ${text}`,
       ),

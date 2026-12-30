@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/page-head";
 import { getBusiness } from "@/lib/business";
 import { getSettings } from "@/lib/org";
 import { MANAGER } from "@/lib/roles";
+import { loadCurrencies } from "@/lib/sale-form";
 import { requireRoles } from "@/lib/session";
 import { words } from "@/words";
 
@@ -13,7 +14,11 @@ export const metadata: Metadata = { title: W.add };
 
 export default async function NewAccountPage() {
   await requireRoles(MANAGER);
-  const [settings, business] = await Promise.all([getSettings(), getBusiness()]);
+  const [settings, business, currencies] = await Promise.all([
+    getSettings(),
+    getBusiness(),
+    loadCurrencies(),
+  ]);
   const main = business.main_currency;
   return (
     <>
@@ -25,7 +30,7 @@ export default async function NewAccountPage() {
       <AccountForm
         id={crypto.randomUUID()}
         main={main}
-        currencies={[...new Set<string>([main, ...settings.enabledCurrencies])]}
+        currencies={currencies}
         today={todayIso(settings.timezone)}
       />
     </>

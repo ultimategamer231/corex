@@ -1,0 +1,65 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Card } from "@/components/card";
+import { PageHeader } from "@/components/page-head";
+import { ReportChoices } from "@/components/report-choices";
+import { ReportSheet } from "@/components/report-view";
+import { loadAccounts } from "@/lib/finance";
+import { pageFrom } from "@/lib/pages";
+import { pageHref } from "@/lib/read-page";
+import { loadReport } from "@/lib/report/load";
+import { CHOICES, choicesOf, isReport, type ReportParams } from "@/lib/report-request";
+import { loadChart } from "@/lib/reports";
+import { MANAGER } from "@/lib/roles";
+import { requireRoles } from "@/lib/session";
+import { words } from "@/words";
+
+const W = words.reports;
+type Props = { params: Promise<{ report: string }>; searchParams: Promise<ReportParams> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { report } = await params;
+  return { title: isReport(report) ? W.names[report] : W.title };
+}
+
+export default async function ReportPage({ params, searchParams }: Props) {
+  const { supabase } = await requireRoles(MANAGER);
+  const [{ report }, query] = await Promise.all([params, searchParams]);
+  if (!isReport(report)) notFound();
+  const { account, of } = CHOICES[report];
+  const [{ request, sheet }, accounts] = await Promise.all([
+    loadReport(supabase, report, query),
+    account === "own"
+      ? loadAccounts(supabase)
+      : account === "any"
+        ? loadChart(supabase).then((all) =>
+            all.map((a) => ({ id: a.id, name: W.ledgerOf(a.code, a.name) })),
+          )
+        : [],
+  ]);
+  const choices = choicesOf(request);
+  return (
+    <>
+      <PageHeader
+        title={W.names[report]}
+        back={{ href: "/reports", label: W.title }}
+        description={W.hints[report]}
+      />
+      <ReportChoices request={request} accounts={accounts} />
+      {sheet ? (
+        <ReportSheet
+          sheet={sheet}
+          heading={W.names[report]}
+          files={pageHref(`/reports/${report}/export`, choices)(1)}
+          hrefFor={pageHref(`/reports/${report}`, choices)}
+          page={pageFrom(query.page)}
+          day={of === "day"}
+        />
+      ) : (
+        <Card className="p-6">
+          <p className="text-muted">{W.accountMissing}</p>
+        </Card>
+      )}
+    </>
+  );
+}

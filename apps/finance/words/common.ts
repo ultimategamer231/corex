@@ -13,6 +13,17 @@ export const buttons = {
 };
 
 /** The connection, in the top bar. */
+/** Pages that cannot be shown. */
+export const noPage = {
+  wrong: "Something went wrong",
+  wrongAbout:
+    "This page could not be loaded. Check your internet and try again. If it keeps happening, tell your administrator.",
+  again: "Try again",
+  missing: "Page not found",
+  missingAbout: "It does not exist, or your role may not see it.",
+  home: "Go to the start page",
+};
+
 export const status = {
   online: "Online",
   allSent: "Online, all sent",

@@ -9,6 +9,7 @@ import { loadAccounts, loadCategories, loadCounterparties, loadStaffMoney } from
 import { getSettings } from "./org";
 import { loadTaxes } from "./selling";
 import type { FinanceDb } from "./supabase";
+import { words } from "@/words";
 
 /** Where money can come from or go to. Money with staff only where it makes sense (FIN-72). */
 export async function loadPlaces(db: FinanceDb, staff: boolean): Promise<MoneyPlace[]> {
@@ -51,9 +52,27 @@ export async function loadFormBasics() {
   };
 }
 
+/**
+ * What money can also be for: money of the owner, a loan, something the business keeps. It is
+ * neither earned nor spent, and only the office sees it.
+ */
+async function loadOtherPlaces(db: FinanceDb) {
+  const data = rows(
+    await db
+      .from("chart_accounts")
+      .select("id, name, key, active")
+      .in("type", ["asset", "liability", "equity"])
+      .in("section", ["keep", "other", "loans", "owner"])
+      .order("code"),
+  );
+  const own = ["value_lost_so_far", "opening", "kept_profit"];
+  return data.filter((c) => !own.includes(c.key ?? ""));
+}
+
 export async function loadMoneyChoices(db: FinanceDb, kind: "in" | "out", keep: string[] = []) {
-  const [categories, contacts, taxes] = await Promise.all([
+  const [categories, others, contacts, taxes] = await Promise.all([
     loadCategories(db),
+    loadOtherPlaces(db),
     loadCounterparties(db),
     loadTaxes(db),
   ]);
@@ -61,7 +80,12 @@ export async function loadMoneyChoices(db: FinanceDb, kind: "in" | "out", keep: 
   return {
     categories: categories
       .filter((c) => c.type === wanted && (c.active || keep.includes(c.id)))
-      .map(({ id, name }): Choice => ({ id, name })),
+      .map(({ id, name }): Choice => ({ id, name }))
+      .concat(
+        others
+          .filter((c) => c.active || keep.includes(c.id))
+          .map(({ id, name }) => ({ id, name, group: words.money.notEarned })),
+      ),
     people: contacts
       .filter(
         (c) =>

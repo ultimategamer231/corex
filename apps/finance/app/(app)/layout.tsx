@@ -7,7 +7,8 @@ import { cookies } from "next/headers";
 import type * as React from "react";
 import { Frame } from "@/components/frame/frame";
 import { booksOnDevice, deviceSecret } from "@/lib/books/server";
-import { getBusiness } from "@/lib/business";
+import { KnownRates } from "@/components/money/rate-field";
+import { getBusiness, getRates } from "@/lib/business";
 import { demoInstance } from "@/lib/demo";
 import { loadWaitingWork } from "@/lib/home";
 import { getSettings } from "@/lib/org";
@@ -25,7 +26,12 @@ import { syncOutbox } from "./sync-actions";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { member } = await getSession();
   const { roles } = member;
-  const [settings, store] = await Promise.all([getSettings(), cookies(), getBusiness()]);
+  const [settings, store, , rates] = await Promise.all([
+    getSettings(),
+    cookies(),
+    getBusiness(),
+    getRates(),
+  ]);
   const view = viewFor(roles, store.get(VIEW_COOKIE)?.value);
   const demo = demoInstance();
   const account = demo?.accounts.find((a) => roles.includes(a.role));
@@ -90,7 +96,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           )
         }
       >
-        {children}
+        <KnownRates rates={rates}>{children}</KnownRates>
       </Frame>
     </>
   );

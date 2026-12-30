@@ -1,7 +1,8 @@
-import type { Cell, Period, ReportTable } from "@corex/product/report-table";
+import type { Period } from "@corex/product/report-table";
 import { rows, selectAll } from "@corex/product/queries";
 import { words } from "@/words";
 import { getShow } from "./business";
+import { fileName, money, type Sheet, some } from "./report/sheet";
 import type { FinanceDb } from "./supabase";
 
 const W = words.contacts;
@@ -41,13 +42,13 @@ export async function openFor(db: FinanceDb, ids: string[], side: Side = "custom
   return open;
 }
 
-/** Everything one customer or supplier was billed and paid, one table for each currency (FIN-29). */
+/** Everything one customer or supplier was billed and paid, one sheet for each currency (FIN-29). */
 export async function contactStatements(
   db: FinanceDb,
   contact: { id: string; name: string },
   side: Side,
   period: Period,
-): Promise<{ currency: string; table: ReportTable }[]> {
+): Promise<{ currency: string; sheet: Sheet }[]> {
   const show = await getShow();
   const lines = await selectAll((from, to) =>
     db
@@ -63,33 +64,53 @@ export async function contactStatements(
   );
   return [...new Set(lines.map((l) => l.currency))].map((currency) => {
     const all = lines.filter((l) => l.currency === currency);
-    const money = (minor: number): Cell => (minor ? { minor, currency } : "");
-    return {
+    const sum = (key: "charged" | "paid") => all.reduce((s, l) => s + Number(l[key]), 0);
+    const sheet: Sheet = {
+      slug: fileName(
+        `${side === "customer" ? "statement" : "supplier"} ${contact.name} ${currency}`,
+      ),
+      title: W.statementOf(contact.name, currency),
+      when: W.statementAbout(show.day(period.from), show.day(period.to)),
+      how: words.reports.inCurrency(currency),
       currency,
-      table: {
-        slug: `${side === "customer" ? "statement" : "supplier"}-${contact.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${currency.toLowerCase()}`,
-        title: W.statementOf(contact.name, currency),
-        subtitle: W.statementAbout(show.day(period.from), show.day(period.to)),
-        columns: [
-          { label: W.day },
-          { label: W.what },
-          { label: side === "customer" ? W.invoiced : W.billed, numeric: true },
-          { label: W.paid, numeric: true },
-          { label: W.open, numeric: true },
-        ],
-        rows: all.map((l) =>
-          l.line === 0
-            ? ["", W.before, "", "", { minor: Number(l.open), currency }]
-            : [
-                l.entry_date,
+      columns: [
+        { label: W.day, kind: "day" },
+        { label: W.what, kind: "text" },
+        { label: side === "customer" ? W.invoiced : W.billed, kind: "money", wide: true },
+        { label: W.paid, kind: "money", wide: true },
+        { label: W.open, kind: "money" },
+      ],
+      rows: all.map((l) =>
+        l.line === 0
+          ? {
+              look: "sum",
+              cells: [{ day: period.from }, W.before, null, null, money(Number(l.open))],
+            }
+          : {
+              look: "line",
+              cells: [
+                { day: l.entry_date },
                 l.what,
-                money(Number(l.charged)),
-                money(Number(l.paid)),
-                { minor: Number(l.open), currency },
+                some(Number(l.charged)),
+                some(Number(l.paid)),
+                money(Number(l.open)),
               ],
-        ),
-        total: ["", W.now, "", "", { minor: Number(all.at(-1)?.open ?? 0), currency }],
-      } satisfies ReportTable,
+            },
+      ),
+      foot: [
+        {
+          look: "result",
+          cells: [
+            { day: period.to },
+            W.now,
+            some(sum("charged")),
+            some(sum("paid")),
+            money(Number(all.at(-1)?.open ?? 0)),
+          ],
+        },
+      ],
+      list: true,
     };
+    return { currency, sheet };
   });
 }

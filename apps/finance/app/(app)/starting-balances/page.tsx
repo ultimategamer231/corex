@@ -6,8 +6,8 @@ import { Card } from "@/components/card";
 import { PageHeader } from "@/components/page-head";
 import { StartingForm } from "@/components/starting/starting-form";
 import { getBusiness, getShow } from "@/lib/business";
-import { getSettings } from "@/lib/org";
 import { MANAGER } from "@/lib/roles";
+import { loadCurrencies } from "@/lib/sale-form";
 import { requireRoles } from "@/lib/session";
 import { knownStart, loadStart, loadStartingAccounts } from "@/lib/starting-data";
 import { words } from "@/words";
@@ -19,10 +19,9 @@ export const metadata: Metadata = { title: W.title };
 /** Where the business stood on the first day of these books (FIN-13). */
 export default async function StartingBalancesPage() {
   const { supabase } = await requireRoles(MANAGER);
-  const [business, show, settings, start] = await Promise.all([
+  const [business, show, start] = await Promise.all([
     getBusiness(),
     getShow(),
-    getSettings(),
     loadStart(supabase),
   ]);
   const head = (
@@ -60,7 +59,8 @@ export default async function StartingBalancesPage() {
       </>
     );
   const main = business.main_currency;
-  const [accounts, known] = await Promise.all([
+  const [currencies, accounts, known] = await Promise.all([
+    loadCurrencies(),
     loadStartingAccounts(supabase),
     knownStart(supabase, { main, country: business.country }),
   ]);
@@ -76,7 +76,7 @@ export default async function StartingBalancesPage() {
         id={crypto.randomUUID()}
         accounts={accounts.offered.map(label)}
         opening={accounts.opening && label(accounts.opening)}
-        currencies={[...new Set<string>([main, ...settings.enabledCurrencies])]}
+        currencies={currencies}
         known={known}
         context={{
           main,

@@ -95,6 +95,9 @@ export const home = {
       ? "1 repeating document could not be made"
       : `${n} repeating documents could not be made`,
   stuckAbout: "See what is missing.",
+  days: (n: number) =>
+    n === 1 ? "1 day of another system waits" : `${n} days of other systems wait`,
+  daysAbout: "It is not in the books yet.",
   rateOf: (month: string) => `Exchange rate at the end of ${month}`,
   rateAbout: "Your foreign money needs it.",
   staffHold: (n: number) =>

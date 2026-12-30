@@ -1,0 +1,67 @@
+# Checklist for a real accountant, before a client files with it
+
+For Corex Accounting & Finance Management. One hour, once for each country, and again when a law changes. The builder of this system is not a licensed accountant, so tax and payroll must be checked by somebody who is.
+
+Use the demo, or a client's system before the first entry. Say yes or no, and write down what is wrong.
+
+## Any country
+
+**Set up (10 minutes)**
+
+- [ ] The main currency is the one the books must be kept in.
+- [ ] The business year starts in the right month.
+- [ ] The chart of accounts has what the client needs. An account can be added or get another name.
+- [ ] The starting balances are the same as the closing balances of the last books, on the same day.
+
+**Invoices (10 minutes)**
+
+- [ ] The invoice shows everything the law asks for: name, address and tax number of both, number, date, tax for each percentage.
+- [ ] The law allows invoices with these numbers, and allows them to be made without internet.
+- [ ] The tax office does not ask that every invoice goes through its own system or device. If it does, this system does not cover that yet.
+- [ ] A credit note is the right way to take back an invoice.
+
+**Sales tax (15 minutes)**
+
+- [ ] Each percentage and its first day are right. Look it up at the tax office, not in this system.
+- [ ] Tax counts on the right day: when the invoice is sent, or when it is paid.
+- [ ] Tax that may not be claimed back is set that way.
+- [ ] The return is due every month, quarter or year, as set.
+- [ ] The currency of the return and the exchange rate for it are right.
+- [ ] Take one finished period. Add up the invoices and bills by hand. The page "Sales tax" shows the same.
+- [ ] If more was paid than collected: it may be carried to the next return, or asked back.
+- [ ] A deposit has no tax until its invoice is written. Is that right here?
+
+**Payroll (15 minutes)**
+
+- [ ] The system keeps back what somebody set under "Allowances and deductions": a fixed amount or a percentage of the salary. It does not know income tax tables yet. They come with a later release.
+- [ ] Until then: work out the income tax of three employees by hand (low, middle and high salary) and compare with the payslips. If a percentage does not match, do not use payroll for filing.
+- [ ] What the employer pays on top, such as social security, is written down as a cost by hand.
+
+**Reports (10 minutes)**
+
+- [ ] The trial balance has two equal sides.
+- [ ] Profit and loss and balance sheet have a form the tax office and the bank accept.
+- [ ] "Whom we owe" and "Who owes us" match three real accounts.
+
+## Liberia
+
+What was found on 30 December 2026. None of it is certain enough to file with.
+
+- [ ] **GST is 13%** since 1 May 2026, before that 12%. Confirm it, and what has no tax.
+- [ ] **VAT replaces GST.** Most sources say on 1 January 2027, one says 1 July 2027. Confirm the day and the percentage before the first invoice with VAT.
+- [ ] **The day a return is due.** No official source was found.
+- [ ] **Electronic invoices and devices.** They are being given to selected businesses. Ask the Liberia Revenue Authority whether this client must have one.
+- [ ] **Two currencies.** Which rate counts for the return, of which bank, on which day?
+- [ ] **Income tax and social security** with the tables of the year, when the salary is in US dollars.
+
+## Another country
+
+The system says to the client: "Corex has not checked the rules of this country. Ask your accountant if invoices must go through the tax office."
+
+- [ ] Go through "Any country" above with somebody licensed there.
+- [ ] Some countries have a fixed chart of accounts for everybody, as many French-speaking countries do. This system does not offer it.
+
+## At the end
+
+- [ ] Name, license number, country and date of the accountant are written down by the owner of Corex, not in this file.
+- [ ] What was wrong is sent to Claude, with one example for each point.

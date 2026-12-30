@@ -254,6 +254,19 @@ begin
 end;
 $$;
 
+-- Internal: what money can be for. Staff choose from the everyday list. The office can also write down what
+-- is neither earned nor spent: money of the owner, a loan, or something the business keeps.
+create function {{schema}}.fits_money(p_account_id uuid, p_kind text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from {{schema}}.chart_accounts c where c.id = p_account_id and c.active and case
+      when c.type in ('income', 'cost') then c.type = case p_kind when 'in' then 'income' else 'cost' end
+        and (c.everyday or (select auth.uid()) is null or {{schema}}.is_finance_manager())
+      else c.section in ('keep', 'other', 'loans', 'owner')
+        and coalesce(c.key, '') not in ('value_lost_so_far', 'opening', 'kept_profit')
+        and ((select auth.uid()) is null or {{schema}}.is_finance_manager()) end);
+$$;
+
 -- Money in or out, entered by hand (FIN-01). `p_parts`: [{account, amount, memo, tax, tax_amount, claim}],
 -- which make the amount together. A tax is inside the amount: `tax_amount` is what the receipt says, and
 -- `claim` how many percent of it may be claimed back. The same id with the same details is saved once; with other details it
@@ -271,7 +284,6 @@ declare
   v_account {{schema}}.accounts;
   v_rate record;
   v_base bigint;
-  v_bad record;
 begin
   perform {{schema}}.require_role(array['owner', 'admin', 'accountant', 'staff']);
   if p_kind not in ('in', 'out') or p_kind is null then
@@ -316,14 +328,8 @@ begin
       or coalesce((p ->> 'claim')::numeric, 100) not between 0 and 100) then
     raise exception 'The tax of this entry is not right' using errcode = '23514';
   end if;
-  select c.type, c.active, c.everyday into v_bad
-  from jsonb_array_elements(p_parts) p
-  left join {{schema}}.chart_accounts c on c.id = (p ->> 'account')::uuid
-  where c.id is null or not c.active or c.type <> case p_kind when 'in' then 'income' else 'cost' end
-    -- Staff choose from the everyday list only.
-    or (not c.everyday and (select auth.uid()) is not null and not {{schema}}.is_finance_manager())
-  limit 1;
-  if found then
+  if exists (select 1 from jsonb_array_elements(p_parts) p
+    where not {{schema}}.fits_money((p ->> 'account')::uuid, p_kind)) then
     raise exception '%', case p_kind when 'in' then 'Choose an income category'
       else 'Choose a cost category' end using errcode = '23514';
   end if;

@@ -5,6 +5,8 @@ import { productEnv } from "@corex/product/env";
 import { pdfResponse } from "@corex/product/pdf";
 import { rows } from "@corex/product/queries";
 import type { DocumentKind, SalesDocument } from "./document";
+import { loadLook } from "./look";
+import { letterhead } from "./org";
 import { fileName, paperFor } from "./paper";
 import { PAPER_FONTS } from "./paper-fonts";
 import { type FinanceDb, getAdminSupabase } from "./supabase";
@@ -44,6 +46,21 @@ export function pictureType(bytes: Uint8Array): "image/png" | "image/jpeg" | nul
   const starts = (...signs: number[]) => signs.every((sign, i) => bytes[i] === sign);
   if (starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return "image/png";
   return starts(0xff, 0xd8, 0xff) ? "image/jpeg" : null;
+}
+
+/** The business at the top of a report or payslip. */
+export async function loadSeller(db: FinanceDb) {
+  const [org, look, logo] = await Promise.all([
+    letterhead(),
+    loadLook(db),
+    db
+      .from("settings")
+      .select("logo_path")
+      .maybeSingle()
+      .then(({ data }) => logoData(data?.logo_path ?? null)),
+  ]);
+  const lines = [org.address, [org.phone, org.email].filter(Boolean).join("  ·  ")];
+  return { name: org.orgName, lines: lines.filter((l): l is string => Boolean(l)), logo, look };
 }
 
 export const loadPaper = async (doc: SalesDocument) =>

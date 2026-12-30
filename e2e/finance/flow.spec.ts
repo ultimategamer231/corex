@@ -47,11 +47,10 @@ async function record(
 }
 
 async function statementClosing(page: Page, account: string): Promise<string> {
-  await open(page, "/reports");
-  const form = page.getByRole("form", { name: "Choose a report" });
-  await form.getByLabel("Report").selectOption({ label: "Account statement" });
-  await form.getByLabel("Account (for statements)").selectOption({ label: account });
-  const row = page.getByRole("row", { name: /Closing balance/ });
+  await open(page, "/reports/account");
+  await page.getByLabel("Account", { exact: true }).selectOption({ label: account });
+  await expect(page.getByRole("heading", { name: `Statement of ${account}` })).toBeVisible();
+  const row = page.getByRole("row", { name: /Balance after/ });
   await expect(row).toBeVisible();
   return (await row.getByRole("cell").last().textContent()) ?? "";
 }
@@ -147,20 +146,20 @@ test("payroll is prepared, approved by the Owner and marked paid", async ({ page
   await signInAs(page, "owner");
   await open(page, "/payroll");
   await page.getByRole("button", { name: "Prepare payroll" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /^Payroll: / })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Payroll of / })).toBeVisible();
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("row", { name: /Korpo Wleh/ })).toContainText("US$486.50");
   await confirm(page, "Approve payroll", "Approve payroll");
-  await expect(page.getByText("Approved", { exact: true })).toBeVisible();
+  await expect(page.getByText("To pay", { exact: true })).toBeVisible();
 
-  const pay = page.getByRole("form", { name: "Mark payroll as paid" });
+  const pay = page.getByRole("form", { name: "Mark as paid" });
   await pay.getByLabel("Pay USD salaries from").selectOption({ label: "Bank account (USD)" });
   await pay.getByLabel("Pay LRD salaries from").selectOption({ label: "Mobile money (LRD)" });
   await pay.getByRole("button", { name: "Mark as paid" }).click();
-  await expect(page.getByText(/^Paid \d/)).toBeVisible();
+  await expect(page.getByText(/^Paid on \d/)).toBeVisible();
   await expect(page.getByText("Paid", { exact: true })).toBeVisible();
   const slip = await page.request.get(
-    (await page.getByRole("link", { name: "Payslip for Korpo Wleh" }).getAttribute("href")) ?? "",
+    (await page.getByRole("link", { name: "Payslip of Korpo Wleh" }).getAttribute("href")) ?? "",
   );
   expect(slip.headers()["content-type"]).toBe("application/pdf");
 });
@@ -170,8 +169,8 @@ test("reports show the expected totals and export them", async ({ page }) => {
   // Paying payroll recorded one salary expense per currency.
   await open(page, "/transactions?type=expense");
   await expect(page.getByText(/^Payroll .* \(1 payslip\)$/)).toHaveCount(2);
-  expect(await statementClosing(page, "E2E Cash")).toBe("US$280.00");
-  expect(await statementClosing(page, "E2E Bank")).toBe("US$300.00");
+  expect(await statementClosing(page, "E2E Cash")).toBe("280.00");
+  expect(await statementClosing(page, "E2E Bank")).toBe("300.00");
   const excel = await page.request.get(
     (await page.getByRole("link", { name: "Download Excel" }).getAttribute("href")) ?? "",
   );
@@ -181,8 +180,8 @@ test("reports show the expected totals and export them", async ({ page }) => {
   );
   expect(pdf.headers()["content-type"]).toBe("application/pdf");
 
-  await open(page, "/reports?report=payroll");
-  await expect(page.getByRole("row", { name: /Total USD/ })).toContainText("US$486.50");
+  await open(page, "/reports/payroll");
+  await expect(page.getByRole("row", { name: /Total USD/ })).toContainText("486.50");
 });
 
 test("Staff record entries but cannot reach payroll, reports or exports (FIN-07)", async ({
@@ -197,7 +196,13 @@ test("Staff record entries but cannot reach payroll, reports or exports (FIN-07)
     account: "Cash box",
     category: "Office supplies",
   });
-  for (const path of ["/payroll", "/reports", "/reports/export?format=xlsx", "/settings"]) {
+  for (const path of [
+    "/payroll",
+    "/reports",
+    "/reports/profit",
+    "/reports/profit/export?format=xlsx",
+    "/settings",
+  ]) {
     expect((await page.request.get(path)).status(), path).toBe(404);
   }
   await open(page, "/transactions");

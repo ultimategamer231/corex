@@ -10,6 +10,7 @@ import type { FormState } from "@corex/product/form-state";
 import { isLeaving } from "@corex/product/leaving";
 import type * as React from "react";
 import { OFFLINE_FORMS, type OfflineFormName } from "@/lib/offline-forms";
+import { RATE_CHECK } from "@/lib/rates";
 import { words } from "@/words";
 import { Working } from "./spinner";
 
@@ -21,6 +22,8 @@ type Save = (previous: FormState, data: FormData) => Promise<FormState>;
 const keeping =
   (save: Save): Save =>
   async (previous, data) => {
+    if (data.getAll(RATE_CHECK).includes("ask"))
+      return { status: "error", message: words.money.rateAsk };
     try {
       return await save(previous, data);
     } catch (error) {

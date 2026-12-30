@@ -519,6 +519,18 @@ One message is one shop on one day:
 - **Once for each `system`, `shop`, `day` and `currency`.** The same message again changes nothing. Other figures for the same day are refused, unless `revision` is one higher. Then the first booking is reversed and the new one is booked, and both stay visible.
 - **A day in a closed month** waits under "Needs attention".
 - The first time, the accountant chooses which account each `group`, `name` and `tax_code` belongs to. Until then the day waits.
+- **`received` way `credit`** is what customers still have to pay the shop. When they pay later, that day has the money as `cash`, `mobile_money`, `card` or `bank`, and the same amount as `credit` with a minus.
+- **A shop with two currencies** gets one line for each currency in Finance, and the accounts are chosen for each.
+- **`cost_of_goods_minor`** is booked only when the client switched it on for this shop.
+
+How it is sent:
+
+- **`POST /api/day-totals`** on the address of the client's Finance, with the header `Authorization: Bearer <key>`. The key is the setting `DAY_TOTALS_SECRET` of that Finance, at least 24 characters. At most 200 kB.
+- **200** with `{ "ok": true, "id", "status": "booked" | "waiting", "repeated": true | false }`. "waiting" is a good answer: the day is safe, and the accountant decides.
+- **401** the key is missing or wrong. **403** the subscription ended, and nothing new is taken. **400** not JSON. **413** too long.
+- **422** the message is wrong, with `message` and, when it does not add up, `difference`. Sending it again does not help.
+- **409** this day is here with other figures. The answer has the `revision` that is here; a correction has one more.
+- No answer, or 500: send the same message again later. It never counts twice.
 
 ## Payroll with a yearly table
 
@@ -582,7 +594,7 @@ Each block ends with tests, a check for faults and a push. The database rules co
 - [x] **F5. Selling:** items, quotes, invoices, tax lines, discounts, deposits, credit notes, refunds, PDF with the client's look, private link, how to pay, "I have paid", WhatsApp, the place for a tax office number. FIN-18 to 21, 87 to 89, 91, 96. The owner decided on 30 December 2026 not to wait for an accountant; the answers are added when they come
 - [x] **F6. Repeating, reminders and bills,** also customs bills, emails with the PDF, paying suppliers, credit with a supplier, open bills in the starting balances. FIN-22 to 24, 66
 - [x] **F7. Sales tax:** settings, the start for Liberia, tax that is not claimable, tax due on payment, carried or asked back, a return in another currency, summary, filed. FIN-25, 26, 67 to 70, 92
-- [ ] **F8. Reports, and release 1:** all reports of Basic, both bases, compare, open every number, PDF and Excel, totals from other systems. Then the demo with its story and tours, the test year, a security audit and the handover. FIN-30, 31, 73 to 82, 84, 90
+- [x] **F8. Reports, and release 1:** all reports of Basic, both bases, compare, open every number, PDF and Excel, totals from other systems. Then the demo with its story and tours, the test year, a security audit and the handover. FIN-30, 31, 73 to 82, 84, 90
 
 Without internet, people go on working as today until release 2: new money in and out, with a photo. The new way is there and tested, but switched off.
 

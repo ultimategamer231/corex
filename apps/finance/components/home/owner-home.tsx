@@ -7,7 +7,7 @@ import { Table, Td, Th } from "@/components/table";
 import { loadAccounts } from "@/lib/finance";
 import { type Business, getShow } from "@/lib/business";
 import { loadOwnerHome, loadWaitingWork } from "@/lib/home";
-import { profitBy } from "@/lib/reports";
+import { profitBy } from "@/lib/report/profit";
 import { hasAnyRole, OWNER } from "@/lib/roles";
 import { scaleFor } from "@/lib/scale";
 import type { Session } from "@/lib/session";
@@ -85,7 +85,12 @@ export async function OwnerHomePage({
   // Profit of the last whole month beside the one before it.
   const month = before(`${home.today.slice(0, 7)}-01`);
   const earlier = before(month);
-  const lines = await profitBy(supabase, { from: earlier, to: lastDay(month) }, ["month"]);
+  const lines = await profitBy(
+    supabase,
+    { from: earlier, to: lastDay(month) },
+    ["month"],
+    business.report_basis,
+  );
   const profitOf = (m: string) =>
     lines
       .filter((l) => l.month?.slice(0, 7) === m.slice(0, 7))
@@ -164,7 +169,7 @@ export async function OwnerHomePage({
                           show.monthName(earlier),
                         )}{" "}
                     <Link
-                      href={`/reports?report=categories&from=${month}&to=${lastDay(month)}`}
+                      href={`/reports/profit?period=own&from=${month}&to=${lastDay(month)}&compare=before`}
                       className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-[3px]"
                     >
                       {W.seeWhy}

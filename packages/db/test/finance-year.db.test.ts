@@ -1,0 +1,599 @@
+// The accountant's test of Corex Finance: one whole year of a small shop, worked out by hand before the
+// first report was written. Two currencies, sales tax, part payments, a credit note, a loan, payroll, a
+// corrected entry and two tax returns. Every report must give these figures to the cent. FIN-30, FIN-31,
+// FIN-73 to FIN-84.
+//
+// By hand, in US dollars (LRD at the rate of the day: 200 in January and March, 250 on 31 March, 220 in
+// April and August, 240 in October, 200 on 31 December):
+//
+//   Start: bank 5,000; cash L$400,000 = 2,000; Sinkor Bakery owes 1,000; equipment 3,000;
+//          Waterside Wholesale gets 600; the rest, 10,400, is the owner's.
+//   Bank:  5,000 + 1,000 - 600 + 2,000 - 1,320 - 500 + 440 + 220 - 500 - 5 + 1,500 - 530 - 400 - 350 - 632 = 5,323
+//   Cash:  L$400,000 + 110,000 + 110,000 - 48,000 = L$572,000, worth 2,860 on 31 December
+//   Sales: 500 - 100 + 1,000 + 1,300 + 200 = 2,900
+//   Costs: goods 800, rent 350, interest 30, salaries 632 + 200 = 832, fee 5 = 2,017
+//   Rates: cash 2,860 - (2,000 + 500 + 500 - 200) = 60; Buchanan paid 500 for what was worth 550 = -50
+//   Tax:   January to June 50 + 100 - 10 collected, 120 + 80 paid = 60 left over;
+//          July to December 20 + 130 collected, less the 60 = 90 to hand over
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { type Business, checkReports, openBusiness, type Person } from "./finance-helpers.ts";
+
+let b: Business;
+let bank = "";
+let cash = "";
+let gst = "";
+let rice = "";
+let sinkor = "";
+let buchanan = "";
+let waterside = "";
+const account: Record<string, string> = {};
+const documents: Record<string, string> = {};
+
+const usd = (amount: number) => Math.round(amount * 100);
+
+async function invoice(
+  name: string,
+  customer: string,
+  date: string,
+  due: string,
+  line: { price: number; quantity?: number; item?: string },
+  o: { currency?: string; rate?: number } = {},
+) {
+  const id = randomUUID();
+  documents[name] = id;
+  await b.call("accountant", "save_sales_invoice", [
+    id,
+    customer,
+    o.currency ?? "USD",
+    due,
+    null,
+    [{ description: "Rice", quantity: 1, account: account.sales, tax: gst, ...line }],
+  ]);
+  await b.call("accountant", "issue_sales_invoice", [id, date, o.rate ?? null, true]);
+}
+async function bill(name: string, date: string, due: string, price: number, on: string) {
+  const id = randomUUID();
+  documents[name] = id;
+  await b.call("accountant", "save_bill", [
+    id,
+    {
+      contact: waterside,
+      currency: "USD",
+      date,
+      due,
+      lines: [{ description: name, quantity: 1, price, account: on, tax: gst }],
+    },
+  ]);
+  await b.call("accountant", "book_bill", [id, true]);
+}
+const receive = (id: string, amount: number, date: string, to = bank, rate: number | null = null) =>
+  b.call("accountant", "record_sales_payment", [
+    randomUUID(),
+    id,
+    amount,
+    "bank",
+    to,
+    date,
+    null,
+    rate,
+    true,
+  ]);
+const pay = (id: string, amount: number, date: string) =>
+  b.call("accountant", "pay_supplier", [
+    randomUUID(),
+    waterside,
+    amount,
+    "bank",
+    bank,
+    date,
+    [{ bill: id, amount }],
+  ]);
+const money = async (kind: "in" | "out", date: string, parts: [string, number, object?][]) => {
+  const id = randomUUID();
+  await b.call("accountant", "record_money", [
+    id,
+    kind,
+    date,
+    bank,
+    parts.reduce((sum, p) => sum + p[1], 0),
+    parts.map(([on, amount, more]) => ({ account: on, amount, ...more })),
+  ]);
+  return id;
+};
+
+beforeAll(async () => {
+  b = await openBusiness("t_fin_year");
+  for (const key of [
+    "sales",
+    "customers",
+    "suppliers",
+    "equipment",
+    "owner_in",
+    "owner_out",
+    "loans",
+    "interest_paid",
+    "goods_sold",
+    "salaries",
+  ])
+    account[key] = await b.account(key);
+  account.rent = await b.value(`select id from {s}.chart_accounts where name = 'Rent'`);
+  await b.call("owner", "use_currency", ["LRD", true]);
+  bank = randomUUID();
+  cash = randomUUID();
+  await b.call("owner", "add_money_account", [bank, "Bank", "bank", "USD", 0, "2026-01-01"]);
+  await b.call("owner", "add_money_account", [cash, "Cash LRD", "cash", "LRD", 0, "2026-01-01"]);
+  gst = randomUUID();
+  await b.call("owner", "save_tax", [gst, "GST", 10, null]);
+  await b.call("accountant", "save_tax_setup", [6, 1, "2026-01-01", "USD", 21, "carry"]);
+  rice = randomUUID();
+  await b.call("accountant", "save_item", [
+    rice,
+    "Bag of rice",
+    null,
+    null,
+    "USD",
+    5_000,
+    gst,
+    null,
+  ]);
+
+  await b.call("accountant", "book_starting_balances", [
+    randomUUID(),
+    [
+      { account: bank, debit: usd(5_000) },
+      { account: cash, currency: "LRD", debit: usd(400_000), base: usd(2_000) },
+      { account: account.customers, debit: usd(1_000) },
+      { account: account.equipment, debit: usd(3_000) },
+      { account: account.suppliers, credit: usd(600) },
+      { account: account.owner_in, credit: usd(10_400) },
+    ],
+    [
+      {
+        name: "Sinkor Bakery",
+        number: "OLD-1",
+        date: "2025-11-20",
+        due: "2025-12-20",
+        amount: usd(1_000),
+      },
+    ],
+    [
+      {
+        name: "Waterside Wholesale",
+        number: "S-9",
+        date: "2025-12-10",
+        due: "2026-01-09",
+        amount: usd(600),
+      },
+    ],
+  ]);
+  const contact = (name: string) =>
+    b.value(`select id from {s}.counterparties where name = $1`, [name]);
+  sinkor = await contact("Sinkor Bakery");
+  waterside = await contact("Waterside Wholesale");
+  buchanan = await b.value(
+    `insert into {s}.counterparties (name, type) values ('Buchanan Fishing', 'customer') returning id`,
+  );
+  const oldInvoice = await b.value(`select id from {s}.sales_invoices where old_number = 'OLD-1'`);
+  const oldBill = await b.value(`select id from {s}.bills where number = 'S-9'`);
+
+  await invoice("first", sinkor, "2026-01-10", "2026-02-09", {
+    price: usd(50),
+    quantity: 10,
+    item: rice,
+  });
+  await receive(oldInvoice, usd(1_000), "2026-01-20");
+  await pay(oldBill, usd(600), "2026-01-25");
+  await money("in", "2026-02-05", [[account.owner_in ?? "", usd(2_000)]]);
+  await bill("Generator", "2026-02-12", "2026-03-14", usd(1_200), account.equipment ?? "");
+  await pay(documents.Generator ?? "", usd(1_320), "2026-03-01");
+  await bill("Goods", "2026-03-03", "2026-04-02", usd(800), account.goods_sold ?? "");
+  await invoice(
+    "second",
+    buchanan,
+    "2026-03-15",
+    "2026-04-14",
+    { price: usd(200_000) },
+    { currency: "LRD", rate: 200 },
+  );
+  await pay(documents.Goods ?? "", usd(500), "2026-03-20");
+  await b.call("accountant", "value_month", ["2026-03-01", { LRD: { rate: 250, divides: true } }]);
+  await receive(documents.second ?? "", usd(110_000), "2026-04-10", cash, 220);
+  await b.call("accountant", "credit_invoice", [
+    randomUUID(),
+    documents.first,
+    "2026-05-05",
+    "Two bags were wet",
+    [
+      {
+        line: await b.value(`select id from {s}.sales_lines where invoice_id = $1`, [
+          documents.first,
+        ]),
+        quantity: 2,
+        amount: usd(110),
+      },
+    ],
+  ]);
+  await receive(documents.first ?? "", usd(440), "2026-05-20");
+  const rent = await money("out", "2026-06-30", [[account.rent ?? "", usd(300)]]);
+  await b.call("accountant", "file_tax_return", [randomUUID(), { to: "2026-06-30" }]);
+  await money("in", "2026-07-01", [[account.sales ?? "", usd(220), { tax: gst }]]);
+  await b.call("accountant", "move_money", [
+    randomUUID(),
+    "2026-08-10",
+    bank,
+    cash,
+    usd(500),
+    null,
+    null,
+    false,
+    usd(110_000),
+    usd(5),
+  ]);
+  await money("in", "2026-09-01", [[account.loans ?? "", usd(1_500)]]);
+
+  const employee = (number: string, salary: number, currency: string) =>
+    b.value(
+      `insert into {s}.employees (first_name, last_name, employee_number, start_date, base_salary_minor, currency)
+       values ('Musu', 'Test', $1, '2025-01-01', $2, $3) returning id`,
+      [number, salary, currency],
+    );
+  const [inUsd, inLrd] = [
+    await employee("E1", usd(600), "USD"),
+    await employee("E2", usd(50_000), "LRD"),
+  ];
+  const component = (name: string, kind: string, calc: string, value: number) =>
+    b.value(
+      `insert into {s}.pay_components (name, kind, calc, default_value) values ($1, $2, $3, $4) returning id`,
+      [name, kind, calc, value],
+    );
+  const transport = await component("Transport", "allowance", "fixed", usd(50));
+  const pension = await component("Pension", "deduction", "percent_of_base", 3);
+  await b.rows(
+    `insert into {s}.employee_components (employee_id, pay_component_id, value)
+     values ($1, $3, null), ($1, $4, null), ($2, $4, 4)`,
+    [inUsd, inLrd, transport, pension],
+  );
+  const run = await b.call("accountant", "prepare_payroll_run", ["2026-10-01"]);
+  await b.call("owner", "approve_payroll_run", [run]);
+  await b.call("owner", "pay_payroll_run", [
+    run,
+    "2026-10-30",
+    account.salaries,
+    { USD: bank, LRD: cash },
+    { LRD: { rate: 240, divides: true } },
+  ]);
+
+  await invoice("third", sinkor, "2026-11-15", "2026-12-15", {
+    price: usd(65),
+    quantity: 20,
+    item: rice,
+  });
+  await money("out", "2026-11-20", [[account.owner_out ?? "", usd(400)]]);
+  await money("out", "2026-12-01", [
+    [account.loans ?? "", usd(500)],
+    [account.interest_paid ?? "", usd(30)],
+  ]);
+  // The rent of June was 350, not 300.
+  await b.call("accountant", "correct_money", [
+    rent,
+    "The rent was 350",
+    {
+      id: randomUUID(),
+      kind: "out",
+      date: "2026-06-30",
+      account: bank,
+      amount: usd(350),
+      parts: [{ account: account.rent, amount: usd(350) }],
+    },
+  ]);
+  await b.call("accountant", "value_month", ["2026-12-01", { LRD: { rate: 200, divides: true } }]);
+  const second = randomUUID();
+  await b.call("accountant", "file_tax_return", [second, { to: "2026-12-31" }]);
+  await money("in", "2027-01-05", [[account.sales ?? "", usd(110), { tax: gst }]]);
+  await b.call("accountant", "pay_tax", [randomUUID(), second, bank, usd(90), "2027-01-10"]);
+}, 60_000);
+afterAll(() => b.close());
+
+/** A report with the names of its accounts, amounts in whole money. */
+async function figures(call: string, who: Person = "accountant") {
+  const rows = await b.as(who, (tx) =>
+    tx.unsafe<{ name: string; amount: number }[]>(
+      `select c.name, (x.amount / 100.0)::float as amount from ${b.s}.${call} x (account_id, amount)
+       join ${b.s}.chart_accounts c on c.id = x.account_id`,
+    ),
+  );
+  return Object.fromEntries(rows.map((r) => [r.name, r.amount]));
+}
+const list = async <T extends object>(query: string, who: Person = "accountant") =>
+  (await b.as(who, (tx) => tx.unsafe(query.replaceAll("{s}", b.s)))) as unknown as T[];
+
+describe("FIN-73 profit and loss", () => {
+  it("counts invoices and bills when they are sent", async () => {
+    expect(await figures("profit_and_loss('2026-01-01', '2026-12-31', 'billed')")).toEqual({
+      Sales: 2_900,
+      "Exchange rate gains and losses": 10,
+      "Cost of goods sold": 800,
+      Rent: 350,
+      Salaries: 832,
+      "Bank and mobile money fees": 5,
+      "Interest paid": 30,
+    });
+  });
+  it("gives the first three months, with the worth of the open invoice at that day", async () => {
+    // Cash fell from 2,000 to 1,600 and the invoice of Buchanan from 1,100 to 880.
+    expect(await figures("profit_and_loss('2026-01-01', '2026-03-31', 'billed')")).toEqual({
+      Sales: 1_500,
+      "Exchange rate gains and losses": -620,
+      "Cost of goods sold": 800,
+    });
+  });
+  it("counts money when it moves (FIN-31)", async () => {
+    // Sales 1,000 + 400 + 500 / 1.1 + 200; goods 500 / 1.1; what was still owed to Waterside 600.
+    expect(await figures("profit_and_loss('2026-01-01', '2026-12-31', 'paid')")).toEqual({
+      Sales: 2_054.55,
+      "Exchange rate gains and losses": 60,
+      "Cost of goods sold": 454.55,
+      "Other costs": 600,
+      Rent: 350,
+      Salaries: 832,
+      "Bank and mobile money fees": 5,
+      "Interest paid": 30,
+    });
+  });
+  it("says why the two are not the same (FIN-31)", async () => {
+    const [row] = await list(`select * from {s}.basis_difference('2026-01-01', '2026-12-31')`);
+    expect(row).toEqual({
+      billed: "89300",
+      paid: "-15700",
+      invoices_billed: "270000",
+      invoices_paid: "185455",
+      bills_billed: "80000",
+      bills_paid: "105455",
+      rates: "-5000",
+    });
+  });
+});
+
+describe("FIN-74 balance sheet", () => {
+  const sheet = (day: string) => figures(`balances_on('${day}')`);
+  it("gives the last day of the year", async () => {
+    expect(await sheet("2026-12-31")).toEqual({
+      Bank: 5_323,
+      "Cash LRD": 2_860,
+      "Customers who owe us": 1_980,
+      "Equipment and furniture": 4_200,
+      "Suppliers we owe": -380,
+      "Tax to hand over": -90,
+      Loans: -1_000,
+      "Money put in by the owner": -12_400,
+      "Taken out for private use": 400,
+      Sales: -2_900,
+      "Exchange rate gains and losses": -10,
+      "Cost of goods sold": 800,
+      Rent: 350,
+      Salaries: 832,
+      "Bank and mobile money fees": 5,
+      "Interest paid": 30,
+    });
+  });
+  it("gives a day in the past, as it was worth then", async () => {
+    expect(await sheet("2026-03-31")).toEqual({
+      Bank: 5_580,
+      "Cash LRD": 1_600,
+      "Customers who owe us": 1_430,
+      "Equipment and furniture": 4_200,
+      "Tax paid on purchases": 200,
+      "Tax collected on sales": -150,
+      "Suppliers we owe": -380,
+      "Money put in by the owner": -12_400,
+      Sales: -1_500,
+      "Exchange rate gains and losses": 620,
+      "Cost of goods sold": 800,
+    });
+  });
+  it("starts the new year with the profit of the last one kept", async () => {
+    expect(await sheet("2027-01-15")).toEqual({
+      Bank: 5_343,
+      "Cash LRD": 2_860,
+      "Customers who owe us": 1_980,
+      "Equipment and furniture": 4_200,
+      "Suppliers we owe": -380,
+      "Tax collected on sales": -10,
+      Loans: -1_000,
+      "Money put in by the owner": -12_400,
+      "Taken out for private use": 400,
+      "Profit kept from earlier years": -893,
+      Sales: -100,
+    });
+  });
+  it("is in balance on every day, and agrees with the other reports", async () => {
+    await checkReports(b, "2026-01-01", "2027-01-15");
+  });
+});
+
+describe("FIN-75 cash flow", () => {
+  it("ends at the change of all cash, bank and mobile money", async () => {
+    const rows = await list<{ part: string; name: string; amount: number }>(
+      `select x.part, c.name, (x.amount / 100.0)::float as amount from {s}.cash_flow('2026-01-01', '2026-12-31') x
+       join {s}.chart_accounts c on c.id = x.account_id`,
+    );
+    const parts: Record<string, Record<string, number>> = {};
+    for (const r of rows) (parts[r.part] ??= {})[r.name] = r.amount;
+    expect(parts).toEqual({
+      start: {
+        "Customers who owe us": -1_000,
+        "Equipment and furniture": -3_000,
+        "Suppliers we owe": 600,
+        "Money put in by the owner": 10_400,
+      },
+      daily: {
+        // 1,000 + 440 + 500, what really came for the invoice of Buchanan
+        "Customers who owe us": 1_940,
+        // 600 + 500 and the tax of the generator
+        "Suppliers we owe": -1_220,
+        Sales: 200,
+        "Tax collected on sales": 20,
+        Rent: -350,
+        Salaries: -832,
+        "Bank and mobile money fees": -5,
+        "Interest paid": -30,
+      },
+      keep: { "Equipment and furniture": -1_200 },
+      finance: {
+        "Money put in by the owner": 2_000,
+        "Taken out for private use": -400,
+        Loans: 1_000,
+      },
+      rates: { "Exchange rate gains and losses": 60 },
+    });
+    expect(rows.reduce((sum, r) => sum + r.amount, 0)).toBe(5_323 + 2_860);
+  });
+});
+
+describe("FIN-76 and FIN-77 the ledger", () => {
+  it("runs on from one period to the next without a gap", async () => {
+    for (const day of ["2026-04-01", "2026-07-01", "2027-01-01"]) {
+      const gaps = await list(
+        `select x.account_id from {s}.ledger_accounts('2026-01-01', '${day}'::date - 1) x
+         full join {s}.ledger_accounts('${day}', '2027-01-15') y on y.account_id = x.account_id
+         where coalesce(x.after, 0) <> coalesce(y.before, 0)`,
+      );
+      expect(gaps).toEqual([]);
+    }
+  });
+  it("starts what was earned at zero again on the first day of a year", async () => {
+    const lines = await list<object>(
+      `select line, entry_date::text as day, source_kind, (debit / 100.0)::float as debit, (credit / 100.0)::float as credit,
+         (balance / 100.0)::float as balance
+       from {s}.ledger_lines((select id from {s}.chart_accounts where key = 'sales'), '2026-11-01', '2027-01-31')`,
+    );
+    const none = { debit: 0, credit: 0 };
+    expect(lines).toEqual([
+      { line: 0, day: "2026-11-01", source_kind: null, ...none, balance: -1_600 },
+      {
+        line: 1,
+        day: "2026-11-15",
+        source_kind: "sales_invoice",
+        ...none,
+        credit: 1_300,
+        balance: -2_900,
+      },
+      { line: 2, day: "2027-01-01", source_kind: "new_year", ...none, debit: 2_900, balance: 0 },
+      { line: 3, day: "2027-01-05", source_kind: "money", ...none, credit: 100, balance: -100 },
+    ]);
+  });
+});
+
+describe("FIN-78 and FIN-79 who owes whom", () => {
+  const open = (day: string, side: string) =>
+    list(
+      `select contact, due::text as due, late, currency, (open_minor / 100.0)::float as open, (open_base / 100.0)::float as base
+       from {s}.open_on('${day}', '${side}') order by due`,
+    );
+  it("lists what is open and for how long", async () => {
+    const buchananOpen = { contact: "Buchanan Fishing", due: "2026-04-14", currency: "LRD" };
+    const sinkorOpen = { contact: "Sinkor Bakery", currency: "USD" };
+    expect(await open("2026-12-31", "customer")).toEqual([
+      { ...buchananOpen, late: 261, open: 110_000, base: 550 },
+      { ...sinkorOpen, due: "2026-12-15", late: 16, open: 1_430, base: 1_430 },
+    ]);
+    // On a day in the past: the credit note counted, the payment had not come yet.
+    expect(await open("2026-05-10", "customer")).toEqual([
+      { ...sinkorOpen, due: "2026-02-09", late: 90, open: 440, base: 440 },
+      { ...buchananOpen, late: 26, open: 110_000, base: 550 },
+    ]);
+    expect(await open("2026-12-31", "supplier")).toEqual([
+      {
+        contact: "Waterside Wholesale",
+        due: "2026-04-02",
+        late: 273,
+        currency: "USD",
+        open: 380,
+        base: 380,
+      },
+    ]);
+  });
+});
+
+describe("FIN-80 and FIN-81 sales", () => {
+  const sales = async (basis: string, by: string) =>
+    Object.fromEntries(
+      (
+        await list<{ name: string | null; quantity: number | null; amount: number }>(
+          `select name, quantity::float as quantity, (amount / 100.0)::float as amount
+           from {s}.sales_by('2026-01-01', '2026-12-31', '${basis}', '${by}')`,
+        )
+      ).map((r) => [r.name ?? "-", [r.quantity, r.amount]]),
+    );
+  it("are the sales of the profit and loss, by customer and by product", async () => {
+    expect(await sales("billed", "item")).toEqual({ "Bag of rice": [28, 1_700], "-": [1, 1_200] });
+    expect(await sales("billed", "contact")).toEqual({
+      "Sinkor Bakery": [28, 1_700],
+      "Buchanan Fishing": [1, 1_000],
+      "-": [null, 200],
+    });
+    expect(await sales("paid", "contact")).toEqual({
+      "Sinkor Bakery": [null, 1_400],
+      "Buchanan Fishing": [null, 454.55],
+      "-": [null, 200],
+    });
+  });
+});
+
+describe("FIN-82 tax summary", () => {
+  it("is what the tax accounts say", async () => {
+    expect(
+      await list(
+        `select side, name, percent::float, (net / 100.0)::float as net, (tax / 100.0)::float as tax
+         from {s}.tax_summary('2026-01-01', '2026-12-31') order by side desc, tax desc`,
+      ),
+    ).toEqual([
+      { side: "sold", name: "GST", percent: 10, net: 2_900, tax: 290 },
+      { side: "bought", name: "GST", percent: 10, net: 2_000, tax: 200 },
+      // Rent and interest. The loan and the money of the owner are not bought.
+      { side: "bought", name: null, percent: null, net: 380, tax: 0 },
+    ]);
+  });
+});
+
+describe("FIN-30 every number opens", () => {
+  it("lists the entries that make it", async () => {
+    const behind = await list(
+      `select entry_date::text as day, source_kind, contact, (amount / 100.0)::float as amount
+       from {s}.entries_behind('profit', (select id from {s}.chart_accounts where key = 'sales'), '2026-01-01',
+         '2026-06-30') order by entry_no`,
+    );
+    expect(behind).toEqual([
+      { day: "2026-01-10", source_kind: "sales_invoice", contact: "Sinkor Bakery", amount: 500 },
+      {
+        day: "2026-03-15",
+        source_kind: "sales_invoice",
+        contact: "Buchanan Fishing",
+        amount: 1_000,
+      },
+      { day: "2026-05-05", source_kind: "credit_note", contact: "Sinkor Bakery", amount: -100 },
+    ]);
+  });
+  it("shows nothing to who may not see the books", async () => {
+    for (const who of ["staff", "outsider"] as const)
+      for (const call of [
+        "profit_and_loss('2026-01-01', '2026-12-31', 'billed')",
+        "balances_on('2026-12-31')",
+        "open_on('2026-12-31', 'customer')",
+        "cash_flow('2026-01-01', '2026-12-31')",
+        "sales_by('2026-01-01', '2026-12-31', 'billed', 'item')",
+        "tax_summary('2026-01-01', '2026-12-31')",
+        "ledger_accounts('2026-01-01', '2026-12-31')",
+      ]) {
+        const seen = await list(`select * from {s}.${call}`, who).catch((e: unknown) => String(e));
+        expect(
+          Array.isArray(seen) ? seen : seen.match(/permission denied/) && [],
+          `${who} ${call}`,
+        ).toEqual([]);
+      }
+    expect(
+      Object.keys(await figures("balances_on('2026-12-31')", "auditor")).length,
+    ).toBeGreaterThan(10);
+  });
+});

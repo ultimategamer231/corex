@@ -51,7 +51,7 @@ test("no list shows more than ten rows, and turning a page keeps the place", asy
   await expect(page).toHaveURL(/type=equity/);
   await expect(page.getByLabel("Kind", { exact: true })).toHaveValue("equity");
 
-  for (const path of ["/journal", "/transactions", "/reports?report=statement", "/settings"]) {
+  for (const path of ["/journal", "/transactions", "/reports/ledger", "/settings"]) {
     await open(page, path);
     for (const table of await page.locator("table:visible tbody").all())
       expect(await table.locator("> tr").count(), path).toBeLessThanOrEqual(10);

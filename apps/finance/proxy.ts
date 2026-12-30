@@ -1,10 +1,10 @@
 import { refreshSession } from "@corex/product/proxy";
 import type { NextRequest } from "next/server";
 
-/** Private links work without an account: the secret in the address is the key. So does the
- * daily job, which has a secret of its own. */
+/** Private links work without an account: the secret in the address is the key. So do the
+ * daily job and the totals of other Corex systems, which have secrets of their own. */
 export async function proxy(request: NextRequest) {
-  return refreshSession(request, ["/d", "/api/daily"]);
+  return refreshSession(request, ["/d", "/api/daily", "/api/day-totals"]);
 }
 
 // Next.js reads this at build time, so it must be written out here.

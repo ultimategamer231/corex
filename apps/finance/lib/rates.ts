@@ -42,3 +42,23 @@ export type RateInput = { fx_rate: string | null; fx_divides: boolean };
 export function rateArgs(d: RateInput): { p_rate?: number; p_rate_divides?: boolean } {
   return d.fx_rate ? { p_rate: Number(d.fx_rate), p_rate_divides: d.fx_divides } : {};
 }
+
+/** The latest rate of a currency against the main one, as it is in the settings. */
+export type KnownRate = { currency: string; rate: number; divides: boolean };
+
+/** Form field: "ask" while a rate far from the latest one is not confirmed. */
+export const RATE_CHECK = "rate_check";
+
+/** The latest rate in the direction a form asks for it, with six figures that count. */
+export function rateFrom(known: KnownRate | undefined, divides: boolean): number | null {
+  if (!known || !(known.rate > 0)) return null;
+  const rate = known.divides === divides ? known.rate : 1 / known.rate;
+  return Number(rate.toPrecision(6));
+}
+
+/** Whether a typed rate is more than a fifth away from the latest one. */
+export function isFar(typed: string, latest: number): boolean {
+  const rate = Number(typed.trim().replace(/,/g, ""));
+  if (!Number.isFinite(rate) || rate <= 0) return false;
+  return Math.max(rate / latest, latest / rate) > 1.2;
+}

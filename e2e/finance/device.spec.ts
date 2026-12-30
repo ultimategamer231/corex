@@ -28,15 +28,16 @@ async function sameAsServer(page: Page) {
   const to = await page.getByLabel("To", { exact: true }).inputValue();
   const server = await page.context().newPage();
   await expect(async () => {
-    await server.goto(`/reports?from=${from}&to=${to}`);
     await page.reload();
-    // The report of the server counts sales when the money arrives.
-    await page.getByLabel("Count sales").selectOption("paid");
-    const here = Math.abs(await profitOn(page)) / 100;
-    await expect(server.locator("#main")).toContainText(
-      here.toLocaleString("en-US", { minimumFractionDigits: 2 }),
-      { timeout: 1_000 },
-    );
+    for (const basis of ["paid", "billed"]) {
+      await server.goto(`/reports/profit?period=own&from=${from}&to=${to}&basis=${basis}`);
+      await page.getByLabel("Count sales").selectOption(basis);
+      const here = Math.abs(await profitOn(page)) / 100;
+      await expect(server.getByRole("row", { name: /^(Profit|Loss) / }).last()).toContainText(
+        here.toLocaleString("en-US", { minimumFractionDigits: 2 }),
+        { timeout: 1_000 },
+      );
+    }
   }).toPass({ timeout: 30_000 });
   await server.close();
   await page.getByLabel("Count sales").selectOption("billed");

@@ -15,7 +15,6 @@ export type AccountRow = {
   name: string;
   type: "cash" | "bank" | "mobile_money";
   currency: Currency;
-  opening_balance_minor: number;
   opened_on: string;
   active: boolean;
   /** Null when the member cannot see every entry (Staff). */
@@ -31,7 +30,7 @@ export async function loadAccounts(db: FinanceDb): Promise<AccountRow[]> {
   const [accounts, balances] = await Promise.all([
     db
       .from("accounts")
-      .select("id, name, type, currency, opening_balance_minor, opened_on, active")
+      .select("id, name, type, currency, opened_on, active")
       .neq("type", "staff")
       .order("name")
       .then(rows),
@@ -47,7 +46,6 @@ export async function loadAccounts(db: FinanceDb): Promise<AccountRow[]> {
     ...a,
     type: a.type as AccountRow["type"],
     currency: a.currency as Currency,
-    opening_balance_minor: Number(a.opening_balance_minor),
     balance_minor: byId.get(a.id)?.balance ?? null,
     base_minor: byId.get(a.id)?.base ?? null,
   }));

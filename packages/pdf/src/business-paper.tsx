@@ -56,6 +56,7 @@ const MUTED = "#555a7c";
 const LINE = "#d5d9e8";
 /** The second one draws the letters the first one does not have. */
 const FAMILIES = ["Paper", "Paper more"];
+export const PAPER_FAMILIES = FAMILIES;
 
 const s = StyleSheet.create({
   // No line height here: the renderer applies it twice to what stands on every page, and then
@@ -394,13 +395,18 @@ async function loadFonts(files: PaperFonts) {
   }
 }
 
-/** Renders a document of Accounting & Finance. `fonts` are files on the server. */
-export async function renderBusinessPaper(data: BusinessPaper, fonts: PaperFonts): Promise<Buffer> {
+/** Before the first document or report; once is enough. */
+export async function loadPaperFonts(fonts: PaperFonts): Promise<void> {
   ready ??= loadFonts(fonts).catch((error: unknown) => {
     // Tried again with the next document.
     ready = null;
     throw error;
   });
   await ready;
+}
+
+/** Renders a document of Accounting & Finance. `fonts` are files on the server. */
+export async function renderBusinessPaper(data: BusinessPaper, fonts: PaperFonts): Promise<Buffer> {
+  await loadPaperFonts(fonts);
   return renderToBuffer(BusinessPaperDocument({ data }) as ReactElement<DocumentProps>);
 }

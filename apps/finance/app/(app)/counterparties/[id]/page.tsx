@@ -13,7 +13,7 @@ import type * as React from "react";
 import { Card } from "@/components/card";
 import { Filters } from "@/components/filters";
 import { PageHeader } from "@/components/page-head";
-import { ReportView } from "@/components/report-view";
+import { ReportSheet } from "@/components/report-view";
 import { SendDialog } from "@/components/selling/send-dialog";
 import { State } from "@/components/state";
 import { Tabs } from "@/components/tabs";
@@ -21,7 +21,6 @@ import { getShow } from "@/lib/business";
 import { loadSupplierCredits, mayBuy } from "@/lib/buying";
 import { contactStatements, loadContact, openFor, type Side } from "@/lib/contacts";
 import { loadDocument } from "@/lib/documents";
-import { demoInstance } from "@/lib/demo";
 import { getSettings } from "@/lib/org";
 import { pageFrom } from "@/lib/pages";
 import { pageHref } from "@/lib/read-page";
@@ -234,11 +233,10 @@ export default async function ContactPage({ params, searchParams }: Props) {
               ) : null}
             </Filters>
             {shown ? (
-              <ReportView
-                table={shown.table}
-                exportHref={pageHref(`/counterparties/${id}/export`, choices)(1)}
+              <ReportSheet
+                sheet={shown.sheet}
+                files={pageHref(`/counterparties/${id}/export`, choices)(1)}
                 hrefFor={pageHref(`/counterparties/${id}`, choices)}
-                demo={demoInstance() !== null}
                 page={pageFrom(query.page)}
               />
             ) : (

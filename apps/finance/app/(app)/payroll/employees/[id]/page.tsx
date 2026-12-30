@@ -1,25 +1,31 @@
+import { isUuid } from "@corex/product/ids";
+import { rows } from "@corex/product/queries";
 import { Input } from "@corex/ui/components/input";
-import { PageHeader } from "@/components/page-head";
-import { Pages } from "@/components/pages";
 import { Select } from "@corex/ui/components/select";
-import { Table, TableScroll, Td, Th } from "@/components/table";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
-import { ConfirmAction } from "@/components/action-form";
-import { Section } from "@corex/product/components/section";
-import { isUuid } from "@corex/product/ids";
-import { getSettings } from "@/lib/org";
-import { componentValue } from "@/lib/payroll";
-import { rows } from "@corex/product/queries";
+import { ActionForm, ConfirmAction, FormField, SubmitButton } from "@/components/action-form";
+import { Card, CardHead } from "@/components/card";
+import { options } from "@/components/money/options";
+import { PageHeader } from "@/components/page-head";
+import { Pages } from "@/components/pages";
+import { DialogForm } from "@/components/settings/dialog-form";
+import { State } from "@/components/state";
+import { Table, TableScroll, Td, Th } from "@/components/table";
+import { forInput } from "@/lib/amounts";
+import { getBusiness, getShow } from "@/lib/business";
 import { pageFrom, pageOf } from "@/lib/pages";
+import { partValue, payCurrencies } from "@/lib/payroll";
 import { pageHref } from "@/lib/read-page";
 import { MANAGER } from "@/lib/roles";
+import { loadCurrencies } from "@/lib/sale-form";
 import { requireRoles } from "@/lib/session";
+import { words } from "@/words";
 import { assignComponent, unassignComponent, updateEmployee } from "../../actions";
 import { EmployeeFields } from "../../employee-fields";
 
-export const metadata: Metadata = { title: "Employee" };
+const W = words.payroll;
+export const metadata: Metadata = { title: W.employee };
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string }> };
 
@@ -28,7 +34,6 @@ export default async function EmployeePage({ params, searchParams }: Props) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const page = pageFrom((await searchParams).page);
-  const settings = await getSettings();
   const employee = await supabase
     .from("employees")
     .select("*")
@@ -36,148 +41,160 @@ export default async function EmployeePage({ params, searchParams }: Props) {
     .maybeSingle()
     .then(rows);
   if (!employee) notFound();
-  const [assigned, components] = await Promise.all([
+  const [business, show, used, given, parts] = await Promise.all([
+    getBusiness(),
+    getShow(),
+    loadCurrencies(),
     supabase
       .from("employee_components")
       .select("pay_component_id, value, pay_components(name, kind, calc, default_value, active)")
       .eq("employee_id", id)
+      .order("pay_component_id")
+      .limit(1000)
       .then(rows),
-    supabase.from("pay_components").select("id, name, kind, calc, active").order("name").then(rows),
+    supabase
+      .from("pay_components")
+      .select("id, name, kind, calc, active")
+      .order("name")
+      .order("id")
+      .limit(1000)
+      .then(rows),
   ]);
-  const assignedIds = new Set(assigned.map((a) => a.pay_component_id));
-  const available = components.filter((c) => c.active && !assignedIds.has(c.id));
-  const salary = (Number(employee.base_salary_minor) / 100).toFixed(2);
+  const has = new Set(given.map((a) => a.pay_component_id));
+  const free = parts.filter((c) => c.active && !has.has(c.id));
+  const currencies = [
+    ...new Set([...payCurrencies(used, business.main_currency), employee.currency]),
+  ];
+  const active = employee.status === "active";
   return (
     <>
       <PageHeader
         title={`${employee.first_name} ${employee.last_name}`}
-        description={`${employee.employee_number}${employee.position ? ` · ${employee.position}` : ""}`}
+        description={employee.employee_number}
+        back={{ href: "/payroll/employees", label: W.employees }}
+        sign={<State look={active ? "done" : "quiet"}>{active ? W.active : W.inactive}</State>}
       />
-      <div className="flex flex-col gap-10">
-        <Section title="Details" id="details">
-          <ActionForm
-            action={updateEmployee}
-            resetOnSuccess={false}
-            aria-label="Employee details"
-            className="max-w-3xl rounded-xl border border-border bg-background p-5"
-          >
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <Card className="p-4 sm:p-6" aria-labelledby="details">
+          <h2 id="details" className="mb-4 font-display text-[19px] font-bold">
+            {W.details}
+          </h2>
+          <ActionForm action={updateEmployee} resetOnSuccess={false} aria-label={W.details}>
             <input type="hidden" name="id" value={id} />
             <EmployeeFields
-              e={{ ...employee, base_salary: salary }}
-              currencies={settings.enabledCurrencies}
+              e={{
+                ...employee,
+                base_salary: forInput(
+                  Number(employee.base_salary_minor),
+                  employee.currency,
+                  business.country,
+                ),
+              }}
+              currencies={currencies}
             />
-            <FormField name="status" label="Status" required className="max-w-60">
+            <FormField name="status" label={W.works} required>
               <Select defaultValue={employee.status}>
-                <option value="active">Active (paid in payroll runs)</option>
-                <option value="inactive">Inactive</option>
+                <option value="active">{W.worksStates.active}</option>
+                <option value="inactive">{W.worksStates.inactive}</option>
               </Select>
             </FormField>
             <div>
-              <SubmitButton>Save details</SubmitButton>
+              <SubmitButton>{W.save}</SubmitButton>
             </div>
           </ActionForm>
-        </Section>
-
-        <Section
-          title="Pay components"
-          id="components"
-          description="Allowances and deductions included in this employee's payslips."
+        </Card>
+        <TableScroll
+          label={W.parts}
+          head={
+            <CardHead id="parts" title={W.employeeParts} line>
+              {free.length > 0 ? (
+                <DialogForm
+                  action={assignComponent}
+                  button={W.addPart}
+                  small
+                  title={W.employeeParts}
+                >
+                  <input type="hidden" name="employee_id" value={id} />
+                  <FormField name="pay_component_id" label={W.part} required>
+                    <Select defaultValue="">
+                      <option value="">{W.errors.choose}</option>
+                      {options(
+                        free.map((c) => ({
+                          ...c,
+                          group: W.kindsLong[c.kind as keyof typeof W.kindsLong],
+                        })),
+                      )}
+                    </Select>
+                  </FormField>
+                  <FormField name="value" label={W.own} hint={W.ownHint}>
+                    <Input inputMode="decimal" autoComplete="off" />
+                  </FormField>
+                </DialogForm>
+              ) : null}
+            </CardHead>
+          }
+          foot={
+            <Pages
+              label={W.parts}
+              page={page}
+              total={given.length}
+              hrefFor={pageHref(`/payroll/employees/${id}`, {})}
+            />
+          }
         >
-          {assigned.length === 0 ? (
-            <p className="text-muted">None. The payslip is the base salary only.</p>
+          {given.length === 0 ? (
+            <p className="px-4 py-5 text-muted sm:px-6">{W.employeeNoParts}</p>
           ) : (
-            <TableScroll
-              label="Pay components"
-              foot={
-                <Pages
-                  label="Pay components"
-                  page={page}
-                  total={assigned.length}
-                  hrefFor={pageHref(`/payroll/employees/${id}`, {})}
-                />
-              }
-            >
-              <Table>
-                <thead>
-                  <tr>
-                    <Th>Component</Th>
-                    <Th>Kind</Th>
-                    <Th className="text-right">Amount</Th>
-                    <Th>
-                      <span className="sr-only">Remove</span>
-                    </Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pageOf(assigned, page).map((a) => {
-                    const c = a.pay_components;
-                    if (!c) return null;
-                    return (
-                      <tr key={a.pay_component_id}>
-                        <Td className="font-semibold">
-                          {c.name}
-                          {c.active ? null : (
-                            <span className="ml-2 text-sm text-muted">(not in use)</span>
-                          )}
-                        </Td>
-                        <Td>{c.kind === "allowance" ? "Allowance" : "Deduction"}</Td>
-                        <Td className="text-right whitespace-nowrap">
-                          {componentValue(c.calc, a.value ?? c.default_value, employee.currency)}
-                          {a.value === null ? (
-                            <span className="text-sm text-muted"> (default)</span>
-                          ) : null}
-                        </Td>
-                        <Td className="text-right">
-                          <ConfirmAction
-                            action={unassignComponent}
-                            fields={{ employee_id: id, pay_component_id: a.pay_component_id }}
-                            triggerLabel={`Remove ${c.name}`}
-                            title={`Remove ${c.name}?`}
-                            description="Future payslips leave it out. Approved payslips do not change."
-                            confirmLabel="Remove"
-                          />
-                        </Td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </Table>
-            </TableScroll>
+            <Table>
+              <thead>
+                <tr>
+                  <Th>{W.part}</Th>
+                  <Th numeric>{W.amount}</Th>
+                  <Th>
+                    <span className="sr-only">{W.remove}</span>
+                  </Th>
+                </tr>
+              </thead>
+              <tbody>
+                {pageOf(given, page).map((a) => {
+                  const c = a.pay_components;
+                  return (
+                    <tr key={a.pay_component_id}>
+                      <Td>
+                        <span className="font-semibold">{c.name}</span>
+                        <span className="block text-sm text-muted">
+                          {W.kinds[c.kind as keyof typeof W.kinds]}
+                          {c.active ? null : `, ${W.notUsed}`}
+                        </span>
+                      </Td>
+                      <Td numeric>
+                        {partValue(c.calc, a.value ?? c.default_value, employee.currency, show)}
+                        {a.value === null ? (
+                          <span className="block text-sm text-muted">{W.isUsual}</span>
+                        ) : null}
+                      </Td>
+                      <Td className="text-right">
+                        <ConfirmAction
+                          action={unassignComponent}
+                          fields={{ employee_id: id, pay_component_id: a.pay_component_id }}
+                          triggerLabel={
+                            <>
+                              {W.remove}
+                              <span className="sr-only">: {c.name}</span>
+                            </>
+                          }
+                          title={W.removeAsk(c.name)}
+                          description={W.removeAbout}
+                          confirmLabel={W.remove}
+                        />
+                      </Td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </Table>
           )}
-          {available.length > 0 ? (
-            <ActionForm
-              action={assignComponent}
-              aria-label="Add a pay component"
-              className="flex max-w-3xl flex-row flex-wrap items-end gap-4 rounded-xl border border-border bg-background p-5"
-            >
-              <input type="hidden" name="employee_id" value={id} />
-              <FormField
-                name="pay_component_id"
-                label="Component"
-                required
-                className="w-64 max-w-full"
-              >
-                <Select defaultValue="">
-                  <option value="">Choose a component</option>
-                  {available.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({c.calc === "fixed" ? "fixed" : "% of base"})
-                    </option>
-                  ))}
-                </Select>
-              </FormField>
-              <FormField
-                name="value"
-                label="Amount or percent"
-                hint="Leave empty to use the default"
-                className="w-56"
-              >
-                <Input inputMode="decimal" />
-              </FormField>
-              <SubmitButton variant="secondary">Add component</SubmitButton>
-            </ActionForm>
-          ) : null}
-        </Section>
+        </TableScroll>
       </div>
     </>
   );

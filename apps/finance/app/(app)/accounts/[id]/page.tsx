@@ -9,15 +9,14 @@ import { ActionForm, ConfirmAction, FormField, SubmitButton } from "@/components
 import { Card } from "@/components/card";
 import { Filters } from "@/components/filters";
 import { PageHeader } from "@/components/page-head";
-import { ReportView } from "@/components/report-view";
+import { ReportSheet } from "@/components/report-view";
 import { State } from "@/components/state";
 import { getShow } from "@/lib/business";
-import { demoInstance } from "@/lib/demo";
 import { loadAccounts } from "@/lib/finance";
 import { getSettings } from "@/lib/org";
 import { pageFrom } from "@/lib/pages";
 import { pageHref } from "@/lib/read-page";
-import { statementReport } from "@/lib/reports";
+import { accountStatement } from "@/lib/reports";
 import { MANAGER } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { words } from "@/words";
@@ -42,12 +41,12 @@ export default async function AccountPage({ params, searchParams }: Props) {
   ]);
   if (!isUuid(id)) notFound();
   const period = periodFrom(query, monthToDate(todayIso(settings.timezone)));
-  const [accounts, table] = await Promise.all([
+  const [accounts, sheet] = await Promise.all([
     loadAccounts(supabase),
-    statementReport(supabase, id, period),
+    accountStatement(supabase, id, period, show),
   ]);
   const account = accounts.find((a) => a.id === id);
-  if (!account || !table) notFound();
+  if (!account || !sheet) notFound();
   const asked = { id, name: account.name, active: account.active ? "false" : "true" };
   return (
     <>
@@ -89,11 +88,10 @@ export default async function AccountPage({ params, searchParams }: Props) {
           <Input id="to" name="to" type="date" defaultValue={period.to} />
         </div>
       </Filters>
-      <ReportView
-        table={table}
+      <ReportSheet
+        sheet={sheet}
         hrefFor={pageHref(`/accounts/${id}`, period)}
-        exportHref={`/reports/export?report=statement&account=${id}&from=${period.from}&to=${period.to}`}
-        demo={demoInstance() !== null}
+        files={pageHref("/reports/account/export", { period: "own", account: id, ...period })(1)}
         page={pageFrom(query.page)}
       />
       <Card className="mt-6 max-w-xl p-4 sm:p-6">

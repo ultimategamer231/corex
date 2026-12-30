@@ -12,6 +12,7 @@ import {
   ReceiptText,
   Repeat,
   ShieldCheck,
+  Store,
   WalletMinimal,
 } from "lucide-react";
 import Link from "next/link";
@@ -126,6 +127,14 @@ function thingsFor(
       title: W.soonBills(work.bills.soon),
       about: W.soonBillsAbout(show.money(work.bills.soon_base, currency)),
       icon: <ReceiptText />,
+    });
+  if (work.days > 0)
+    things.push({
+      key: "days",
+      href: "/day-totals",
+      title: W.days(work.days),
+      about: W.daysAbout,
+      icon: <Store />,
     });
   if (work.reminders > 0)
     things.push({

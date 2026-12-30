@@ -3,6 +3,7 @@ import { Select } from "@corex/ui/components/select";
 import { fileReturn } from "@/app/(app)/taxes/actions";
 import { FormField } from "@/components/action-form";
 import { DialogForm } from "@/components/settings/dialog-form";
+import { RateField } from "@/components/money/rate-field";
 import { rateQuestion } from "@/lib/rates";
 import { type Figure, type TaxSetup, taxSum } from "@/lib/taxes";
 import { words } from "@/words";
@@ -48,9 +49,14 @@ export function FileReturn({
         <>
           <input type="hidden" name="other" value="yes" />
           <input type="hidden" name="fx_divides" value={String(rate.divides)} />
-          <FormField name="fx_rate" label={rate.label} hint={W.rateHint} required>
-            <Input inputMode="decimal" autoComplete="off" />
-          </FormField>
+          <RateField
+            name="fx_rate"
+            label={rate.label}
+            hint={W.rateHint}
+            currency={setup.currency}
+            divides={rate.divides}
+            required
+          />
           <FormField name="rate_source" label={W.rateSource} hint={W.rateSourceHint} required>
             <Input maxLength={300} autoComplete="off" />
           </FormField>

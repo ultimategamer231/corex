@@ -1,11 +1,11 @@
 import { rows } from "@corex/product/queries";
-import { Input } from "@corex/ui/components/input";
 import { saveMonthEnd } from "@/app/(app)/accounts/actions";
-import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
+import { ActionForm, SubmitButton } from "@/components/action-form";
 import { getShow } from "@/lib/business";
 import { rateQuestion } from "@/lib/rates";
 import { getSession } from "@/lib/session";
 import { words } from "@/words";
+import { RateField } from "./rate-field";
 
 const W = words.accounts;
 
@@ -64,9 +64,15 @@ export async function MonthEndRates({
           {known.map((k) => (
             <div key={k.currency} className="w-56">
               <input type="hidden" name={`divides_${k.currency}`} value={String(k.divides)} />
-              <FormField name={`rate_${k.currency}`} label={k.label} required>
-                <Input inputMode="decimal" autoComplete="off" defaultValue={k.rate} />
-              </FormField>
+              <RateField
+                name={`rate_${k.currency}`}
+                label={k.label}
+                hint=""
+                currency={k.currency}
+                divides={k.divides}
+                value={k.rate}
+                required
+              />
             </div>
           ))}
           <SubmitButton>{W.saveRate}</SubmitButton>

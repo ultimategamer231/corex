@@ -140,5 +140,8 @@ export function documentOf(entry: Pick<JournalEntry, "source" | "sourceId">): st
   if (entry.source === "sales_invoice") return `/invoices/${entry.sourceId}`;
   if (entry.source === "credit_note") return `/invoices/credit-notes/${entry.sourceId}`;
   if (entry.source === "money_account") return "/accounts";
+  if (entry.source === "bill") return `/bills/${entry.sourceId}`;
+  if (entry.source === "tax_return") return `/taxes/${entry.sourceId}`;
+  if (entry.source === "day_total") return `/day-totals/${entry.sourceId}`;
   return null;
 }

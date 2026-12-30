@@ -1,7 +1,7 @@
 // Demo data for the Finance demo (SPEC.md 11.4): three accounts in USD and LRD,
-// eighteen months of income and expenses with seasonal variation, 25 customers and
-// vendors, 30 invoices, 12 employees and 12 approved, paid payroll runs. Fully
-// fictional, from a fixed random seed, dated relative to today.
+// eighteen months of income and expenses with seasonal variation and sales tax, 25 customers and
+// suppliers, 50 invoices, the days of a second shop, 12 employees and 12 paid payroll months.
+// Fully fictional, from a fixed random seed, dated relative to today.
 import { DEMOS } from "@corex/core/demo";
 import { randomUUID } from "node:crypto";
 import { seedBuying } from "./finance-buying.ts";
@@ -109,6 +109,10 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
     return id;
   };
 
+  const priceList = await seedPriceList(ctx, owner, cat("Sales"));
+  /** Bought and sold with the tax inside, as on a receipt. */
+  const taxed = new Set(["Sales", "Delivery fees", "Cost of goods sold", "Office supplies"]);
+
   const parties = COUNTERPARTIES.map(([name, type]) => ({ id: randomUUID(), name, type }));
   await insert(
     ctx,
@@ -191,7 +195,13 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
             date,
             accounts[account],
             amountMinor,
-            JSON.stringify([{ account: cat(extra.category ?? ""), amount: amountMinor }]),
+            JSON.stringify([
+              {
+                account: cat(extra.category ?? ""),
+                amount: amountMinor,
+                ...(taxed.has(extra.category ?? "") ? { tax: priceList.tax } : {}),
+              },
+            ]),
             extra.counterparty ?? null,
             extra.memo ?? null,
           ],
@@ -277,18 +287,22 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
       memo: "Monthly charges",
       by: accountant,
     });
+    // Most of the cash of each week goes to the bank.
+    let from = start;
     for (const week of [7, 14, 21, 28]) {
-      entry(
-        "transfer",
-        addDays(start, Math.min(week, days - 1)),
-        "cash",
-        random.int(4, 9) * 10_000,
-        {
+      const to = addDays(start, Math.min(week, days - 1));
+      const cash = entries
+        .filter((e) => e.kind === "in" && e.values[3] === accounts.cash)
+        .filter((e) => String(e.values[2]) >= from && String(e.values[2]) < to)
+        .reduce((sum, e) => sum + Number(e.values[4]), 0);
+      from = to;
+      const deposit = Math.floor((cash * 0.85) / 10_000) * 10_000;
+      if (deposit > 0)
+        entry("transfer", to, "cash", deposit, {
           to: "bank",
           memo: "Cash deposited at the bank",
           by: accountant,
-        },
-      );
+        });
     }
   }
   // In the order of the days, a hundred at a time.
@@ -405,24 +419,35 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
     }
   });
 
-  // Thirty invoices over the last six months: paid, part paid, unpaid (some overdue), cancelled.
-  const states = random.shuffle(
-    Array.from({ length: 30 }, (_v, i) =>
-      i < 15 ? "paid" : i < 22 ? "partial" : i < 28 ? "unpaid" : "void",
-    ),
-  );
-  const issueDays = states.map(() => addDays(today, -random.int(3, 180))).sort();
-  for (const [i, state] of states.entries()) {
-    const issued = issueDays[i] ?? today;
+  // Fifty invoices over a year. The older ones are paid; one customer always pays late.
+  const slow = customers.find((c) => c.name === "Duala Market Women Group");
+  const issueDays = Array.from({ length: 50 }, () => addDays(today, -random.int(3, 360))).sort();
+  for (const [i, issued] of issueDays.entries()) {
     const id = randomUUID();
+    const customer = i % 8 === 3 && slow ? slow : random.pick(customers);
+    const old = issued < addDays(today, -75);
+    const state = old
+      ? i % 17 === 5
+        ? "void"
+        : "paid"
+      : random.weighted([
+          ["paid", 4],
+          ["partial", 3],
+          ["unpaid", 4],
+        ] as const);
     const lines = random
-      .shuffle(ITEMS)
+      .shuffle(priceList.items)
       .slice(0, random.int(1, 3))
-      .map(([description, price]) => ({ description, price, quantity: random.int(1, 12) }));
-    const total = lines.reduce((sum, l) => sum + l.price * l.quantity, 0);
+      .map((item) => ({
+        item: item.id,
+        description: item.name,
+        price: item.price,
+        quantity: random.int(1, 12),
+        tax: priceList.tax,
+      }));
     await tx.unsafe(
       `select ${s}.save_sales_invoice($1, $2, 'USD', $3, 'Payment by bank transfer or mobile money.', $4::text::jsonb)`,
-      [id, random.pick(customers).id, addDays(issued, 30), JSON.stringify(lines)],
+      [id, customer.id, addDays(issued, 30), JSON.stringify(lines)],
     );
     await tx.unsafe(`select ${s}.issue_sales_invoice($1, $2)`, [id, issued]);
     if (state === "void") {
@@ -430,7 +455,12 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
       continue;
     }
     if (state === "unpaid") continue;
-    const paidOn = addDays(issued, random.int(2, 25));
+    const [made] = await tx.unsafe<{ total: number }[]>(
+      `select total_minor::float8 as total from ${s}.sales_invoices where id = $1`,
+      [id],
+    );
+    const total = made?.total ?? 0;
+    const paidOn = addDays(issued, customer === slow ? random.int(50, 70) : random.int(2, 25));
     const amount =
       state === "paid" ? total : Math.round((total * random.int(30, 70)) / 100 / 100) * 100;
     await tx.unsafe(`select * from ${s}.record_sales_payment($1, $2, $3, $4, $5, $6, $7)`, [
@@ -448,10 +478,17 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
     accountant,
     customers,
     bank: accounts.bank,
-    sales: cat("Sales"),
+    ...priceList,
   });
 
   await seedBuying(ctx, { accountant, vendors, customers, bank: accounts.bank, cat });
+  await seedShopDays(ctx, {
+    accountant,
+    sales: cat("Sales"),
+    cash: accounts.cash,
+    bank: accounts.bank,
+    tax: priceList.tax,
+  });
 
   // The accountant valued the foreign money of every month but the last one, which still waits.
   await asUser(ctx, accountant, async () => {
@@ -468,6 +505,95 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
   await tx.unsafe("set constraints all deferred");
 }
 
+type PriceList = {
+  tax: string;
+  items: { id: string; name: string; price: number; code: string }[];
+};
+
+/** What the business sells and its tax: everything it sold in these months has them. */
+async function seedPriceList(ctx: SeedContext, owner: string, sales: string): Promise<PriceList> {
+  const { tx, schema: s } = ctx;
+  const tax = randomUUID();
+  const items = ITEMS.map(([name, price], i) => ({
+    id: randomUUID(),
+    name,
+    price,
+    code: `A${i + 1}`,
+  }));
+  await asUser(ctx, owner, async () => {
+    await tx.unsafe(`select ${s}.save_tax($1, 'Sales tax', 10, null)`, [tax]);
+    for (const i of items)
+      await tx.unsafe(`select ${s}.save_item($1, $2, $3, null, 'USD', $4, $5, $6, true)`, [
+        i.id,
+        i.name,
+        i.code,
+        i.price,
+        tax,
+        sales,
+      ]);
+  });
+  return { tax, items };
+}
+
+/**
+ * The point of sale of a second shop. It sends its totals every day; yesterday sold something new,
+ * so that day waits until the accountant says where it belongs.
+ */
+async function seedShopDays(
+  ctx: SeedContext,
+  use: { accountant: string; sales: string; cash: string; bank: string; tax: string },
+): Promise<void> {
+  const { random, tx, schema: s } = ctx;
+  const today = day();
+  const days = Array.from({ length: 24 }, (_v, i) => addDays(today, i - 24)).filter(
+    // Closed on Sundays.
+    (d, i, all) => i === all.length - 1 || new Date(`${d}T00:00:00Z`).getUTCDay() !== 0,
+  );
+  for (const [i, d] of days.entries()) {
+    const sales = [
+      ["Groceries", random.int(120, 260)],
+      ["Drinks", random.int(40, 90)],
+      ["Household", random.int(30, 80)],
+      ...(i === days.length - 1 ? [["Phone cards", random.int(20, 40)] as const] : []),
+    ].map(([group, dollars]) => {
+      const net = Number(dollars) * 100;
+      return { group, net_minor: net, tax_code: "ST", tax_minor: net / 10 };
+    });
+    const total = sales.reduce((sum, l) => sum + l.net_minor + l.tax_minor, 0);
+    const card = Math.round(total * 0.35);
+    const message = {
+      version: 1,
+      system: "pos",
+      shop: "duala",
+      shop_name: "Duala branch",
+      day: d,
+      revision: 1,
+      currency: "USD",
+      sales,
+      received: [
+        { way: "cash", name: "Till 1", amount_minor: total - card },
+        { way: "card", name: "Card reader", amount_minor: card },
+      ],
+      cash_difference_minor: random.chance(0.2) ? -random.int(1, 6) * 25 : 0,
+    };
+    await tx.unsafe(`select ${s}.receive_day($1::text::jsonb)`, [JSON.stringify(message)]);
+    if (i > 0) continue;
+    const [shop] = await tx.unsafe<{ id: string }[]>(`select id from ${s}.day_shops`);
+    const places = [
+      ...sales.map((l) => ({ kind: "group", code: l.group, account: use.sales })),
+      { kind: "way", code: "cash:Till 1", account: use.cash },
+      { kind: "way", code: "card:Card reader", account: use.bank },
+      { kind: "tax", code: "ST", tax: use.tax },
+    ];
+    await asUser(ctx, use.accountant, () =>
+      tx.unsafe(`select ${s}.place_day_names($1, $2::text::jsonb)`, [
+        shop?.id ?? "",
+        JSON.stringify(places),
+      ]),
+    );
+  }
+}
+
 /**
  * What shows the rest of selling: a price list with a tax, quotes in every state, a draft, a
  * credit note, a deposit, and how customers pay.
@@ -479,8 +605,7 @@ async function seedSelling(
     accountant: string;
     customers: { id: string }[];
     bank: string;
-    sales: string;
-  },
+  } & PriceList,
 ): Promise<void> {
   const { random, tx, schema: s } = ctx;
   const today = day();
@@ -490,17 +615,8 @@ async function seedSelling(
       `select ${s}.${fn}(${args.map((a, i) => `$${i + 1}${Array.isArray(a) ? "::text::jsonb" : ""}`).join(", ")})`,
       args.map((a) => (Array.isArray(a) ? JSON.stringify(a) : a)) as never[],
     );
-  const tax = randomUUID();
-  const items = ITEMS.map(([name, price], i) => ({
-    id: randomUUID(),
-    name,
-    price,
-    code: `A${i + 1}`,
-  }));
+  const { tax, items } = use;
   await asUser(ctx, use.owner, async () => {
-    await call("save_tax", [tax, "Sales tax", 10, null]);
-    for (const i of items)
-      await call("save_item", [i.id, i.name, i.code, null, "USD", i.price, tax, use.sales, true]);
     await tx.unsafe(`select ${s}.save_document_look($1::text::jsonb)`, [
       JSON.stringify({
         layout: "band",

@@ -95,6 +95,7 @@ const apps: App[] = [
       EMAIL_FROM: "Corex <books@example.com>",
       EMAIL_TEST_SERVER: "http://127.0.0.1:4795",
       CRON_SECRET: "only-for-the-browser-tests",
+      DAY_TOTALS_SECRET: "only-for-the-browser-tests",
     },
   },
   { name: "loyalty", port: 3010, testDir: "e2e/loyalty" },

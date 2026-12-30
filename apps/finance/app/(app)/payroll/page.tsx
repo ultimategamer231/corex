@@ -1,50 +1,55 @@
-import { Badge } from "@corex/ui/components/badge";
+import { todayIso } from "@corex/product/format";
 import { Input } from "@corex/ui/components/input";
-import { PageHeader } from "@/components/page-head";
-import { Pages } from "@/components/pages";
-import { Table, TableScroll, Td, Th } from "@/components/table";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
-import { Section } from "@corex/product/components/section";
-import { money, todayIso } from "@corex/product/format";
+import { Card } from "@/components/card";
+import { PageHeader } from "@/components/page-head";
+import { Pages } from "@/components/pages";
+import { PayrollTabs } from "@/components/payroll/tabs";
+import { NothingYet } from "@/components/selling/list";
+import { State } from "@/components/state";
+import { Table, TableScroll, Td, Th } from "@/components/table";
+import { getShow } from "@/lib/business";
 import { getSettings } from "@/lib/org";
-import { monthLabel, runStatus, totalsByCurrency } from "@/lib/payroll";
-import { rows } from "@corex/product/queries";
-import { pageFrom, pageOf } from "@/lib/pages";
-import { pageHref } from "@/lib/read-page";
+import { pageFrom } from "@/lib/pages";
+import { RUN_LOOK, type RunState, totalsByCurrency } from "@/lib/payroll";
+import { pageHref, readPage } from "@/lib/read-page";
 import { MANAGER } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
+import { words } from "@/words";
 import { prepareRun } from "./actions";
 
-export const metadata: Metadata = { title: "Payroll" };
+const W = words.payroll;
+export const metadata: Metadata = { title: W.title };
 
 type Props = { searchParams: Promise<{ page?: string }> };
 
 export default async function PayrollPage({ searchParams }: Props) {
   const { supabase } = await requireRoles(MANAGER);
-  const settings = await getSettings();
-  const page = pageFrom((await searchParams).page);
-  const runs = rows(
-    await supabase
+  const [settings, show, params] = await Promise.all([getSettings(), getShow(), searchParams]);
+  const runs = await readPage(pageFrom(params.page), (from, to) =>
+    supabase
       .from("payroll_runs")
-      .select("id, period_month, status, payslips(currency, net_minor)")
-      .order("period_month", { ascending: false }),
+      .select("id, period_month, status, payslips(currency, net_minor)", { count: "exact" })
+      .order("period_month", { ascending: false })
+      .range(from, to),
   );
   return (
     <>
-      <PageHeader title="Payroll" description="Monthly runs: prepare, approve, then mark paid." />
-      <div className="flex flex-col gap-10">
-        {runs.length === 0 ? (
-          <p className="text-muted">No payroll runs yet. Prepare the first month below.</p>
+      <PageHeader title={W.title} description={W.about} />
+      <PayrollTabs here="/payroll" />
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        {runs.total === 0 ? (
+          <NothingYet title={W.none} about={W.noneAbout} />
         ) : (
           <TableScroll
-            label="Payroll runs"
+            label={W.title}
             foot={
               <Pages
-                label="Payroll runs"
-                page={page}
-                total={runs.length}
+                label={W.title}
+                page={runs.page}
+                total={runs.total}
                 hrefFor={pageHref("/payroll", {})}
               />
             }
@@ -52,33 +57,39 @@ export default async function PayrollPage({ searchParams }: Props) {
             <Table>
               <thead>
                 <tr>
-                  <Th>Month</Th>
-                  <Th>Status</Th>
-                  <Th className="text-right">Payslips</Th>
-                  <Th className="text-right">Net pay</Th>
+                  <Th>{W.month}</Th>
+                  <Th>{W.state}</Th>
+                  <Th numeric className="max-sm:hidden">
+                    {W.people}
+                  </Th>
+                  <Th numeric>{W.net}</Th>
                 </tr>
               </thead>
               <tbody>
-                {pageOf(runs, page).map((r) => {
-                  const s = runStatus(r.status);
+                {runs.list.map((r) => {
+                  const state = r.status as RunState;
                   return (
                     <tr key={r.id}>
-                      <Td>
+                      <Td className="py-0">
                         <Link
-                          className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline"
+                          className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline underline-offset-[3px] hover:decoration-2"
                           href={`/payroll/runs/${r.id}`}
                         >
-                          {monthLabel(r.period_month)}
+                          {show.month(r.period_month)}
                         </Link>
                       </Td>
                       <Td>
-                        <Badge variant={s.variant}>{s.label}</Badge>
+                        <State look={RUN_LOOK[state]}>{W.states[state]}</State>
                       </Td>
-                      <Td className="text-right">{r.payslips.length}</Td>
-                      <Td className="text-right whitespace-nowrap">
-                        {totalsByCurrency(r.payslips)
-                          .map(([c, v]) => money(v, c))
-                          .join(" + ") || "-"}
+                      <Td numeric className="max-sm:hidden">
+                        {r.payslips.length}
+                      </Td>
+                      <Td numeric>
+                        {totalsByCurrency(r.payslips).map(([c, minor]) => (
+                          <span key={c} className="block">
+                            {show.money(minor, c)}
+                          </span>
+                        ))}
                       </Td>
                     </tr>
                   );
@@ -87,25 +98,22 @@ export default async function PayrollPage({ searchParams }: Props) {
             </Table>
           </TableScroll>
         )}
-        <Section
-          title="Prepare a month"
-          id="prepare"
-          description="Calculates every active employee's payslip from their salary and pay components. A draft can be recalculated until it is approved."
-        >
-          <ActionForm
-            action={prepareRun}
-            resetOnSuccess={false}
-            aria-label="Prepare a payroll month"
-            className="flex max-w-xl flex-wrap items-end gap-4 rounded-xl border border-border bg-background p-5"
-          >
-            <FormField name="month" label="Month" required className="w-52">
+        <Card className="p-4 sm:p-6" aria-labelledby="prepare">
+          <h2 id="prepare" className="font-display text-[19px] font-bold">
+            {W.prepare}
+          </h2>
+          <p className="mt-1 mb-4 text-[15px] text-muted">{W.prepareAbout}</p>
+          <ActionForm action={prepareRun} resetOnSuccess={false} aria-label={W.prepare}>
+            <FormField name="month" label={W.month} required>
               <Input type="month" defaultValue={todayIso(settings.timezone).slice(0, 7)} />
             </FormField>
-            <SubmitButton variant="accent" pendingLabel="Calculating">
-              Prepare payroll
-            </SubmitButton>
+            <div>
+              <SubmitButton variant="accent" pendingLabel={W.preparing}>
+                {W.prepareNow}
+              </SubmitButton>
+            </div>
           </ActionForm>
-        </Section>
+        </Card>
       </div>
     </>
   );

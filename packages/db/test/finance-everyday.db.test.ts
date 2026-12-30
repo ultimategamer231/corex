@@ -567,6 +567,48 @@ describe("FIN-83 the statement of a customer", () => {
   });
 });
 
+describe("money of the owner, loans and things the business keeps", () => {
+  const put = async (kind: "in" | "out", key: string, who: Person = "accountant") => {
+    const box = await b.value<string>(
+      `select id from {s}.accounts where currency = 'USD' and type <> 'staff' order by created_at, id limit 1`,
+    );
+    return money({
+      kind,
+      account: box,
+      amount: 1_000,
+      date: "2026-12-03",
+      category: await b.account(key),
+      who,
+    });
+  };
+  it("are neither earned nor spent, and never sold or bought", async () => {
+    const profit = () =>
+      b.value(
+        `select coalesce(sum(amount), 0)::text from {s}.profit_lines('2026-12-03', '2026-12-03', 'billed')`,
+      );
+    const before = await profit();
+    const ids = [
+      await put("in", "owner_in"),
+      await put("out", "owner_out"),
+      await put("in", "loans"),
+      await put("out", "loans"),
+    ];
+    const kept = await put("out", "equipment");
+    expect(await profit()).toBe(before);
+    expect(
+      await b.rows(
+        `select document_id, side from {s}.tax_lines where source = 'money' and document_id = any ($1)`,
+        [[...ids, kept]],
+      ),
+    ).toEqual([{ document_id: kept, side: "bought" }]);
+  });
+  it("are for the office only, and what the system books itself is for nobody", async () => {
+    await expect(put("in", "owner_in", "staff")).rejects.toThrow(/Choose an income category/);
+    for (const key of ["kept_profit", "opening", "value_lost_so_far", "customers", "tax_due"])
+      await expect(put("out", key)).rejects.toThrow(/Choose a cost category/);
+  });
+});
+
 describe("FIN-13 starting balances", () => {
   let c: Business;
   let cash = "";

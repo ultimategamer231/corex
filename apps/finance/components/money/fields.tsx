@@ -7,6 +7,7 @@ import type * as React from "react";
 import { FormField, useFormResult } from "@/components/action-form";
 import { rateQuestion } from "@/lib/rates";
 import { words } from "@/words";
+import { RateField } from "./rate-field";
 import { type Choice, options } from "./options";
 
 const W = words.money;
@@ -110,13 +111,13 @@ export function RateInput({
   return (
     <div>
       <input type="hidden" name="fx_divides" value={String(divides)} />
-      <FormField
+      <RateField
         name="fx_rate"
         label={divides ? W.rate(currency, main) : W.rate(main, currency)}
-        hint={W.rateHint}
-      >
-        <Input inputMode="decimal" autoComplete="off" defaultValue={value?.rate} />
-      </FormField>
+        currency={currency}
+        divides={divides}
+        value={value?.rate}
+      />
     </div>
   );
 }

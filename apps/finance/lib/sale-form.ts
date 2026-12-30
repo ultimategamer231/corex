@@ -7,6 +7,7 @@ import { loadCategories, loadCounterparties } from "./finance";
 import { getSettings } from "./org";
 import { loadItems, loadSellingSettings, loadTaxes } from "./selling";
 import { numberStyle } from "./show";
+import { getSession } from "./session";
 import type { FinanceDb } from "./supabase";
 import type { SaleValues } from "@/components/selling/sale-form";
 
@@ -20,8 +21,14 @@ export const plainNumber = (n: number, country: string) =>
 
 /** The currencies offered in the forms: the main one first. */
 export async function loadCurrencies(): Promise<string[]> {
-  const [business, settings] = await Promise.all([getBusiness(), getSettings()]);
-  return [...new Set<string>([business.main_currency, ...settings.enabledCurrencies])];
+  const [business, { supabase }] = await Promise.all([getBusiness(), getSession()]);
+  const used = await supabase
+    .from("currencies")
+    .select("code")
+    .eq("used", true)
+    .order("code")
+    .then(rows);
+  return [...new Set([business.main_currency, ...used.map((c) => c.code)])];
 }
 
 export async function loadSaleBasics(db: FinanceDb, keep: { contact?: string; currency?: string }) {

@@ -106,20 +106,38 @@ test("organization settings and users are read-only, long exports are refused", 
 }) => {
   await logInAs(page, "Owner");
   await open(page, "/settings");
-  await expect(
-    page.getByText("Organization settings, users and roles cannot be changed in the demo."),
-  ).toBeVisible();
-  await expect(page.getByRole("form", { name: "Organization settings" })).toHaveCount(0);
-  await expect(page.getByRole("form", { name: "Add a user" })).toHaveCount(0);
+  await expect(page.getByText("but nothing is saved")).toBeVisible();
+  await open(page, "/settings/people");
+  const add = page.getByRole("form", { name: "Add a person" });
+  await add.getByLabel(/^Name/).fill("A Visitor");
+  await add.getByLabel(/^Email/).fill("visitor@example.com");
+  await add.getByLabel(/^Role/).selectOption("staff");
+  await add.getByRole("button", { name: "Create the account" }).click();
+  await expect(add.getByText(/demo/i)).toBeVisible();
+  await expect(page.getByText("A Visitor")).toHaveCount(0);
 
-  await open(page, "/reports?report=statement");
-  const form = page.getByRole("form", { name: "Choose a report" });
-  await form.getByLabel("Account (for statements)").selectOption({ label: "Cash box" });
-  await form.getByLabel("From").fill("2020-01-01");
+  await open(page, "/reports/account?period=own&from=2025-01-01&to=2030-01-01");
+  await page.getByLabel("Account", { exact: true }).selectOption({ label: "Cash box" });
   await expect(
     page.getByText("Files in the demo hold at most 200 rows. Choose a shorter period."),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Download Excel" })).toHaveCount(0);
+});
+
+test("the reports have a year of figures, and a number opens what makes it", async ({ page }) => {
+  await logInAs(page, "Owner");
+  await open(page, "/reports/profit?period=last-year&compare=year");
+  await expect(page.getByRole("row", { name: /^Profit / }).last()).toBeVisible();
+  await page
+    .getByRole("row", { name: /^Rent / })
+    .getByRole("link")
+    .first()
+    .click();
+  await expect(page.getByRole("heading", { level: 1, name: "Rent" })).toBeVisible();
+  await expect(page.locator("table:visible tbody tr").first()).toContainText("rent");
+  await open(page, "/day-totals");
+  await expect(page.getByText("1 name has no account yet")).toBeVisible();
+  await expect(page.getByText("Accounts to choose")).toHaveCount(1);
 });
 
 const screens: { role: string; path: string; heading: string | RegExp }[] = [
@@ -127,6 +145,8 @@ const screens: { role: string; path: string; heading: string | RegExp }[] = [
   { role: "Owner", path: "/invoices", heading: "Invoices" },
   { role: "Owner", path: "/payroll", heading: "Payroll" },
   { role: "Accountant", path: "/reports", heading: "Reports" },
+  { role: "Owner", path: "/reports/profit?compare=before", heading: "Profit and loss" },
+  { role: "Accountant", path: "/day-totals", heading: "Days from other systems" },
   { role: "Staff", path: "/transactions", heading: "Money in and out" },
 ];
 
@@ -144,7 +164,7 @@ for (const screen of screens) {
         await saveScreenshot(
           page,
           testInfo,
-          `finance-demo-${screen.role.toLowerCase()}${screen.path.replaceAll("/", "-") || "-home"}-${width}`,
+          `finance-demo-${screen.role.toLowerCase()}${screen.path.replace(/[/?=]+/g, "-") || "-home"}-${width}`,
         );
       }
     }

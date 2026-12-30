@@ -8,6 +8,7 @@
     "./format": "./src/format.ts",
     "./logo": "./src/logo.ts",
     "./business-paper": "./src/business-paper.tsx",
+    "./business-report": "./src/business-report.tsx",
     "./paper-colors": "./src/paper-colors.ts"
   },
   "scripts": {

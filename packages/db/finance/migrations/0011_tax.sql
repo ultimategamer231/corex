@@ -154,7 +154,7 @@ create table {{schema}}.tax_lines (
   entry_date date not null,
   side text not null check (side in ('sold', 'bought')),
   tax_rate_id uuid references {{schema}}.tax_rates (id),
-  source text not null check (source in ('sales_invoice', 'credit_note', 'bill', 'supplier_note', 'money', 'other')),
+  source text not null check (source in ('sales_invoice', 'credit_note', 'bill', 'supplier_note', 'money', 'day_total', 'other')),
   document_id uuid,
   contact_id uuid references {{schema}}.counterparties (id),
   -- Without tax; the tax; and tax that may not be claimed back and is a cost (FIN-67).
@@ -203,10 +203,14 @@ language sql stable security definer set search_path = '' as $$
   join {{schema}}.bills b on b.id = k.bill_id
   where p_source = 'supplier_note' and k.id = p_id and b.tax_when = 'sent' group by k.id, b.id, l.tax_rate_id
   union all
-  select case e.kind when 'in' then 'sold' else 'bought' end, p.tax_rate_id, e.id, e.contact_id, e.base_minor, 1,
+  -- A loan or money of the owner is neither sold nor bought.
+  select case e.kind when 'in' then 'sold' else 'bought' end, p.tax_rate_id, e.id, e.contact_id,
+    (sum(sum(p.base_minor)) over ())::bigint, 1,
     sum(p.amount_minor - p.tax_minor), sum(p.tax_minor), sum(p.cost_tax_minor)
   from {{schema}}.money_entries e join {{schema}}.money_entry_parts p on p.entry_id = e.id
-  where p_source = 'money' and e.id = p_id and e.for_kind = 'direct' and e.kind <> 'transfer' group by e.id, p.tax_rate_id;
+  join {{schema}}.chart_accounts c on c.id = p.account_id
+  where p_source = 'money' and e.id = p_id and e.for_kind = 'direct' and e.kind <> 'transfer'
+    and (c.type in ('income', 'cost') or c.section = 'keep' or p.tax_minor > 0) group by e.id, p.tax_rate_id;
 $$;
 
 -- Internal: what an entry means for the tax return. The tax is read from its own lines in the books.
@@ -252,6 +256,17 @@ begin
     cross join lateral (select case when p.cost = 0 then 0
       else {{schema}}.divide_rounded(coalesce(r.base, 0) * p.cost, p.net + p.cost)::bigint end as cost) c
     order by p.n;
+    return;
+  end if;
+  -- The totals of a day from another system: each line of what was sold says its tax itself (FIN-90).
+  if e.source_kind = 'day_total' then
+    insert into {{schema}}.tax_lines (entry_id, entry_date, side, tax_rate_id, source, net_minor, tax_minor)
+    select e.id, e.entry_date, 'sold', l.tax_rate_id, 'day_total',
+      coalesce(sum(l.base_credit_minor - l.base_debit_minor) filter (where c.type = 'income'), 0),
+      coalesce(sum(l.base_credit_minor - l.base_debit_minor) filter (where c.id = {{schema}}.tax_account(false)), 0)
+    from {{schema}}.journal_lines l join {{schema}}.chart_accounts c on c.id = l.account_id
+    where l.entry_id = e.id and (c.type = 'income' or c.id = {{schema}}.tax_account(false))
+    group by l.tax_rate_id;
     return;
   end if;
   -- Anything else on the tax accounts, like a starting balance.

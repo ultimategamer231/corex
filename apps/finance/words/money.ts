@@ -55,6 +55,7 @@ export const money = {
   paidFrom: "Paid from",
   paidInto: "Paid into",
   forWhat: "What it was for",
+  notEarned: "Owner, loans and things you keep",
   choose: "Choose one",
   split: "Split over more than one",
   splitMore: "Split over one more",
@@ -76,6 +77,10 @@ export const money = {
   note: "Note",
   reference: "Number on the receipt",
   rateHint: "Leave it empty to use the latest rate from Settings.",
+  rateHintKnown: (rate: string) => `Leave it empty to use ${rate}, the latest rate.`,
+  rateAsk: "Check the exchange rate. Nothing was saved yet.",
+  rateFar: (latest: string) =>
+    `This is far from the latest rate, ${latest}. Tick here if it is right.`,
   rate: (many: string, one: string) => `How many ${many} for 1 ${one}?`,
   save: "Save",
   saveAmount: (amount: string) => `Save ${amount}`,

@@ -198,7 +198,7 @@ test("a customer has a page with a statement, on paper and in Excel too", async 
   const statement = page.getByRole("region", { name: `Statement of ${name}, USD` }).first();
   await expect(
     statement.getByRole("row", { name: /^Open at the end|Open at the end/ }),
-  ).toContainText("US$75.25");
+  ).toContainText("75.25");
   await fitsEverywhere(page, [testInfo, "finance-statement"]);
   for (const [link, type] of [
     ["Download PDF", "application/pdf"],

@@ -3,7 +3,8 @@
 import { accounts } from "./accounts";
 import { contacts } from "./contacts";
 import { starting } from "./starting";
-import { app, buttons, lists, offlinePage, status } from "./common";
+import { app, buttons, lists, noPage, offlinePage, status } from "./common";
+import { days } from "./days";
 import { device } from "./device";
 import { guest } from "./guest";
 import { home } from "./home";
@@ -12,6 +13,7 @@ import { buying } from "./buying";
 import { menu } from "./menu";
 import { money } from "./money";
 import { papers } from "./papers";
+import { payroll } from "./payroll";
 import { pretend } from "./pretend";
 import { reports } from "./reports";
 import { repeating } from "./repeating";
@@ -28,14 +30,17 @@ const english = {
   books,
   buttons,
   buying,
+  days,
   device,
   guest,
   home,
   lists,
   menu,
   money,
+  noPage,
   offlinePage,
   papers,
+  payroll,
   reports,
   repeating,
   selling,
