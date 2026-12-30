@@ -8,9 +8,8 @@ import { refundCustomer } from "@/app/(app)/invoices/actions";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { CARD } from "@/components/card";
 import { AmountField, type MoneyPlace, PlaceOptions, RateInput } from "@/components/money/fields";
-import { options } from "@/components/money/options";
 import { words } from "@/words";
-import { METHODS } from "./methods";
+import { MethodField } from "./method-field";
 
 const W = words.selling;
 
@@ -42,6 +41,7 @@ export function RefundForm({
 }) {
   const { action, R } = SIDES[side];
   const [amount, setAmount] = useState(first);
+  const [place, setPlace] = useState(places[0]?.id);
   return (
     <ActionForm
       action={action}
@@ -57,16 +57,11 @@ export function RefundForm({
           <AmountField label={R.amount} currency={currency} value={amount} onChange={setAmount} />
         </div>
         <FormField name="account_id" label={R.account} required>
-          <Select defaultValue={places[0]?.id}>
+          <Select value={place} onChange={(e) => setPlace(e.target.value)}>
             <PlaceOptions places={places} />
           </Select>
         </FormField>
-        <FormField name="method" label={R.method} required>
-          <Select defaultValue="">
-            <option value="">{words.money.choose}</option>
-            {options(METHODS)}
-          </Select>
-        </FormField>
+        <MethodField label={R.method} place={place} places={places} />
         <FormField name="date" label={W.pay.date} required>
           <Input type="date" defaultValue={today} max={today} />
         </FormField>

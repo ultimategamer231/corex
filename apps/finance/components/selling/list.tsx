@@ -23,6 +23,7 @@ export type SaleRow = {
 /** A list of invoices, quotes, credit notes or bills. On a phone the customer stands under the number. */
 export function SalesList({
   label,
+  first = W.number,
   who = W.customer,
   dayLabel,
   amountLabels,
@@ -30,6 +31,8 @@ export function SalesList({
   pages,
 }: {
   label: string;
+  /** What the link of a row is. */
+  first?: string;
   /** Whose documents they are. */
   who?: string;
   dayLabel: string;
@@ -42,11 +45,15 @@ export function SalesList({
       <Table>
         <thead>
           <tr>
-            <Th>{W.number}</Th>
+            <Th>{first}</Th>
             <Th className="max-md:hidden">{who}</Th>
             <Th className="max-lg:hidden">{dayLabel}</Th>
             {amountLabels.map((a, i) => (
-              <Th key={a} numeric className={i < amountLabels.length - 1 ? "max-md:hidden" : ""}>
+              <Th
+                key={a}
+                numeric
+                className={i < amountLabels.length - 1 ? "max-md:hidden" : "max-sm:pr-4"}
+              >
                 {a}
               </Th>
             ))}
@@ -72,7 +79,11 @@ export function SalesList({
               <Td className="max-md:hidden">{r.customer}</Td>
               <Td className="whitespace-nowrap max-lg:hidden">{r.day}</Td>
               {r.amounts.map((a, i) => (
-                <Td key={i} numeric className={i < r.amounts.length - 1 ? "max-md:hidden" : ""}>
+                <Td
+                  key={i}
+                  numeric
+                  className={i < r.amounts.length - 1 ? "max-md:hidden" : "max-sm:pr-4"}
+                >
                   {a}
                 </Td>
               ))}

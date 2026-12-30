@@ -121,6 +121,8 @@ export default async function RemindersPage({ searchParams }: Props) {
                   const days = doc.due
                     ? Math.round((Date.parse(today) - Date.parse(doc.due)) / 86_400_000)
                     : 0;
+                  const late = days > 0 ? words.home.daysLate(days) : R.dueIn(-days);
+                  const look = days > 0 ? "font-semibold text-danger" : "text-muted";
                   return (
                     <tr key={doc.id}>
                       <Td>
@@ -130,17 +132,14 @@ export default async function RemindersPage({ searchParams }: Props) {
                             {W.invoice(doc.number ?? "")}
                           </Link>
                         </span>
-                        <span className="block text-sm text-muted sm:hidden">
+                        <span className="block text-sm text-ink-soft sm:hidden">
                           {show.money(doc.open, doc.currency)}
                         </span>
+                        <span className={`block text-sm md:hidden ${look}`}>{late}</span>
                       </Td>
                       <Td className="max-md:hidden">
                         {doc.due ? show.day(doc.due) : ""}
-                        <span
-                          className={`block text-sm ${days > 0 ? "font-semibold text-danger" : "text-muted"}`}
-                        >
-                          {days > 0 ? words.home.daysLate(days) : R.dueIn(-days)}
-                        </span>
+                        <span className={`block text-sm ${look}`}>{late}</span>
                       </Td>
                       <Td numeric className="max-sm:hidden">
                         {show.money(doc.open, doc.currency)}

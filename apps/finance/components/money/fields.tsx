@@ -12,6 +12,8 @@ import { type Choice, options } from "./options";
 const W = words.money;
 export type MoneyPlace = Choice & {
   currency: string;
+  /** Cash box, bank or mobile money. */
+  type: string;
   /** Held by somebody of the staff. */
   staff: boolean;
 };

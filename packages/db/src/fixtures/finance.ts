@@ -79,7 +79,8 @@ export async function seedFinanceFixture(
     `insert into ${s}.counterparties (name, type, phone, email) values
      ('Kollie Supermarket', 'customer', '+231 770 222 333', null),
      ('Gbarnga Farmers Cooperative', 'both', '+231 880 444 555', null),
-     ('Paynesville Hardware', 'vendor', '+231 770 666 777', null)`,
+     ('Paynesville Hardware', 'vendor', '+231 770 666 777', null),
+     ('Sinkor Bakery', 'customer', '+231 770 888 999', 'bakery@example.com')`,
   );
   // 1 USD = 190 LRD.
   await sql.unsafe(
@@ -128,6 +129,18 @@ export async function seedFinanceFixture(
       ],
     );
   }
+
+  // An invoice that should have been paid four days ago: somebody to remind.
+  const late = randomUUID();
+  await sql.unsafe(
+    `select ${s}.save_sales_invoice($1, $2, 'USD', current_date - 4, null, $3::text::jsonb)`,
+    [
+      late,
+      await id("counterparties", "Sinkor Bakery"),
+      JSON.stringify([{ description: "Flour, 50 kg bag", price: 4_250, quantity: 3 }]),
+    ],
+  );
+  await sql.unsafe(`select ${s}.issue_sales_invoice($1, current_date - 34)`, [late]);
 
   const employee = async (
     number: string,

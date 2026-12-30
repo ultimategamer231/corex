@@ -455,7 +455,7 @@ describe("sales invoices", () => {
     await customersAgree();
 
     await expect(b.call("accountant", "cancel_money", [payment, "x"])).rejects.toThrow(
-      /Cancel it on the invoice/,
+      /belongs to an invoice or a bill. Cancel it there/,
     );
     await expect(b.call("accountant", "cancel_sales_invoice", [id, "x"])).rejects.toThrow(
       /Cancel the payments of this invoice first/,

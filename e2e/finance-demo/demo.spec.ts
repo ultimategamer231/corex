@@ -20,7 +20,13 @@ demoTests(demo);
 test("sample entries cannot be cancelled, the visitor's own can", async ({ page }) => {
   await logInAs(page, "Accountant");
   await open(page, "/transactions?type=expense");
-  await page.getByRole("table").getByRole("link").first().click();
+  // The payment of a bill is cancelled on its own page.
+  await page
+    .getByRole("row", { name: /Transport and travel|Office supplies|Cost of goods sold/ })
+    .first()
+    .getByRole("link")
+    .first()
+    .click();
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Cancel entry", exact: true }).click();
   const dialog = page.getByRole("dialog");
@@ -76,6 +82,23 @@ test("a new entry does not push a row to the next page while pages are turned", 
   const second = await links();
   expect(second).toHaveLength(10);
   expect(second.filter((href) => first.includes(href))).toEqual([]);
+});
+
+test("a visitor sees whom to remind and what to pay, and no email leaves the demo", async ({
+  page,
+}) => {
+  await logInAs(page, "Accountant");
+  await page.goto("/invoices/reminders");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Remind" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: "Send the email" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Make the link" }).click();
+  await expect(dialog.getByRole("link", { name: /WhatsApp/ })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.goto("/bills?status=soon");
+  await expect(page.getByRole("link", { name: "2207" })).toBeVisible();
+  await expect(page.locator("tbody tr")).toHaveCount(1);
 });
 
 test("organization settings and users are read-only, long exports are refused", async ({

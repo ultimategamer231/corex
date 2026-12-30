@@ -15,8 +15,14 @@ export async function loadPlaces(db: FinanceDb, staff: boolean): Promise<MoneyPl
   return [
     ...own
       .filter((a) => a.active)
-      .map(({ id, name, currency }) => ({ id, name, currency, staff: false })),
-    ...held.map((h) => ({ id: h.id, name: h.person, currency: h.currency, staff: true })),
+      .map(({ id, name, currency, type }) => ({ id, name, currency, type, staff: false })),
+    ...held.map((h) => ({
+      id: h.id,
+      name: h.person,
+      currency: h.currency,
+      type: "staff",
+      staff: true,
+    })),
   ];
 }
 

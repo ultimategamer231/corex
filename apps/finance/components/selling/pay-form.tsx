@@ -16,11 +16,10 @@ import {
   PlaceOptions,
   RateInput,
 } from "@/components/money/fields";
-import { options } from "@/components/money/options";
 import { forInput, minorOf } from "@/lib/amounts";
 import { showFor } from "@/lib/show";
 import { words } from "@/words";
-import { METHODS } from "./methods";
+import { MethodField } from "./method-field";
 
 const W = words.selling;
 /** Money that comes in from a customer, or goes out to a supplier. */
@@ -127,12 +126,7 @@ export function PayForm({
             <PlaceOptions places={places} />
           </Select>
         </FormField>
-        <FormField name="method" label={P.method} required>
-          <Select defaultValue="">
-            <option value="">{words.money.choose}</option>
-            {options(METHODS)}
-          </Select>
-        </FormField>
+        <MethodField label={P.method} place={place} places={places} />
         <FormField name="date" label={P.date} required>
           <Input type="date" defaultValue={today} max={today} />
         </FormField>

@@ -384,6 +384,7 @@ The upgrade of Corex Financial Management, on the branch `claude/finance`.
 
 - [x] Approve the mock-up, the plan, the name, the prices and the extra skills (30 December 2026)
 - [ ] **Find a Liberian accountant for one hour.** Invoices are being built already, and the answers are added when they come. Question 2 comes first. Everything for that hour is in [finance-accountant-hour.md](finance-accountant-hour.md), and the version with pictures was sent in the chat
+- [ ] **Emails for each new client of Finance:** four settings in Vercel, when the first release is online: `RESEND_API_KEY` (a key you make in Resend), `EMAIL_FROM` (for example books@corexlr.com), `APP_URL` (the address of the client's system) and `CRON_SECRET` (any long random text). Without them everything works, but emails and reminders are not sent by themselves
 - [ ] **Try the fingerprint on a real Android phone and a real iPhone,** when release 2 is online. A test here can only use a pretend one
 - [ ] **Ask the tax authority about electronic invoices and devices:** who must use them, from when, and what a device gives back. Nothing about this is published
 - [ ] **Ask your bank and mobile money company** for a description of their file for many payments at once. Needed for release 3

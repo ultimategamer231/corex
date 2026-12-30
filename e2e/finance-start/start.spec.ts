@@ -95,7 +95,16 @@ test("the owner starts the books, and nobody gets in before", async ({ browser }
       ),
     );
   await expect(form.getByText("Together KSh")).toBeVisible();
-  await expect(form.getByText(/^The sides differ by/)).toContainText("262,500.50");
+  await form
+    .getByLabel("Bring in a file: Bills you had not paid yet")
+    .setInputFiles(
+      csv(
+        "bills.csv",
+        `Supplier,Bill no,Bill date,Amount\nRift Valley Tea,RV-3,${first},"2,500"\n`,
+      ),
+    );
+  await expect(form.getByText("Together KSh")).toHaveCount(2);
+  await expect(form.getByText(/^The sides differ by/)).toContainText("260,000.50");
   for (const width of widths) {
     await setWidth(owner, width);
     await expectNoSeriousA11yViolations(owner);
@@ -110,4 +119,8 @@ test("the owner starts the books, and nobody gets in before", async ({ browser }
   await expect(owner.getByText("The starting balances are in the books.")).toBeVisible();
   await owner.goto("/counterparties");
   await expect(owner.getByRole("row", { name: /Mama Njeri Hotel/ })).toContainText("12,500.50");
+  await expect(owner.getByRole("row", { name: /Rift Valley Tea/ })).toContainText("2,500.00");
+  await owner.goto("/bills");
+  await owner.getByRole("link", { name: "RV-3" }).click();
+  await expect(owner.getByText("It was open on the first day of these books.")).toBeVisible();
 });

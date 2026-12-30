@@ -88,7 +88,14 @@ const apps: App[] = [
     name: "finance",
     port: 3003,
     testDir: "e2e/finance",
-    env: { BOOKS_ON_DEVICE: "on" },
+    env: {
+      BOOKS_ON_DEVICE: "on",
+      // Emails go to a small server of the test, and nowhere else (e2e/finance/buying.spec.ts).
+      RESEND_API_KEY: "not-a-real-key",
+      EMAIL_FROM: "Corex <books@example.com>",
+      EMAIL_TEST_SERVER: "http://127.0.0.1:4795",
+      CRON_SECRET: "only-for-the-browser-tests",
+    },
   },
   { name: "loyalty", port: 3010, testDir: "e2e/loyalty" },
   // The Loyalty build as its public demo on the seeded demo_loyalty schema.

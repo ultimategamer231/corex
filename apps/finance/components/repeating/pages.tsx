@@ -123,6 +123,7 @@ export async function RepeatingList({
       ) : (
         <SalesList
           label={W.title[kind]}
+          first={kind === "invoice" ? words.selling.customer : words.buying.supplier}
           who={W.rhythm}
           dayLabel={W.next}
           amountLabels={[W.amount]}

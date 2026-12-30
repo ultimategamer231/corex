@@ -297,11 +297,12 @@ test("staff sell only when the Owner lets them, and never cancel or give back", 
   await Promise.all([signInAs(owner, "owner"), signInAs(staff, "staff")]);
   await open(owner, "/settings/selling");
   const row = owner.getByRole("row", { name: /Fatu Kamara/ });
+  const right = row.getByRole("button", { name: /Selling/ });
+  const stop = right.filter({ hasText: "Stop" });
   // From a first try.
-  const stop = row.getByRole("button", { name: /Stop|Take it back/ });
   if (await stop.isVisible()) {
     await stop.click();
-    await expect(row).toContainText("May not sell");
+    await expect(stop).toBeHidden();
   }
   for (const path of ["/invoices", "/invoices/new", "/invoices/pay", invoice]) {
     await open(staff, path);
@@ -313,8 +314,8 @@ test("staff sell only when the Owner lets them, and never cancel or give back", 
   );
   expect(file.headers()["content-type"]).not.toBe("application/pdf");
 
-  await row.getByRole("button").click();
-  await expect(row).toContainText("May sell");
+  await right.click();
+  await expect(stop).toBeVisible();
   await open(staff, "/");
   await expect(staff.getByRole("link", { name: "New invoice" }).first()).toBeVisible();
   await open(staff, "/invoices/new");
@@ -329,8 +330,8 @@ test("staff sell only when the Owner lets them, and never cancel or give back", 
     await expect(staff.getByText(name)).toHaveCount(0);
   await open(staff, `${invoice}/credit`);
   await expect(staff.getByRole("form")).toHaveCount(0);
-  await row.getByRole("button").click();
-  await expect(row).toContainText("May not sell");
+  await stop.click();
+  await expect(stop).toBeHidden();
   await Promise.all([owner.context().close(), staff.context().close()]);
 });
 

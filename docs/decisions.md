@@ -1026,6 +1026,28 @@ The plan with the open decisions, each with my suggestion, is in [finance-plan.m
 
 **FINANCE-60. In the demo the settings of selling can be tried but are not saved,** so no visitor sees the logo or the bank details of another one.
 
+**FINANCE-61. The same bill cannot be saved twice.** The same number from the same supplier is refused, also when it is written "A-12" or "a 012". Without a number, the same amount within five days is asked about first.
+
+**FINANCE-62. A bill for a closed month counts from today.** It keeps its own day on the paper. Closed months never change.
+
+**FINANCE-63. Staff may write down bills when the Owner allows it, but only the office pays.** Credit, cancelling and money back stay with the office too.
+
+**FINANCE-64. Customs and transport can point to the bill of the goods.** A line can be only tax, as on a paper from customs, and you say how much of a tax you may claim back. The rest is part of the cost.
+
+**FINANCE-65. Reminders wait in a list until you choose otherwise.** Three ways: a list with the words ready (this is how it starts), emails that leave by themselves, or none. You change the days and the words in Settings.
+
+**FINANCE-66. Nobody is flooded with reminders.** One rule reminds once for each invoice, only in the week after its day, and never within two days of another reminder. Somebody late since long ago gets one message, not five. A customer can be left out.
+
+**FINANCE-67. At most 300 emails leave a day.** An email goes out in the name of the business, the answer goes to the business, the PDF is with it and a new private link. The service that sends them is Resend, which Corex already uses.
+
+**FINANCE-68. WhatsApp is only written down as "opened".** Nobody can see whether the message was really sent. The secret link is not kept in that note.
+
+**FINANCE-69. What repeats is counted from its first day.** An invoice of the 31st comes on the 28th of February and on the 31st again in March. More than a month late, for example after a long pause of the system, it waits as a draft. What was missed during a pause is not made.
+
+**FINANCE-70. The daily work runs at 07:10 (time of Liberia).** It makes what repeats and sends what is due. The same work is also done when the office opens the first page, so nothing depends on that clock alone.
+
+**FINANCE-71. A payment form knows from the account how it was paid.** You can still choose something else.
+
 ## What Claude always leaves to you
 
 - Spending money

@@ -101,8 +101,8 @@ export function SaleLines({
   // The third one is the discount, or the category on a bill.
   const grid = withTax
     ? buying
-      ? "xl:grid-cols-[minmax(0,1fr)_4.75rem_7rem_10rem_8rem_7.5rem_5.75rem]"
-      : "xl:grid-cols-[minmax(0,1fr)_4.75rem_7rem_5.75rem_8rem_7.5rem_5.75rem]"
+      ? "xl:grid-cols-[minmax(0,1fr)_4.75rem_6.5rem_9.5rem_9.5rem_7rem_5.75rem]"
+      : "xl:grid-cols-[minmax(0,1fr)_4.75rem_7rem_5.75rem_9.5rem_7.25rem_5.75rem]"
     : buying
       ? "xl:grid-cols-[minmax(0,1fr)_5.5rem_8rem_11rem_8.5rem_5.75rem]"
       : "xl:grid-cols-[minmax(0,1fr)_5.5rem_8rem_6.5rem_8.5rem_5.75rem]";

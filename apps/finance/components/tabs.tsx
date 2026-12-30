@@ -1,5 +1,8 @@
+"use client";
+
 import { cn } from "@corex/ui/lib/utils";
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 
 /** Lists that belong together, side by side. */
 export function Tabs({
@@ -11,8 +14,19 @@ export function Tabs({
   tabs: { href: string; label: string }[];
   here: string;
 }) {
+  const row = useRef<HTMLElement>(null);
+  // On a phone the open one can stand outside the screen.
+  useEffect(() => {
+    const open = row.current?.querySelector<HTMLElement>("[aria-current]");
+    if (row.current && open)
+      row.current.scrollLeft = open.offsetLeft - (row.current.clientWidth - open.offsetWidth) / 2;
+  }, [here]);
   return (
-    <nav aria-label={label} className="mb-5 overflow-x-auto border-b border-border-strong">
+    <nav
+      ref={row}
+      aria-label={label}
+      className="relative mb-5 overflow-x-auto border-b border-border-strong"
+    >
       <ul className="flex gap-1">
         {tabs.map((tab) => (
           <li key={tab.href}>
