@@ -2,7 +2,7 @@
 
 Only the things that need you. Claude updates this list after every block of work.
 
-**Last updated:** 29 December 2026
+**Last updated:** 30 December 2026
 
 ## At a glance
 
@@ -19,9 +19,10 @@ Only the things that need you. Claude updates this list after every block of wor
 | 9. Monthly billing        | Today                                       | Ready for you  |
 | 10. New designs and rules | Today                                       | Ready for you  |
 | 11. The review session    | Now: Hotel and Tools are finished           | Ready for you  |
-| 12. Corex Tools           | When you have 20 minutes                    | Ready for you  |
-| 13. Susu & Savings        | Started. Next: its mock-up comes to you     | In progress    |
-| 14. Finance               | Now: Claude builds, the accountant is yours | You and Claude |
+| 12. Corex Tools           | Online. Try it yourself, 15 minutes         | Ready for you  |
+| 13. Susu & Savings        | Waits until the point of sale is shown      | On hold        |
+| 14. Point of sale         | First now, for a client's demo              | Ready for you  |
+| 15. New Finance system    | Release 1 is ready to be checked and merged | You and Claude |
 
 All seven demos are live: College, School, Hospital & Clinic, Finance, Loyalty, Church and, since 29 December, Hotel.
 
@@ -339,29 +340,31 @@ Free QR codes, invoices, CVs and PDF tools, checked and taken in on 26 December 
 
 About 20 minutes. The live database is ready for it.
 
-- [ ] **Step 1. Create the project in Vercel**
+- [x] **Step 1. Create the project in Vercel** (seen on 29 December)
   - **Add New**, **Project**, and choose the `corex` repository.
   - Name: `corex-tools`
   - Root Directory: `apps/tools`
-- [ ] **Step 2. Add its settings**
+- [x] **Step 2. Add its settings** (checked on 30 December: the accounts work and the code is sent)
   - In Vercel: the project, **Settings**, **Environment Variables**, **Add**. Tick **Production**.
   - Copy and paste these four, exactly as they are:
     - `NEXT_PUBLIC_SITE_URL` = `https://tools.corexlr.com`
     - `NEXT_PUBLIC_ROOT_DOMAIN` = `corexlr.com`
     - `NEXT_PUBLIC_DB_SCHEMA` = `corex_web`
     - `EMAIL_FROM` = `Corex Tools <tools@corexlr.com>`
-  - Copy these three from the project of Corex Admin; they are the same there. Turn on **Sensitive** for the last two, and never send them to anyone.
-    - `NEXT_PUBLIC_SUPABASE_URL`
-    - `SUPABASE_SERVICE_ROLE_KEY`
-    - `RESEND_API_KEY`
+  - Three more. Vercel does not show a secret value again, so take the first two from Supabase: open the project of the **website** (not the demo project), then **Project Settings**. Turn on **Sensitive** for the last two, and never send them to anyone.
+    - `NEXT_PUBLIC_SUPABASE_URL`: **Data API**, **Project URL**
+    - `SUPABASE_SERVICE_ROLE_KEY`: **API Keys**, the **secret** key. Not the publishable one
+    - `RESEND_API_KEY`: make a new key in Resend, only for sending. Name it `corex-tools`
   - Then **Deployments**, the three dots next to the newest one, **Redeploy**. Settings work only after that.
-- [ ] **Step 3. Give it its address**
+- [x] **Step 3. Give it its address**
   - In Vercel: the project, **Settings**, **Domains**, add `tools.corexlr.com`.
   - In Cloudflare: add a **CNAME** named `tools` to the address Vercel shows, with a grey cloud.
-- [ ] **Step 4. Tell Claude it is online.** Then the website and the Business Hub show their links to the tools
+  - Supabase needs no address for Tools: it has a sign-in of its own, with a code by email
+- [x] **Step 4. The links.** The website and the Business Hub show the tools
 
 ### When it is online
 
+- [x] **Add one record in Cloudflare,** so that fewer emails land in Spam: type **TXT**, name `_dmarc`, content `v=DMARC1; p=none;` (seen on 30 December)
 - [ ] **Send a link to a tool to yourself on WhatsApp** and look at the picture that comes with it
 - [ ] **Try the account:** make one with your own email, look whether the code lands in the inbox or in Spam, and tell Claude
 - [ ] **Read the privacy page** (tools.corexlr.com/privacy) once and say whether anything in it should be different
@@ -378,13 +381,32 @@ The next new product, built by the session that made the hotel, on its own branc
 - [ ] **Show the mock-up to two susu collectors** before you approve it. Ask what goes wrong today when money is missing
 - [ ] **Approve the mock-up,** then the plan and the prices
 
-## 14. Finance becomes accounting
+## 14. Point of sale
 
-The upgrade of Corex Financial Management, on the branch `claude/finance`.
+For supermarkets, shops and restaurants. It goes before Susu & Savings, because a client will see its demo. It is the first demo with a look of its own.
 
-- [x] Approve the mock-up, the plan, the name, the prices and the extra skills (30 December 2026)
-- [ ] **Find a Liberian accountant for one hour.** Invoices are being built already, and the answers are added when they come. Question 2 comes first. Everything for that hour is in [finance-accountant-hour.md](finance-accountant-hour.md), and the version with pictures was sent in the chat
-- [ ] **Emails for each new client of Finance:** four settings in Vercel, when the first release is online: `RESEND_API_KEY` (a key you make in Resend), `EMAIL_FROM` (for example books@corexlr.com), `APP_URL` (the address of the client's system) and `CRON_SECRET` (any long random text). Without them everything works, but emails and reminders are not sent by themselves
+- [ ] **Fill in the three lines about the client** at the top of the prompt: kind of business, day of the demo, what they asked for
+- [ ] **Paste the prompt** into the session that built the hotel, and attach the zip and the two pictures
+- [ ] **Choose the look and approve the mock-up and the plan.** They come together
+- [ ] **Approve the prices.** Nothing about a price goes online before that
+- [ ] **Paste its handover here** when the first release is ready. Claude checks it, merges it and tells you how to put the demo online
+- [ ] **Show the demo to the client** on a tablet
+
+---
+
+## 15. New Finance system
+
+A complete accounting system that also works without internet, for clients in any country, in three packages: Basic, Business and NGO. Built by another session on the branch `claude/finance`, in four releases.
+
+- [x] Features, packages and the way to close a month decided (29 December)
+- [x] The mock-up, the plan, the name, the prices and the extra skills approved (30 December)
+- [ ] **Paste the handover of release 1** into the session that merges. It checks the work and puts it online. The order matters: first the new pages, then **Demo reset**
+- [ ] **Say yes or no to the new name on the website.** The product calls itself Accounting & Finance Management. The website keeps today's name and prices until you say so
+- [ ] **Find a Liberian accountant for one hour.** Question 2 comes first. Everything for that hour is in [finance-accountant-hour.md](finance-accountant-hour.md), and the version with pictures was sent in the chat
+- [ ] **Before the first client files taxes with it:** let a licensed accountant in that country go through [finance-checklist.md](finance-checklist.md). It takes one hour
+- [ ] **Emails for each new client of Finance:** four settings in Vercel: `RESEND_API_KEY` (a key you make in Resend), `EMAIL_FROM` (for example books@corexlr.com), `APP_URL` (the address of the client's system) and `CRON_SECRET` (any long random text). Without them everything works, but emails and reminders are not sent by themselves. The demo needs none of them
+- [ ] **Totals from another Corex system,** only for a client who has two: one more setting, `DAY_TOTALS_SECRET` (any long random text, never on a demo)
+- [ ] **Decide about the Owner rule in the other products.** In Finance only an Owner can now make or stop an Owner. In School, Hospital, Hotel, Church and Loyalty an Admin still can. See FINANCE-93 in decisions.md
 - [ ] **Try the fingerprint on a real Android phone and a real iPhone,** when release 2 is online. A test here can only use a pretend one
 - [ ] **Ask the tax authority two things.** First: does VAT begin on 1 January 2027 or on 1 July 2027? Sources differ, and clients see this doubt in the product. Second: who must use electronic invoices or a device, from when, and what does a device give back?
 - [ ] **Ask your bank and mobile money company** for a description of their file for many payments at once. Needed for release 3

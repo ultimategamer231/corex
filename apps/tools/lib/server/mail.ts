@@ -23,6 +23,14 @@ export function codeMail(code: string) {
   };
 }
 
+/**
+ * Why an email was not sent, for the server's log. Only the number and Resend's short name of
+ * the problem ("invalid_api_key"): its sentence can repeat the address that was typed.
+ */
+function logRefused(why: string) {
+  process.stderr.write(`[accounts] email not sent: ${why}\n`);
+}
+
 /** False when the email could not be handed over. A code never gets into a log of the server. */
 export async function sendCode(
   to: string,
@@ -34,7 +42,10 @@ export async function sendCode(
   const mail = codeMail(code);
   if (!key || !from) {
     // Only for `pnpm dev`, where there is no email.
-    if (env.NODE_ENV !== "development") return false;
+    if (env.NODE_ENV !== "development") {
+      logRefused(`${key ? "EMAIL_FROM" : "RESEND_API_KEY"} is empty`);
+      return false;
+    }
     process.stdout.write(`\n[email not sent] ${to}: ${mail.subject}\n\n`);
     return true;
   }
@@ -45,8 +56,13 @@ export async function sendCode(
       body: JSON.stringify({ from, to: [to], ...mail }),
       signal: AbortSignal.timeout(10_000),
     });
-    return response.ok;
+    if (response.ok) return true;
+    const { name } = (await response.json().catch(() => ({}))) as { name?: unknown };
+    const known = typeof name === "string" && /^[a-z_]{1,60}$/.test(name) ? ` ${name}` : "";
+    logRefused(`${response.status}${known}`);
+    return false;
   } catch {
+    logRefused("Resend did not answer");
     return false;
   }
 }

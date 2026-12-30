@@ -22,7 +22,7 @@ No critical defects. No way was found to change or delete an entry in the books,
 - **Guessing a private link.** The secret has 256 bits, the database keeps only its fingerprint, the link ends after the days the client chose, and it can be closed. It shows one document. The page is not in search engines.
 - **A formula hidden in an uploaded file or a name.** Files are limited in size and rows, only values are read, and every text in an Excel file we make is written as text.
 - **Staff reading salaries.** The tables of payroll answer Staff with nothing, as do every report, search and export.
-- **A stranger with an account of another business** gets nothing from any of the 80 tables and lists. Without signing in, not one table or function answers.
+- **A stranger with an account of another business** gets nothing from any table or list. Without signing in, not one table or function answers.
 - **Every page, button and download** checks the role again on the server. Every function that can change something checks it in the database.
 - **Totals from another system** need their key. A message that does not add up is refused, the same day counts once, and a correction stays visible.
 - **The daily job** needs its key too. Called twice, it makes and sends nothing twice.

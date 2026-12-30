@@ -26,6 +26,7 @@ The School, Clinic, Finance, Loyalty and Church apps keep working for a few task
 - Each record is sent to the app's sync action, which checks the member's current access and role first (OFF-03), validates the record with the same rules as the online form, and inserts it without overwriting anything already stored. Sending the same record twice stores it once (OFF-02). A Finance receipt photo travels with its record.
 - A Church member's own page has a separate, small service worker (`apps/church/public/my-sw.js`). It keeps the card for the door and, once saved, the Bible; giving and events always need a connection. Test: `e2e/church/member.spec.ts`.
 - Tests: `e2e/clinic/offline.spec.ts` (patient and vitals; suspended member; sign-out), `e2e/finance/offline.spec.ts` (expense with photo), `e2e/school-hs/offline.spec.ts` (register), and the outbox unit tests in `packages/core`.
+- The service worker file is made once, by the build. Never call `revalidatePath("/", "layout")`: it throws that file away too, and a published server cannot make it again. Use `refreshPages("/")` from `@corex/product/refresh` (the linter checks it).
 
 ## Hotel
 

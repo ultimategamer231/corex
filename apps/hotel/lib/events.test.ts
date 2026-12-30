@@ -7,6 +7,7 @@ import {
   inBillOrder,
   localEnd,
   localTime,
+  momentWords,
   setupDays,
   whenWords,
 } from "./events";
@@ -28,6 +29,18 @@ describe("times of an event", () => {
     expect(localEnd("2027-01-17T00:00:00Z", TZ)).toEqual({ day: "2027-01-16", time: "24:00" });
     expect(HALF_HOURS.slice(0, 3)).toEqual(["00:00", "00:30", "01:00"]);
     expect(HALF_HOURS.at(-1)).toBe("23:30");
+  });
+  it("names the day of a moment by the clock, also in the night before the hotel's day begins", () => {
+    const sent = "2026-12-30T04:56:00Z";
+    const words = (now?: string) => momentWords(sent, TZ, now ? new Date(now) : undefined);
+    expect(words("2026-12-30T04:57:00Z")).toBe("Today, 04:56");
+    expect(words("2026-12-31T00:01:00Z")).toBe("Wed 30 Dec, 04:56");
+    expect(words("2026-12-29T23:59:00Z")).toBe("Tomorrow, 04:56");
+    expect(words()).toBe("Wed 30 Dec, 04:56");
+    // Half past midnight in Lagos is still the evening before in Monrovia.
+    expect(
+      momentWords("2026-12-29T23:30:00Z", "Africa/Lagos", new Date("2026-12-29T23:40:00Z")),
+    ).toBe("Today, 00:30");
   });
   it("says them in words", () => {
     const words = (from: string, until: string, today?: string) =>

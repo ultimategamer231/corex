@@ -18,7 +18,7 @@ describe("status check addresses", () => {
     expect(safeUrl(null)).toBeNull();
   });
 
-  it("checks the website and every live demo by default, or the list given", () => {
+  it("checks the website and every live demo and Corex Tools by default, or the list given", () => {
     expect(publicTargets({}).map((t) => t.url)).toEqual([
       "https://www.corexlr.com",
       "https://demo-college.corexlr.com",
@@ -28,6 +28,7 @@ describe("status check addresses", () => {
       "https://demo-loyalty.corexlr.com",
       "https://demo-church.corexlr.com",
       "https://demo-hotel.corexlr.com",
+      "https://tools.corexlr.com",
     ]);
     expect(
       publicTargets({
