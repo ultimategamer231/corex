@@ -361,6 +361,7 @@ drop function {{schema}}.move_old_entries();
 drop function {{schema}}.moving_rate(text, date);
 drop function {{schema}}.new_figures();
 drop function {{schema}}.old_figures();
+drop function {{schema}}.settle_invoice(uuid, uuid, bigint, text, uuid);
 
 -- A cash box or bank is the account of the chart with the same id.
 alter table {{schema}}.accounts add foreign key (id) references {{schema}}.chart_accounts (id);

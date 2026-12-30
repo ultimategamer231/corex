@@ -74,7 +74,7 @@ create table {{schema}}.money_entries (
   id uuid primary key,
   kind text not null check (kind in ('in', 'out', 'transfer')),
   -- What it belongs to; `direct` was entered by hand.
-  for_kind text not null default 'direct' check (for_kind in ('direct', 'sales_payment', 'payroll')),
+  for_kind text not null default 'direct' check (for_kind in ('direct', 'sales_payment', 'refund', 'payroll')),
   entry_date date not null,
   account_id uuid not null references {{schema}}.accounts (id),
   amount_minor bigint not null check (amount_minor between 1 and 9007199254740991),
@@ -599,6 +599,8 @@ create table {{schema}}.sales_invoices (
   id uuid primary key default gen_random_uuid(),
   -- Given when the invoice is sent, without a gap and never twice (FIN-18).
   number bigint check (number > 0),
+  -- What stood before the number on that day; the client can choose it (FIN-96).
+  prefix text not null default 'INV-' check (prefix ~ '^[A-Z0-9/-]{0,10}$'),
   -- The letter of the device that numbered it without internet; empty for the office.
   series text not null default '' check (series ~ '^[A-Z]{0,2}$'),
   -- The number it had before these books, for an invoice that was open on the first day.
@@ -610,12 +612,25 @@ create table {{schema}}.sales_invoices (
   issue_date date,
   due_date date,
   notes text check (length(notes) <= 2000),
+  -- The order number of the customer.
+  reference text check (length(reference) <= 80),
+  -- The prices already include the tax.
+  tax_included boolean not null default false,
   rate numeric(20, 10) check (rate > 0),
   rate_divides boolean not null default false,
+  -- With tax. `tax_minor` is the part of it that is tax.
   total_minor bigint not null default 0 check (total_minor between 0 and 9007199254740991),
+  tax_minor bigint not null default 0,
   -- The same in the main currency on the day of the invoice.
   base_minor bigint check (base_minor between 0 and 9007199254740991),
   paid_minor bigint not null default 0,
+  -- What credit notes took off what was still open.
+  credited_minor bigint not null default 0,
+  -- Names, addresses, look and words as they were when it was sent (FIN-19, FIN-96).
+  paper jsonb,
+  -- Goes up with every change of a draft, so nobody overwrites somebody else.
+  revision int not null default 0,
+  request text,
   void_reason text,
   voided_at timestamptz,
   voided_by uuid,
@@ -625,15 +640,17 @@ create table {{schema}}.sales_invoices (
   created_by uuid default auth.uid(),
   created_at timestamptz not null default now(),
   check (due_date is null or issue_date is null or due_date >= issue_date),
-  check (paid_minor between 0 and total_minor),
+  check (paid_minor >= 0 and credited_minor >= 0 and paid_minor + credited_minor <= total_minor),
+  check (tax_minor between 0 and total_minor),
   unique (series, number),
   check ((status = 'draft') = (number is null and old_number is null)),
   check (number is null or old_number is null),
   check (status = 'draft' or (issue_date is not null and rate is not null and base_minor is not null)),
   check ((status = 'void') = (length(trim(coalesce(void_reason, ''))) > 0)),
-  check (status not in ('issued', 'partially_paid') or paid_minor < total_minor),
-  check (status <> 'paid' or paid_minor = total_minor),
-  check (status not in ('draft', 'issued', 'void') or paid_minor = 0)
+  check (status not in ('issued', 'partially_paid') or paid_minor + credited_minor < total_minor),
+  check (status <> 'paid' or paid_minor + credited_minor = total_minor),
+  check (status not in ('draft', 'issued', 'void') or paid_minor = 0),
+  check (status not in ('draft', 'void') or credited_minor = 0)
 );
 create unique index sales_invoices_old_number_idx on {{schema}}.sales_invoices (contact_id, lower(trim(old_number)))
   where old_number is not null and status <> 'void';
@@ -648,7 +665,17 @@ create table {{schema}}.sales_lines (
   description text not null check (length(trim(description)) between 1 and 500),
   quantity numeric(14, 4) not null default 1 check (quantity > 0),
   unit_price_minor bigint not null check (unit_price_minor between 0 and 9007199254740991),
+  discount_percent numeric(5, 2) not null default 0 check (discount_percent between 0 and 100),
+  -- Less the discount and without tax.
   amount_minor bigint not null check (amount_minor between 0 and 9007199254740991),
+  tax_minor bigint not null default 0 check (tax_minor between 0 and 9007199254740991),
+  tax_id uuid,
+  tax_rate_id uuid,
+  -- As they were on the day of the invoice.
+  tax_name text,
+  tax_percent numeric(7, 4),
+  item_id uuid,
+  note text check (length(note) <= 1000),
   -- Where it counts as earned.
   account_id uuid not null references {{schema}}.chart_accounts (id),
   unique (invoice_id, line_no)
@@ -663,31 +690,38 @@ create table {{schema}}.sales_payments (
   receipt_number bigint not null unique check (receipt_number > 0),
   status text not null default 'posted' check (status in ('posted', 'void')),
   void_reason text,
+  prefix text not null default 'RCT-' check (prefix ~ '^[A-Z0-9/-]{0,10}$'),
+  paper jsonb,
   created_by uuid default auth.uid(),
   created_at timestamptz not null default now(),
   check ((status = 'void') = (length(trim(coalesce(void_reason, ''))) > 0))
 );
 create index sales_payments_contact_idx on {{schema}}.sales_payments (contact_id);
 
--- Which payment settles which invoice, and by how much (FIN-20).
+-- Which payment, credit or credit note settles which invoice, and by how much (FIN-20).
 create table {{schema}}.allocations (
   id uuid primary key default gen_random_uuid(),
-  payment_id uuid not null references {{schema}}.sales_payments (id),
+  payment_id uuid references {{schema}}.sales_payments (id),
+  -- One of the three; the other two come with 0006.
+  credit_id uuid,
+  credit_note_id uuid,
   invoice_id uuid not null references {{schema}}.sales_invoices (id),
   allocated_on date not null,
   -- In the currency of the invoice, and what that part of the invoice was worth when it was sent.
   amount_minor bigint not null check (amount_minor between 1 and 9007199254740991),
   base_minor bigint not null check (base_minor between 0 and 9007199254740991),
   status text not null default 'posted' check (status in ('posted', 'void')),
-  created_at timestamptz not null default now()
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now(),
+  check (num_nonnulls(payment_id, credit_id, credit_note_id) = 1)
 );
 create index allocations_invoice_idx on {{schema}}.allocations (invoice_id);
 create index allocations_payment_idx on {{schema}}.allocations (payment_id);
 
--- The number the way people say it: 12, B-12 from a device without internet, or the old one.
+-- The number the way people say it: INV-000012, INV-B-000012 from a device without internet, or the old one.
 create function {{schema}}.invoice_number(i {{schema}}.sales_invoices)
 returns text language sql stable set search_path = '' as $$
-  select coalesce(i.old_number, 'INV-' || case when i.series = '' then '' else i.series || '-' end
+  select coalesce(i.old_number, i.prefix || case when i.series = '' then '' else i.series || '-' end
     || lpad(i.number::text, greatest(6, length(i.number::text)), '0'));
 $$;
 
@@ -695,7 +729,7 @@ $$;
 create function {{schema}}.sales_invoice_fixed()
 returns trigger language plpgsql set search_path = '' as $$
 declare
-  v_free text[] := array['status', 'paid_minor', 'void_reason', 'voided_at', 'voided_by'];
+  v_free text[] := array['status', 'paid_minor', 'credited_minor', 'void_reason', 'voided_at', 'voided_by'];
 begin
   if tg_op = 'DELETE' then
     if old.status <> 'draft' then
@@ -745,63 +779,25 @@ create trigger sales_payments_fixed before update or delete on {{schema}}.sales_
 create trigger allocations_fixed before update or delete on {{schema}}.allocations
   for each row execute function {{schema}}.settlement_fixed();
 
-create function {{schema}}.require_sales()
-returns void language plpgsql stable security definer set search_path = '' as $$
-begin
-  if (select auth.uid()) is not null and not {{schema}}.is_finance_manager() then
-    raise exception 'Only the Owner or Accountant can do this with invoices' using errcode = '42501';
-  end if;
-end;
-$$;
-
--- Saves a draft as a whole. `p_lines`: [{description, quantity, price, account}] in the order
--- they are shown; the amount is quantity times price, rounded once (FIN-16).
-create function {{schema}}.save_sales_invoice(
-  p_id uuid, p_contact_id uuid, p_currency text, p_due_date date, p_notes text, p_lines jsonb
+-- Internal: the lines of the ledger for what was sold or credited: one for each account, then one
+-- for each tax, which make `p_base` in the main currency together. `p_rows`: [{account, tax_rate,
+-- amount, n}]. What was earned is left out of reports on paid basis; the tax is not income at all.
+create function {{schema}}.sides_of_sale(
+  p_rows jsonb, p_side text, p_base bigint, p_currency text, p_rate numeric, p_rate_divides boolean, p_contact uuid
 )
-returns uuid language plpgsql security definer set search_path = '' as $$
-declare
-  v_old {{schema}}.sales_invoices;
-begin
-  perform {{schema}}.require_sales();
-  select * into v_old from {{schema}}.sales_invoices where id = p_id for update;
-  if found and v_old.status <> 'draft' then
-    raise exception 'An invoice that was sent does not change.' using errcode = '23514';
-  end if;
-  if not exists (select 1 from {{schema}}.counterparties where id = p_contact_id) then
-    raise exception 'Choose a customer for the invoice' using errcode = '23514';
-  end if;
-  if not exists (select 1 from {{schema}}.currencies where code = p_currency) then
-    raise exception 'Choose the currency' using errcode = '23514';
-  end if;
-  if jsonb_typeof(p_lines) is distinct from 'array' or jsonb_array_length(p_lines) > 200 then
-    raise exception 'An invoice has at most 200 lines' using errcode = '23514';
-  end if;
-  if exists (
-    select 1 from jsonb_array_elements(p_lines) l
-    where l ->> 'account' is not null and not exists (
-      select 1 from {{schema}}.chart_accounts c
-      where c.id = (l ->> 'account')::uuid and c.type = 'income' and c.active)
-  ) then
-    raise exception 'Choose an income category' using errcode = '23514';
-  end if;
-  insert into {{schema}}.sales_invoices as i (id, contact_id, currency, due_date, notes)
-  values (p_id, p_contact_id, p_currency, p_due_date, nullif(trim(coalesce(p_notes, '')), ''))
-  on conflict (id) do update set contact_id = excluded.contact_id, currency = excluded.currency,
-    due_date = excluded.due_date, notes = excluded.notes;
-  delete from {{schema}}.sales_lines where invoice_id = p_id;
-  insert into {{schema}}.sales_lines (
-    invoice_id, line_no, description, quantity, unit_price_minor, amount_minor, account_id
+returns jsonb language sql stable security definer set search_path = '' as $$
+  with grouped as materialized (
+    select row_number() over (order by (r ->> 'tax_rate') is not null, min((r ->> 'n')::int)) as n,
+      r ->> 'account' as account, r ->> 'tax_rate' as tax_rate, sum((r ->> 'amount')::bigint)::bigint as amount
+    from jsonb_array_elements(p_rows) r
+    group by r ->> 'account', r ->> 'tax_rate' having sum((r ->> 'amount')::bigint) > 0
   )
-  select p_id, x.n, trim(x.l ->> 'description'), (x.l ->> 'quantity')::numeric, (x.l ->> 'price')::bigint,
-    {{schema}}.check_minor({{schema}}.divide_rounded((x.l ->> 'quantity')::numeric * (x.l ->> 'price')::bigint, 1)),
-    coalesce((x.l ->> 'account')::uuid, {{schema}}.account_for('sales'))
-  from jsonb_array_elements(p_lines) with ordinality as x (l, n);
-  update {{schema}}.sales_invoices set total_minor = {{schema}}.check_minor(coalesce((
-    select sum(amount_minor) from {{schema}}.sales_lines where invoice_id = p_id), 0))
-  where id = p_id;
-  return p_id;
-end;
+  select jsonb_agg(jsonb_build_object('account', g.account, 'currency', p_currency, p_side, g.amount,
+    'rate', p_rate, 'divides', p_rate_divides, 'base', b.base, 'tax_rate', g.tax_rate, 'contact', p_contact,
+    'only_billed', g.tax_rate is null) order by g.n)
+  from grouped g
+  join unnest({{schema}}.split_minor(p_base, (select array_agg(x.amount::numeric order by x.n) from grouped x)))
+    with ordinality as b (base, n) on b.n = g.n;
 $$;
 
 -- Internal: customers owe it from now on, and it counts as earned.
@@ -809,91 +805,31 @@ create function {{schema}}.book_sales_invoice(p_id uuid, p_kind text default 'no
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare
   i {{schema}}.sales_invoices;
-  v_lines jsonb;
+  v_rows jsonb;
 begin
   select * into i from {{schema}}.sales_invoices where id = p_id;
   -- An invoice for nothing has nothing to book.
   if i.total_minor = 0 then
     return null;
   end if;
-  select jsonb_build_array(jsonb_build_object('key', 'customers', 'currency', i.currency,
+  select jsonb_agg(x.r) into v_rows from (
+    select jsonb_build_object('account', l.account_id, 'amount', l.amount_minor, 'n', l.line_no) as r
+    from {{schema}}.sales_lines l where l.invoice_id = p_id
+    union all
+    select jsonb_build_object('account', {{schema}}.account_for('tax_collected'), 'tax_rate', l.tax_rate_id,
+      'amount', l.tax_minor, 'n', l.line_no)
+    from {{schema}}.sales_lines l where l.invoice_id = p_id and l.tax_minor > 0
+  ) x;
+  return {{schema}}.book(i.issue_date, 'sales_invoice', i.id,
+    jsonb_build_array(jsonb_build_object('key', 'customers', 'currency', i.currency,
       'debit', i.total_minor, 'rate', i.rate, 'divides', i.rate_divides, 'base', i.base_minor,
       'contact', i.contact_id, 'document', i.id))
-    || jsonb_agg(jsonb_build_object('account', x.account_id, 'currency', i.currency,
-      'credit', x.amount, 'rate', i.rate, 'divides', i.rate_divides, 'base', b.base,
-      'contact', i.contact_id, 'only_billed', true) order by x.n)
-    into v_lines
-  from (
-    select l.account_id, sum(l.amount_minor) as amount, row_number() over (order by min(l.line_no)) as n
-    from {{schema}}.sales_lines l where l.invoice_id = p_id
-    group by l.account_id having sum(l.amount_minor) > 0
-  ) x
-  join unnest({{schema}}.split_minor(i.base_minor, (
-    select array_agg(y.amount order by y.first) from (
-      select sum(l.amount_minor)::numeric as amount, min(l.line_no) as first
-      from {{schema}}.sales_lines l where l.invoice_id = p_id
-      group by l.account_id having sum(l.amount_minor) > 0
-    ) y))) with ordinality as b (base, n) on b.n = x.n;
-  return {{schema}}.book(i.issue_date, 'sales_invoice', i.id, v_lines, 'Invoice ' || {{schema}}.invoice_number(i),
-    p_kind, 'booking', i.happened_at, null, null, i.device_id, i.created_by);
+      || {{schema}}.sides_of_sale(v_rows, 'credit', i.base_minor, i.currency, i.rate, i.rate_divides, i.contact_id),
+    'Invoice ' || {{schema}}.invoice_number(i), p_kind, 'booking', i.happened_at, null, null, i.device_id, i.created_by);
 end;
 $$;
 
--- Internal: a draft gets its number and does not change any more: the next one of the office, or
--- the series and number a device gave it without internet.
-create function {{schema}}.number_sales_invoice(
-  p_id uuid, p_date date, p_rate numeric, p_rate_divides boolean, p_series text, p_number bigint
-)
-returns bigint language plpgsql security definer set search_path = '' as $$
-declare
-  i {{schema}}.sales_invoices;
-  v_date date;
-  v_rate record;
-  v_number bigint;
-begin
-  perform {{schema}}.require_sales();
-  v_date := coalesce(p_date, (select issue_date from {{schema}}.sales_invoices where id = p_id),
-    {{schema}}.business_today());
-  perform {{schema}}.hold_month(v_date);
-  select * into i from {{schema}}.sales_invoices where id = p_id for update;
-  if not found then
-    raise exception 'Invoice not found' using errcode = 'P0002';
-  end if;
-  if i.status = 'void' then
-    raise exception 'This invoice is cancelled.' using errcode = '23514';
-  end if;
-  if i.status <> 'draft' then
-    return i.number;
-  end if;
-  if not exists (select 1 from {{schema}}.sales_lines where invoice_id = p_id) then
-    raise exception 'An invoice needs at least one line' using errcode = '23514';
-  end if;
-  if i.due_date < v_date then
-    raise exception 'The last day to pay is before the day of the invoice.' using errcode = '23514';
-  end if;
-  v_rate := {{schema}}.rate_on(i.currency, v_date, p_rate, p_rate_divides);
-  v_number := coalesce(p_number, {{schema}}.next_number('sales_invoice'));
-  update {{schema}}.sales_invoices set
-    number = v_number, series = p_series, issue_date = v_date, rate = v_rate.rate, rate_divides = v_rate.divides,
-    base_minor = {{schema}}.convert_minor(i.total_minor, i.currency, {{schema}}.main_currency(),
-      v_rate.rate, v_rate.divides),
-    status = case when i.total_minor = 0 then 'paid' else 'issued' end
-  where id = p_id;
-  perform {{schema}}.book_sales_invoice(p_id);
-  return v_number;
-end;
-$$;
-
--- Sends a draft. Pressed twice, it answers
--- with the same number.
-create function {{schema}}.issue_sales_invoice(
-  p_id uuid, p_date date default null, p_rate numeric default null, p_rate_divides boolean default false
-)
-returns bigint language sql security definer set search_path = '' as $$
-  select {{schema}}.number_sales_invoice(p_id, p_date, p_rate, p_rate_divides, '', null);
-$$;
-
--- Internal: uses a payment for an invoice and books what that means. Customers owe less by the
+-- Internal, for entries from before the ledger: uses a payment for an invoice and books what that means. Customers owe less by the
 -- value the invoice had; the difference to today's rate is a gain or a loss (FIN-17). On paid
 -- basis the lines of the invoice count now, each with its part (FIN-31).
 create function {{schema}}.settle_invoice(
@@ -991,167 +927,6 @@ begin
   ) p
   join {{schema}}.sales_lines l on l.id = p.id
   where p.amount > 0;
-end;
-$$;
-
--- A full or part payment of one invoice, with its receipt. The same id twice is saved once.
-create function {{schema}}.record_sales_payment(
-  p_id uuid, p_invoice_id uuid, p_amount_minor bigint, p_method text, p_account_id uuid, p_date date,
-  p_reference text default null, p_rate numeric default null, p_rate_divides boolean default false
-)
-returns table (receipt_id uuid, receipt_number bigint, invoice_status text)
-language plpgsql security definer set search_path = '' as $$
-declare
-  v_request text := md5(jsonb_build_array(p_invoice_id, p_amount_minor, p_account_id, p_date)::text);
-  v_date date := coalesce(p_date, {{schema}}.business_today());
-  v_old {{schema}}.money_entries;
-  i {{schema}}.sales_invoices;
-  v_account {{schema}}.accounts;
-  v_rate record;
-begin
-  perform {{schema}}.require_sales();
-  perform {{schema}}.hold_month(v_date);
-  -- Whoever pays the same invoice waits here.
-  select * into i from {{schema}}.sales_invoices where id = p_invoice_id for update;
-  if not found then
-    raise exception 'Invoice not found' using errcode = 'P0002';
-  end if;
-  select * into v_old from {{schema}}.money_entries where id = p_id;
-  if found then
-    if v_old.request is distinct from v_request then
-      raise exception 'This payment was already saved with other details.' using errcode = '23505';
-    end if;
-    return query select p.receipt_id, p.receipt_number, i.status from {{schema}}.sales_payments p where p.id = p_id;
-    return;
-  end if;
-  if i.status not in ('issued', 'partially_paid') then
-    raise exception '%', case i.status when 'draft' then 'Send the invoice first.'
-      when 'paid' then 'This invoice is already paid.' else 'This invoice is cancelled.' end using errcode = '23514';
-  end if;
-  if coalesce(p_amount_minor, 0) <= 0 then
-    raise exception 'The amount must be greater than zero' using errcode = '23514';
-  end if;
-  if p_amount_minor > i.total_minor - i.paid_minor then
-    raise exception 'This is more than what is still open.' using errcode = '23514', detail = 'more_than_open';
-  end if;
-  if v_date < i.issue_date then
-    raise exception 'The payment is before the day of the invoice.' using errcode = '23514';
-  end if;
-  v_account := {{schema}}.open_account(p_account_id);
-  if v_account.currency <> i.currency then
-    raise exception 'Choose an account in %', i.currency using errcode = '23514';
-  end if;
-  v_rate := {{schema}}.rate_on(i.currency, v_date, p_rate, p_rate_divides);
-  insert into {{schema}}.money_entries (
-    id, kind, for_kind, entry_date, account_id, amount_minor, currency, rate, rate_divides,
-    base_minor, contact_id, memo, reference, request
-  ) values (
-    p_id, 'in', 'sales_payment', v_date, p_account_id, p_amount_minor, i.currency, v_rate.rate, v_rate.divides,
-    {{schema}}.convert_minor(p_amount_minor, i.currency, {{schema}}.main_currency(), v_rate.rate, v_rate.divides),
-    i.contact_id, 'Invoice ' || {{schema}}.invoice_number(i), nullif(trim(coalesce(p_reference, '')), ''), v_request
-  );
-  insert into {{schema}}.money_entry_parts (entry_id, line_no, account_id, amount_minor, base_minor)
-  select e.id, 1, {{schema}}.account_for('customers'), e.amount_minor, e.base_minor
-  from {{schema}}.money_entries e where e.id = p_id;
-  insert into {{schema}}.sales_payments (id, contact_id, method, receipt_number)
-  values (p_id, i.contact_id, p_method, {{schema}}.next_number('receipt'));
-  perform {{schema}}.settle_invoice(p_id, p_invoice_id, p_amount_minor);
-  return query select p.receipt_id, p.receipt_number, n.status
-    from {{schema}}.sales_payments p, {{schema}}.sales_invoices n
-    where p.id = p_id and n.id = p_invoice_id;
-end;
-$$;
-
--- Takes a payment back. Its receipt stays, marked as cancelled, and the invoice is open again.
-create function {{schema}}.cancel_sales_payment(p_id uuid, p_reason text)
-returns void language plpgsql security definer set search_path = '' as $$
-declare
-  v_date date;
-  a record;
-begin
-  perform {{schema}}.require_sales();
-  if length(trim(coalesce(p_reason, ''))) = 0 then
-    raise exception 'Write down why' using errcode = '23514';
-  end if;
-  select entry_date into v_date from {{schema}}.money_entries where id = p_id and for_kind = 'sales_payment';
-  if not found then
-    raise exception 'Payment not found' using errcode = 'P0002';
-  end if;
-  perform {{schema}}.hold_month(
-    case when {{schema}}.month_is_open(v_date) then v_date else {{schema}}.business_today() end);
-  -- The invoices first and in the same order for everybody, then the payment.
-  perform 1 from {{schema}}.sales_invoices i where i.id in
-    (select x.invoice_id from {{schema}}.allocations x where x.payment_id = p_id) order by i.id for update;
-  perform 1 from {{schema}}.sales_payments where id = p_id and status = 'posted' for update;
-  if not found then
-    raise exception 'This payment is already cancelled.' using errcode = '23514';
-  end if;
-  for a in select * from {{schema}}.allocations where payment_id = p_id and status = 'posted' order by invoice_id loop
-    update {{schema}}.allocations set status = 'void' where id = a.id;
-    update {{schema}}.sales_invoices set paid_minor = paid_minor - a.amount_minor,
-      status = case when paid_minor = a.amount_minor then 'issued' else 'partially_paid' end
-    where id = a.invoice_id;
-  end loop;
-  update {{schema}}.sales_payments set status = 'void', void_reason = trim(p_reason) where id = p_id;
-  perform {{schema}}.undo_money(p_id, p_reason);
-end;
-$$;
-
--- Cancels an invoice nobody has paid. It keeps its number and stays in the list.
-create function {{schema}}.cancel_sales_invoice(p_id uuid, p_reason text)
-returns void language plpgsql security definer set search_path = '' as $$
-declare
-  i {{schema}}.sales_invoices;
-  v_booked uuid;
-begin
-  perform {{schema}}.require_sales();
-  if length(trim(coalesce(p_reason, ''))) = 0 then
-    raise exception 'Write down why' using errcode = '23514';
-  end if;
-  select * into i from {{schema}}.sales_invoices where id = p_id;
-  if not found then
-    raise exception 'Invoice not found' using errcode = 'P0002';
-  end if;
-  if i.status = 'draft' then
-    raise exception 'A draft is deleted, not cancelled.' using errcode = '23514';
-  end if;
-  if i.old_number is not null then
-    raise exception 'This invoice belongs to the starting balances and is taken back with them.'
-      using errcode = '23514';
-  end if;
-  perform {{schema}}.hold_month(
-    case when {{schema}}.month_is_open(i.issue_date) then i.issue_date else {{schema}}.business_today() end);
-  select * into i from {{schema}}.sales_invoices where id = p_id for update;
-  if i.status = 'void' then
-    raise exception 'This invoice is already cancelled.' using errcode = '23514';
-  end if;
-  if i.paid_minor > 0 then
-    raise exception 'Cancel the payments of this invoice first.' using errcode = '23514';
-  end if;
-  perform set_config('corex.audit_reason', trim(p_reason), true);
-  update {{schema}}.sales_invoices set status = 'void', void_reason = trim(p_reason),
-    voided_at = {{schema}}.clock(), voided_by = auth.uid()
-  where id = p_id;
-  perform set_config('corex.audit_reason', '', true);
-  select j.id into v_booked from {{schema}}.journal_entries j
-  where j.source_kind = 'sales_invoice' and j.source_id = p_id and j.purpose = 'booking';
-  if found then
-    perform {{schema}}.book_reversal(v_booked, trim(p_reason), null, 'reversal');
-  end if;
-end;
-$$;
-
--- A draft that is not needed any more. It never had a number.
-create function {{schema}}.delete_sales_draft(p_id uuid)
-returns void language plpgsql security definer set search_path = '' as $$
-begin
-  perform {{schema}}.require_sales();
-  perform 1 from {{schema}}.sales_invoices where id = p_id and status = 'draft' for update;
-  if not found then
-    raise exception 'Only a draft can be deleted.' using errcode = '23514';
-  end if;
-  delete from {{schema}}.sales_lines where invoice_id = p_id;
-  delete from {{schema}}.sales_invoices where id = p_id;
 end;
 $$;
 
@@ -1363,12 +1138,6 @@ begin
     'change_money_account(uuid, text, boolean)',
     'add_category(text, text)',
     'show_category(uuid, boolean)',
-    'save_sales_invoice(uuid, uuid, text, date, text, jsonb)',
-    'issue_sales_invoice(uuid, date, numeric, boolean)',
-    'record_sales_payment(uuid, uuid, bigint, text, uuid, date, text, numeric, boolean)',
-    'cancel_sales_payment(uuid, text)',
-    'cancel_sales_invoice(uuid, text)',
-    'delete_sales_draft(uuid)',
     'pay_payroll_run(uuid, date, uuid, jsonb, jsonb)'
   ] loop
     execute 'grant execute on function {{schema}}.' || f || ' to authenticated, service_role';

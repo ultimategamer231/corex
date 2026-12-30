@@ -185,6 +185,8 @@ describe("what waits", () => {
       expect(await b.call<Work>(who, "waiting_work", []), who).toEqual({
         late: { count: 0, base: 0 },
         drafts: 0,
+        messages: 0,
+        pay_details: 0,
         payrolls: [],
         values: [],
         staff: { people: 0, base: 0, since: null },

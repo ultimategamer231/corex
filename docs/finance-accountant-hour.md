@@ -1,6 +1,6 @@
 # One hour with an accountant
 
-For the new Corex accounting system, before invoices are built. The owner of Corex shows the pictures and writes down the answers. The version with the pictures was sent in the chat.
+For the new Corex accounting system. The owner decided on 30 December 2026 to build invoices already; the answers are added when they come. The owner of Corex shows the pictures and writes down the answers. The version with the pictures was sent in the chat.
 
 Nothing has to be prepared. The company and the people in the pictures are made up.
 

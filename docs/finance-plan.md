@@ -577,7 +577,7 @@ Each block ends with tests, a check for faults and a push. The database rules co
 - [x] **F2. Moving over:** today's entries, invoices and payroll into the ledger, the check before and after, all screens of today working on the new books. FIN-11
 - [x] **F3. The new look:** colors, fonts, page frame, side menu, phone menu, tables with pages, buttons that show their work, all words in one place, the owner's and the accountant's home, contrast test. FIN-93 to 95
 - [x] **F4. Everyday money, and one thin line without internet.** First: an allowed device, one expense and one invoice made without internet, the number series, sending, booking, and one report on the device; and the speed with 50,000 entries. Then: money in and out, split, photos, transfers between currencies, cash in a foreign currency, money given to staff, customers and suppliers with statements, starting balances. FIN-12, 13, 17, 29, 63, 72, 83. Measured with 50,000 entries on a slowed phone: first copy 8.6 s, page without internet 0.37 s, saving 0.2 s
-- [ ] **F5. Selling:** items, quotes, invoices, tax lines, discounts, deposits, credit notes, refunds, PDF with the client's look, private link, how to pay, "I have paid", WhatsApp, the place for a tax office number. FIN-18 to 21, 87 to 89, 91, 96. An accountant sees the mock-up before this block; F1 to F4 do not wait for it
+- [ ] **F5. Selling:** items, quotes, invoices, tax lines, discounts, deposits, credit notes, refunds, PDF with the client's look, private link, how to pay, "I have paid", WhatsApp, the place for a tax office number. FIN-18 to 21, 87 to 89, 91, 96. The owner decided on 30 December 2026 not to wait for an accountant; the answers are added when they come
 - [ ] **F6. Repeating, reminders and bills,** also customs bills. FIN-22 to 24, 66
 - [ ] **F7. Sales tax:** settings, the start for Liberia, tax that is not claimable, tax due on payment, carried or asked back, a return in another currency, summary, filed. FIN-25, 26, 67 to 70, 92
 - [ ] **F8. Reports, and release 1:** all reports of Basic, both bases, compare, open every number, PDF and Excel, totals from other systems. Then the demo with its story and tours, the test year, a security audit and the handover. FIN-30, 31, 73 to 82, 84, 90
@@ -636,7 +636,7 @@ Without internet, people go on working as today until release 2: new money in an
 - **Tax rules change.** Liberia changes on 1 January 2027. Rates are settings with dates, and the checklist must be done by a real accountant.
 - **iPhones** delete data of websites more easily than Android phones. Putting the app on the home screen helps, and the app checks it.
 - **Other sessions** also need new migration numbers in Admin, ports and test parts. They are taken late and renumbered after merging main.
-- **No real accountant has seen it yet.** The owner looks for one. The hour is prepared in [finance-accountant-hour.md](finance-accountant-hour.md): ten questions with their pictures. It should happen before block F5.
+- **No real accountant has seen it yet.** The owner looks for one. The hour is prepared in [finance-accountant-hour.md](finance-accountant-hour.md): ten questions with their pictures. The owner decided not to wait for it: what an accountant may answer differently is a setting.
 - **Fingerprint and face** depend on the phone. An automatic test uses a pretend one. Somebody must try it on a real Android phone and a real iPhone.
 
 ## Decided by the owner

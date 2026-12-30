@@ -371,15 +371,19 @@ returns table (
 )
 language sql stable security invoker set search_path = '' as $$
   with moves as (
-    select l.currency, e.entry_date, e.entry_no, l.line_no, e.source_kind, e.source_id, e.kind, e.memo,
-      case p_side when 'supplier' then l.credit_minor - l.debit_minor else l.debit_minor - l.credit_minor end as amount
+    -- One line for each entry: a deposit that is used for an invoice changes nothing here.
+    select l.currency, e.entry_date, e.entry_no, 1 as line_no, e.source_kind, e.source_id, e.kind, e.memo,
+      sum(case p_side when 'supplier' then l.credit_minor - l.debit_minor else l.debit_minor - l.credit_minor end) as amount
     from {{schema}}.journal_lines l
     join {{schema}}.journal_entries e on e.id = l.entry_id
     join {{schema}}.chart_accounts c on c.id = l.account_id
     where l.contact_id = p_contact_id and l.entry_date <= p_to and l.debit_minor + l.credit_minor > 0
-      and c.key = case p_side when 'supplier' then 'suppliers' else 'customers' end
+      and c.key = any (case p_side when 'supplier' then array['suppliers', 'supplier_deposits']
+        else array['customers', 'customer_credit'] end)
       and not exists (select 1 from {{schema}}.journal_entries o
         where (o.corrects_id = e.id or o.id = e.corrects_id) and o.entry_date = e.entry_date)
+    group by l.currency, e.id
+    having sum(l.debit_minor - l.credit_minor) <> 0
   ),
   used as (select distinct m.currency from moves m),
   before as (

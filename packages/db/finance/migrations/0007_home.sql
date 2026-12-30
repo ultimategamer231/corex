@@ -5,8 +5,8 @@
 -- What was open on every sent invoice, also in the main currency at the rate of the invoice.
 -- Added up it is what the books say that customers owe.
 create view {{schema}}.open_invoices with (security_invoker = true) as
-select i.id, i.number, i.series, i.old_number, i.contact_id, i.currency, i.issue_date, i.due_date,
-  i.total_minor - i.paid_minor as open_minor,
+select i.id, i.number, i.prefix, i.series, i.old_number, i.contact_id, i.currency, i.issue_date, i.due_date,
+  i.total_minor - i.paid_minor - i.credited_minor as open_minor,
   i.base_minor - coalesce((select sum(a.base_minor) from {{schema}}.allocations a
     where a.invoice_id = i.id and a.status = 'posted'), 0)::bigint as open_base
 from {{schema}}.sales_invoices i
@@ -21,6 +21,9 @@ returns jsonb language sql stable security invoker set search_path = '' as $$
     'late', (select jsonb_build_object('count', count(*), 'base', coalesce(sum(o.open_base), 0))
       from {{schema}}.open_invoices o where o.due_date < {{schema}}.business_today()),
     'drafts', (select count(*) from {{schema}}.sales_invoices where status = 'draft'),
+    -- Customers who wrote "I have paid", and payment details a second person has to confirm.
+    'messages', (select count(*) from {{schema}}.paid_messages where done_at is null),
+    'pay_details', (select count(*) from {{schema}}.pay_details where state = 'waiting'),
     'payrolls', coalesce((
       select jsonb_agg(jsonb_build_object('id', r.id, 'month', r.period_month, 'status', r.status,
         'people', (select count(*) from {{schema}}.payslips p where p.payroll_run_id = r.id))
