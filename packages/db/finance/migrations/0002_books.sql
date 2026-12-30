@@ -639,6 +639,7 @@ create table {{schema}}.journal_entries (
   memo text check (length(memo) <= 500),
   corrects_id uuid references {{schema}}.journal_entries (id),
   reason text check (length(reason) <= 500),
+  -- The device it was made on without internet.
   device_id uuid,
   created_by uuid default auth.uid(),
   created_at timestamptz not null default now(),
@@ -667,6 +668,9 @@ create table {{schema}}.journal_lines (
   base_debit_minor bigint not null default 0,
   base_credit_minor bigint not null default 0,
   contact_id uuid references {{schema}}.counterparties (id),
+  -- What somebody owes: the invoice or bill this line makes larger or smaller. The lines of one
+  -- document add up to what is still open of it, on any day.
+  document_id uuid,
   tax_rate_id uuid,
   project_id uuid,
   branch_id uuid,
@@ -689,6 +693,8 @@ create index journal_lines_account_idx on {{schema}}.journal_lines (account_id, 
 create index journal_lines_date_idx on {{schema}}.journal_lines (entry_date);
 create index journal_lines_contact_idx on {{schema}}.journal_lines (contact_id, account_id, entry_date)
   where contact_id is not null;
+create index journal_lines_document_idx on {{schema}}.journal_lines (document_id, entry_date)
+  where document_id is not null;
 create index journal_lines_grant_idx on {{schema}}.journal_lines (grant_id, entry_date)
   where grant_id is not null;
 
@@ -825,9 +831,28 @@ create trigger paid_lines_kept before truncate on {{schema}}.paid_lines
 
 -- Booking -----------------------------------------------------------------------------------
 
+-- Work from a device that had no internet carries its own time and the device. The function
+-- that takes it in sets both, for its own step only.
+create function {{schema}}.work_time()
+returns timestamptz language sql stable set search_path = '' as $$
+  select coalesce(nullif(current_setting('corex.happened_at', true), '')::timestamptz, {{schema}}.clock());
+$$;
+create function {{schema}}.work_device()
+returns uuid language sql stable set search_path = '' as $$
+  select nullif(current_setting('corex.device_id', true), '')::uuid;
+$$;
+
+-- Internal: what follows from an entry by itself. Filled in with the exchange rates.
+create function {{schema}}.after_booking(p_entry_id uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  return;
+end;
+$$;
+
 -- Internal: the only way into the ledger. The callers check the person and hold the document.
 -- Each line: {account or key, debit or credit (minor units), currency, rate, divides, base,
--- contact, tax_rate, project, branch, grant, only_billed, memo}. Without `base` the amounts of
+-- contact, document, tax_rate, project, branch, grant, only_billed, memo}. Without `base` the amounts of
 -- one currency, rate and side are changed into the main currency together and then divided over
 -- the grants and lines, so parts always make the total and both sides stay equal (FIN-16).
 create function {{schema}}.book(
@@ -871,9 +896,9 @@ begin
     id, entry_no, entry_date, happened_at, kind, source_kind, source_id, purpose, memo,
     corrects_id, reason, device_id, created_by
   ) values (
-    v_id, {{schema}}.next_number('journal'), p_date, coalesce(p_happened_at, {{schema}}.clock()), p_kind,
+    v_id, {{schema}}.next_number('journal'), p_date, coalesce(p_happened_at, {{schema}}.work_time()), p_kind,
     p_source_kind, p_source_id, p_purpose, nullif(trim(coalesce(p_memo, '')), ''),
-    p_corrects, nullif(trim(coalesce(p_reason, '')), ''), p_device, p_created_by
+    p_corrects, nullif(trim(coalesce(p_reason, '')), ''), coalesce(p_device, {{schema}}.work_device()), p_created_by
   );
 
   with raw as (
@@ -890,6 +915,7 @@ begin
       coalesce(l ->> 'currency', v_main) <> v_main and coalesce((l ->> 'divides')::boolean, false) as divides,
       (l ->> 'base')::bigint as base,
       (l ->> 'contact')::uuid as contact_id,
+      (l ->> 'document')::uuid as document_id,
       (l ->> 'tax_rate')::uuid as tax_rate_id,
       (l ->> 'project')::uuid as project_id,
       (l ->> 'branch')::uuid as branch_id,
@@ -931,14 +957,14 @@ begin
   )
   insert into {{schema}}.journal_lines (
     entry_id, line_no, entry_date, account_id, currency, debit_minor, credit_minor, rate,
-    rate_divides, base_debit_minor, base_credit_minor, contact_id, tax_rate_id, project_id,
+    rate_divides, base_debit_minor, base_credit_minor, contact_id, document_id, tax_rate_id, project_id,
     branch_id, grant_id, only_billed, memo
   )
   select v_id, row_number() over (order by r.n), p_date, r.account_id, r.currency, r.debit,
     r.credit, r.rate, r.divides,
     case when r.side = 'debit' then r.value else 0 end,
     case when r.side = 'credit' then r.value else 0 end,
-    r.contact_id, r.tax_rate_id, r.project_id, r.branch_id, r.grant_id, r.only_billed, r.memo
+    r.contact_id, r.document_id, r.tax_rate_id, r.project_id, r.branch_id, r.grant_id, r.only_billed, r.memo
   from ready r
   -- Parts of nothing are left out.
   where r.debit + r.credit + r.value > 0;
@@ -950,6 +976,9 @@ begin
   if found then
     raise exception 'The two sides of the entry are not equal: % and %', v_off.debit, v_off.credit
       using errcode = '23514';
+  end if;
+  if p_kind not in ('converted', 'revaluation', 'settled_rate') then
+    perform {{schema}}.after_booking(v_id);
   end if;
   return v_id;
 end;
@@ -982,7 +1011,7 @@ begin
       'credit', l.debit_minor, 'rate', l.rate, 'divides', l.rate_divides,
       'base', l.base_debit_minor + l.base_credit_minor,
       'side', case when l.debit_minor + l.base_debit_minor > 0 then 'credit' else 'debit' end,
-      'contact', l.contact_id, 'tax_rate', l.tax_rate_id, 'project', l.project_id,
+      'contact', l.contact_id, 'document', l.document_id, 'tax_rate', l.tax_rate_id, 'project', l.project_id,
       'branch', l.branch_id, 'grant', l.grant_id, 'only_billed', l.only_billed, 'memo', l.memo) order by l.line_no)
     into v_lines
   from {{schema}}.journal_lines l where l.entry_id = p_entry_id;
@@ -1093,7 +1122,7 @@ begin
     ) returning id into v_id;
     return v_id;
   end if;
-  if v_old.section = 'money' then
+  if v_old.section = 'money' or exists (select 1 from {{schema}}.accounts where id = p_id) then
     raise exception 'Cash boxes and banks are changed under Money' using errcode = '23514';
   end if;
   if v_old.key is not null and (p_type <> v_old.type or p_section <> v_old.section or not p_active) then

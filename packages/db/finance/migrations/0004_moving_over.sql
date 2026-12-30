@@ -228,8 +228,8 @@ begin
     from {{schema}}.invoices v join {{schema}}.invoice_balances b on b.invoice_id = v.id
     order by v.number nulls last, v.created_at, v.id
   loop
-    insert into {{schema}}.sales_invoices (id, contact_id, currency, due_date, notes, created_by, created_at)
-    values (i.id, i.party_id, i.currency, i.due_date, left(i.notes, 2000), i.created_by, i.created_at);
+    insert into {{schema}}.sales_invoices (id, contact_id, currency, due_date, notes, happened_at, created_by, created_at)
+    values (i.id, i.party_id, i.currency, i.due_date, left(i.notes, 2000), i.created_at, i.created_by, i.created_at);
     insert into {{schema}}.sales_lines (
       id, invoice_id, line_no, description, quantity, unit_price_minor, amount_minor, account_id
     )
@@ -265,13 +265,13 @@ begin
   loop
     insert into {{schema}}.money_entries (
       id, kind, for_kind, entry_date, account_id, amount_minor, currency, rate, base_minor, to_account_id,
-      to_amount_minor, contact_id, payroll_run_id, memo, reference, created_by, created_at
+      to_amount_minor, to_currency, contact_id, payroll_run_id, memo, reference, happened_at, created_by, created_at
     ) values (
       t.id, case t.type when 'income' then 'in' when 'expense' then 'out' else 'transfer' end,
       case when t.invoice_payment_id is not null then 'sales_payment' when t.run_id is not null then 'payroll' else 'direct' end,
       t.date, t.account_id, t.amount_minor, t.currency, t.fx_rate_to_base, t.base_amount_minor, t.to_account_id,
-      case when t.type = 'transfer' then t.amount_minor end, t.counterparty_id, t.run_id, left(t.memo, 500),
-      left(t.reference, 120), t.created_by, t.created_at
+      case when t.type = 'transfer' then t.amount_minor end, case when t.type = 'transfer' then t.currency end,
+      t.counterparty_id, t.run_id, left(t.memo, 500), left(t.reference, 120), t.created_at, t.created_by, t.created_at
     );
     if t.type <> 'transfer' then
       insert into {{schema}}.money_entry_parts (entry_id, line_no, account_id, amount_minor, base_minor)

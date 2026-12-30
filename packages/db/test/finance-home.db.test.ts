@@ -186,6 +186,8 @@ describe("what waits", () => {
         late: { count: 0, base: 0 },
         drafts: 0,
         payrolls: [],
+        values: [],
+        staff: { people: 0, base: 0, since: null },
       });
     }
     await expect(

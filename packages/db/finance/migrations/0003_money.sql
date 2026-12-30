@@ -7,6 +7,16 @@
 
 alter table {{schema}}.accounts drop constraint accounts_currency_check;
 alter table {{schema}}.accounts add foreign key (currency) references {{schema}}.currencies (code);
+-- Money somebody of the staff holds to buy something is an account of its own (FIN-72).
+alter table {{schema}}.accounts drop constraint accounts_type_check;
+alter table {{schema}}.accounts add constraint accounts_type_check
+  check (type in ('cash', 'bank', 'mobile_money', 'staff'));
+alter table {{schema}}.accounts add column holder_id uuid;
+alter table {{schema}}.accounts add column holder_name text check (length(trim(holder_name)) between 1 and 80);
+alter table {{schema}}.accounts add check ((type = 'staff') = (holder_name is not null));
+alter table {{schema}}.accounts add check (type = 'staff' or holder_id is null);
+create unique index accounts_holder_idx on {{schema}}.accounts
+  (coalesce(holder_id::text, lower(trim(holder_name))), currency) where type = 'staff';
 alter table {{schema}}.employees drop constraint employees_currency_check;
 alter table {{schema}}.employees add foreign key (currency) references {{schema}}.currencies (code);
 alter table {{schema}}.payslips drop constraint payslips_currency_check;
@@ -75,6 +85,10 @@ create table {{schema}}.money_entries (
   base_minor bigint not null check (base_minor between 0 and 9007199254740991),
   to_account_id uuid references {{schema}}.accounts (id),
   to_amount_minor bigint check (to_amount_minor between 1 and 9007199254740991),
+  to_currency text references {{schema}}.currencies (code),
+  -- What moving it cost, taken from the first account on top of the amount.
+  fee_minor bigint check (fee_minor between 1 and 9007199254740991),
+  fee_base_minor bigint check (fee_base_minor between 0 and 9007199254740991),
   contact_id uuid references {{schema}}.counterparties (id),
   payroll_run_id uuid references {{schema}}.payroll_runs (id),
   memo text check (length(memo) <= 500),
@@ -85,10 +99,19 @@ create table {{schema}}.money_entries (
   voided_by uuid,
   -- What was sent, to tell a repeated form from a changed one.
   request text,
+  -- The entry this one was written instead of (FIN-12). One entry is corrected once.
+  replaces_id uuid unique references {{schema}}.money_entries (id)
+    default nullif(current_setting('corex.replaces_id', true), '')::uuid,
+  -- Set for work that was done without internet.
+  device_id uuid default {{schema}}.work_device(),
+  happened_at timestamptz not null default {{schema}}.work_time(),
   created_by uuid default auth.uid(),
   created_at timestamptz not null default now(),
   check ((kind = 'transfer') = (to_account_id is not null)),
   check ((kind = 'transfer') = (to_amount_minor is not null)),
+  check ((kind = 'transfer') = (to_currency is not null)),
+  check (kind = 'transfer' or fee_minor is null),
+  check ((fee_minor is null) = (fee_base_minor is null)),
   check (to_account_id is distinct from account_id),
   check ((status = 'void') = (length(trim(coalesce(void_reason, ''))) > 0))
 );
@@ -114,9 +137,10 @@ create index money_entry_parts_account_idx on {{schema}}.money_entry_parts (acco
 
 create table {{schema}}.money_files (
   entry_id uuid not null references {{schema}}.money_entries (id),
-  file_id uuid not null unique references {{schema}}.files (id),
+  file_id uuid not null references {{schema}}.files (id),
   primary key (entry_id, file_id)
 );
+create index money_files_file_idx on {{schema}}.money_files (file_id);
 
 -- FIN-05: only a posted entry becomes void, nothing else changes, and nothing is deleted.
 create function {{schema}}.money_entry_fixed()
@@ -140,8 +164,9 @@ create trigger money_entry_parts_fixed before update or delete on {{schema}}.mon
 create trigger money_files_kept before delete on {{schema}}.money_files
   for each row execute function {{schema}}.never_delete();
 
--- Internal: an account money can go through.
-create function {{schema}}.open_account(p_id uuid)
+-- Internal: an account money can go through. Money that somebody of the staff holds is only
+-- given, spent and brought back; customers and salaries are never paid with it.
+create function {{schema}}.open_account(p_id uuid, p_staff_money boolean default false)
 returns {{schema}}.accounts language plpgsql stable security definer set search_path = '' as $$
 declare
   v {{schema}}.accounts;
@@ -153,8 +178,20 @@ begin
   if not v.active then
     raise exception 'The account % is closed', v.name using errcode = '23514';
   end if;
+  if v.type = 'staff' and not p_staff_money then
+    raise exception 'Choose a cash box, a bank or mobile money' using errcode = '23514';
+  end if;
   return v;
 end;
+$$;
+
+-- How many of a currency were worth 1 of the main one, from two amounts that were exchanged.
+create function {{schema}}.implied_rate(p_minor bigint, p_currency text, p_base bigint)
+returns numeric language sql stable security definer set search_path = '' as $$
+  select greatest(round(
+    (p_minor::numeric / 10::numeric ^ {{schema}}.decimals_of(p_currency))
+    / (greatest(p_base, 1)::numeric / 10::numeric ^ {{schema}}.decimals_of({{schema}}.main_currency())),
+    10), 0.0000000001);
 $$;
 
 -- Internal: books a saved entry. `p_kind` is 'converted' for entries from before the ledger.
@@ -167,11 +204,21 @@ begin
   select * into e from {{schema}}.money_entries where id = p_id;
   if e.kind = 'transfer' then
     v_lines := jsonb_build_array(
-      jsonb_build_object('account', e.to_account_id, 'currency', e.currency,
-        'debit', e.to_amount_minor, 'rate', e.rate, 'divides', e.rate_divides, 'base', e.base_minor),
+      jsonb_build_object('account', e.to_account_id, 'currency', e.to_currency,
+        'debit', e.to_amount_minor, 'base', e.base_minor,
+        'rate', case when e.to_currency = e.currency then e.rate
+          else {{schema}}.implied_rate(e.to_amount_minor, e.to_currency, e.base_minor) end,
+        'divides', case when e.to_currency = e.currency then e.rate_divides else true end),
       jsonb_build_object('account', e.account_id, 'currency', e.currency,
         'credit', e.amount_minor, 'rate', e.rate, 'divides', e.rate_divides, 'base', e.base_minor)
     );
+    if e.fee_minor is not null then
+      v_lines := v_lines || jsonb_build_array(
+        jsonb_build_object('key', 'bank_fees', 'currency', e.currency, 'debit', e.fee_minor,
+          'rate', e.rate, 'divides', e.rate_divides, 'base', e.fee_base_minor),
+        jsonb_build_object('account', e.account_id, 'currency', e.currency, 'credit', e.fee_minor,
+          'rate', e.rate, 'divides', e.rate_divides, 'base', e.fee_base_minor));
+    end if;
   else
     select jsonb_agg(l order by n) into v_lines from (
       select 0 as n, jsonb_build_object('account', e.account_id, 'currency', e.currency,
@@ -186,7 +233,7 @@ begin
     ) x;
   end if;
   return {{schema}}.book(e.entry_date, 'money', e.id, v_lines, e.memo, p_kind, 'booking',
-    e.created_at, null, null, null, e.created_by);
+    e.happened_at, null, null, e.device_id, e.created_by);
 end;
 $$;
 
@@ -225,7 +272,11 @@ begin
   if coalesce(p_amount_minor, 0) <= 0 then
     raise exception 'The amount must be greater than zero' using errcode = '23514';
   end if;
-  v_account := {{schema}}.open_account(p_account_id);
+  v_account := {{schema}}.open_account(p_account_id, p_kind = 'out');
+  if v_account.type = 'staff' and v_account.holder_id is distinct from (select auth.uid())
+    and (select auth.uid()) is not null and not {{schema}}.is_finance_manager() then
+    raise exception 'This money was given to somebody else' using errcode = '42501';
+  end if;
 
   if jsonb_typeof(p_parts) is distinct from 'array' or jsonb_array_length(p_parts) = 0
     or jsonb_array_length(p_parts) > 50
@@ -278,26 +329,38 @@ begin
       select array_agg((p ->> 'amount')::numeric order by n)
       from jsonb_array_elements(p_parts) with ordinality as y (p, n)
     ))) with ordinality as b (base, n) on b.n = x.n;
+  if exists (select 1 from {{schema}}.money_files f where f.file_id = any (p_file_ids)
+    and f.entry_id is distinct from nullif(current_setting('corex.replaces_id', true), '')::uuid) then
+    raise exception 'This photo belongs to another entry' using errcode = '23514';
+  end if;
   insert into {{schema}}.money_files (entry_id, file_id)
-  select p_id, f from unnest(p_file_ids) f where f is not null;
+  select distinct p_id, f from unnest(p_file_ids) f where f is not null;
   perform {{schema}}.book_money(p_id);
   return p_id;
 end;
 $$;
 
--- Money from one account to another (FIN-04). Between two currencies it comes in block F4.
+-- Money from one account to another (FIN-04). Between two currencies both amounts are entered,
+-- as they were counted. The value in the main currency is the side that is in the main
+-- currency; when neither is, it follows the rate of the first account.
 create function {{schema}}.move_money(
   p_id uuid, p_date date, p_account_id uuid, p_to_account_id uuid, p_amount_minor bigint,
-  p_memo text default null, p_rate numeric default null, p_rate_divides boolean default false
+  p_memo text default null, p_rate numeric default null, p_rate_divides boolean default false,
+  p_to_amount_minor bigint default null, p_fee_minor bigint default null
 )
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare
   v_request text := md5(jsonb_build_array(p_date, p_account_id, p_to_account_id, p_amount_minor,
-    p_rate, p_rate_divides)::text);
+    p_rate, p_rate_divides, p_to_amount_minor, p_fee_minor)::text);
+  v_main text := {{schema}}.main_currency();
   v_old {{schema}}.money_entries;
   v_from {{schema}}.accounts;
   v_to {{schema}}.accounts;
   v_rate record;
+  v_value numeric;
+  v_divides boolean;
+  v_base bigint;
+  v_fee bigint := nullif(p_fee_minor, 0);
 begin
   if (select auth.uid()) is not null and not {{schema}}.is_finance_manager() then
     raise exception 'Only the Owner or Accountant can move money between accounts' using errcode = '42501';
@@ -312,32 +375,51 @@ begin
   if p_date is null then
     raise exception 'Enter the date' using errcode = '23514';
   end if;
-  if coalesce(p_amount_minor, 0) <= 0 then
+  if coalesce(p_amount_minor, 0) <= 0 or p_to_amount_minor <= 0 then
     raise exception 'The amount must be greater than zero' using errcode = '23514';
   end if;
-  v_from := {{schema}}.open_account(p_account_id);
+  if v_fee < 0 then
+    raise exception 'The fee cannot be less than zero' using errcode = '23514';
+  end if;
+  v_from := {{schema}}.open_account(p_account_id, true);
   if p_to_account_id is null or p_to_account_id = p_account_id then
     raise exception 'Choose a different account to move the money to' using errcode = '23514';
   end if;
-  v_to := {{schema}}.open_account(p_to_account_id);
-  if v_to.currency <> v_from.currency then
-    raise exception 'Both accounts must have the same currency' using errcode = '23514';
+  v_to := {{schema}}.open_account(p_to_account_id, true);
+  if v_to.currency = v_from.currency and p_to_amount_minor <> p_amount_minor then
+    raise exception 'In one currency the same amount arrives. Write the difference down as the fee.'
+      using errcode = '23514';
   end if;
+  if v_to.currency <> v_from.currency and p_to_amount_minor is null then
+    raise exception 'Enter how much arrived in %', v_to.currency using errcode = '23514';
+  end if;
+
   perform {{schema}}.hold_month(p_date);
-  v_rate := {{schema}}.rate_on(v_from.currency, p_date, p_rate, p_rate_divides);
+  if v_to.currency <> v_from.currency and v_main in (v_from.currency, v_to.currency) then
+    v_base := case v_main when v_from.currency then p_amount_minor else p_to_amount_minor end;
+    v_value := case v_main when v_from.currency then 1
+      else {{schema}}.implied_rate(p_amount_minor, v_from.currency, v_base) end;
+    v_divides := v_main <> v_from.currency;
+  else
+    v_rate := {{schema}}.rate_on(v_from.currency, p_date, p_rate, p_rate_divides);
+    v_value := v_rate.rate;
+    v_divides := v_rate.divides;
+    v_base := {{schema}}.convert_minor(p_amount_minor, v_from.currency, v_main, v_value, v_divides);
+  end if;
   insert into {{schema}}.money_entries (
     id, kind, entry_date, account_id, amount_minor, currency, rate, rate_divides, base_minor,
-    to_account_id, to_amount_minor, memo, request
+    to_account_id, to_amount_minor, to_currency, fee_minor, fee_base_minor, memo, request
   ) values (
-    p_id, 'transfer', p_date, p_account_id, p_amount_minor, v_from.currency, v_rate.rate,
-    v_rate.divides, {{schema}}.convert_minor(p_amount_minor, v_from.currency,
-      {{schema}}.main_currency(), v_rate.rate, v_rate.divides),
-    p_to_account_id, p_amount_minor, nullif(trim(coalesce(p_memo, '')), ''), v_request
+    p_id, 'transfer', p_date, p_account_id, p_amount_minor, v_from.currency, v_value, v_divides, v_base,
+    p_to_account_id, coalesce(p_to_amount_minor, p_amount_minor), v_to.currency, v_fee,
+    -- The fee is worth as much for each unit as what was moved.
+    {{schema}}.check_minor({{schema}}.divide_rounded(v_base::numeric * v_fee, p_amount_minor)),
+    nullif(trim(coalesce(p_memo, '')), ''), v_request
   )
   on conflict (id) do nothing;
   if not found then
     return {{schema}}.move_money(p_id, p_date, p_account_id, p_to_account_id, p_amount_minor,
-      p_memo, p_rate, p_rate_divides);
+      p_memo, p_rate, p_rate_divides, p_to_amount_minor, p_fee_minor);
   end if;
   perform {{schema}}.book_money(p_id);
   return p_id;
@@ -516,7 +598,11 @@ $$;
 create table {{schema}}.sales_invoices (
   id uuid primary key default gen_random_uuid(),
   -- Given when the invoice is sent, without a gap and never twice (FIN-18).
-  number bigint unique check (number > 0),
+  number bigint check (number > 0),
+  -- The letter of the device that numbered it without internet; empty for the office.
+  series text not null default '' check (series ~ '^[A-Z]{0,2}$'),
+  -- The number it had before these books, for an invoice that was open on the first day.
+  old_number text check (length(trim(old_number)) between 1 and 40),
   contact_id uuid not null references {{schema}}.counterparties (id),
   currency text not null references {{schema}}.currencies (code),
   status text not null default 'draft'
@@ -533,17 +619,24 @@ create table {{schema}}.sales_invoices (
   void_reason text,
   voided_at timestamptz,
   voided_by uuid,
+  -- Set for work that was done without internet.
+  device_id uuid default {{schema}}.work_device(),
+  happened_at timestamptz not null default {{schema}}.work_time(),
   created_by uuid default auth.uid(),
   created_at timestamptz not null default now(),
   check (due_date is null or issue_date is null or due_date >= issue_date),
   check (paid_minor between 0 and total_minor),
-  check ((status = 'draft') = (number is null)),
+  unique (series, number),
+  check ((status = 'draft') = (number is null and old_number is null)),
+  check (number is null or old_number is null),
   check (status = 'draft' or (issue_date is not null and rate is not null and base_minor is not null)),
   check ((status = 'void') = (length(trim(coalesce(void_reason, ''))) > 0)),
   check (status not in ('issued', 'partially_paid') or paid_minor < total_minor),
   check (status <> 'paid' or paid_minor = total_minor),
   check (status not in ('draft', 'issued', 'void') or paid_minor = 0)
 );
+create unique index sales_invoices_old_number_idx on {{schema}}.sales_invoices (contact_id, lower(trim(old_number)))
+  where old_number is not null and status <> 'void';
 create index sales_invoices_contact_idx on {{schema}}.sales_invoices (contact_id, issue_date);
 create index sales_invoices_open_idx on {{schema}}.sales_invoices (due_date)
   where status in ('issued', 'partially_paid');
@@ -590,6 +683,12 @@ create table {{schema}}.allocations (
 );
 create index allocations_invoice_idx on {{schema}}.allocations (invoice_id);
 create index allocations_payment_idx on {{schema}}.allocations (payment_id);
+
+-- The number the way people say it: 12, B-12 from a device without internet, or the old one.
+create function {{schema}}.invoice_number(i {{schema}}.sales_invoices)
+returns text language sql stable set search_path = '' as $$
+  select coalesce(i.old_number, case when i.series = '' then '' else i.series || '-' end || i.number);
+$$;
 
 -- FIN-19: an invoice that was sent keeps everything except its state and what was paid.
 create function {{schema}}.sales_invoice_fixed()
@@ -718,7 +817,7 @@ begin
   end if;
   select jsonb_build_array(jsonb_build_object('key', 'customers', 'currency', i.currency,
       'debit', i.total_minor, 'rate', i.rate, 'divides', i.rate_divides, 'base', i.base_minor,
-      'contact', i.contact_id))
+      'contact', i.contact_id, 'document', i.id))
     || jsonb_agg(jsonb_build_object('account', x.account_id, 'currency', i.currency,
       'credit', x.amount, 'rate', i.rate, 'divides', i.rate_divides, 'base', b.base,
       'contact', i.contact_id, 'only_billed', true) order by x.n)
@@ -734,15 +833,15 @@ begin
       from {{schema}}.sales_lines l where l.invoice_id = p_id
       group by l.account_id having sum(l.amount_minor) > 0
     ) y))) with ordinality as b (base, n) on b.n = x.n;
-  return {{schema}}.book(i.issue_date, 'sales_invoice', i.id, v_lines, 'Invoice ' || i.number,
-    p_kind, 'booking', i.created_at, null, null, null, i.created_by);
+  return {{schema}}.book(i.issue_date, 'sales_invoice', i.id, v_lines, 'Invoice ' || {{schema}}.invoice_number(i),
+    p_kind, 'booking', i.happened_at, null, null, i.device_id, i.created_by);
 end;
 $$;
 
--- Sends a draft: it gets its number and does not change any more. Pressed twice, it answers
--- with the same number.
-create function {{schema}}.issue_sales_invoice(
-  p_id uuid, p_date date default null, p_rate numeric default null, p_rate_divides boolean default false
+-- Internal: a draft gets its number and does not change any more: the next one of the office, or
+-- the series and number a device gave it without internet.
+create function {{schema}}.number_sales_invoice(
+  p_id uuid, p_date date, p_rate numeric, p_rate_divides boolean, p_series text, p_number bigint
 )
 returns bigint language plpgsql security definer set search_path = '' as $$
 declare
@@ -772,9 +871,9 @@ begin
     raise exception 'The last day to pay is before the day of the invoice.' using errcode = '23514';
   end if;
   v_rate := {{schema}}.rate_on(i.currency, v_date, p_rate, p_rate_divides);
-  v_number := {{schema}}.next_number('sales_invoice');
+  v_number := coalesce(p_number, {{schema}}.next_number('sales_invoice'));
   update {{schema}}.sales_invoices set
-    number = v_number, issue_date = v_date, rate = v_rate.rate, rate_divides = v_rate.divides,
+    number = v_number, series = p_series, issue_date = v_date, rate = v_rate.rate, rate_divides = v_rate.divides,
     base_minor = {{schema}}.convert_minor(i.total_minor, i.currency, {{schema}}.main_currency(),
       v_rate.rate, v_rate.divides),
     status = case when i.total_minor = 0 then 'paid' else 'issued' end
@@ -782,6 +881,15 @@ begin
   perform {{schema}}.book_sales_invoice(p_id);
   return v_number;
 end;
+$$;
+
+-- Sends a draft. Pressed twice, it answers
+-- with the same number.
+create function {{schema}}.issue_sales_invoice(
+  p_id uuid, p_date date default null, p_rate numeric default null, p_rate_divides boolean default false
+)
+returns bigint language sql security definer set search_path = '' as $$
+  select {{schema}}.number_sales_invoice(p_id, p_date, p_rate, p_rate_divides, '', null);
 $$;
 
 -- Internal: uses a payment for an invoice and books what that means. Customers owe less by the
@@ -819,7 +927,8 @@ begin
     jsonb_build_object('account', e.account_id, 'currency', e.currency, 'debit', e.amount_minor,
       'rate', e.rate, 'divides', e.rate_divides, 'base', e.base_minor),
     jsonb_build_object('key', 'customers', 'currency', i.currency, 'credit', p_amount_minor,
-      'rate', i.rate, 'divides', i.rate_divides, 'base', v_base, 'contact', i.contact_id));
+      'rate', i.rate, 'divides', i.rate_divides, 'base', v_base, 'contact', i.contact_id,
+      'document', i.id));
   if v_gain <> 0 then
     v_lines := v_lines || jsonb_build_object('key', 'exchange',
       case when v_gain > 0 then 'credit' else 'debit' end, abs(v_gain), 'only_billed', true);
@@ -856,7 +965,7 @@ begin
     ), '[]'::jsonb);
   end if;
   v_entry := {{schema}}.book(e.entry_date, 'money', e.id, v_lines, e.memo, p_kind, 'booking',
-    e.created_at, null, null, null, e.created_by);
+    e.happened_at, null, null, e.device_id, e.created_by);
 
   -- What is still open of every line decides its part, so each line ends at exactly its amount.
   insert into {{schema}}.paid_lines (
@@ -938,7 +1047,7 @@ begin
   ) values (
     p_id, 'in', 'sales_payment', v_date, p_account_id, p_amount_minor, i.currency, v_rate.rate, v_rate.divides,
     {{schema}}.convert_minor(p_amount_minor, i.currency, {{schema}}.main_currency(), v_rate.rate, v_rate.divides),
-    i.contact_id, 'Invoice ' || i.number, nullif(trim(coalesce(p_reference, '')), ''), v_request
+    i.contact_id, 'Invoice ' || {{schema}}.invoice_number(i), nullif(trim(coalesce(p_reference, '')), ''), v_request
   );
   insert into {{schema}}.money_entry_parts (entry_id, line_no, account_id, amount_minor, base_minor)
   select e.id, 1, {{schema}}.account_for('customers'), e.amount_minor, e.base_minor
@@ -1004,6 +1113,10 @@ begin
   end if;
   if i.status = 'draft' then
     raise exception 'A draft is deleted, not cancelled.' using errcode = '23514';
+  end if;
+  if i.old_number is not null then
+    raise exception 'This invoice belongs to the starting balances and is taken back with them.'
+      using errcode = '23514';
   end if;
   perform {{schema}}.hold_month(
     case when {{schema}}.month_is_open(i.issue_date) then i.issue_date else {{schema}}.business_today() end);
@@ -1209,6 +1322,11 @@ begin
     execute format('revoke all on {{schema}}.%I from authenticated, service_role', t);
     execute format('grant select on {{schema}}.%I to authenticated, service_role', t);
   end loop;
+  -- Staff see the money they hold themselves, not what others hold.
+  execute 'drop policy accounts_read on {{schema}}.accounts';
+  execute 'create policy accounts_read on {{schema}}.accounts for select to authenticated using (
+    (select {{schema}}.can_read_books())
+    or ((select {{schema}}.is_member()) and (type <> ''staff'' or holder_id = (select auth.uid()))))';
   -- Cash boxes and banks are part of the chart now, so they change through their functions.
   execute 'drop policy accounts_write on {{schema}}.accounts';
   execute 'revoke insert, update, delete on {{schema}}.accounts from authenticated, service_role';
@@ -1238,7 +1356,7 @@ declare
 begin
   foreach f in array array[
     'record_money(uuid, text, date, uuid, bigint, jsonb, uuid, text, text, numeric, boolean, uuid[])',
-    'move_money(uuid, date, uuid, uuid, bigint, text, numeric, boolean)',
+    'move_money(uuid, date, uuid, uuid, bigint, text, numeric, boolean, bigint, bigint)',
     'cancel_money(uuid, text)',
     'add_money_account(uuid, text, text, text, bigint, date, numeric, boolean)',
     'change_money_account(uuid, text, boolean)',

@@ -5,7 +5,7 @@
 -- What was open on every sent invoice, also in the main currency at the rate of the invoice.
 -- Added up it is what the books say that customers owe.
 create view {{schema}}.open_invoices with (security_invoker = true) as
-select i.id, i.number, i.contact_id, i.currency, i.issue_date, i.due_date,
+select i.id, i.number, i.series, i.old_number, i.contact_id, i.currency, i.issue_date, i.due_date,
   i.total_minor - i.paid_minor as open_minor,
   i.base_minor - coalesce((select sum(a.base_minor) from {{schema}}.allocations a
     where a.invoice_id = i.id and a.status = 'posted'), 0)::bigint as open_base
@@ -25,13 +25,22 @@ returns jsonb language sql stable security invoker set search_path = '' as $$
       select jsonb_agg(jsonb_build_object('id', r.id, 'month', r.period_month, 'status', r.status,
         'people', (select count(*) from {{schema}}.payslips p where p.payroll_run_id = r.id))
         order by r.period_month)
-      from {{schema}}.payroll_runs r where r.status in ('draft', 'approved')), '[]')
+      from {{schema}}.payroll_runs r where r.status in ('draft', 'approved')), '[]'),
+    'values', coalesce((select jsonb_agg(v.month order by v.month) from {{schema}}.months_to_value() v), '[]'),
+    'staff', (select jsonb_build_object('people', count(distinct coalesce(b.holder_id::text, lower(b.holder_name))),
+        'base', coalesce(sum(b.base), 0), 'since', min(b.since))
+      from (
+        select a.holder_id, a.holder_name, sum(l.base_debit_minor - l.base_credit_minor) as base,
+          max(l.entry_date) as since
+        from {{schema}}.accounts a join {{schema}}.journal_lines l on l.account_id = a.id
+        where a.type = 'staff' group by a.id having sum(l.debit_minor - l.credit_minor) <> 0
+      ) b)
   );
 $$;
 
 -- The owner's home. Money of a month counts when it entered or left the business: moving it
 -- between two own accounts, starting balances and new values of a currency are neither. A
--- cancelled entry makes the side smaller that it was on.
+-- cancelled entry makes the side smaller that it was on, and so does change that staff bring back.
 create function {{schema}}.owner_home(p_months int default 6)
 returns jsonb language sql stable security invoker set search_path = '' as $$
   with days as (
@@ -44,24 +53,25 @@ returns jsonb language sql stable security invoker set search_path = '' as $$
   ),
   entries as (
     select l.entry_id, date_trunc('month', l.entry_date)::date as month, l.entry_date < d.first as before,
-      sum(l.base_debit_minor - l.base_credit_minor) as net
+      sum(l.base_debit_minor - l.base_credit_minor) as net,
+      exists (select 1 from {{schema}}.journal_lines s join {{schema}}.accounts h on h.id = s.account_id
+        where s.entry_id = l.entry_id and h.type = 'staff') as staff
     from {{schema}}.journal_lines l
-    join {{schema}}.accounts a on a.id = l.account_id
+    join {{schema}}.accounts a on a.id = l.account_id and a.type <> 'staff'
     cross join days d
     where l.entry_date <= d.today
     group by 1, 2, 3
   ),
   moved as (
     select x.month, sum(x.net) as net,
-      sum(case when e.kind in ('opening', 'revaluation') then 0
-        when (x.net > 0) <> (e.kind = 'correction') then abs(x.net) * sign(case when e.kind = 'correction' then -1 else 1 end)
-        else 0 end) as money_in,
-      sum(case when e.kind in ('opening', 'revaluation') then 0
-        when (x.net < 0) <> (e.kind = 'correction') then abs(x.net) * sign(case when e.kind = 'correction' then -1 else 1 end)
-        else 0 end) as money_out
-    from entries x
-    join {{schema}}.journal_entries e on e.id = x.entry_id
-    where not x.before
+      sum(case when not x.counts then 0 when x.on_in then x.net else 0 end) as money_in,
+      sum(case when not x.counts then 0 when x.on_in then 0 else -x.net end) as money_out
+    from (
+      select n.month, n.net, e.kind not in ('opening', 'revaluation', 'settled_rate') as counts,
+        not n.staff and (n.net > 0) <> (e.kind = 'correction') as on_in
+      from entries n join {{schema}}.journal_entries e on e.id = n.entry_id
+      where not n.before
+    ) x
     group by x.month
   ),
   start as (select coalesce(sum(net), 0) as net from entries where before)

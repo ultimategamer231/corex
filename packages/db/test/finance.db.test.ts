@@ -338,9 +338,9 @@ describe("FIN-04 transfers", () => {
     expect(await result()).toEqual(before);
   });
 
-  it("refuses two currencies, the same account, and Staff", async () => {
+  it("asks what arrived in another currency, and refuses the same account and Staff", async () => {
     await expect(move("accountant", ids.cashUsd, ids.bankLrd, 100)).rejects.toThrow(
-      /same currency/,
+      /Enter how much arrived in LRD/,
     );
     await expect(move("accountant", ids.cashUsd, ids.cashUsd, 100)).rejects.toThrow(
       /different account/,
