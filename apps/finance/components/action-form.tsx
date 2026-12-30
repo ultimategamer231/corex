@@ -14,6 +14,7 @@ import type { WorkKind } from "@/lib/books/work";
 import { OFFLINE_FORMS, type OfflineFormName } from "@/lib/offline-forms";
 import { RATE_CHECK } from "@/lib/rates";
 import { words } from "@/words";
+import { useReads } from "./reads";
 import { Working } from "./spinner";
 
 type Save = (previous: FormState, data: FormData) => Promise<FormState>;
@@ -51,6 +52,7 @@ export function ActionForm({
 }: Omit<ActionFormProps, "offline"> & { offline?: OfflineFormName; work?: WorkKind }) {
   const desk = useDesk();
   const here = work && desk?.lists && desk.file?.state === "allowed";
+  if (useReads()) return null;
   return (
     <ProductActionForm
       {...props}
@@ -86,6 +88,7 @@ export function ConfirmAction({
 }: Omit<React.ComponentProps<typeof ProductConfirmAction>, "pendingLabel"> & {
   pendingLabel?: string;
 }) {
+  if (useReads()) return null;
   return (
     <ProductConfirmAction
       {...props}

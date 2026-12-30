@@ -20,6 +20,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { makeLink } from "@/app/(app)/invoices/actions";
 import { noteWhatsapp, sendEmail } from "@/app/(app)/invoices/message-actions";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
+import { useReads } from "@/components/reads";
 import { Working } from "@/components/spinner";
 import type { DocumentKind } from "@/lib/document";
 import { words } from "@/words";
@@ -67,6 +68,7 @@ export function SendDialog({
   small?: boolean;
   label?: string;
 }) {
+  const reads = useReads();
   const [open, setOpen] = useState(start);
   // The way that works for this customer comes first.
   const [way, setWay] = useState<(typeof WAYS)[number]>(sending.email ? "email" : "link");
@@ -77,6 +79,7 @@ export function SendDialog({
     // It opened by itself: coming back to this page must not open it again.
     if (!next && start) window.history.replaceState(null, "", window.location.pathname);
   }
+  if (reads) return null;
   return (
     <Dialog open={open} onOpenChange={change}>
       <DialogTrigger asChild>

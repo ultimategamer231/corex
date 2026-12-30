@@ -6,6 +6,7 @@ import { XLSX_TYPE } from "@corex/core/xlsx";
 import { words } from "@/words";
 import { getBusiness, getShow } from "../business";
 import { demoInstance } from "../demo";
+import { noteExport } from "../exports";
 import { loadSeller } from "../documents";
 import { getSettings, letterhead } from "../org";
 import { PAPER_FONTS } from "../paper-fonts";
@@ -42,6 +43,7 @@ export async function reportFile(
       status: 403,
       headers: { "Content-Type": "text/plain; charset=utf-8" },
     });
+  await noteExport(db, sheet.title, format === "xlsx" ? "xlsx" : "pdf", days);
   const org = await letterhead();
   const name = [sheet.slug, ...new Set(days)].join("-").replace(/[^\w.-]/g, "_");
   if (format === "xlsx")

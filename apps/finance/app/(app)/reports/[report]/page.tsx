@@ -11,7 +11,7 @@ import { pageHref } from "@/lib/read-page";
 import { loadReport } from "@/lib/report/load";
 import { serverSource } from "@/lib/report/source-server";
 import { CHOICES, choicesOf, isReport, type ReportParams } from "@/lib/report-request";
-import { MANAGER } from "@/lib/roles";
+import { READERS } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { words } from "@/words";
 
@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ReportPage({ params, searchParams }: Props) {
-  const { supabase } = await requireRoles(MANAGER);
+  const { supabase } = await requireRoles(READERS);
   const [{ report }, query] = await Promise.all([params, searchParams]);
   if (!isReport(report)) notFound();
   const { account, of, yearEnd } = CHOICES[report];

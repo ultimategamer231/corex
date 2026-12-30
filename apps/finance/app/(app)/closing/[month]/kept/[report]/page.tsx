@@ -9,7 +9,7 @@ import { State } from "@/components/state";
 import { getShow } from "@/lib/business";
 import { monthFrom, monthHref } from "@/lib/closing";
 import { keptReport } from "@/lib/closing-report";
-import { MANAGER } from "@/lib/roles";
+import { READERS } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { words } from "@/words";
 
@@ -19,7 +19,7 @@ type Props = { params: Promise<{ month: string; report: string }> };
 
 /** What the books said when a month was closed, beside the time before (FIN-32, FIN-85). */
 export default async function KeptPage({ params }: Props) {
-  const { supabase } = await requireRoles(MANAGER);
+  const { supabase } = await requireRoles(READERS);
   const [{ month: asked, report: id }, show] = await Promise.all([params, getShow()]);
   const month = monthFrom(asked);
   const report = month ? await keptReport(supabase, month, id, show) : null;

@@ -1,7 +1,9 @@
 import type { BusinessPaper } from "@corex/pdf/business-paper";
 import { currencyInfo } from "@corex/core/money-any";
+import { selectAll } from "@corex/product/queries";
 import { forInput } from "./amounts";
 import type { Look } from "./document";
+import type { FinanceDb } from "./supabase";
 import type { Show } from "./show";
 import { words } from "@/words";
 
@@ -10,6 +12,23 @@ const P = W.paper;
 
 export type RunState = keyof typeof W.states;
 export const RUN_LOOK = { draft: "quiet", approved: "waits", paid: "done" } as const;
+
+/** What each payroll comes to, for everybody who reads the books (payroll_totals). */
+export async function runTotals(db: FinanceDb, runs: { period_month: string }[]) {
+  const months = runs.map((r) => r.period_month).sort();
+  const [from, to] = [months[0], months.at(-1)];
+  const all = from && to ? await payrollTotals(db, from, to) : [];
+  return { of: (run: string) => all.filter((t) => t.run_id === run) };
+}
+export const payrollTotals = (db: FinanceDb, from: string, to: string) =>
+  selectAll((first, last) =>
+    db
+      .rpc("payroll_totals", { p_from: from, p_to: to })
+      .order("period_month")
+      .order("run_id")
+      .order("currency")
+      .range(first, last),
+  );
 
 /** Net pay by currency, for months with salaries in more than one. */
 export function totalsByCurrency(slips: { currency: string; net_minor: number | string }[]) {

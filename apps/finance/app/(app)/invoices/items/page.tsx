@@ -1,3 +1,4 @@
+import { WriteLink } from "@/components/reads";
 import { Alert } from "@corex/ui/components/alert";
 import { buttonVariants } from "@corex/ui/components/button";
 import { Input } from "@corex/ui/components/input";
@@ -16,7 +17,7 @@ import { getShow } from "@/lib/business";
 import { pageFrom, pageOf } from "@/lib/pages";
 import { pageHref } from "@/lib/read-page";
 import { MANAGER } from "@/lib/roles";
-import { loadItems, loadTaxes, requireSelling } from "@/lib/selling";
+import { loadItems, loadTaxes, requireSalesReader } from "@/lib/selling";
 import { memberHas } from "@/lib/session";
 import { words } from "@/words";
 
@@ -28,7 +29,7 @@ type Props = {
 };
 
 export default async function ItemsPage({ searchParams }: Props) {
-  const { supabase, member } = await requireSelling();
+  const { supabase, member } = await requireSalesReader();
   const office = memberHas(member, MANAGER);
   const [{ name = "", page: asked, done, kept }, all, taxes, show] = await Promise.all([
     searchParams,
@@ -42,9 +43,9 @@ export default async function ItemsPage({ searchParams }: Props) {
   );
   const page = pageFrom(asked);
   const add = office ? (
-    <Link className={buttonVariants({ variant: "accent" })} href="/invoices/items/new">
+    <WriteLink className={buttonVariants({ variant: "accent" })} href="/invoices/items/new">
       {I.add}
-    </Link>
+    </WriteLink>
   ) : null;
   return (
     <>

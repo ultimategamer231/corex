@@ -1,11 +1,13 @@
 import { todayIso } from "@corex/product/format";
 import { Input } from "@corex/ui/components/input";
+import { cn } from "@corex/ui/lib/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { Card } from "@/components/card";
 import { PageHeader } from "@/components/page-head";
 import { Pages } from "@/components/pages";
+import { PartNote } from "@/components/part-note";
 import { PayrollTabs } from "@/components/payroll/tabs";
 import { NothingYet } from "@/components/selling/list";
 import { State } from "@/components/state";
@@ -13,10 +15,9 @@ import { Table, TableScroll, Td, Th } from "@/components/table";
 import { getShow } from "@/lib/business";
 import { getSettings } from "@/lib/org";
 import { pageFrom } from "@/lib/pages";
-import { RUN_LOOK, type RunState, totalsByCurrency } from "@/lib/payroll";
+import { RUN_LOOK, type RunState, runTotals } from "@/lib/payroll";
 import { pageHref, readPage } from "@/lib/read-page";
-import { MANAGER } from "@/lib/roles";
-import { requireRoles } from "@/lib/session";
+import { requirePayroll } from "@/lib/payroll-access";
 import { words } from "@/words";
 import { prepareRun } from "./actions";
 
@@ -26,22 +27,30 @@ export const metadata: Metadata = { title: W.title };
 type Props = { searchParams: Promise<{ page?: string }> };
 
 export default async function PayrollPage({ searchParams }: Props) {
-  const { supabase } = await requireRoles(MANAGER);
+  const access = await requirePayroll();
+  const { supabase, change, only } = access;
   const [settings, show, params] = await Promise.all([getSettings(), getShow(), searchParams]);
   const runs = await readPage(pageFrom(params.page), (from, to) =>
     supabase
       .from("payroll_runs")
-      .select("id, period_month, status, payslips(currency, net_minor)", { count: "exact" })
+      .select("id, period_month, status", { count: "exact" })
       .order("period_month", { ascending: false })
       .range(from, to),
   );
+  const totals = await runTotals(supabase, runs.list);
   return (
     <>
       <PageHeader title={W.title} description={W.about} />
-      <PayrollTabs here="/payroll" />
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+      <PayrollTabs here="/payroll" access={access} />
+      {only ? <PartNote part="payroll" /> : null}
+      <div
+        className={cn(
+          "grid items-start gap-5",
+          change && "xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]",
+        )}
+      >
         {runs.total === 0 ? (
-          <NothingYet title={W.none} about={W.noneAbout} />
+          <NothingYet title={W.none} about={change ? W.noneAbout : W.noneRead} />
         ) : (
           <TableScroll
             label={W.title}
@@ -82,12 +91,12 @@ export default async function PayrollPage({ searchParams }: Props) {
                         <State look={RUN_LOOK[state]}>{W.states[state]}</State>
                       </Td>
                       <Td numeric className="@max-xl:hidden">
-                        {r.payslips.length}
+                        {totals.of(r.id).reduce((sum, t) => sum + t.people, 0)}
                       </Td>
                       <Td numeric>
-                        {totalsByCurrency(r.payslips).map(([c, minor]) => (
-                          <span key={c} className="block">
-                            {show.money(minor, c)}
+                        {totals.of(r.id).map((t) => (
+                          <span key={t.currency} className="block">
+                            {show.money(t.net_minor, t.currency)}
                           </span>
                         ))}
                       </Td>
@@ -98,22 +107,24 @@ export default async function PayrollPage({ searchParams }: Props) {
             </Table>
           </TableScroll>
         )}
-        <Card className="p-4 sm:p-6" aria-labelledby="prepare">
-          <h2 id="prepare" className="font-display text-[19px] font-bold">
-            {W.prepare}
-          </h2>
-          <p className="mt-1 mb-4 text-[15px] text-muted">{W.prepareAbout}</p>
-          <ActionForm action={prepareRun} resetOnSuccess={false} aria-label={W.prepare}>
-            <FormField name="month" label={W.month} required>
-              <Input type="month" defaultValue={todayIso(settings.timezone).slice(0, 7)} />
-            </FormField>
-            <div>
-              <SubmitButton variant="accent" pendingLabel={W.preparing}>
-                {W.prepareNow}
-              </SubmitButton>
-            </div>
-          </ActionForm>
-        </Card>
+        {change ? (
+          <Card className="p-4 sm:p-6" aria-labelledby="prepare">
+            <h2 id="prepare" className="font-display text-[19px] font-bold">
+              {W.prepare}
+            </h2>
+            <p className="mt-1 mb-4 text-[15px] text-muted">{W.prepareAbout}</p>
+            <ActionForm action={prepareRun} resetOnSuccess={false} aria-label={W.prepare}>
+              <FormField name="month" label={W.month} required>
+                <Input type="month" defaultValue={todayIso(settings.timezone).slice(0, 7)} />
+              </FormField>
+              <div>
+                <SubmitButton variant="accent" pendingLabel={W.preparing}>
+                  {W.prepareNow}
+                </SubmitButton>
+              </div>
+            </ActionForm>
+          </Card>
+        ) : null}
       </div>
     </>
   );

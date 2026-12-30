@@ -1,3 +1,4 @@
+import { WriteLink } from "@/components/reads";
 import { buttonVariants } from "@corex/ui/components/button";
 import Link from "next/link";
 import { Pages } from "@/components/pages";
@@ -52,21 +53,21 @@ export async function StaffMoney({
                   : show.money(s.balance, s.currency)}
               </p>
               <div className="flex flex-wrap gap-2 max-sm:w-full">
-                <Link
+                <WriteLink
                   href={`/transactions/new?type=expense&from=${s.id}`}
                   className={buttonVariants({ variant: "secondary", size: "sm" })}
                 >
                   {W.receipt}
                   {forWhom}
-                </Link>
+                </WriteLink>
                 {office ? (
-                  <Link
+                  <WriteLink
                     href={`/transactions/new?type=transfer&${owed ? "to" : "from"}=${s.id}`}
                     className={buttonVariants({ variant: "secondary", size: "sm" })}
                   >
                     {owed ? W.payBack : W.change}
                     {forWhom}
-                  </Link>
+                  </WriteLink>
                 ) : null}
               </div>
             </li>

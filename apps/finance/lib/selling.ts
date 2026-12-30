@@ -6,7 +6,7 @@ import { words } from "@/words";
 import { getSession, requireRoles, type Session } from "./session";
 import type { FinanceDb } from "./supabase";
 import type { Tax } from "./tax-rates";
-import { RECORDERS } from "./roles";
+import { isReader, RECORDERS } from "./roles";
 import { invoiceState, type Look } from "./doc-state";
 
 export { invoiceState, type Look };
@@ -23,6 +23,11 @@ export async function requireSelling(): Promise<Session> {
   const session = await requireRoles(RECORDERS);
   if (!(await maySell())) redirect("/");
   return session;
+}
+/** The same for the pages an outside accountant reads. */
+export async function requireSalesReader(): Promise<Session> {
+  const session = await getSession();
+  return isReader(session.member.roles) ? session : requireSelling();
 }
 
 export function quoteState(

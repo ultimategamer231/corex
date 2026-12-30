@@ -1,3 +1,4 @@
+import { WriteLink } from "@/components/reads";
 import { Alert } from "@corex/ui/components/alert";
 import { buttonVariants } from "@corex/ui/components/button";
 import { todayIso } from "@corex/product/format";
@@ -21,7 +22,7 @@ import {
 import { getSettings } from "@/lib/org";
 import { pageFrom } from "@/lib/pages";
 import { monthStart } from "@/lib/report/period";
-import { MANAGER } from "@/lib/roles";
+import { READERS } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { words } from "@/words";
 
@@ -30,7 +31,7 @@ export const metadata: Metadata = { title: W.title };
 type Props = { searchParams: Promise<{ year?: string; page?: string }> };
 
 export default async function ClosingPage({ searchParams }: Props) {
-  const { supabase, member } = await requireRoles(MANAGER);
+  const { supabase, member } = await requireRoles(READERS);
   const [business, show, settings, params, work] = await Promise.all([
     getBusiness(),
     getShow(),
@@ -61,10 +62,10 @@ export default async function ClosingPage({ searchParams }: Props) {
         title={W.title}
         description={W.about}
         actions={
-          <Link href="/journal/new" className={buttonVariants({ variant: "secondary" })}>
+          <WriteLink href="/journal/new" className={buttonVariants({ variant: "secondary" })}>
             <Plus className="size-[18px]" aria-hidden="true" />
             {W.hand.new}
-          </Link>
+          </WriteLink>
         }
       />
       {work && work.changed.length > 0 ? (

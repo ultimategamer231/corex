@@ -37,7 +37,7 @@ const DONE: Record<string, string> = {
 const link = "inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline";
 
 export default async function EntryPage({ params, searchParams }: Props) {
-  const { supabase, member } = await requireRoles(RECORDERS);
+  const { supabase, member } = await requireRoles([...RECORDERS, "auditor"]);
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const [t, business, show, { done }] = await Promise.all([

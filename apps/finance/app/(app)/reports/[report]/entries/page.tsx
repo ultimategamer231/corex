@@ -9,7 +9,7 @@ import { pageHref } from "@/lib/read-page";
 import { entriesBehind, nameBehind } from "@/lib/report/behind";
 import { behindHead, readBehind } from "@/lib/report/behind-request";
 import { isReport, type ReportParams } from "@/lib/report-request";
-import { MANAGER } from "@/lib/roles";
+import { READERS } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { words } from "@/words";
 
@@ -20,7 +20,7 @@ type Props = { params: Promise<{ report: string }>; searchParams: Promise<Report
 
 /** Everything that makes one figure, down to the entry and the document (FIN-30). */
 export default async function BehindPage({ params, searchParams }: Props) {
-  const { supabase } = await requireRoles(MANAGER);
+  const { supabase } = await requireRoles(READERS);
   const [{ report }, query, business, show] = await Promise.all([
     params,
     searchParams,

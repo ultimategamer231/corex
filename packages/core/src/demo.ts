@@ -65,6 +65,7 @@ const SUMMARIES: Record<string, string> = {
   "finance:owner": "Sees everything: balances, reports, payroll and settings.",
   "finance:accountant": "Records income and expenses, invoices customers, runs payroll.",
   "finance:staff": "Records day-to-day sales and expenses only.",
+  "finance:auditor": "Reads the books and the history, and changes nothing.",
   "loyalty:guest": "Opens the stamp card on a phone, asks about the menu, uses rewards.",
   "loyalty:waiter": "Scans the guest's code, adds the stamp and gives the reward.",
   "loyalty:owner": "Sees who comes back, sends messages and decides the rewards.",
@@ -232,6 +233,7 @@ export const DEMOS: Record<DemoName, DemoInstance> = {
       account("finance.demo.corex.test", "owner", "Owner", "owner", "Musu Johnson"),
       account("finance.demo.corex.test", "accountant", "Accountant", "accountant", "Prince Kollie"),
       account("finance.demo.corex.test", "staff", "Staff", "staff", "Fatu Kamara"),
+      account("finance.demo.corex.test", "auditor", "Auditor", "auditor", "Comfort Gaye"),
     ],
     staff: [],
     pitch: {

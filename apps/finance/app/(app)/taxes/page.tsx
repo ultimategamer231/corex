@@ -1,3 +1,4 @@
+import { WriteLink } from "@/components/reads";
 import { todayIso } from "@corex/product/format";
 import { rows } from "@corex/product/queries";
 import { buttonVariants } from "@corex/ui/components/button";
@@ -16,7 +17,7 @@ import { getBusiness, getShow } from "@/lib/business";
 import { getSettings } from "@/lib/org";
 import { pageFrom } from "@/lib/pages";
 import { openedAt, pageHref, readPage } from "@/lib/read-page";
-import { MANAGER } from "@/lib/roles";
+import { READERS } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import type { FinanceDb } from "@/lib/supabase";
 import {
@@ -40,7 +41,7 @@ type Props = { searchParams: Promise<{ page?: string; at?: string; entries?: str
 
 /** The tax of the business: the next return, and those that were handed in. */
 export default async function TaxesPage({ searchParams }: Props) {
-  const { supabase } = await requireRoles(MANAGER);
+  const { supabase } = await requireRoles(READERS);
   const [params, setup, work] = await Promise.all([
     searchParams,
     loadTaxSetup(supabase),
@@ -52,9 +53,9 @@ export default async function TaxesPage({ searchParams }: Props) {
         title={W.title}
         description={W.about}
         actions={
-          <Link href="/settings/taxes" className={buttonVariants({ variant: "secondary" })}>
+          <WriteLink href="/settings/taxes" className={buttonVariants({ variant: "secondary" })}>
             {W.settings}
-          </Link>
+          </WriteLink>
         }
       />
       {setup && work ? (
@@ -71,9 +72,9 @@ export default async function TaxesPage({ searchParams }: Props) {
         </div>
       ) : (
         <NothingYet title={W.setUp} about={W.setUpAbout}>
-          <Link href="/settings/taxes" className={buttonVariants({ variant: "accent" })}>
+          <WriteLink href="/settings/taxes" className={buttonVariants({ variant: "accent" })}>
             {W.setUp}
-          </Link>
+          </WriteLink>
         </NothingYet>
       )}
     </>

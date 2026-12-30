@@ -1,5 +1,5 @@
-import { selectAll } from "@corex/product/queries";
 import { words } from "@/words";
+import { payrollTotals } from "../payroll";
 import { base, type ReportContext } from "../reports";
 import type { FinanceDb } from "../supabase";
 import { money, type Row, type Sheet, type Value } from "./sheet";
@@ -13,18 +13,8 @@ export async function payrollSheet(
 ): Promise<Sheet> {
   const { request, show } = c;
   const { period } = request;
-  const runs = await selectAll((from, to) =>
-    db
-      .from("payroll_runs")
-      .select(
-        "id, period_month, status, payslips(currency, gross_minor, total_deductions_minor, net_minor)",
-      )
-      .gte("period_month", `${period.from.slice(0, 7)}-01`)
-      .lte("period_month", period.to)
-      .neq("status", "draft")
-      .order("period_month")
-      .order("id")
-      .range(from, to),
+  const runs = (await payrollTotals(db, `${period.from.slice(0, 7)}-01`, period.to)).filter(
+    (r) => r.status !== "draft",
   );
   type Sums = { people: number; gross: number; deductions: number; net: number };
   const add = (into: Map<string, Sums>, currency: string, s: Sums) => {
@@ -44,28 +34,24 @@ export async function payrollSheet(
   const totals = new Map<string, Sums>();
   const list: Row[] = [];
   for (const run of runs) {
-    const by = new Map<string, Sums>();
-    for (const p of run.payslips)
-      add(by, p.currency, {
-        people: 1,
-        gross: Number(p.gross_minor),
-        deductions: Number(p.total_deductions_minor),
-        net: Number(p.net_minor),
-      });
-    for (const [currency, s] of [...by].sort()) {
-      add(totals, currency, s);
-      list.push(
-        line(
-          [
-            show.month(run.period_month),
-            run.status === "paid" ? W.payrollStates.paid : W.payrollStates.approved,
-            { count: s.people },
-            ...cells(currency, s),
-          ],
-          [`/payroll/runs/${run.id}`],
-        ),
-      );
-    }
+    const sums = {
+      people: run.people,
+      gross: Number(run.gross_minor),
+      deductions: Number(run.deductions_minor),
+      net: Number(run.net_minor),
+    };
+    add(totals, run.currency, sums);
+    list.push(
+      line(
+        [
+          show.month(run.period_month),
+          run.status === "paid" ? W.payrollStates.paid : W.payrollStates.approved,
+          { count: sums.people },
+          ...cells(run.currency, sums),
+        ],
+        [`/payroll/runs/${run.run_id}`],
+      ),
+    );
   }
   return {
     ...base(c, {

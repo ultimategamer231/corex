@@ -8,16 +8,16 @@ import { words } from "@/words";
 import { type AccountRow, loadAccounts } from "../finance";
 import { invoiceName } from "../invoice-name";
 import { getSettings } from "../org";
-import { MANAGER } from "../roles";
+import { MANAGER, READERS } from "../roles";
 import { requireRoles } from "../session";
 import type { Show } from "../show";
 import type { FinanceDb } from "../supabase";
 
 const W = words.bank;
 
-/** The account of a page about statements, or of one about counting. */
-export async function requireAccount(id: string, kind: "bank" | "cash") {
-  const { supabase } = await requireRoles(MANAGER);
+/** The account of a page about statements, or of one about counting. `roles`: who may open it. */
+export async function requireAccount(id: string, kind: "bank" | "cash", roles = MANAGER) {
+  const { supabase } = await requireRoles(roles);
   if (!isUuid(id)) notFound();
   const account = (await loadAccounts(supabase)).find((a) => a.id === id);
   if (!account || (account.type === "cash") !== (kind === "cash")) notFound();
@@ -42,7 +42,7 @@ export type BankWork = {
 };
 /** What waits on each account: lines to match, and cash boxes to count. */
 export const loadBankWork = cache(async (): Promise<BankWork[]> => {
-  const { supabase } = await requireRoles(MANAGER);
+  const { supabase } = await requireRoles(READERS);
   return rows(await supabase.rpc("bank_work").order("name").order("account_id")) as BankWork[];
 });
 

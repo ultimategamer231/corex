@@ -254,3 +254,27 @@ test("a visitor goes on without internet, and cannot change the rules for others
   await open(page, "/device");
   await expect(page.getByText("Everything is sent.")).toBeVisible({ timeout: 20_000 });
 });
+
+test("a visitor tries another package on their own screen only", async ({ page, browser }) => {
+  await logInAs(page, "Owner");
+  await open(page, "/settings/package");
+  await page.getByRole("button", { name: "Show Basic" }).click();
+  await expect(page.getByText("Not in your package")).toBeVisible();
+  // What is there stays readable, and nothing can be added.
+  await open(page, "/payroll");
+  await expect(page.getByText(/^Payroll is not in your package/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Prepare payroll" })).toHaveCount(0);
+  await expect(page.getByRole("row")).not.toHaveCount(0);
+  expect((await page.goto("/payroll/employees/new"))?.status()).toBe(404);
+
+  const other = await browser.newContext();
+  const somebody = await other.newPage();
+  await logInAs(somebody, "Owner");
+  await open(somebody, "/payroll");
+  await expect(somebody.getByRole("button", { name: "Prepare payroll" })).toBeVisible();
+  await other.close();
+
+  await open(page, "/settings/package");
+  await page.getByRole("button", { name: "Show Business" }).click();
+  await expect(page.getByText("In use", { exact: true })).toBeVisible();
+});

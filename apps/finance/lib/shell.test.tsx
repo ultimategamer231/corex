@@ -9,7 +9,7 @@ const hrefs = (groups: ReturnType<typeof menuFor>) =>
 
 describe("the menu", () => {
   it("has each page once, with a name, for every role and view", () => {
-    for (const role of ["owner", "admin", "accountant", "staff"])
+    for (const role of ["owner", "admin", "accountant", "staff", "auditor"])
       for (const view of ["owner", "accountant", "staff"] as const) {
         const pages = menuFor(view, [role]).flatMap((g) => g.pages);
         expect(new Set(pages.map((p) => p.href)).size).toBe(pages.length);
@@ -49,6 +49,24 @@ describe("the menu", () => {
   it("has three pages in the bar of a phone, beside Add and More", () => {
     for (const role of ["owner", "accountant", "staff"])
       expect(barFor(menuFor(viewFor([role], undefined), [role]))).toHaveLength(3);
+  });
+
+  it("shows an outside accountant the books, and nothing that is only for changing (FIN-44)", () => {
+    const pages = hrefs(menuFor(viewFor(["auditor"], "owner:owner"), ["auditor"]));
+    expect(pages).toEqual(expect.arrayContaining(["/journal", "/reports", "/closing", "/history"]));
+    expect(pages).not.toContain("/settings");
+    // No "Add" for them, so the bar of a phone has one page more.
+    expect(barFor(menuFor("accountant", ["auditor"]), true)).toHaveLength(4);
+  });
+
+  it("leaves out a part that is hidden or was not bought (FIN-46)", () => {
+    for (const view of ["owner", "accountant"] as const) {
+      expect(hrefs(menuFor(view, ["owner"]))).toContain("/payroll");
+      expect(hrefs(menuFor(view, ["owner"], {}, { hidden: ["payroll"] }))).not.toContain(
+        "/payroll",
+      );
+    }
+    expect(navFor(["owner"], { hidden: ["payroll"] }).map((p) => p.href)).not.toContain("/payroll");
   });
 
   it("shows a sign only where something waits", () => {

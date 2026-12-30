@@ -6,6 +6,7 @@ import { isAnyCurrency } from "@corex/core/money-any";
 import { ActionError, isoDate, must, optionalText, runAction, uuid } from "@/lib/action";
 import { decimalOf, minorOf, typedAmount } from "@/lib/amounts";
 import { getBusiness } from "@/lib/business";
+import { requirePart } from "@/lib/parts";
 import { rateText } from "@/lib/rates";
 import type { FormState } from "@corex/product/form-state";
 import { MANAGER, OWNER } from "@/lib/roles";
@@ -41,6 +42,7 @@ async function employeeRow({ base_salary, ...rest }: z.infer<typeof employeeSche
 export async function createEmployee(_p: FormState, formData: FormData): Promise<FormState> {
   let id: string | null = null;
   const result = await runAction(formData, manage(employeeSchema), async (d, { supabase }) => {
+    await requirePart("payroll");
     id = must(
       await supabase
         .from("employees")
@@ -58,6 +60,7 @@ export async function updateEmployee(_p: FormState, formData: FormData): Promise
     formData,
     manage(employeeSchema.extend({ id: uuid(), status: z.enum(["active", "inactive"]) })),
     async ({ id, status, ...d }, { supabase }) => {
+      await requirePart("payroll");
       must(
         await supabase
           .from("employees")
@@ -103,6 +106,7 @@ export async function createComponent(_p: FormState, formData: FormData): Promis
     formData,
     manage(componentSchema.and(z.object({ assign_all: z.string().optional() }))),
     async (d, { supabase }) => {
+      await requirePart("payroll");
       const row = must(
         await supabase
           .from("pay_components")
@@ -144,6 +148,7 @@ export async function updateComponent(_p: FormState, formData: FormData): Promis
       }),
     ),
     async (d, { supabase }) => {
+      await requirePart("payroll");
       must(
         await supabase
           .from("pay_components")
@@ -171,6 +176,7 @@ const assignSchema = z.object({
 
 export async function assignComponent(_p: FormState, formData: FormData): Promise<FormState> {
   return runAction(formData, manage(assignSchema), async (d, { supabase }) => {
+    await requirePart("payroll");
     const component = must(
       await supabase.from("pay_components").select("calc").eq("id", d.pay_component_id).single(),
     );
@@ -190,6 +196,7 @@ export async function unassignComponent(_p: FormState, formData: FormData): Prom
     formData,
     manage(z.object({ employee_id: uuid(), pay_component_id: uuid() })),
     async (d, { supabase }) => {
+      await requirePart("payroll");
       must(
         await supabase
           .from("employee_components")
@@ -209,6 +216,7 @@ export async function prepareRun(_p: FormState, formData: FormData): Promise<For
     formData,
     manage(z.object({ month: z.string().regex(/^\d{4}-\d{2}$/, W.chooseMonth) })),
     async (d, { supabase }) => {
+      await requirePart("payroll");
       id = must(await supabase.rpc("prepare_payroll_run", { p_month: `${d.month}-01` }));
     },
   );
@@ -220,6 +228,7 @@ const runSchema = z.object({ id: uuid(), month: z.string() });
 
 export async function recalculateRun(_p: FormState, formData: FormData): Promise<FormState> {
   return runAction(formData, manage(runSchema), async (d, { supabase }) => {
+    await requirePart("payroll");
     must(await supabase.rpc("prepare_payroll_run", { p_month: d.month }));
     return W.againDone;
   });
@@ -231,6 +240,7 @@ export async function approveRun(_p: FormState, formData: FormData): Promise<For
     formData,
     { roles: OWNER, schema: runSchema, revalidate: ["/payroll"] },
     async (d, { supabase }) => {
+      await requirePart("payroll");
       const count = must(await supabase.rpc("approve_payroll_run", { p_run_id: d.id }));
       return W.approved(Number(count));
     },
@@ -250,6 +260,7 @@ export async function payRun(_p: FormState, formData: FormData): Promise<FormSta
     formData,
     { roles: OWNER, schema: paySchema, revalidate: ["/payroll", "/"] },
     async (d, { supabase }) => {
+      // Also after a change to a smaller package: an approved salary is owed.
       const text = (key: string) => (typeof d[key] === "string" ? d[key] : "");
       const currencies = Object.keys(d).flatMap(
         (key) => /^account_([A-Z]{3})$/.exec(key)?.[1] ?? [],

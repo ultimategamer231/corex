@@ -1,3 +1,4 @@
+import { WriteLink } from "@/components/reads";
 import { isUuid } from "@corex/product/ids";
 import { rows } from "@corex/product/queries";
 import { buttonVariants } from "@corex/ui/components/button";
@@ -14,7 +15,7 @@ import { getShow } from "@/lib/business";
 import { type DayMessage, lookOf, stateOf } from "@/lib/days";
 import { pageFrom, pageOf } from "@/lib/pages";
 import { pageHref } from "@/lib/read-page";
-import { MANAGER } from "@/lib/roles";
+import { READERS } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { words } from "@/words";
 import { bookDay } from "../actions";
@@ -26,7 +27,7 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ page?: s
 
 /** One day of another system, as it was sent. */
 export default async function DayPage({ params, searchParams }: Props) {
-  const { supabase } = await requireRoles(MANAGER);
+  const { supabase } = await requireRoles(READERS);
   const [{ id }, query, show] = await Promise.all([params, searchParams, getShow()]);
   const page = pageFrom(query.page);
   const day = isUuid(id)
@@ -76,12 +77,12 @@ export default async function DayPage({ params, searchParams }: Props) {
         {state === "accounts" ? (
           <Card className="items-start gap-3 p-4 sm:p-6">
             <p>{W.waitsAccounts}</p>
-            <Link
+            <WriteLink
               href={`/day-totals/shops/${shop}`}
               className={buttonVariants({ variant: "accent" })}
             >
               {W.choose}
-            </Link>
+            </WriteLink>
           </Card>
         ) : null}
         {state === "month" || state === "rate" ? (

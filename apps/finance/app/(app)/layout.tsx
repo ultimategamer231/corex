@@ -12,9 +12,10 @@ import { getBusiness, getRates } from "@/lib/business";
 import { demoInstance } from "@/lib/demo";
 import { loadWaitingWork } from "@/lib/home";
 import { getSettings } from "@/lib/org";
-import { hasAnyRole, OWNER, roleLabel } from "@/lib/roles";
+import { hasAnyRole, isReader, OWNER, roleLabel } from "@/lib/roles";
 import { mayBuy } from "@/lib/buying";
 import { maySell } from "@/lib/selling";
+import { hiddenParts } from "@/lib/parts";
 import { getSession } from "@/lib/session";
 import { menuFor, type Waiting } from "@/lib/shell";
 import { canSwitch, FOLD_COOKIE, VIEW_COOKIE, viewCookie, viewFor } from "@/lib/view";
@@ -65,8 +66,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       },
     };
   }
-  const [sell, buy] = await Promise.all([maySell(), mayBuy()]);
-  const menu = (of: "owner" | "accountant" | "staff") => menuFor(of, roles, waiting, { sell, buy });
+  const [sell, buy, hidden] = await Promise.all([maySell(), mayBuy(), hiddenParts()]);
+  const menu = (of: "owner" | "accountant" | "staff") =>
+    menuFor(of, roles, waiting, { sell, buy, hidden });
   return (
     <>
       <Opener style="work" />
@@ -77,12 +79,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         signOut={signOut}
         search={searchAll}
         org={{ name: settings.orgName, place: settings.address }}
-        user={{ name: member.displayName, role: roleLabel(roles) }}
+        user={{ name: member.displayName, role: roleLabel(roles), reads: isReader(roles) }}
         view={view}
         menus={
           canSwitch(roles)
             ? { owner: menu("owner"), accountant: menu("accountant") }
-            : { staff: menu("staff") }
+            : view === "accountant"
+              ? { accountant: menu("accountant") }
+              : { staff: menu("staff") }
         }
         viewCookies={{
           owner: viewCookie(roles, "owner"),

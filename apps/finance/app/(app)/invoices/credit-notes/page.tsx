@@ -6,7 +6,7 @@ import { getShow } from "@/lib/business";
 import { fullName } from "@/lib/invoice-name";
 import { pageFrom } from "@/lib/pages";
 import { openedAt, pageHref, readPage } from "@/lib/read-page";
-import { requireSelling } from "@/lib/selling";
+import { requireSalesReader } from "@/lib/selling";
 import { words } from "@/words";
 
 const W = words.selling;
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: W.tab.creditNotes };
 type Props = { searchParams: Promise<{ page?: string; at?: string }> };
 
 export default async function CreditNotesPage({ searchParams }: Props) {
-  const { supabase } = await requireSelling();
+  const { supabase } = await requireSalesReader();
   const [params, show] = await Promise.all([searchParams, getShow()]);
   const at = openedAt(params.at);
   const { list, total, page } = await readPage(pageFrom(params.page), (from, to) =>

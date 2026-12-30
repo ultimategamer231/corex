@@ -1,7 +1,7 @@
+import { WriteLink } from "@/components/reads";
 import { todayIso } from "@corex/product/format";
 import { buttonVariants } from "@corex/ui/components/button";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { PageHeader } from "@/components/page-head";
 import { NothingYet, SalesList } from "@/components/selling/list";
 import { SellingTabs } from "@/components/selling/tabs";
@@ -10,7 +10,7 @@ import { fullName } from "@/lib/invoice-name";
 import { getSettings } from "@/lib/org";
 import { pageFrom } from "@/lib/pages";
 import { openedAt, pageHref, readPage } from "@/lib/read-page";
-import { quoteState, requireSelling } from "@/lib/selling";
+import { quoteState, requireSalesReader } from "@/lib/selling";
 import { words } from "@/words";
 
 const W = words.selling;
@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: W.tab.quotes };
 type Props = { searchParams: Promise<{ page?: string; at?: string }> };
 
 export default async function QuotesPage({ searchParams }: Props) {
-  const { supabase } = await requireSelling();
+  const { supabase } = await requireSalesReader();
   const [params, settings, show] = await Promise.all([searchParams, getSettings(), getShow()]);
   const at = openedAt(params.at);
   const today = todayIso(settings.timezone);
@@ -36,9 +36,9 @@ export default async function QuotesPage({ searchParams }: Props) {
       .range(from, to),
   );
   const newOne = (
-    <Link className={buttonVariants({ variant: "accent" })} href="/invoices/quotes/new">
+    <WriteLink className={buttonVariants({ variant: "accent" })} href="/invoices/quotes/new">
       {W.newQuote}
-    </Link>
+    </WriteLink>
   );
   return (
     <>

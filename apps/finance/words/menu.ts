@@ -36,6 +36,7 @@ export const menu = {
     journal: "Journal",
     chart: "Chart of accounts",
     closing: "Month end",
+    history: "Who did what",
   },
   found: {
     party: "Customers and suppliers",

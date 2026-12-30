@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/page-head";
 import { ReportsList } from "@/components/reports-list";
 import { pageHref } from "@/lib/read-page";
 import { OLD_NAMES } from "@/lib/report-request";
-import { MANAGER } from "@/lib/roles";
+import { READERS } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { words } from "@/words";
 
@@ -15,7 +15,7 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
 /** All reports by what somebody wants to know. */
 export default async function ReportsPage({ searchParams }: Props) {
-  await requireRoles(MANAGER);
+  await requireRoles(READERS);
   // Links from before each report had its own page.
   const { report, ...choices } = await searchParams;
   const now = report ? OLD_NAMES[report] : undefined;

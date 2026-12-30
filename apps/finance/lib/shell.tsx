@@ -2,6 +2,7 @@ import {
   BookOpenText,
   ChartColumn,
   FileText,
+  History,
   House,
   Landmark,
   Percent,
@@ -15,7 +16,8 @@ import {
 } from "lucide-react";
 import type * as React from "react";
 import { words } from "@/words";
-import { hasAnyRole, MANAGER, type Role } from "./roles";
+import { hasAnyRole, MANAGER, OWNER, READERS, type Role } from "./roles";
+import type { PartId } from "./parts";
 import type { View } from "./view";
 
 export type MenuPage = {
@@ -46,23 +48,24 @@ const PAGES = {
     short: words.menu.groups.money,
     icon: <ArrowLeftRight />,
   },
-  accounts: { href: "/accounts", label: P.accounts, icon: <Landmark />, roles: MANAGER },
+  accounts: { href: "/accounts", label: P.accounts, icon: <Landmark />, roles: READERS },
   contacts: { href: "/counterparties", label: P.contacts, short: P.contactsShort, icon: <Users /> },
   invoices: {
     href: "/invoices",
     label: P.invoices,
     icon: <FileText />,
-    roles: MANAGER,
+    roles: READERS,
     right: "sell",
   },
-  bills: { href: "/bills", label: P.bills, icon: <ReceiptText />, roles: MANAGER, right: "buy" },
-  payroll: { href: "/payroll", label: P.payroll, icon: <WalletMinimal />, roles: MANAGER },
-  taxes: { href: "/taxes", label: P.taxes, icon: <Percent />, roles: MANAGER },
-  reports: { href: "/reports", label: P.reports, icon: <ChartColumn />, roles: MANAGER },
+  bills: { href: "/bills", label: P.bills, icon: <ReceiptText />, roles: READERS, right: "buy" },
+  payroll: { href: "/payroll", label: P.payroll, icon: <WalletMinimal />, roles: READERS },
+  taxes: { href: "/taxes", label: P.taxes, icon: <Percent />, roles: READERS },
+  reports: { href: "/reports", label: P.reports, icon: <ChartColumn />, roles: READERS },
   settings: { href: "/settings", label: P.settings, icon: <SlidersHorizontal />, roles: MANAGER },
-  journal: { href: "/journal", label: P.journal, icon: <BookOpenText />, roles: MANAGER },
-  chart: { href: "/chart", label: P.chart, icon: <ListTree />, roles: MANAGER },
-  closing: { href: "/closing", label: P.closing, icon: <Lock />, roles: MANAGER },
+  journal: { href: "/journal", label: P.journal, icon: <BookOpenText />, roles: READERS },
+  chart: { href: "/chart", label: P.chart, icon: <ListTree />, roles: READERS },
+  closing: { href: "/closing", label: P.closing, icon: <Lock />, roles: READERS },
+  history: { href: "/history", label: P.history, icon: <History />, roles: [...OWNER, "auditor"] },
 } satisfies Record<string, MenuPage & Rights>;
 type PageName = keyof typeof PAGES;
 
@@ -80,7 +83,7 @@ const MENUS: Record<View, Layout> = {
   accountant: [
     [null, ["home"]],
     [G.daily, ["journal", "money", "invoices", "bills", "accounts", "contacts", "payroll"]],
-    [G.books, ["chart", "taxes", "reports", "closing"]],
+    [G.books, ["chart", "taxes", "reports", "closing", "history"]],
     [null, ["settings"]],
   ],
 };
@@ -92,12 +95,13 @@ export function menuFor(
   view: View,
   roles: readonly string[],
   waiting: Waiting = {},
-  may: StaffRights = {},
+  may: StaffRights & { hidden?: PartId[] } = {},
 ): MenuGroup[] {
   return MENUS[view]
     .map(([label, names]) => ({
       label,
       pages: names.flatMap((name) => {
+        if (may.hidden?.some((part) => part === name)) return [];
         const { roles: allowed, right, ...page } = PAGES[name] as MenuPage & Rights;
         if (allowed && !hasAnyRole(roles, allowed) && !(right && may[right])) return [];
         return [waiting[name]?.count ? { ...page, waiting: waiting[name] } : page];
@@ -107,7 +111,10 @@ export function menuFor(
 }
 
 /** Every page this person may open, for the search. */
-export function navFor(roles: readonly string[], may: StaffRights = {}): MenuPage[] {
+export function navFor(
+  roles: readonly string[],
+  may: Parameters<typeof menuFor>[3] = {},
+): MenuPage[] {
   const pages = [
     ...menuFor("owner", roles, {}, may),
     ...menuFor("accountant", roles, {}, may),
@@ -121,10 +128,14 @@ export function rightsIn(groups: MenuGroup[]): Required<StaffRights> {
   return { sell: has("/invoices"), buy: has("/bills") };
 }
 
-/** The bar at the bottom of a phone: two pages on each side of "Add"; the last is "More". */
-export function barFor(groups: MenuGroup[]): MenuPage[] {
+/**
+ * The bar at the bottom of a phone: two pages on each side of "Add"; the last is "More". Whoever
+ * only reads has one page more in the place of "Add".
+ */
+export function barFor(groups: MenuGroup[], reads = false): MenuPage[] {
   const all = groups.flatMap((g) => g.pages);
-  return ["/", "/transactions", "/counterparties"].flatMap(
-    (href) => all.find((p) => p.href === href) ?? [],
-  );
+  const pages = reads
+    ? ["/", "/journal", "/reports", "/counterparties"]
+    : ["/", "/transactions", "/counterparties"];
+  return pages.flatMap((href) => all.find((p) => p.href === href) ?? []);
 }

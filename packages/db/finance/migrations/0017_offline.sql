@@ -157,7 +157,7 @@ declare
   d {{schema}}.devices;
   v_owner boolean := {{schema}}.has_role(array['owner']);
 begin
-  if (select auth.uid()) is null or not {{schema}}.is_member() then
+  if (select auth.uid()) is null or not {{schema}}.has_role(array['owner', 'admin', 'accountant', 'staff']) then
     raise exception 'You cannot do this with your role.' using errcode = '42501';
   end if;
   if length(coalesce(p_secret, '')) < 32 then
@@ -331,7 +331,7 @@ declare
   v_last bigint;
   v_me text := coalesce(current_setting('request.jwt.claims', true), '');
 begin
-  if not {{schema}}.is_member() then
+  if not {{schema}}.has_role(array['owner', 'admin', 'accountant', 'staff']) then
     raise exception 'You cannot do this with your role.' using errcode = '42501';
   end if;
   d := {{schema}}.device_with(p_secret);
@@ -482,7 +482,7 @@ declare
   r {{schema}}.device_rules;
   v_now timestamptz := {{schema}}.clock();
 begin
-  if (select auth.uid()) is null or not {{schema}}.is_member() then
+  if (select auth.uid()) is null or not {{schema}}.has_role(array['owner', 'admin', 'accountant', 'staff']) then
     raise exception 'You cannot do this with your role.' using errcode = '42501';
   end if;
   select * into d from {{schema}}.devices where secret_hash = {{schema}}.secret_hash(p_secret);

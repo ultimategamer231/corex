@@ -9,6 +9,7 @@ import { ReportSheet } from "@/components/report-view";
 import { State } from "@/components/state";
 import { requireAccount } from "@/lib/bank/data";
 import { matchingReport } from "@/lib/bank/reports";
+import { READERS } from "@/lib/roles";
 import { getShow } from "@/lib/business";
 import { words } from "@/words";
 
@@ -26,7 +27,7 @@ export default async function MatchedPage({ params, searchParams }: Props) {
     searchParams,
     getShow(),
   ]);
-  const { supabase } = await requireAccount(id, "bank");
+  const { supabase } = await requireAccount(id, "bank", READERS);
   const [report, last] = await Promise.all([
     matchingReport(supabase, id, reportId, show),
     supabase.rpc("matched_up_to", { p_account_id: id }).then(rows) as Promise<string | null>,

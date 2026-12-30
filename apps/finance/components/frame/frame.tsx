@@ -13,12 +13,18 @@ import type { MenuGroup } from "@/lib/shell";
 import { FOLD_COOKIE, type View, VIEW_COOKIE } from "@/lib/view";
 import { words } from "@/words";
 import { PhoneMenu } from "./phone-menu";
+import { ReadsProvider } from "@/components/reads";
 import { FrameSearch } from "./search";
 import { SideMenu } from "./side-menu";
 import { Status } from "./status";
 
 export type FrameOrg = { name: string; place: string | null };
-export type FrameUser = { name: string; role: string };
+export type FrameUser = {
+  name: string;
+  role: string;
+  /** Only reads: an outside accountant. */
+  reads?: boolean;
+};
 
 type Props = {
   org: FrameOrg;
@@ -56,11 +62,13 @@ export function Frame({
   const router = useRouter();
   const refresh = useCallback(() => router.refresh(), [router]);
   return (
-    <OfflineProvider app="finance" userId={me.id} send={sync} onSynced={refresh}>
-      <DeskProvider me={me} known={keepsBooks} onSent={refresh}>
-        <Inside {...props} />
-      </DeskProvider>
-    </OfflineProvider>
+    <ReadsProvider value={props.user.reads === true}>
+      <OfflineProvider app="finance" userId={me.id} send={sync} onSynced={refresh}>
+        <DeskProvider me={me} known={keepsBooks} onSent={refresh}>
+          <Inside {...props} />
+        </DeskProvider>
+      </OfflineProvider>
+    </ReadsProvider>
   );
 }
 
@@ -124,6 +132,7 @@ function Inside({
     groups,
     pathname,
     view,
+    reads: user.reads === true,
     onView: changeView,
     onSignOut: () => void leave(),
   };

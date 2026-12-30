@@ -10,11 +10,13 @@ import { app, buttons, lists, noPage, offlinePage, status } from "./common";
 import { days } from "./days";
 import { device } from "./device";
 import { guest } from "./guest";
+import { history } from "./history";
 import { home } from "./home";
 import { books } from "./books";
 import { buying } from "./buying";
 import { menu } from "./menu";
 import { money } from "./money";
+import { packages } from "./package";
 import { papers } from "./papers";
 import { payroll } from "./payroll";
 import { pretend } from "./pretend";
@@ -39,12 +41,14 @@ const english = {
   days,
   device,
   guest,
+  history,
   home,
   lists,
   menu,
   money,
   noPage,
   offlinePage,
+  package: packages,
   papers,
   payroll,
   reports,

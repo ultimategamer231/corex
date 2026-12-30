@@ -1,7 +1,7 @@
+import { WriteLink } from "@/components/reads";
 import { rows, selectAll } from "@corex/product/queries";
 import { buttonVariants } from "@corex/ui/components/button";
 import { Plus } from "lucide-react";
-import Link from "next/link";
 import { CardHead, Card, MoreLink } from "@/components/card";
 import { JournalTable } from "@/components/journal-table";
 import { PageHeader } from "@/components/page-head";
@@ -9,9 +9,10 @@ import { TableScroll } from "@/components/table";
 import { type Business, getShow } from "@/lib/business";
 import { loadWaitingWork } from "@/lib/home";
 import { journalPage } from "@/lib/journal";
-import { hasAnyRole, OWNER } from "@/lib/roles";
+import { hasAnyRole, isReader, OWNER } from "@/lib/roles";
 import type { Session } from "@/lib/session";
 import { words } from "@/words";
+import { ReaderStart } from "./reader-start";
 import { Todo } from "./todo";
 
 const W = words.books;
@@ -85,10 +86,10 @@ export async function AccountantHomePage({
         title={W.title}
         description={`${show.longDay(today)}. ${closed ? W.closedTo(show.month(closed.month)) : W.allOpen}`}
         actions={
-          <Link href="/transactions/new" className={buttonVariants({ variant: "accent" })}>
+          <WriteLink href="/transactions/new" className={buttonVariants({ variant: "accent" })}>
             <Plus className="size-[18px]" aria-hidden="true" />
             {W.newEntry}
-          </Link>
+          </WriteLink>
         }
       />
       <div className="grid items-start gap-4 sm:gap-5 xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
@@ -125,15 +126,19 @@ export async function AccountantHomePage({
             )}
           </TableScroll>
         </div>
-        <Todo
-          title={W.todo}
-          work={work}
-          owner={hasAnyRole(member.roles, OWNER)}
-          head={member.roles.includes("owner")}
-          currency={currency}
-          show={show}
-          today={today}
-        />
+        {isReader(member.roles) ? (
+          <ReaderStart session={session} show={show} />
+        ) : (
+          <Todo
+            title={W.todo}
+            work={work}
+            owner={hasAnyRole(member.roles, OWNER)}
+            head={member.roles.includes("owner")}
+            currency={currency}
+            show={show}
+            today={today}
+          />
+        )}
       </div>
     </>
   );

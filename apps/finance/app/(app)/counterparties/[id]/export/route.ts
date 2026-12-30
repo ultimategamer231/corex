@@ -6,12 +6,12 @@ import type { NextRequest } from "next/server";
 import { contactStatements, loadContact } from "@/lib/contacts";
 import { getSettings } from "@/lib/org";
 import { reportFile } from "@/lib/report/load";
-import { MANAGER } from "@/lib/roles";
+import { READERS } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 
 /** The statement of one customer or supplier as PDF or Excel, with the figures of the screen. */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { supabase } = await requireRoles(MANAGER);
+  const { supabase } = await requireRoles(READERS);
   const [{ id }, settings] = await Promise.all([params, getSettings()]);
   const contact = isUuid(id) ? await loadContact(supabase, id) : null;
   if (!contact) notFound();

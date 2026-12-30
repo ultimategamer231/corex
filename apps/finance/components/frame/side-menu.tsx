@@ -44,6 +44,7 @@ export function SideMenu({
   groups,
   pathname,
   view,
+  reads,
   onView,
   folded,
   onFold,
@@ -56,6 +57,8 @@ export function SideMenu({
   groups: MenuGroup[];
   pathname: string;
   view: View;
+  /** An outside accountant: nothing to add, no other view and no device. */
+  reads: boolean;
   onView: (view: View) => void;
   folded: boolean;
   onFold: () => void;
@@ -81,14 +84,16 @@ export function SideMenu({
             {org.place ? <p className="truncate text-[13px] text-muted">{org.place}</p> : null}
           </div>
         </div>
-        {view !== "staff" && !folded ? (
+        {view !== "staff" && !reads && !folded ? (
           <div className="pr-3.5">
             <ViewSwitch view={view} onChange={onView} />
           </div>
         ) : null}
-        <div className="pr-3.5">
-          <Add office={view !== "staff"} may={rightsIn(groups)} folded={folded} />
-        </div>
+        {reads ? null : (
+          <div className="pr-3.5">
+            <Add office={view !== "staff"} may={rightsIn(groups)} folded={folded} />
+          </div>
+        )}
         <nav
           aria-label={W.main}
           // The first and last tab curve 14px beyond themselves.
@@ -145,12 +150,14 @@ export function SideMenu({
                   <span className="block text-sm font-semibold text-ink">{user.name}</span>
                   <span className="block text-[13px] text-muted">{user.role}</span>
                 </DropdownMenuLabel>
-                <DropdownMenuItem asChild>
-                  <Link href="/device">
-                    <Smartphone aria-hidden="true" />
-                    {words.device.menu}
-                  </Link>
-                </DropdownMenuItem>
+                {reads ? null : (
+                  <DropdownMenuItem asChild>
+                    <Link href="/device">
+                      <Smartphone aria-hidden="true" />
+                      {words.device.menu}
+                    </Link>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onSelect={onSignOut}>
                   <LogOut aria-hidden="true" />
                   {W.signOut}

@@ -13,7 +13,7 @@ import { LinkCard, SentCard, SideCard } from "@/components/selling/side";
 import { State } from "@/components/state";
 import { loadDocument, loadPaper } from "@/lib/documents";
 import { MANAGER } from "@/lib/roles";
-import { requireSelling } from "@/lib/selling";
+import { requireSalesReader } from "@/lib/selling";
 import { sendingFor } from "@/lib/send";
 import { memberHas } from "@/lib/session";
 import { words } from "@/words";
@@ -27,7 +27,7 @@ type Props = {
 };
 
 export default async function CreditNotePage({ params, searchParams }: Props) {
-  const { supabase, member } = await requireSelling();
+  const { supabase, member } = await requireSalesReader();
   const [{ id }, { done }] = await Promise.all([params, searchParams]);
   const doc = isUuid(id) ? await loadDocument(supabase, "credit_note", id) : null;
   if (!doc) notFound();

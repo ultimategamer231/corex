@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-head";
 import { Pages } from "@/components/pages";
+import { PartNote } from "@/components/part-note";
 import { PayrollTabs } from "@/components/payroll/tabs";
 import { NothingYet } from "@/components/selling/list";
 import { State } from "@/components/state";
@@ -10,8 +11,7 @@ import { Table, TableScroll, Td, Th } from "@/components/table";
 import { getShow } from "@/lib/business";
 import { pageFrom } from "@/lib/pages";
 import { pageHref, readPage } from "@/lib/read-page";
-import { MANAGER } from "@/lib/roles";
-import { requireRoles } from "@/lib/session";
+import { requirePayroll } from "@/lib/payroll-access";
 import { words } from "@/words";
 
 const W = words.payroll;
@@ -20,7 +20,8 @@ export const metadata: Metadata = { title: W.employees };
 type Props = { searchParams: Promise<{ page?: string }> };
 
 export default async function EmployeesPage({ searchParams }: Props) {
-  const { supabase } = await requireRoles(MANAGER);
+  const access = await requirePayroll({ single: true });
+  const { supabase, change, only } = access;
   const [show, params] = await Promise.all([getShow(), searchParams]);
   const employees = await readPage(pageFrom(params.page), (from, to) =>
     supabase
@@ -34,11 +35,11 @@ export default async function EmployeesPage({ searchParams }: Props) {
       .order("id")
       .range(from, to),
   );
-  const add = (
+  const add = change ? (
     <Link href="/payroll/employees/new" className={buttonVariants({ variant: "accent" })}>
       {W.addEmployee}
     </Link>
-  );
+  ) : null;
   return (
     <>
       <PageHeader
@@ -46,7 +47,8 @@ export default async function EmployeesPage({ searchParams }: Props) {
         description={W.employeesAbout}
         actions={employees.total > 0 ? add : null}
       />
-      <PayrollTabs here="/payroll/employees" />
+      <PayrollTabs here="/payroll/employees" access={access} />
+      {only ? <PartNote part="payroll" /> : null}
       {employees.total === 0 ? (
         <NothingYet title={W.noEmployees} about={W.noEmployeesAbout}>
           {add}

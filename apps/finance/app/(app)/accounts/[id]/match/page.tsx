@@ -1,9 +1,9 @@
+import { WriteLink, Writes } from "@/components/reads";
 import { todayIso } from "@corex/product/format";
 import { rows } from "@corex/product/queries";
 import { Alert } from "@corex/ui/components/alert";
 import { buttonVariants } from "@corex/ui/components/button";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { FinishForm } from "@/components/bank/finish-form";
 import {
   BooksList,
@@ -20,6 +20,7 @@ import { PageHeader } from "@/components/page-head";
 import { State } from "@/components/state";
 import { Tabs } from "@/components/tabs";
 import { type BankState, loadState, requireAccount } from "@/lib/bank/data";
+import { READERS } from "@/lib/roles";
 import { getShow } from "@/lib/business";
 import { getSettings } from "@/lib/org";
 import { pageFrom } from "@/lib/pages";
@@ -42,7 +43,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
     getShow(),
     getSettings(),
   ]);
-  const { supabase, account } = await requireAccount(id, "bank");
+  const { supabase, account } = await requireAccount(id, "bank", READERS);
   const today = todayIso(settings.timezone);
   const [state, upTo, last, sure] = await Promise.all([
     loadState(supabase, id, today),
@@ -82,14 +83,14 @@ export default async function MatchPage({ params, searchParams }: Props) {
           ) : null
         }
         actions={
-          <Link
+          <WriteLink
             href={`/accounts/${id}/upload`}
             className={buttonVariants({
               variant: state && state.open_count > 0 ? "secondary" : "accent",
             })}
           >
             {W.upload}
-          </Link>
+          </WriteLink>
         }
       />
       <div className="flex flex-col gap-5">
@@ -137,17 +138,19 @@ export default async function MatchPage({ params, searchParams }: Props) {
                   ) : null}
                   <OpenLines {...list} />
                   <LeftOutList {...list} page={pageFrom(query.out)} upTo={upTo} />
-                  <FinishForm
-                    id={crypto.randomUUID()}
-                    account={id}
-                    currency={account.currency}
-                    country={show.country}
-                    open={state.open_count}
-                    startOff={state.start_off}
-                    day={statement && statement.to_day <= today ? statement.to_day : today}
-                    balance={statement?.closing_minor ?? null}
-                    today={today}
-                  />
+                  <Writes>
+                    <FinishForm
+                      id={crypto.randomUUID()}
+                      account={id}
+                      currency={account.currency}
+                      country={show.country}
+                      open={state.open_count}
+                      startOff={state.start_off}
+                      day={statement && statement.to_day <= today ? statement.to_day : today}
+                      balance={statement?.closing_minor ?? null}
+                      today={today}
+                    />
+                  </Writes>
                 </div>
               ) : tab === "books" ? (
                 <BooksList {...list} />

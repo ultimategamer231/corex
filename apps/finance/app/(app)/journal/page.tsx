@@ -1,20 +1,24 @@
+import { WriteLink } from "@/components/reads";
+import { todayIso } from "@corex/product/format";
 import { buttonVariants } from "@corex/ui/components/button";
 import { Input } from "@corex/ui/components/input";
 import { Label } from "@corex/ui/components/label";
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Card } from "@/components/card";
 import { Filters } from "@/components/filters";
+import { JournalFile } from "@/components/journal-file";
 import { JournalTable } from "@/components/journal-table";
 import { PageHeader } from "@/components/page-head";
 import { Pages } from "@/components/pages";
 import { TableScroll } from "@/components/table";
 import { getBusiness, getShow } from "@/lib/business";
 import { journalPage } from "@/lib/journal";
+import { getSettings } from "@/lib/org";
 import { pageFrom } from "@/lib/pages";
 import { openedAt, pageHref } from "@/lib/read-page";
-import { MANAGER } from "@/lib/roles";
+import { namedPeriod } from "@/lib/report/period";
+import { READERS } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { words } from "@/words";
 
@@ -24,8 +28,14 @@ export const metadata: Metadata = { title: W.journal };
 type Props = { searchParams: Promise<{ month?: string; page?: string; at?: string }> };
 
 export default async function JournalPage({ searchParams }: Props) {
-  const { supabase } = await requireRoles(MANAGER);
-  const [business, show, params] = await Promise.all([getBusiness(), getShow(), searchParams]);
+  const { supabase } = await requireRoles(READERS);
+  const [business, show, settings, params] = await Promise.all([
+    getBusiness(),
+    getShow(),
+    getSettings(),
+    searchParams,
+  ]);
+  const year = namedPeriod("this-year", todayIso(settings.timezone), business.year_first_month);
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month ?? "") ? params.month : undefined;
   const at = openedAt(params.at);
   const { entries, total, page } = await journalPage(supabase, {
@@ -39,10 +49,13 @@ export default async function JournalPage({ searchParams }: Props) {
         title={W.journal}
         description={W.journalAbout}
         actions={
-          <Link href="/journal/new" className={buttonVariants({ variant: "accent" })}>
-            <Plus className="size-[18px]" aria-hidden="true" />
-            {words.closing.hand.new}
-          </Link>
+          <>
+            <JournalFile {...year} />
+            <WriteLink href="/journal/new" className={buttonVariants({ variant: "accent" })}>
+              <Plus className="size-[18px]" aria-hidden="true" />
+              {words.closing.hand.new}
+            </WriteLink>
+          </>
         }
       />
       <Filters label={W.show}>

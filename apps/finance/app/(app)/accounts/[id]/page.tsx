@@ -1,3 +1,4 @@
+import { WriteLink, Writes } from "@/components/reads";
 import { todayIso } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
 import { monthToDate, periodFrom } from "@corex/product/period";
@@ -21,7 +22,7 @@ import { pageFrom } from "@/lib/pages";
 import { pageHref } from "@/lib/read-page";
 import { serverSource } from "@/lib/report/source-server";
 import { accountStatement } from "@/lib/reports";
-import { MANAGER } from "@/lib/roles";
+import { READERS } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { words } from "@/words";
 import { renameAccount, setAccountActive } from "../actions";
@@ -36,7 +37,7 @@ type Props = {
 
 /** One cash box, bank or mobile money with its statement (FIN-84). */
 export default async function AccountPage({ params, searchParams }: Props) {
-  const { supabase } = await requireRoles(MANAGER);
+  const { supabase } = await requireRoles(READERS);
   const [{ id }, query, settings, show] = await Promise.all([
     params,
     searchParams,
@@ -62,12 +63,21 @@ export default async function AccountPage({ params, searchParams }: Props) {
         sign={account.active ? null : <State look="quiet">{W.closed}</State>}
         actions={
           <>
-            <Link
-              href={`/accounts/${id}/${cash ? "count" : "match"}`}
-              className={buttonVariants({ variant: "accent" })}
-            >
-              {cash ? words.bank.count : words.bank.match}
-            </Link>
+            {cash ? (
+              <WriteLink
+                href={`/accounts/${id}/count`}
+                className={buttonVariants({ variant: "accent" })}
+              >
+                {words.bank.count}
+              </WriteLink>
+            ) : (
+              <Link
+                href={`/accounts/${id}/match`}
+                className={buttonVariants({ variant: "accent" })}
+              >
+                {words.bank.match}
+              </Link>
+            )}
             {account.active ? (
               <ConfirmAction
                 action={setAccountActive}
@@ -118,18 +128,20 @@ export default async function AccountPage({ params, searchParams }: Props) {
           choices={{ from: query.from, to: query.to, page: query.page }}
         />
       ) : null}
-      <Card className="mt-6 max-w-xl p-4 sm:p-6">
-        <ActionForm action={renameAccount} resetOnSuccess={false} aria-label={W.rename}>
-          <input type="hidden" name="id" value={id} />
-          <input type="hidden" name="active" value={String(account.active)} />
-          <div className="flex flex-wrap items-end gap-3">
-            <FormField name="name" label={W.name} required className="min-w-52 flex-1">
-              <Input defaultValue={account.name} maxLength={80} />
-            </FormField>
-            <SubmitButton variant="secondary">{W.rename}</SubmitButton>
-          </div>
-        </ActionForm>
-      </Card>
+      <Writes>
+        <Card className="mt-6 max-w-xl p-4 sm:p-6">
+          <ActionForm action={renameAccount} resetOnSuccess={false} aria-label={W.rename}>
+            <input type="hidden" name="id" value={id} />
+            <input type="hidden" name="active" value={String(account.active)} />
+            <div className="flex flex-wrap items-end gap-3">
+              <FormField name="name" label={W.name} required className="min-w-52 flex-1">
+                <Input defaultValue={account.name} maxLength={80} />
+              </FormField>
+              <SubmitButton variant="secondary">{W.rename}</SubmitButton>
+            </div>
+          </ActionForm>
+        </Card>
+      </Writes>
     </>
   );
 }

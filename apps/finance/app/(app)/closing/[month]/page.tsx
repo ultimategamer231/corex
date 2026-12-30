@@ -31,7 +31,7 @@ import {
 import { getSettings } from "@/lib/org";
 import { pageFrom } from "@/lib/pages";
 import { monthEnd, monthStart, yearStart } from "@/lib/report/period";
-import { MANAGER } from "@/lib/roles";
+import { READERS } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { periodName } from "@/lib/taxes";
 import { words } from "@/words";
@@ -48,7 +48,7 @@ const LINK =
 
 /** One month: what has to be done and its closing, or what was kept when it closed. */
 export default async function MonthPage({ params, searchParams }: Props) {
-  const { supabase, member } = await requireRoles(MANAGER);
+  const { supabase, member } = await requireRoles(READERS);
   const [{ month: asked }, query, business, show, settings, work] = await Promise.all([
     params,
     searchParams,

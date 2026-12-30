@@ -1,6 +1,6 @@
+import { WriteLink } from "@/components/reads";
 import { buttonVariants } from "@corex/ui/components/button";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Card } from "@/components/card";
 import { ContactFilters, ContactTable, kindFrom } from "@/components/contacts-view";
 import { PageHeader } from "@/components/page-head";
@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: W.title };
 type Props = { searchParams: Promise<Partial<Record<"name" | "kind" | "page", string>>> };
 
 export default async function ContactsPage({ searchParams }: Props) {
-  const { supabase, member } = await requireRoles(RECORDERS);
+  const { supabase, member } = await requireRoles([...RECORDERS, "auditor"]);
   const office = memberHas(member, MANAGER);
   const [params, show] = await Promise.all([searchParams, getShow()]);
   const name = (params.name ?? "").trim().slice(0, 80);
@@ -45,9 +45,9 @@ export default async function ContactsPage({ searchParams }: Props) {
         title={W.title}
         description={W.about}
         actions={
-          <Link href="/counterparties/new" className={buttonVariants({ variant: "accent" })}>
+          <WriteLink href="/counterparties/new" className={buttonVariants({ variant: "accent" })}>
             {W.add}
-          </Link>
+          </WriteLink>
         }
       />
       <ContactFilters name={name} kind={kind} hidden />

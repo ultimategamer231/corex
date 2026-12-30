@@ -1,10 +1,10 @@
+import { WriteLink } from "@/components/reads";
 import { todayIso } from "@corex/product/format";
 import { rows } from "@corex/product/queries";
 import { buttonVariants } from "@corex/ui/components/button";
 import { Label } from "@corex/ui/components/label";
 import { Select } from "@corex/ui/components/select";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Filters } from "@/components/filters";
 import { PageHeader } from "@/components/page-head";
 import { NothingYet, SalesList } from "@/components/selling/list";
@@ -14,7 +14,7 @@ import { invoiceName } from "@/lib/invoice-name";
 import { getSettings } from "@/lib/org";
 import { pageFrom } from "@/lib/pages";
 import { openedAt, pageHref, readPage } from "@/lib/read-page";
-import { invoiceState, requireSelling } from "@/lib/selling";
+import { invoiceState, requireSalesReader } from "@/lib/selling";
 import { words } from "@/words";
 
 const W = words.selling;
@@ -28,7 +28,7 @@ delete CHOICES.issued;
 type Props = { searchParams: Promise<{ status?: string; page?: string; at?: string }> };
 
 export default async function InvoicesPage({ searchParams }: Props) {
-  const { supabase } = await requireSelling();
+  const { supabase } = await requireSalesReader();
   const [params, settings, show] = await Promise.all([searchParams, getSettings(), getShow()]);
   const status = params.status && params.status in CHOICES ? params.status : undefined;
   const at = openedAt(params.at);
@@ -67,9 +67,9 @@ export default async function InvoicesPage({ searchParams }: Props) {
       .range(from, to);
   });
   const newOne = (
-    <Link className={buttonVariants({ variant: "accent" })} href="/invoices/new">
+    <WriteLink className={buttonVariants({ variant: "accent" })} href="/invoices/new">
       {W.newInvoice}
-    </Link>
+    </WriteLink>
   );
   return (
     <>
@@ -79,9 +79,9 @@ export default async function InvoicesPage({ searchParams }: Props) {
         actions={
           <>
             {newOne}
-            <Link className={buttonVariants({ variant: "secondary" })} href="/invoices/pay">
+            <WriteLink className={buttonVariants({ variant: "secondary" })} href="/invoices/pay">
               {W.receive}
-            </Link>
+            </WriteLink>
           </>
         }
       />

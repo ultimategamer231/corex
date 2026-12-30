@@ -1,3 +1,4 @@
+import { WriteLink } from "@/components/reads";
 import { Input } from "@corex/ui/components/input";
 import { buttonVariants } from "@corex/ui/components/button";
 import { rows } from "@corex/product/queries";
@@ -92,13 +93,13 @@ export async function YearCard({
           head={
             <CardHead id="year-end" title={W.yearEnd}>
               {takes ? (
-                <Link
+                <WriteLink
                   href={`/journal/new?kind=year_end&date=${year.ends_on}`}
                   className={buttonVariants({ variant: "secondary", size: "sm" })}
                 >
                   <Plus className="size-4" aria-hidden="true" />
                   {W.yearEndNew}
-                </Link>
+                </WriteLink>
               ) : null}
               <p className="w-full text-[15px] text-muted">
                 {W.yearEndAbout} {total === 0 ? W.yearEndNone : null}

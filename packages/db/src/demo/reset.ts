@@ -20,6 +20,7 @@ import { seedChurch } from "./church.ts";
 import { seedClinicActivity } from "./clinic-activity.ts";
 import { seedClinic } from "./clinic.ts";
 import { seedFinance } from "./finance.ts";
+import { seedFinanceActivity } from "./finance-history.ts";
 import { seedHighSchool, seedHighSchoolActivity } from "./highschool.ts";
 import { seedHotel, seedHotelActivity } from "./hotel.ts";
 import { seedLoyalty } from "./loyalty.ts";
@@ -51,6 +52,7 @@ const SEEDERS: Record<DemoName, (ctx: SeedContext) => Promise<void>> = {
 const ACTIVITY: Partial<Record<DemoName, (ctx: SeedContext) => Promise<void>>> = {
   highschool: seedHighSchoolActivity,
   clinic: seedClinicActivity,
+  finance: seedFinanceActivity,
   hotel: seedHotelActivity,
 };
 

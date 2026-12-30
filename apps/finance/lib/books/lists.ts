@@ -5,6 +5,7 @@ import type { Choice } from "@/components/money/options";
 import type { PaperData } from "../document";
 import type { CounterpartyRow } from "../finance";
 import type { KnownRate } from "../rates";
+import type { PartId } from "../parts";
 import type { Item, SellingSettings } from "../selling";
 import type { Tax } from "../tax-rates";
 
@@ -19,7 +20,7 @@ export type OpenBill = {
   due: string;
 };
 export type Lists = {
-  me: { id: string; name: string; roles: string[]; sell: boolean; buy: boolean };
+  me: { id: string; name: string; roles: string[]; sell: boolean; buy: boolean; hidden?: PartId[] };
   org: { name: string; place: string | null };
   country: string;
   timezone: string;

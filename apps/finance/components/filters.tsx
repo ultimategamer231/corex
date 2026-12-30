@@ -37,8 +37,9 @@ export function Filters({
     for (const field of form.current?.elements ?? []) {
       if (field === document.activeElement) continue;
       if (field instanceof HTMLSelectElement) {
-        const value = params.get(field.name);
-        if (value !== null || field.querySelector('option[value=""]')) field.value = value ?? "";
+        // A value the list does not know, such as from a mistyped address, changes nothing.
+        const value = params.get(field.name) ?? "";
+        if ([...field.options].some((o) => o.value === value)) field.value = value;
       } else if (field instanceof HTMLInputElement) field.value = field.defaultValue;
     }
   }, [params]);

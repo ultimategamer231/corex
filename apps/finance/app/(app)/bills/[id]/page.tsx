@@ -1,3 +1,4 @@
+import { WriteLink } from "@/components/reads";
 import { todayIso } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
 import { rows } from "@corex/product/queries";
@@ -23,7 +24,7 @@ import {
   billState,
   loadBill,
   loadSupplierCredits,
-  requireBuying,
+  requireBillsReader,
   similarBill,
   waitsForMoney,
 } from "@/lib/buying";
@@ -50,7 +51,7 @@ const link =
 
 /** One bill of a supplier: what it says, its photos, and what was paid of it. */
 export default async function BillPage({ params, searchParams }: Props) {
-  const { supabase, member } = await requireBuying();
+  const { supabase, member } = await requireBillsReader();
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const bill = isUuid(id) ? await loadBill(supabase, id) : null;
   if (!bill) notFound();
@@ -131,9 +132,12 @@ export default async function BillPage({ params, searchParams }: Props) {
                   {W.finishNow}
                 </OnePress>
               )}
-              <Link href={`/bills/${id}/edit`} className={buttonVariants({ variant: "secondary" })}>
+              <WriteLink
+                href={`/bills/${id}/edit`}
+                className={buttonVariants({ variant: "secondary" })}
+              >
                 {W.change}
-              </Link>
+              </WriteLink>
               <ConfirmAction
                 action={deleteBill}
                 fields={{ id }}
@@ -145,12 +149,12 @@ export default async function BillPage({ params, searchParams }: Props) {
               />
             </>
           ) : waits && office ? (
-            <Link
+            <WriteLink
               href={`/bills/pay?supplier=${bill.contact_id}&bill=${id}`}
               className={buttonVariants({ variant: "accent" })}
             >
               {W.pay}
-            </Link>
+            </WriteLink>
           ) : null
         }
       />
@@ -320,12 +324,12 @@ export default async function BillPage({ params, searchParams }: Props) {
                   </Link>
                 )}
                 {bill.starting_id ? null : (
-                  <Link
+                  <WriteLink
                     href={`/bills/repeating/new?from=${id}`}
                     className={buttonVariants({ variant: "secondary", size: "sm" })}
                   >
                     {words.repeating.repeat}
-                  </Link>
+                  </WriteLink>
                 )}
                 {allocations.length === 0 && !bill.starting_id ? (
                   <ConfirmAction

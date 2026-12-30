@@ -558,6 +558,32 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "Count invoices when they are sent or when they are paid. Compare with last month or last year, and open every number.",
       ),
     ],
+    auditor: [
+      stop(
+        "/",
+        "The books today",
+        "You read, and change nothing",
+        "An outside accountant sees the books until the day the Owner chose. Salaries of single people stay hidden.",
+      ),
+      stop(
+        "/reports",
+        "Reports",
+        "From a number to its paper",
+        "Open any figure, then an entry behind it, then its invoice or receipt. Every file you take out is written down.",
+      ),
+      stop(
+        "/closing",
+        "Month end",
+        "Closed months stay closed",
+        "The figures of a closed month are kept, and checked against the books every night.",
+      ),
+      stop(
+        "/history",
+        "Who did what",
+        "Every change has a name",
+        "Who added, changed or cancelled something, when, and why.",
+      ),
+    ],
     staff: [
       stop(
         "/",

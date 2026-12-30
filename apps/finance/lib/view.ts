@@ -1,6 +1,6 @@
 // The two faces of the books: the owner's words, or the accountant's. A person chooses which
 // one they see; it changes the menu and the home page, never what they may do.
-import { hasAnyRole, MANAGER, OWNER } from "./roles";
+import { hasAnyRole, isReader, MANAGER, OWNER } from "./roles";
 
 export type View = "owner" | "accountant" | "staff";
 
@@ -14,6 +14,8 @@ const roleKey = (roles: readonly string[]) => (hasAnyRole(roles, OWNER) ? "owner
 export const canSwitch = (roles: readonly string[]) => hasAnyRole(roles, MANAGER);
 
 export function viewFor(roles: readonly string[], cookie: string | undefined): View {
+  // An outside accountant has the words of the accountant.
+  if (isReader(roles)) return "accountant";
   if (!canSwitch(roles)) return "staff";
   const role = roleKey(roles);
   if (cookie === `${role}:owner`) return "owner";

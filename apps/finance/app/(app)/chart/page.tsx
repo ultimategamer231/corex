@@ -1,10 +1,10 @@
+import { WriteLink } from "@/components/reads";
 import { todayIso } from "@corex/product/format";
 import { selectAll } from "@corex/product/queries";
 import { buttonVariants } from "@corex/ui/components/button";
 import { Label } from "@corex/ui/components/label";
 import { Select } from "@corex/ui/components/select";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Filters } from "@/components/filters";
 import { PageHeader } from "@/components/page-head";
 import { Pages } from "@/components/pages";
@@ -14,7 +14,7 @@ import { getBusiness, getShow } from "@/lib/business";
 import { getSettings } from "@/lib/org";
 import { pageFrom } from "@/lib/pages";
 import { pageHref, readPage } from "@/lib/read-page";
-import { MANAGER } from "@/lib/roles";
+import { READERS } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { words } from "@/words";
 
@@ -25,7 +25,7 @@ type Type = keyof typeof W.types;
 type Props = { searchParams: Promise<{ type?: string; page?: string }> };
 
 export default async function ChartPage({ searchParams }: Props) {
-  const { supabase } = await requireRoles(MANAGER);
+  const { supabase } = await requireRoles(READERS);
   const [business, settings, show, params] = await Promise.all([
     getBusiness(),
     getSettings(),
@@ -62,9 +62,9 @@ export default async function ChartPage({ searchParams }: Props) {
         title={W.chart}
         description={W.chartAbout(show.day(today), currency)}
         actions={
-          <Link href="/starting-balances" className={buttonVariants({ variant: "secondary" })}>
+          <WriteLink href="/starting-balances" className={buttonVariants({ variant: "secondary" })}>
             {words.starting.title}
-          </Link>
+          </WriteLink>
         }
       />
       <Filters label={W.show}>

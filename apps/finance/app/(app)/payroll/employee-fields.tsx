@@ -1,6 +1,7 @@
 import { Input } from "@corex/ui/components/input";
 import { Select } from "@corex/ui/components/select";
 import { FormField } from "@/components/action-form";
+import type { Show } from "@/lib/show";
 import { words } from "@/words";
 
 const W = words.payroll;
@@ -17,6 +18,38 @@ export type EmployeeValues = {
   payment_method: string;
   bank_or_wallet_ref: string | null;
 };
+
+/** The same for somebody who only reads. */
+export function EmployeeFacts({
+  e,
+  show,
+}: {
+  e: Omit<EmployeeValues, "base_salary"> & { base_salary_minor: number };
+  show: Show;
+}) {
+  const facts: [string, string | null][] = [
+    [W.position, e.position],
+    [W.department, e.department],
+    [W.started, show.day(e.start_date)],
+    [W.salary, show.money(e.base_salary_minor, e.currency)],
+    [W.method, W.methods[e.payment_method as keyof typeof W.methods]],
+    [W.reference, e.bank_or_wallet_ref],
+  ];
+  return (
+    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+      {facts.flatMap(([label, value]) =>
+        value ? (
+          <div key={label}>
+            <dt className="text-sm text-muted">{label}</dt>
+            <dd className="font-medium break-words">{value}</dd>
+          </div>
+        ) : (
+          []
+        ),
+      )}
+    </dl>
+  );
+}
 
 /** The employee form fields, shared by the add and edit forms. */
 export function EmployeeFields({ e, currencies }: { e?: EmployeeValues; currencies: string[] }) {

@@ -10,7 +10,7 @@ import { exposeSchemaLocally } from "../provision.ts";
 import { assertSchemaName } from "../schema-name.ts";
 import { FIXTURE_PASSWORD } from "./school.ts";
 
-export const FINANCE_ROLES = ["owner", "accountant", "staff"] as const;
+export const FINANCE_ROLES = ["owner", "accountant", "staff", "auditor"] as const;
 export type FinanceRole = (typeof FINANCE_ROLES)[number];
 
 /** Sign-in email for a role, for example accountant@e2e-finance.corex.test. */
@@ -22,6 +22,7 @@ const NAMES: Record<FinanceRole, string> = {
   owner: "Musu Johnson",
   accountant: "Prince Kollie",
   staff: "Fatu Kamara",
+  auditor: "Comfort Gaye",
 };
 
 export type FinanceFixture = {

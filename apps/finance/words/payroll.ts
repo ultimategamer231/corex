@@ -7,6 +7,7 @@ export const payroll = {
 
   none: "No payroll yet",
   noneAbout: "Add your employees first. Then prepare the first month.",
+  noneRead: "No month was prepared yet.",
   month: "Month",
   state: "State",
   people: "Payslips",
@@ -24,6 +25,8 @@ export const payroll = {
   runApproved: (day: string) => `Approved on ${day}`,
   runPaid: (day: string) => `Paid on ${day}`,
   fixed: "These payslips are final. If a salary changes later, they stay as they are.",
+  totals: "What it comes to",
+  totalsOnly: "The payslips of single people are not shown to you.",
   slips: "Payslips",
   slip: "Payslip",
   slipOf: (name: string) => `Payslip of ${name}`,

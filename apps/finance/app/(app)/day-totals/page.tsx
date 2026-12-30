@@ -1,3 +1,4 @@
+import { WriteLink } from "@/components/reads";
 import { rows } from "@corex/product/queries";
 import { buttonVariants } from "@corex/ui/components/button";
 import type { Metadata } from "next";
@@ -12,7 +13,7 @@ import { getShow } from "@/lib/business";
 import { lookOf, stateOf } from "@/lib/days";
 import { pageFrom, pageOf } from "@/lib/pages";
 import { openedAt, pageHref, readPage } from "@/lib/read-page";
-import { MANAGER } from "@/lib/roles";
+import { READERS } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { words } from "@/words";
 
@@ -22,7 +23,7 @@ export const metadata: Metadata = { title: W.title };
 type Props = { searchParams: Promise<{ page?: string; at?: string; shops?: string }> };
 
 export default async function DaysPage({ searchParams }: Props) {
-  const { supabase } = await requireRoles(MANAGER);
+  const { supabase } = await requireRoles(READERS);
   const [params, show] = await Promise.all([searchParams, getShow()]);
   const at = openedAt(params.at);
   const [shops, open, days] = await Promise.all([
@@ -77,7 +78,7 @@ export default async function DaysPage({ searchParams }: Props) {
                     </p>
                     <p className="text-[15px] text-muted">{n > 0 ? W.open(n) : W.ready}</p>
                   </div>
-                  <Link
+                  <WriteLink
                     href={`/day-totals/shops/${s.id}`}
                     aria-label={`${n > 0 ? W.choose : W.change}: ${s.name}, ${s.currency}`}
                     className={buttonVariants({
@@ -86,7 +87,7 @@ export default async function DaysPage({ searchParams }: Props) {
                     })}
                   >
                     {n > 0 ? W.choose : W.change}
-                  </Link>
+                  </WriteLink>
                 </li>
               );
             })}

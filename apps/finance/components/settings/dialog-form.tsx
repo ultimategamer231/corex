@@ -12,6 +12,7 @@ import { toast } from "@corex/ui/components/sonner";
 import type * as React from "react";
 import { useState } from "react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { useReads } from "@/components/reads";
 import { words } from "@/words";
 
 /** A small form behind a button. It closes when the save went through. */
@@ -38,6 +39,7 @@ export function DialogForm({
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  if (useReads()) return null;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>

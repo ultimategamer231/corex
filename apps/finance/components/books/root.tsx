@@ -285,7 +285,7 @@ function Frame({
     },
     [desk, me.id],
   );
-  const groups = menuFor(view, me.roles, {}, { sell: me.sell, buy: me.buy });
+  const groups = menuFor(view, me.roles, {}, { sell: me.sell, buy: me.buy, hidden: me.hidden });
   async function leave() {
     const mine = desk?.count.mine ?? 0;
     if (mine > 0 && !window.confirm(W.sign.leave(mine))) return;
@@ -298,6 +298,7 @@ function Frame({
     groups,
     pathname,
     view,
+    reads: false,
     onView: setView,
     onSignOut: () => void leave(),
   };

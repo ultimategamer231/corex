@@ -1,9 +1,8 @@
 import type * as React from "react";
-import { MANAGER } from "@/lib/roles";
-import { requireRoles } from "@/lib/session";
+import { requirePayroll } from "@/lib/payroll-access";
 
-/** Payroll is for the Owner and Accountant only (FIN-07). */
+/** Payroll is for the office; whoever checks the books reads it (FIN-07, FIN-44). */
 export default async function PayrollLayout({ children }: { children: React.ReactNode }) {
-  await requireRoles(MANAGER);
+  await requirePayroll();
   return children;
 }

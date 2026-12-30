@@ -13,6 +13,7 @@ import { getSettings } from "../org";
 import type { PayDetail } from "../document";
 import { hasAnyRole, MANAGER } from "../roles";
 import { loadCurrencies, loadSaleBasics } from "../sale-form";
+import { hiddenParts } from "../parts";
 import { loadItems, maySell } from "../selling";
 import type { Session } from "../session";
 import type { FinanceDb } from "../supabase";
@@ -105,7 +106,14 @@ export async function loadLists({ supabase, member }: Session): Promise<Lists> {
     office ? loadAccounts(supabase) : [],
   ]);
   return {
-    me: { id: member.userId, name: member.displayName, roles: [...member.roles], sell, buy },
+    me: {
+      id: member.userId,
+      name: member.displayName,
+      roles: [...member.roles],
+      sell,
+      buy,
+      hidden: await hiddenParts(),
+    },
     org: { name: settings.orgName, place: settings.address },
     country: business.country,
     timezone: settings.timezone,

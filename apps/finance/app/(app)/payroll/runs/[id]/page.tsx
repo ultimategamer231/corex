@@ -10,6 +10,7 @@ import { Card } from "@/components/card";
 import { options } from "@/components/money/options";
 import { PageHeader } from "@/components/page-head";
 import { Pages } from "@/components/pages";
+import { PartNote } from "@/components/part-note";
 import { NothingYet } from "@/components/selling/list";
 import { State } from "@/components/state";
 import { Table, TableScroll, Td, Th } from "@/components/table";
@@ -17,12 +18,13 @@ import { getBusiness, getShow } from "@/lib/business";
 import { loadAccounts, loadCategories } from "@/lib/finance";
 import { getSettings } from "@/lib/org";
 import { pageFrom, pageOf } from "@/lib/pages";
-import { RUN_LOOK, type RunState, totalsByCurrency } from "@/lib/payroll";
+import { RUN_LOOK, type RunState, runTotals, totalsByCurrency } from "@/lib/payroll";
 import { RateField } from "@/components/money/rate-field";
 import { rateQuestion } from "@/lib/rates";
 import { pageHref } from "@/lib/read-page";
+import { requirePayroll } from "@/lib/payroll-access";
 import { MANAGER, OWNER } from "@/lib/roles";
-import { memberHas, requireRoles } from "@/lib/session";
+import { memberHas } from "@/lib/session";
 import { words } from "@/words";
 import { approveRun, payRun, recalculateRun } from "../../actions";
 
@@ -33,7 +35,7 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ page?: s
 
 /** One month: its payslips, then approving it, then paying it. */
 export default async function PayrollRunPage({ params, searchParams }: Props) {
-  const { supabase, member } = await requireRoles(MANAGER);
+  const { supabase, member, change, only, pay } = await requirePayroll();
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const page = pageFrom((await searchParams).page);
@@ -45,10 +47,11 @@ export default async function PayrollRunPage({ params, searchParams }: Props) {
     .maybeSingle()
     .then(rows);
   if (!run) notFound();
-  const [settings, business, show, slips, accounts, categories] = await Promise.all([
+  const [settings, business, show, sums, slips, accounts, categories] = await Promise.all([
     getSettings(),
     getBusiness(),
     getShow(),
+    runTotals(supabase, [run]),
     supabase
       .from("payslips")
       .select(
@@ -86,7 +89,7 @@ export default async function PayrollRunPage({ params, searchParams }: Props) {
               : W.runDraft
         }
         actions={
-          state !== "draft" ? null : (
+          state !== "draft" || !change ? null : (
             <>
               <ActionForm
                 action={recalculateRun}
@@ -116,8 +119,45 @@ export default async function PayrollRunPage({ params, searchParams }: Props) {
           )
         }
       />
+      {only ? <PartNote part="payroll" /> : null}
       <div className="flex flex-col gap-5">
-        {slips.length === 0 ? (
+        {!pay ? (
+          <>
+            <TableScroll label={W.totals}>
+              <Table>
+                <thead>
+                  <tr>
+                    <Th numeric>{W.people}</Th>
+                    <Th numeric className="@max-xl:hidden">
+                      {W.gross}
+                    </Th>
+                    <Th numeric className="@max-xl:hidden">
+                      {W.taken}
+                    </Th>
+                    <Th numeric>{W.net}</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sums.of(id).map((t) => (
+                    <tr key={t.currency}>
+                      <Td numeric>{t.people}</Td>
+                      <Td numeric className="@max-xl:hidden">
+                        {show.money(t.gross_minor, t.currency)}
+                      </Td>
+                      <Td numeric className="@max-xl:hidden">
+                        {show.money(t.deductions_minor, t.currency)}
+                      </Td>
+                      <Td numeric className="font-semibold">
+                        {show.money(t.net_minor, t.currency)}
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </TableScroll>
+            <p className="text-[15px] text-muted">{W.totalsOnly}</p>
+          </>
+        ) : slips.length === 0 ? (
           <NothingYet title={W.nobody} about={W.noEmployeesAbout} />
         ) : (
           <TableScroll
@@ -205,9 +245,13 @@ export default async function PayrollRunPage({ params, searchParams }: Props) {
             </Table>
           </TableScroll>
         )}
-        {state === "draft" ? null : <p className="text-[15px] text-muted">{W.fixed}</p>}
-        {state === "draft" && !owner ? <p className="text-muted">{W.ownerApproves}</p> : null}
-        {state === "approved" && !owner ? <p className="text-muted">{W.ownerPays}</p> : null}
+        {state === "draft" || !pay ? null : <p className="text-[15px] text-muted">{W.fixed}</p>}
+        {state === "draft" && change && !owner ? (
+          <p className="text-muted">{W.ownerApproves}</p>
+        ) : null}
+        {state === "approved" && !owner && memberHas(member, MANAGER) ? (
+          <p className="text-muted">{W.ownerPays}</p>
+        ) : null}
         {state === "approved" && owner ? (
           <Card className="max-w-3xl p-4 sm:p-6" aria-labelledby="pay">
             <h2 id="pay" className="font-display text-[19px] font-bold">

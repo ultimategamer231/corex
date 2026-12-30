@@ -135,4 +135,16 @@ export const home = {
   date: "Date",
   what: "What",
   amount: "Amount",
+
+  // For an outside accountant
+  reader: {
+    title: "Where to look",
+    until: (day: string) => `You can read these books until ${day}.`,
+    pages: {
+      trial: ["Trial balance", "Every account on one day. Each figure opens its entries"],
+      journal: ["Journal", "Every entry, also as an Excel file"],
+      closing: ["Month end", "Closed months, the reports kept with them, and what changed later"],
+      history: ["Who did what", "Every step with its person and time"],
+    },
+  },
 };

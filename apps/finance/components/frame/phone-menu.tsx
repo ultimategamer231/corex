@@ -32,6 +32,7 @@ export function PhoneMenu({
   groups,
   pathname,
   view,
+  reads,
   onView,
   onSignOut,
 }: {
@@ -39,11 +40,12 @@ export function PhoneMenu({
   groups: MenuGroup[];
   pathname: string;
   view: View;
+  reads: boolean;
   onView: (view: View) => void;
   onSignOut: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const bar = barFor(groups);
+  const bar = barFor(groups, reads);
   const [home, money, ...rest] = bar;
   const elsewhere = !bar.some((page) => isNavItemActive(page, pathname));
   const item = (page: MenuPage | undefined) => {
@@ -70,9 +72,11 @@ export function PhoneMenu({
       <ul className="grid grid-cols-5">
         {item(home)}
         {item(money)}
-        <li>
-          <Add office={view !== "staff"} may={rightsIn(groups)} bar />
-        </li>
+        {reads ? null : (
+          <li>
+            <Add office={view !== "staff"} may={rightsIn(groups)} bar />
+          </li>
+        )}
         {rest.map(item)}
         <li>
           <Sheet open={open} onOpenChange={setOpen}>
@@ -97,7 +101,7 @@ export function PhoneMenu({
                   <span className="text-sm text-muted">{user.role}</span>
                 </p>
               </div>
-              {view !== "staff" ? (
+              {view !== "staff" && !reads ? (
                 <ViewSwitch
                   view={view}
                   onChange={(next) => {
@@ -129,14 +133,16 @@ export function PhoneMenu({
                   </div>
                 ))}
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <Link
-                  href="/device"
-                  onClick={() => setOpen(false)}
-                  className={buttonVariants({ variant: "secondary" })}
-                >
-                  {words.device.menu}
-                </Link>
+              <div className={cn("grid gap-3", !reads && "grid-cols-2")}>
+                {reads ? null : (
+                  <Link
+                    href="/device"
+                    onClick={() => setOpen(false)}
+                    className={buttonVariants({ variant: "secondary" })}
+                  >
+                    {words.device.menu}
+                  </Link>
+                )}
                 <Button variant="secondary" onClick={onSignOut}>
                   {W.signOutPhone}
                 </Button>

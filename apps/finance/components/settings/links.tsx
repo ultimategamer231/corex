@@ -8,10 +8,20 @@ type Page = keyof typeof W.pages;
 const GROUPS: Record<keyof typeof W.groups, Page[]> = {
   business: ["business", "people", "categories", "currencies"],
   selling: ["documents", "pay", "taxes", "reminders", "selling"],
-  more: ["devices", "days"],
+  more: ["devices", "days", "package", "history"],
 };
 /** Only the Owner and an Admin may open these; the others are for the accountant too. */
-const MANAGERS_ONLY: Page[] = ["people", "documents", "reminders", "selling", "devices"];
+const MANAGERS_ONLY: Page[] = [
+  "people",
+  "documents",
+  "reminders",
+  "selling",
+  "devices",
+  "package",
+  "history",
+];
+/** These stand in the menu too, with an address of their own. */
+const ELSEWHERE: Partial<Record<Page, string>> = { days: "/day-totals", history: "/history" };
 
 /** Every settings page, by what it is about. */
 export function SettingsLinks({ manager }: { manager: boolean }) {
@@ -28,7 +38,7 @@ export function SettingsLinks({ manager }: { manager: boolean }) {
                 return (
                   <li key={page}>
                     <Link
-                      href={page === "days" ? "/day-totals" : `/settings/${page}`}
+                      href={ELSEWHERE[page] ?? `/settings/${page}`}
                       className="flex min-h-[62px] items-center justify-between gap-4 px-4 py-2.5 transition-colors duration-100 hover:bg-surface sm:px-6"
                     >
                       <span>

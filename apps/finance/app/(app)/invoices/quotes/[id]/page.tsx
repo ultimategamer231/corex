@@ -1,3 +1,4 @@
+import { WriteLink } from "@/components/reads";
 import { todayIso } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
 import { rows } from "@corex/product/queries";
@@ -16,7 +17,7 @@ import { State } from "@/components/state";
 import { getShow } from "@/lib/business";
 import { loadDocument, loadPaper } from "@/lib/documents";
 import { getSettings } from "@/lib/org";
-import { quoteState, requireSelling } from "@/lib/selling";
+import { quoteState, requireSalesReader } from "@/lib/selling";
 import { sendingFor } from "@/lib/send";
 import { loadVersions } from "@/lib/versions";
 import { words } from "@/words";
@@ -30,7 +31,7 @@ type Props = {
 };
 
 export default async function QuotePage({ params, searchParams }: Props) {
-  const { supabase } = await requireSelling();
+  const { supabase } = await requireSalesReader();
   const [{ id }, { done }] = await Promise.all([params, searchParams]);
   const doc = isUuid(id) ? await loadDocument(supabase, "quote", id) : null;
   if (!doc) notFound();
@@ -71,12 +72,12 @@ export default async function QuotePage({ params, searchParams }: Props) {
                 description={W.finishQuoteAbout}
                 confirmLabel={W.finishNow}
               />
-              <Link
+              <WriteLink
                 href={`/invoices/quotes/${id}/edit`}
                 className={buttonVariants({ variant: "secondary" })}
               >
                 {W.change}
-              </Link>
+              </WriteLink>
               <ConfirmAction
                 action={deleteDraft}
                 fields={{ id, kind: "quote" }}

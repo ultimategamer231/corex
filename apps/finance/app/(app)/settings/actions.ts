@@ -1,6 +1,7 @@
 "use server";
 
 import { isAnyCurrency } from "@corex/core/money-any";
+import { todayIso } from "@corex/product/format";
 import type { FormState } from "@corex/product/form-state";
 import { z } from "zod";
 import {
@@ -12,7 +13,10 @@ import {
   runAction,
   uuid,
 } from "@/lib/action";
+import { getSettings } from "@/lib/org";
+import { realDay } from "@/lib/report/period";
 import { MANAGER, OWNER, ROLES } from "@/lib/roles";
+import type { FinanceDb } from "@/lib/supabase";
 import { words } from "@/words";
 
 const W = words.setup;
@@ -163,7 +167,49 @@ const userSchema = z.object({
   email: z.email(P.errors.email).transform((v) => v.toLowerCase()),
   display_name: z.string().trim().min(1, P.errors.name).max(120),
   role: z.enum(ROLES, { error: P.errors.role }),
+  until: z.string().optional(),
 });
+
+/** The longest time an outside accountant can read, in days (set_reader). */
+const LONGEST = 731;
+
+/** A day from today on, at most two years away. */
+async function lastDay(typed: string | undefined): Promise<string> {
+  const day = realDay(typed);
+  const today = todayIso((await getSettings()).timezone);
+  const far = new Date(Date.parse(today) + LONGEST * 86_400_000).toISOString().slice(0, 10);
+  if (!day || day < today || day > far) throw new ActionError(P.errors.until);
+  return day;
+}
+
+async function setReader(db: FinanceDb, person: string, until: string, pay: boolean | null) {
+  const { error } = await db.rpc("set_reader", {
+    p_user_id: person,
+    p_until: until,
+    p_sees_pay: pay ?? undefined,
+  });
+  return { data: true, error };
+}
+
+const readerSchema = z.object({
+  user_id: z.uuid(),
+  until: z.string().optional(),
+  /** Only the Owner has this field. */
+  pay: z.enum(["yes", "no"]).optional(),
+});
+
+/** The last day of an outside accountant, and whether they see single salaries (FIN-44). */
+export async function saveReader(_p: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    formData,
+    { roles: OWNER, schema: readerSchema, revalidate: ["/settings/people"], demoBlocked: true },
+    async (d, { supabase }) => {
+      const pay = d.pay ? d.pay === "yes" : null;
+      must(await setReader(supabase, d.user_id, await lastDay(d.until), pay));
+      return P.readerSaved;
+    },
+  );
+}
 
 /** Creates a sign-in with a temporary password shown once (SPEC.md 5.3, D25). */
 export async function createUser(_p: FormState, formData: FormData): Promise<FormState> {
@@ -171,11 +217,14 @@ export async function createUser(_p: FormState, formData: FormData): Promise<For
     formData,
     { roles: OWNER, schema: userSchema, revalidate: ["/settings/people"], demoBlocked: true },
     async (d, { supabase }) => {
-      const { password } = await createMemberUser(supabase, {
+      // Looked at first: the password is shown only once, so nothing may fail after it exists.
+      const until = d.role === "auditor" ? await lastDay(d.until) : null;
+      const { userId, password } = await createMemberUser(supabase, {
         email: d.email,
         displayName: d.display_name,
         role: d.role,
       });
+      if (until) must(await setReader(supabase, userId, until, false));
       return P.created(d.email, password);
     },
   );

@@ -1,3 +1,4 @@
+import { WriteLink } from "@/components/reads";
 import { Alert } from "@corex/ui/components/alert";
 import { buttonVariants } from "@corex/ui/components/button";
 import { isUuid } from "@corex/product/ids";
@@ -15,7 +16,7 @@ import { localDay } from "@/lib/bank/data";
 import { getBusiness, getShow } from "@/lib/business";
 import { HAND_LOOK } from "@/lib/closing";
 import type { BookedLine } from "@/lib/hand-entry";
-import { MANAGER } from "@/lib/roles";
+import { READERS } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { words } from "@/words";
 
@@ -26,7 +27,7 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ done?: s
 
 /** An entry by hand: what it says, who wrote it, and what became of it (FIN-36). */
 export default async function ByHandPage({ params, searchParams }: Props) {
-  const { supabase, member } = await requireRoles(MANAGER);
+  const { supabase, member } = await requireRoles(READERS);
   const [{ id }, { done }, business, show] = await Promise.all([
     params,
     searchParams,
@@ -82,12 +83,12 @@ export default async function ByHandPage({ params, searchParams }: Props) {
                 {H.inJournal}
               </Link>
             ) : null}
-            <Link
+            <WriteLink
               href={`/journal/new?like=${entry.id}`}
               className={buttonVariants({ variant: "secondary" })}
             >
               {H.copy}
-            </Link>
+            </WriteLink>
           </>
         }
       />

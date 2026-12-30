@@ -148,7 +148,7 @@ describe("who decides who is who", () => {
     await refused("admin", "update {s}.memberships set role = 'owner' where role = 'admin'");
     await refused("admin", "update {s}.memberships set status = 'suspended' where role = 'owner'");
     // Everybody else is the work of an Admin.
-    await add("admin", "auditor", "staff2");
+    await add("admin", "accountant", "admin");
     await add("owner", "owner", "admin");
     await read(
       "owner",

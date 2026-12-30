@@ -17,12 +17,11 @@ import { getBusiness, getShow } from "@/lib/business";
 import { pageFrom, pageOf } from "@/lib/pages";
 import { partValue, payCurrencies } from "@/lib/payroll";
 import { pageHref } from "@/lib/read-page";
-import { MANAGER } from "@/lib/roles";
 import { loadCurrencies } from "@/lib/sale-form";
-import { requireRoles } from "@/lib/session";
+import { requirePayroll } from "@/lib/payroll-access";
 import { words } from "@/words";
 import { assignComponent, unassignComponent, updateEmployee } from "../../actions";
-import { EmployeeFields } from "../../employee-fields";
+import { EmployeeFacts, EmployeeFields } from "../../employee-fields";
 
 const W = words.payroll;
 export const metadata: Metadata = { title: W.employee };
@@ -30,7 +29,7 @@ export const metadata: Metadata = { title: W.employee };
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string }> };
 
 export default async function EmployeePage({ params, searchParams }: Props) {
-  const { supabase } = await requireRoles(MANAGER);
+  const { supabase, change } = await requirePayroll({ single: true });
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const page = pageFrom((await searchParams).page);
@@ -79,35 +78,39 @@ export default async function EmployeePage({ params, searchParams }: Props) {
           <h2 id="details" className="mb-4 font-display text-[19px] font-bold">
             {W.details}
           </h2>
-          <ActionForm action={updateEmployee} resetOnSuccess={false} aria-label={W.details}>
-            <input type="hidden" name="id" value={id} />
-            <EmployeeFields
-              e={{
-                ...employee,
-                base_salary: forInput(
-                  Number(employee.base_salary_minor),
-                  employee.currency,
-                  business.country,
-                ),
-              }}
-              currencies={currencies}
-            />
-            <FormField name="status" label={W.works} required>
-              <Select defaultValue={employee.status}>
-                <option value="active">{W.worksStates.active}</option>
-                <option value="inactive">{W.worksStates.inactive}</option>
-              </Select>
-            </FormField>
-            <div>
-              <SubmitButton>{W.save}</SubmitButton>
-            </div>
-          </ActionForm>
+          {change ? (
+            <ActionForm action={updateEmployee} resetOnSuccess={false} aria-label={W.details}>
+              <input type="hidden" name="id" value={id} />
+              <EmployeeFields
+                e={{
+                  ...employee,
+                  base_salary: forInput(
+                    Number(employee.base_salary_minor),
+                    employee.currency,
+                    business.country,
+                  ),
+                }}
+                currencies={currencies}
+              />
+              <FormField name="status" label={W.works} required>
+                <Select defaultValue={employee.status}>
+                  <option value="active">{W.worksStates.active}</option>
+                  <option value="inactive">{W.worksStates.inactive}</option>
+                </Select>
+              </FormField>
+              <div>
+                <SubmitButton>{W.save}</SubmitButton>
+              </div>
+            </ActionForm>
+          ) : (
+            <EmployeeFacts e={employee} show={show} />
+          )}
         </Card>
         <TableScroll
           label={W.parts}
           head={
             <CardHead id="parts" title={W.employeeParts} line>
-              {free.length > 0 ? (
+              {change && free.length > 0 ? (
                 <DialogForm
                   action={assignComponent}
                   button={W.addPart}
@@ -150,9 +153,11 @@ export default async function EmployeePage({ params, searchParams }: Props) {
                 <tr>
                   <Th>{W.part}</Th>
                   <Th numeric>{W.amount}</Th>
-                  <Th>
-                    <span className="sr-only">{W.remove}</span>
-                  </Th>
+                  {change ? (
+                    <Th>
+                      <span className="sr-only">{W.remove}</span>
+                    </Th>
+                  ) : null}
                 </tr>
               </thead>
               <tbody>
@@ -173,21 +178,23 @@ export default async function EmployeePage({ params, searchParams }: Props) {
                           <span className="block text-sm text-muted">{W.isUsual}</span>
                         ) : null}
                       </Td>
-                      <Td className="text-right">
-                        <ConfirmAction
-                          action={unassignComponent}
-                          fields={{ employee_id: id, pay_component_id: a.pay_component_id }}
-                          triggerLabel={
-                            <>
-                              {W.remove}
-                              <span className="sr-only">: {c.name}</span>
-                            </>
-                          }
-                          title={W.removeAsk(c.name)}
-                          description={W.removeAbout}
-                          confirmLabel={W.remove}
-                        />
-                      </Td>
+                      {change ? (
+                        <Td className="text-right">
+                          <ConfirmAction
+                            action={unassignComponent}
+                            fields={{ employee_id: id, pay_component_id: a.pay_component_id }}
+                            triggerLabel={
+                              <>
+                                {W.remove}
+                                <span className="sr-only">: {c.name}</span>
+                              </>
+                            }
+                            title={W.removeAsk(c.name)}
+                            description={W.removeAbout}
+                            confirmLabel={W.remove}
+                          />
+                        </Td>
+                      ) : null}
                     </tr>
                   );
                 })}

@@ -13,7 +13,7 @@ import { State } from "@/components/state";
 import { loadDocument, loadPaper } from "@/lib/documents";
 import { invoiceName } from "@/lib/invoice-name";
 import { MANAGER } from "@/lib/roles";
-import { requireSelling } from "@/lib/selling";
+import { requireSalesReader } from "@/lib/selling";
 import { sendingFor } from "@/lib/send";
 import { memberHas } from "@/lib/session";
 import { rows } from "@corex/product/queries";
@@ -32,7 +32,7 @@ const link =
 
 /** A payment of a customer: its receipt, and what it paid. */
 export default async function PaymentPage({ params, searchParams }: Props) {
-  const { supabase, member } = await requireSelling();
+  const { supabase, member } = await requireSalesReader();
   const [{ id }, { done }] = await Promise.all([params, searchParams]);
   const doc = isUuid(id) ? await loadDocument(supabase, "receipt", id) : null;
   if (!doc) notFound();

@@ -2293,6 +2293,59 @@ export type Database = {
           },
         ];
       };
+      exports: {
+        Row: {
+          by_id: string;
+          by_name: string;
+          format: string;
+          from_date: string | null;
+          id: string;
+          made_at: string;
+          to_date: string | null;
+          what: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          by_id?: string;
+          by_name: string;
+          format: string;
+          from_date?: string | null;
+          id?: string;
+          made_at?: string;
+          to_date?: string | null;
+          what: string;
+        };
+        Update: {
+          by_id?: string;
+          by_name?: string;
+          format?: string;
+          from_date?: string | null;
+          id?: string;
+          made_at?: string;
+          to_date?: string | null;
+          what?: string;
+        };
+        Relationships: [];
+      };
+      features: {
+        Row: {
+          bought: boolean;
+          enabled: boolean;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bought?: boolean;
+          enabled?: boolean;
+          id: string;
+        };
+        Update: {
+          bought?: boolean;
+          enabled?: boolean;
+          id?: string;
+        };
+        Relationships: [];
+      };
       field_conflicts: {
         Row: {
           created_at: string;
@@ -3407,6 +3460,22 @@ export type Database = {
         };
         Relationships: [];
       };
+      package: {
+        Row: {
+          id: boolean;
+          name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: boolean;
+          name?: string;
+        };
+        Update: {
+          id?: boolean;
+          name?: string;
+        };
+        Relationships: [];
+      };
       paid_lines: {
         Row: {
           account_id: string;
@@ -4026,6 +4095,25 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      readers: {
+        Row: {
+          sees_pay: boolean;
+          until: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          sees_pay?: boolean;
+          until: string;
+          user_id: string;
+        };
+        Update: {
+          sees_pay?: boolean;
+          until?: string;
+          user_id?: string;
+        };
+        Relationships: [];
       };
       receipts: {
         Row: {
@@ -5821,6 +5909,46 @@ export type Database = {
           },
         ];
       };
+      history: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          after: Json | null;
+          area: string | null;
+          before: Json | null;
+          created_at: string;
+          id: string;
+          reason: string | null;
+          record_id: string | null;
+          table_name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action?: string | null;
+          actor_id?: string | null;
+          after?: Json | null;
+          area?: never;
+          before?: Json | null;
+          created_at?: string | null;
+          id?: string | null;
+          reason?: string | null;
+          record_id?: string | null;
+          table_name?: string | null;
+        };
+        Update: {
+          action?: string | null;
+          actor_id?: string | null;
+          after?: Json | null;
+          area?: never;
+          before?: Json | null;
+          created_at?: string | null;
+          id?: string | null;
+          reason?: string | null;
+          record_id?: string | null;
+          table_name?: string | null;
+        };
+        Relationships: [];
+      };
       invoice_balances: {
         Row: {
           currency: string;
@@ -6508,12 +6636,22 @@ export type Database = {
           total: number;
         }[];
       };
+      feature_list: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          needs: string;
+          package: string;
+        }[];
+      };
+      feature_on: { Args: { p_id: string }; Returns: boolean };
       file_tax_return: { Args: { p: Json; p_id: string }; Returns: undefined };
       fill_bill_lines: {
         Args: { p_date: string; p_id: string; p_included: boolean; p_lines: Json };
         Returns: undefined;
       };
       fill_currencies: { Args: Record<PropertyKey, never>; Returns: undefined };
+      fill_features: { Args: Record<PropertyKey, never>; Returns: undefined };
       fill_quote_lines: {
         Args: { p_date: string; p_id: string; p_included: boolean; p_lines: Json };
         Returns: undefined;
@@ -6568,6 +6706,8 @@ export type Database = {
         }[];
       };
       has_role: { Args: { roles: string[] }; Returns: boolean };
+      history_area: { Args: { p_action: string; p_table: string }; Returns: string };
+      history_part: { Args: { p_row: Json; p_table: string }; Returns: Json };
       hold_account: {
         Args: { p_account_id: string; p_types?: string[] };
         Returns: {
@@ -6617,6 +6757,7 @@ export type Database = {
       is_finance_manager: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_finance_owner: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_member: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_reader: { Args: Record<PropertyKey, never>; Returns: boolean };
       issue_invoice: { Args: { p_invoice_id: string }; Returns: number };
       issue_sales_invoice: {
         Args: { p_date?: string; p_id: string; p_rate?: number; p_rate_divides?: boolean };
@@ -6744,8 +6885,10 @@ export type Database = {
       may_buy: { Args: Record<PropertyKey, never>; Returns: boolean };
       may_draft: { Args: { p_kind: string }; Returns: boolean };
       may_read_bills: { Args: Record<PropertyKey, never>; Returns: boolean };
+      may_read_pay: { Args: Record<PropertyKey, never>; Returns: boolean };
       may_read_sales: { Args: Record<PropertyKey, never>; Returns: boolean };
       may_sell: { Args: Record<PropertyKey, never>; Returns: boolean };
+      may_still_read: { Args: { p_user_id: string }; Returns: boolean };
       merge_change: {
         Args: { p_id: string; p_new: Json; p_now: Json; p_record: string; p_was: Json };
         Returns: Json;
@@ -6789,6 +6932,11 @@ export type Database = {
         }[];
       };
       next_tax_period: { Args: Record<PropertyKey, never>; Returns: Record<string, unknown> };
+      not_in_demo: { Args: Record<PropertyKey, never>; Returns: undefined };
+      note_export: {
+        Args: { p_format: string; p_from?: string; p_to?: string; p_what: string };
+        Returns: undefined;
+      };
       number_sales_invoice: {
         Args: {
           p_date: string;
@@ -6883,6 +7031,19 @@ export type Database = {
           p_settled_minor?: number;
         };
         Returns: undefined;
+      };
+      payroll_totals: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          currency: string;
+          deductions_minor: number;
+          gross_minor: number;
+          net_minor: number;
+          people: number;
+          period_month: string;
+          run_id: string;
+          status: string;
+        }[];
       };
       period_day: {
         Args: { p_count: number; p_every: string; p_n: number; p_start: string };
@@ -7110,6 +7271,7 @@ export type Database = {
       rename_device: { Args: { p_id: string; p_name: string }; Returns: undefined };
       require_billing_role: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_buying: { Args: Record<PropertyKey, never>; Returns: undefined };
+      require_feature: { Args: { p_id: string }; Returns: undefined };
       require_free_device: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_manager: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_office: { Args: Record<PropertyKey, never>; Returns: undefined };
@@ -7238,8 +7400,14 @@ export type Database = {
         Args: { p_holder_id?: string; p_keep_days: number; p_numbers: string };
         Returns: undefined;
       };
+      set_feature: { Args: { p_id: string; p_on: boolean }; Returns: undefined };
       set_next_number: { Args: { p_kind: string; p_next: number }; Returns: undefined };
       set_one_person: { Args: { p_one_person: boolean }; Returns: undefined };
+      set_package: { Args: { p_devices?: number; p_name: string }; Returns: undefined };
+      set_reader: {
+        Args: { p_sees_pay?: boolean; p_until: string; p_user_id: string };
+        Returns: undefined;
+      };
       set_repeating: { Args: { p_id: string; p_state: string }; Returns: undefined };
       set_report_basis: { Args: { p_basis: string }; Returns: undefined };
       set_staff_right: {

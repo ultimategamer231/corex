@@ -1,15 +1,15 @@
+import { WriteLink } from "@/components/reads";
 import { todayIso } from "@corex/product/format";
 import { buttonVariants } from "@corex/ui/components/button";
 import { Label } from "@corex/ui/components/label";
 import { Select } from "@corex/ui/components/select";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { BuyingTabs } from "@/components/buying/tabs";
 import { Filters } from "@/components/filters";
 import { PageHeader } from "@/components/page-head";
 import { NothingYet, SalesList } from "@/components/selling/list";
 import { getShow } from "@/lib/business";
-import { billName, billState, requireBuying, waitsForMoney } from "@/lib/buying";
+import { billName, billState, requireBillsReader, waitsForMoney } from "@/lib/buying";
 import { getSettings } from "@/lib/org";
 import { pageFrom } from "@/lib/pages";
 import { openedAt, pageHref, readPage } from "@/lib/read-page";
@@ -29,7 +29,7 @@ const CHOICES: Record<string, string> = { ...W.choices, ...states };
 type Props = { searchParams: Promise<{ status?: string; page?: string; at?: string }> };
 
 export default async function BillsPage({ searchParams }: Props) {
-  const { supabase, member } = await requireBuying();
+  const { supabase, member } = await requireBillsReader();
   const [params, settings, show] = await Promise.all([searchParams, getSettings(), getShow()]);
   const status = params.status && params.status in CHOICES ? params.status : undefined;
   const at = openedAt(params.at);
@@ -56,9 +56,9 @@ export default async function BillsPage({ searchParams }: Props) {
     return query.order("created_at", { ascending: false }).order("id").range(from, to);
   });
   const newOne = (
-    <Link className={buttonVariants({ variant: "accent" })} href="/bills/new">
+    <WriteLink className={buttonVariants({ variant: "accent" })} href="/bills/new">
       {W.add}
-    </Link>
+    </WriteLink>
   );
   return (
     <>
@@ -69,9 +69,9 @@ export default async function BillsPage({ searchParams }: Props) {
           <>
             {newOne}
             {memberHas(member, MANAGER) ? (
-              <Link className={buttonVariants({ variant: "secondary" })} href="/bills/pay">
+              <WriteLink className={buttonVariants({ variant: "secondary" })} href="/bills/pay">
                 {W.paying.title}
-              </Link>
+              </WriteLink>
             ) : null}
           </>
         }

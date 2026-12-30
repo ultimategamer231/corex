@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { rows, selectAll } from "@corex/product/queries";
-import { RECORDERS } from "./roles";
+import { isReader, RECORDERS } from "./roles";
 import { billName, type BillStatus, billState, waitsForMoney } from "./doc-state";
 import { getSession, requireRoles, type Session } from "./session";
 import type { FinanceDb } from "./supabase";
@@ -19,6 +19,11 @@ export async function requireBuying(): Promise<Session> {
   const session = await requireRoles(RECORDERS);
   if (!(await mayBuy())) redirect("/");
   return session;
+}
+/** The same for the pages an outside accountant reads. */
+export async function requireBillsReader(): Promise<Session> {
+  const session = await getSession();
+  return isReader(session.member.roles) ? session : requireBuying();
 }
 
 export async function loadBill(db: FinanceDb, id: string) {

@@ -1,3 +1,4 @@
+import { WriteLink } from "@/components/reads";
 import { rows } from "@corex/product/queries";
 import { Alert } from "@corex/ui/components/alert";
 import { buttonVariants } from "@corex/ui/components/button";
@@ -15,7 +16,7 @@ import { getBusiness, getShow } from "@/lib/business";
 import { loadAccounts, loadStaffMoney } from "@/lib/finance";
 import { pageFrom, pageOf } from "@/lib/pages";
 import { pageHref } from "@/lib/read-page";
-import { MANAGER } from "@/lib/roles";
+import { READERS } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import type { Show } from "@/lib/show";
 import { words } from "@/words";
@@ -26,7 +27,7 @@ export const metadata: Metadata = { title: W.title };
 type Props = { searchParams: Promise<{ page?: string; staff?: string; done?: string }> };
 
 export default async function AccountsPage({ searchParams }: Props) {
-  const { supabase } = await requireRoles(MANAGER);
+  const { supabase } = await requireRoles(READERS);
   const [params, business, show, accounts, staff, months, work] = await Promise.all([
     searchParams,
     getBusiness(),
@@ -48,12 +49,12 @@ export default async function AccountsPage({ searchParams }: Props) {
         description={W.about}
         actions={
           <>
-            <Link href="/accounts/rules" className={buttonVariants({ variant: "secondary" })}>
+            <WriteLink href="/accounts/rules" className={buttonVariants({ variant: "secondary" })}>
               {words.bank.rules}
-            </Link>
-            <Link href="/accounts/new" className={buttonVariants({ variant: "accent" })}>
+            </WriteLink>
+            <WriteLink href="/accounts/new" className={buttonVariants({ variant: "accent" })}>
               {W.add}
-            </Link>
+            </WriteLink>
           </>
         }
       />
@@ -150,12 +151,12 @@ export default async function AccountsPage({ searchParams }: Props) {
         )}
         <Card aria-labelledby="staff-money">
           <CardHead id="staff-money" title={W.staff} line>
-            <Link
+            <WriteLink
               href="/transactions/new?type=give"
               className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
               {W.give}
-            </Link>
+            </WriteLink>
             <p className="w-full text-[15px] text-muted">{W.staffAbout}</p>
           </CardHead>
           <StaffMoney

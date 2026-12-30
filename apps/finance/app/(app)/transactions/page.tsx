@@ -1,3 +1,4 @@
+import { WriteLink } from "@/components/reads";
 import { todayIso } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
 import { lastTwelveMonths, periodFrom } from "@corex/product/period";
@@ -48,7 +49,7 @@ type Props = {
 };
 
 export default async function MoneyPage({ searchParams }: Props) {
-  const { supabase, member } = await requireRoles(RECORDERS);
+  const { supabase, member } = await requireRoles([...RECORDERS, "auditor"]);
   const manager = memberHas(member, MANAGER);
   const [settings, params, show] = await Promise.all([getSettings(), searchParams, getShow()]);
   const period = periodFrom(params, lastTwelveMonths(todayIso(settings.timezone)));
@@ -102,32 +103,32 @@ export default async function MoneyPage({ searchParams }: Props) {
         description={manager ? W.about : W.aboutOwn}
         actions={
           <>
-            <Link
+            <WriteLink
               className={buttonVariants({ variant: "accent" })}
               href="/transactions/new?type=income"
             >
               {W.add.in}
-            </Link>
-            <Link
+            </WriteLink>
+            <WriteLink
               className={buttonVariants({ variant: "secondary" })}
               href="/transactions/new?type=expense"
             >
               {W.add.out}
-            </Link>
+            </WriteLink>
             {manager ? (
               <>
-                <Link
+                <WriteLink
                   className={buttonVariants({ variant: "secondary" })}
                   href="/transactions/new?type=transfer"
                 >
                   {W.add.transfer}
-                </Link>
-                <Link
+                </WriteLink>
+                <WriteLink
                   className={buttonVariants({ variant: "secondary" })}
                   href="/transactions/new?type=give"
                 >
                   {W.add.give}
-                </Link>
+                </WriteLink>
               </>
             ) : null}
           </>

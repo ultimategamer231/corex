@@ -7,6 +7,7 @@ import { removeStatement } from "@/app/(app)/accounts/bank-actions";
 import { ConfirmAction } from "@/components/action-form";
 import { Card } from "@/components/card";
 import { Pages } from "@/components/pages";
+import { WriteLink } from "@/components/reads";
 import { State } from "@/components/state";
 import { Table, TableScroll, Td, Th } from "@/components/table";
 import { ENTRY, entryName, loadSuggestions } from "@/lib/bank/data";
@@ -110,7 +111,7 @@ export async function OpenLines({ db, account, page, show, path }: List) {
                         suggestion={found}
                       />
                     ) : null}
-                    <Link
+                    <WriteLink
                       href={`${path}/${l.id}`}
                       className={
                         found?.kind === "entry"
@@ -122,7 +123,7 @@ export async function OpenLines({ db, account, page, show, path }: List) {
                         {found && found.kind !== "different" ? W.other : W.lookAt}
                       </span>
                       <span className="sr-only">{W.otherFor(about)}</span>
-                    </Link>
+                    </WriteLink>
                   </div>
                 </Td>
               </tr>

@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { loadReport, reportFile } from "@/lib/report/load";
 import { isReport } from "@/lib/report-request";
-import { MANAGER } from "@/lib/roles";
+import { READERS } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 
 /**
@@ -13,7 +13,7 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ report: string }> },
 ) {
-  const { supabase } = await requireRoles(MANAGER);
+  const { supabase } = await requireRoles(READERS);
   const { report } = await params;
   if (!isReport(report)) notFound();
   const query = Object.fromEntries(request.nextUrl.searchParams);

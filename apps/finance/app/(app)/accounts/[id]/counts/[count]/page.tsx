@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/page-head";
 import { ReportSheet } from "@/components/report-view";
 import { requireAccount } from "@/lib/bank/data";
 import { countReport } from "@/lib/bank/reports";
+import { READERS } from "@/lib/roles";
 import { getShow } from "@/lib/business";
 import { words } from "@/words";
 
@@ -18,7 +19,7 @@ type Props = {
 /** One count of a cash box. It never changes; what came later is said under it (FIN-71). */
 export default async function CountPage({ params, searchParams }: Props) {
   const [{ id, count }, { done }, show] = await Promise.all([params, searchParams, getShow()]);
-  const { supabase, account } = await requireAccount(id, "cash");
+  const { supabase, account } = await requireAccount(id, "cash", READERS);
   const report = await countReport(supabase, account, count, show);
   if (!report) notFound();
   const here = `/accounts/${id}/counts/${count}`;

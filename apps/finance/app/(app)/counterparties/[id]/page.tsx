@@ -1,3 +1,4 @@
+import { WriteLink } from "@/components/reads";
 import { todayIso } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
 import { lastTwelveMonths, periodFrom } from "@corex/product/period";
@@ -47,7 +48,7 @@ const DONE: Record<string, string> = { added: W.added, saved: W.saved };
 
 /** One customer or supplier: how to reach them, what is open, and the statement (FIN-29). */
 export default async function ContactPage({ params, searchParams }: Props) {
-  const { supabase, member } = await requireRoles(RECORDERS);
+  const { supabase, member } = await requireRoles([...RECORDERS, "auditor"]);
   const office = memberHas(member, MANAGER);
   const [{ id }, query, settings, show] = await Promise.all([
     params,
@@ -122,12 +123,12 @@ export default async function ContactPage({ params, searchParams }: Props) {
               {W.seeMoney}
             </Link>
             {office ? (
-              <Link
+              <WriteLink
                 href={`/counterparties/${id}/edit`}
                 className={buttonVariants({ variant: "secondary" })}
               >
                 {W.edit}
-              </Link>
+              </WriteLink>
             ) : null}
           </>
         }

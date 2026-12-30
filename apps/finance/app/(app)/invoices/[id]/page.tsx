@@ -1,3 +1,4 @@
+import { WriteLink } from "@/components/reads";
 import { todayIso } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
 import { rows } from "@corex/product/queries";
@@ -22,7 +23,7 @@ import { fullName } from "@/lib/invoice-name";
 import { getSettings } from "@/lib/org";
 import { reminderFor } from "@/lib/reminders";
 import { MANAGER } from "@/lib/roles";
-import { invoiceState, loadCredits, requireSelling } from "@/lib/selling";
+import { invoiceState, loadCredits, requireSalesReader } from "@/lib/selling";
 import { sendingFor } from "@/lib/send";
 import { memberHas } from "@/lib/session";
 import { loadVersions } from "@/lib/versions";
@@ -38,7 +39,7 @@ type Props = {
 
 /** One invoice, the way the customer sees it, with what can be done with it beside it. */
 export default async function InvoicePage({ params, searchParams }: Props) {
-  const { supabase, member } = await requireSelling();
+  const { supabase, member } = await requireSalesReader();
   const [{ id }, { done }] = await Promise.all([params, searchParams]);
   const doc = isUuid(id) ? await loadDocument(supabase, "invoice", id) : null;
   if (!doc) notFound();
@@ -106,12 +107,12 @@ export default async function InvoicePage({ params, searchParams }: Props) {
                 description={W.finishAbout}
                 confirmLabel={W.finishNow}
               />
-              <Link
+              <WriteLink
                 href={`/invoices/${id}/edit`}
                 className={buttonVariants({ variant: "secondary" })}
               >
                 {W.change}
-              </Link>
+              </WriteLink>
               <ConfirmAction
                 action={deleteDraft}
                 fields={{ id, kind: "invoice" }}
@@ -125,12 +126,12 @@ export default async function InvoicePage({ params, searchParams }: Props) {
           ) : (
             <>
               {waits ? (
-                <Link
+                <WriteLink
                   href={`/invoices/pay?customer=${doc.contact}&invoice=${id}`}
                   className={buttonVariants({ variant: "accent" })}
                 >
                   {W.receive}
-                </Link>
+                </WriteLink>
               ) : null}
               {doc.status === "void" ? null : (
                 <SendDialog
@@ -271,12 +272,12 @@ export default async function InvoicePage({ params, searchParams }: Props) {
                 >
                   {W.credit}
                 </Link>
-                <Link
+                <WriteLink
                   href={`/invoices/repeating/new?from=${id}`}
                   className={buttonVariants({ variant: "secondary", size: "sm" })}
                 >
                   {words.repeating.repeat}
-                </Link>
+                </WriteLink>
                 {doc.mark ? null : <MarkForm id={id} today={today} />}
                 {allocations.length === 0 ? (
                   <ConfirmAction

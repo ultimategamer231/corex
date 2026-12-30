@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { FormField } from "@/components/action-form";
 import { PageHeader } from "@/components/page-head";
 import { Pages } from "@/components/pages";
+import { PartNote } from "@/components/part-note";
 import { PayrollTabs } from "@/components/payroll/tabs";
 import { NothingYet } from "@/components/selling/list";
 import { DialogForm } from "@/components/settings/dialog-form";
@@ -14,8 +15,7 @@ import { getBusiness, getShow } from "@/lib/business";
 import { pageFrom, pageOf } from "@/lib/pages";
 import { partInput, partValue } from "@/lib/payroll";
 import { pageHref } from "@/lib/read-page";
-import { MANAGER } from "@/lib/roles";
-import { requireRoles } from "@/lib/session";
+import { requirePayroll } from "@/lib/payroll-access";
 import { words } from "@/words";
 import { createComponent, updateComponent } from "../actions";
 
@@ -26,7 +26,8 @@ type Props = { searchParams: Promise<{ page?: string }> };
 
 /** Allowances and deductions. None are built in: every business sets its own (FIN-06). */
 export default async function PartsPage({ searchParams }: Props) {
-  const { supabase } = await requireRoles(MANAGER);
+  const access = await requirePayroll();
+  const { supabase, change, only } = access;
   const [business, show, params] = await Promise.all([getBusiness(), getShow(), searchParams]);
   const page = pageFrom(params.page);
   const { main_currency: main, country } = business;
@@ -38,7 +39,7 @@ export default async function PartsPage({ searchParams }: Props) {
     .order("id")
     .limit(1000)
     .then(rows);
-  const add = (
+  const add = change ? (
     <DialogForm action={createComponent} button={W.addPart} look="accent" title={W.addPart}>
       <FormField name="name" label={W.part} hint={W.partHint} required>
         <Input maxLength={80} />
@@ -70,7 +71,7 @@ export default async function PartsPage({ searchParams }: Props) {
         {W.forAll}
       </label>
     </DialogForm>
-  );
+  ) : null;
   return (
     <>
       <PageHeader
@@ -78,7 +79,8 @@ export default async function PartsPage({ searchParams }: Props) {
         description={W.partsAbout}
         actions={parts.length > 0 ? add : null}
       />
-      <PayrollTabs here="/payroll/components" />
+      <PayrollTabs here="/payroll/components" access={access} />
+      {only ? <PartNote part="payroll" /> : null}
       {parts.length === 0 ? (
         <NothingYet title={W.noParts} about={W.noPartsAbout}>
           {add}
@@ -101,9 +103,11 @@ export default async function PartsPage({ searchParams }: Props) {
                 <Th>{W.part}</Th>
                 <Th className="@max-xl:hidden">{W.kind}</Th>
                 <Th>{W.usual}</Th>
-                <Th>
-                  <span className="sr-only">{W.change}</span>
-                </Th>
+                {change ? (
+                  <Th>
+                    <span className="sr-only">{W.change}</span>
+                  </Th>
+                ) : null}
               </tr>
             </thead>
             <tbody>
@@ -120,30 +124,32 @@ export default async function PartsPage({ searchParams }: Props) {
                     </Td>
                     <Td className="@max-xl:hidden">{W.kinds[kind]}</Td>
                     <Td>{partValue(c.calc, c.default_value, main, show)}</Td>
-                    <Td className="text-right">
-                      <DialogForm
-                        action={updateComponent}
-                        button={W.change}
-                        small
-                        title={W.changePart(c.name)}
-                      >
-                        <input type="hidden" name="id" value={c.id} />
-                        <input type="hidden" name="calc" value={c.calc} />
-                        <FormField name="default_value" label={W.value} required>
-                          <Input
-                            inputMode="decimal"
-                            autoComplete="off"
-                            defaultValue={partInput(c.calc, c.default_value, main, country)}
-                          />
-                        </FormField>
-                        <FormField name="active" label={W.use} required>
-                          <Select defaultValue={c.active ? "true" : "false"}>
-                            <option value="true">{W.yes}</option>
-                            <option value="false">{W.no}</option>
-                          </Select>
-                        </FormField>
-                      </DialogForm>
-                    </Td>
+                    {change ? (
+                      <Td className="text-right">
+                        <DialogForm
+                          action={updateComponent}
+                          button={W.change}
+                          small
+                          title={W.changePart(c.name)}
+                        >
+                          <input type="hidden" name="id" value={c.id} />
+                          <input type="hidden" name="calc" value={c.calc} />
+                          <FormField name="default_value" label={W.value} required>
+                            <Input
+                              inputMode="decimal"
+                              autoComplete="off"
+                              defaultValue={partInput(c.calc, c.default_value, main, country)}
+                            />
+                          </FormField>
+                          <FormField name="active" label={W.use} required>
+                            <Select defaultValue={c.active ? "true" : "false"}>
+                              <option value="true">{W.yes}</option>
+                              <option value="false">{W.no}</option>
+                            </Select>
+                          </FormField>
+                        </DialogForm>
+                      </Td>
+                    ) : null}
                   </tr>
                 );
               })}

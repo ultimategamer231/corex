@@ -85,6 +85,9 @@ export async function openBusiness(prefix: string, start: Start = {}) {
       );
   }
 
+  // The tests move the clock by years; the last day of a reader has tests of its own.
+  await sql.unsafe(`update ${s}.readers set until = '2100-01-01'`);
+
   const as = <T>(who: Person, fn: (tx: TransactionSql) => Promise<T>) =>
     asUser(sql, users[who], fn);
   /** The same, on a connection of its own. */

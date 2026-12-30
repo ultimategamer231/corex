@@ -19,7 +19,7 @@ import { loadPlaces, typed } from "@/lib/money-forms";
 import { getSettings } from "@/lib/org";
 import { pageFrom } from "@/lib/pages";
 import { pageHref } from "@/lib/read-page";
-import { MANAGER } from "@/lib/roles";
+import { READERS } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { keptFigures, loadOpenFigures, loadTaxSetup, periodName, returnState } from "@/lib/taxes";
 import { words } from "@/words";
@@ -35,7 +35,7 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ entries?
 
 /** One return with the figures it was made with (FIN-26). */
 export default async function ReturnPage({ params, searchParams }: Props) {
-  const { supabase } = await requireRoles(MANAGER);
+  const { supabase } = await requireRoles(READERS);
   const [{ id }, query, show, business, settings] = await Promise.all([
     params,
     searchParams,

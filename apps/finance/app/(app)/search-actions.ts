@@ -5,6 +5,8 @@ import { words } from "@/words";
 import type { SearchHit } from "@corex/ui/shell";
 import { rows } from "@corex/product/queries";
 import { fullName, invoiceName } from "@/lib/invoice-name";
+import { hiddenParts } from "@/lib/parts";
+import { isReader } from "@/lib/roles";
 import { mayBuy } from "@/lib/buying";
 import { maySell } from "@/lib/selling";
 import { getSession } from "@/lib/session";
@@ -30,8 +32,13 @@ export async function searchAll(text: string): Promise<SearchHit[]> {
   if (term.length < 2) return [];
   const { supabase, member } = await getSession();
   const lower = term.toLowerCase();
-  const [sells, buys] = await Promise.all([maySell(), mayBuy()]);
-  const pages: SearchHit[] = navFor(member.roles, { sell: sells, buy: buys })
+  const reads = isReader(member.roles);
+  const [sells, buys, hidden] = await Promise.all([
+    reads || maySell(),
+    reads || mayBuy(),
+    hiddenParts(),
+  ]);
+  const pages: SearchHit[] = navFor(member.roles, { sell: sells, buy: buys, hidden })
     .filter((n) => n.label.toLowerCase().includes(lower))
     .map((n) => ({
       kind: "page",

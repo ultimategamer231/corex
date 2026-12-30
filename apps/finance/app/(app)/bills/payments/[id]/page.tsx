@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/page-head";
 import { SideCard } from "@/components/selling/side";
 import { State } from "@/components/state";
 import { getShow } from "@/lib/business";
-import { billName, requireBuying } from "@/lib/buying";
+import { billName, requireBillsReader } from "@/lib/buying";
 import type { Method } from "@/lib/document";
 import { MANAGER } from "@/lib/roles";
 import { memberHas } from "@/lib/session";
@@ -30,7 +30,7 @@ const link =
 
 /** One payment to a supplier: from where, how, and what it paid. */
 export default async function SupplierPaymentPage({ params, searchParams }: Props) {
-  const { supabase, member } = await requireBuying();
+  const { supabase, member } = await requireBillsReader();
   const [{ id }, { done }, show] = await Promise.all([params, searchParams, getShow()]);
   if (!isUuid(id)) notFound();
   const [payment, entry, bills, ahead] = await Promise.all([
