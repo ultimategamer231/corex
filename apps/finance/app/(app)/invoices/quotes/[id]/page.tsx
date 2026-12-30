@@ -10,7 +10,7 @@ import { ConfirmAction } from "@/components/action-form";
 import { PageHeader } from "@/components/page-head";
 import { PaperSheet } from "@/components/selling/paper-sheet";
 import { SendDialog } from "@/components/selling/send-dialog";
-import { LinkCard, OnePress, SideCard } from "@/components/selling/side";
+import { LinkCard, OnePress, SentCard, SideCard } from "@/components/selling/side";
 import { State } from "@/components/state";
 import { getShow } from "@/lib/business";
 import { loadDocument, loadPaper } from "@/lib/documents";
@@ -155,6 +155,7 @@ export default async function QuotePage({ params, searchParams }: Props) {
               </div>
             </SideCard>
             <LinkCard db={supabase} id={id} />
+            <SentCard db={supabase} id={id} />
           </div>
         )}
       </div>

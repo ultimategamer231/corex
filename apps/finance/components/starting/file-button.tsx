@@ -19,7 +19,7 @@ export function FileButton({
   onLines,
   onOpen,
 }: {
-  what: "lines" | "open";
+  what: "lines" | "open" | "bills";
   label: string;
   onLines?: (rows: LineRow[]) => void;
   onOpen?: (rows: OpenRow[]) => void;

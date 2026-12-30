@@ -9,10 +9,18 @@ type Home = {
   months: { month: string; in: number; out: number; have: number }[];
   owed: { total: number; parts: number[] };
   latest: { name: string; base: number; late: number; invoices: number; invoice: string }[];
+  owe: { total: number; late: number };
+  next: { name: string; base: number; due_date: string }[];
 };
 type Work = {
   late: { count: number; base: number };
   drafts: number;
+  bills: { late: number; late_base: number; soon: number; soon_base: number };
+  bill_drafts: number;
+  reminders: number;
+  failed: number;
+  stuck: number;
+  messages: number;
   payrolls: { month: string; status: string; people: number }[];
 };
 

@@ -14,6 +14,7 @@ import { money } from "./money";
 import { papers } from "./papers";
 import { pretend } from "./pretend";
 import { reports } from "./reports";
+import { repeating } from "./repeating";
 import { selling } from "./selling";
 import { setup } from "./setup";
 import { start } from "./start";
@@ -35,6 +36,7 @@ const english = {
   offlinePage,
   papers,
   reports,
+  repeating,
   selling,
   setup,
   start,

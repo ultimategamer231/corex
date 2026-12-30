@@ -238,12 +238,27 @@ returns void language sql security definer set search_path = '' as $$
   where id = p_id and state = 'sending';
 $$;
 
--- An email that did not go out is tried again.
-create function {{schema}}.retry_message(p_id uuid)
+-- An email that did not go out is tried again, to a better address when there is one.
+create function {{schema}}.retry_message(p_id uuid, p_to text default null)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_to text := nullif(trim(coalesce(p_to, '')), '');
+begin
+  perform {{schema}}.require_sales();
+  if v_to !~ '^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$' then
+    raise exception 'Enter an email address' using errcode = '23514';
+  end if;
+  update {{schema}}.messages set state = 'waiting', problem = null, to_address = coalesce(v_to, to_address)
+  where id = p_id and state = 'failed';
+end;
+$$;
+
+-- Or it is not needed any more.
+create function {{schema}}.forget_message(p_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   perform {{schema}}.require_sales();
-  update {{schema}}.messages set state = 'waiting', problem = null where id = p_id and state = 'failed';
+  update {{schema}}.messages set state = 'not_needed' where id = p_id and state = 'failed';
 end;
 $$;
 
@@ -502,7 +517,8 @@ begin
     'save_reminders(text, jsonb)',
     'due_reminders()',
     'write_message(uuid, jsonb)',
-    'retry_message(uuid)',
+    'retry_message(uuid, text)',
+    'forget_message(uuid)',
     'save_repeating(uuid, jsonb)',
     'set_repeating(uuid, text)',
     'retry_repeating(uuid)',

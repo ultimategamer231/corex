@@ -4,7 +4,9 @@
 import { randomUUID } from "node:crypto";
 import { DEMO_PASSWORD, DEMOS, signInAccounts } from "@corex/core/demo";
 import { createClient } from "@supabase/supabase-js";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import postgres from "postgres";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { LOCAL_DATABASE_URL } from "../src/env.ts";
 import { resetDemo } from "../src/demo/reset.ts";
 import { supabaseAdmin } from "../src/supabase-admin.ts";
 import { asUser, localKeys, testDb } from "./helpers.ts";
@@ -528,7 +530,7 @@ describe("finance demo seed", () => {
     expect(await count(`${f}.accounts`)).toBe(3);
     expect(await count(`(select distinct currency from ${f}.accounts) c`)).toBe(2);
     expect(await count(`${f}.counterparties`)).toBe(25);
-    expect(await count(`${f}.sales_invoices`)).toBe(34);
+    expect(await count(`${f}.sales_invoices`)).toBe(36);
     expect(await count(`${f}.quotes`)).toBe(5);
     expect(await count(`${f}.credit_notes`)).toBe(1);
     expect(await count(`${f}.customer_credits where amount_minor > used_minor`)).toBe(2);
@@ -555,6 +557,49 @@ describe("finance demo seed", () => {
            join ${f}.chart_accounts c on c.id = l.account_id where c.key = 'customers') as same`,
     );
     expect(owed?.same).toBe(true);
+    // The same for suppliers; one bill is due tomorrow, two are late.
+    const [owe] = await sql.unsafe<{ same: boolean }[]>(
+      `select (select sum(open_base) from ${f}.open_bills)
+        = (select sum(credit_minor - debit_minor) from ${f}.journal_lines l
+           join ${f}.chart_accounts c on c.id = l.account_id where c.key = 'suppliers') as same`,
+    );
+    expect(owe?.same).toBe(true);
+    expect(await count(`${f}.bills`)).toBe(12);
+    expect(await count(`${f}.open_bills where due_date = ${f}.business_today() + 1`)).toBe(1);
+    expect(await count(`${f}.open_bills where due_date < ${f}.business_today()`)).toBe(2);
+    expect(await count(`${f}.repeating`)).toBe(3);
+    expect(await count(`${f}.repeating where problem is not null`)).toBe(0);
+    expect(await count(`${f}.due_reminders()`)).toBeGreaterThan(0);
+    expect(await count(`${f}.messages where state in ('waiting', 'sending')`)).toBe(0);
+  }, 120_000);
+
+  // The demo is rebuilt every night: first days, last days, weekends and a leap day.
+  it("can be built on any day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      for (const date of ["2027-01-01", "2027-02-28", "2027-03-31", "2028-02-29", "2028-05-07"]) {
+        vi.setSystemTime(`${date}T12:00:00Z`);
+        // The database thinks it is that day too.
+        const then = postgres(process.env.DATABASE_URL ?? LOCAL_DATABASE_URL, {
+          max: 1,
+          connection: { "corex.clock": `${date} 12:00:00+00` } as never,
+        });
+        try {
+          await resetDemo(then, admin, "finance");
+          const [n] = await then.unsafe(
+            `select (select count(*)::int from ${f}.open_bills where due_date = ${f}.business_today() + 1) as due,
+              (select count(*)::int from ${f}.open_bills where due_date < ${f}.business_today()) as late,
+              (select count(*)::int from ${f}.repeating where problem is not null) as stuck`,
+          );
+          expect(n, date).toEqual({ due: 1, late: 2, stuck: 0 });
+        } finally {
+          await then.end();
+        }
+      }
+    } finally {
+      vi.useRealTimers();
+      await resetDemo(sql, admin, "finance", { exposeLocally: true });
+    }
   }, 120_000);
 
   it("keeps sample entries from being voided by visitors", async () => {

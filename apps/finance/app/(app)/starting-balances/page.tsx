@@ -83,6 +83,7 @@ export default async function StartingBalancesPage() {
           country: business.country,
           day: business.books_start,
           customers: accounts.customers,
+          suppliers: accounts.suppliers,
         }}
       />
     </>

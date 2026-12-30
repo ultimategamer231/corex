@@ -4,7 +4,7 @@ import { buildXlsx, zip } from "@corex/core/xlsx";
 import { describe, expect, it } from "vitest";
 import { words } from "@/words";
 import { type Draft, type LineRow, type OpenRow, startingWork } from "./starting";
-import { dayOf, FileProblem, readBalances, readOpenInvoices } from "./starting-files";
+import { dayOf, FileProblem, readBalances, readOpen } from "./starting-files";
 
 const E = words.starting.errors;
 const US = { main: "USD", country: "LR" };
@@ -45,8 +45,9 @@ describe("what would be booked", () => {
     amount: "10",
     ...o,
   });
-  const c = { ...US, day: "2026-01-01", customers: "cust" };
-  const work = (d: Partial<Draft>) => startingWork({ lines: [], open: [], worths: {}, ...d }, c);
+  const c = { ...US, day: "2026-01-01", customers: "cust", suppliers: "supp" };
+  const work = (d: Partial<Draft>) =>
+    startingWork({ lines: [], open: [], bills: [], worths: {}, ...d }, c);
 
   it("adds what customers owe from their invoices, in each currency", () => {
     const w = work({
@@ -68,6 +69,27 @@ describe("what would be booked", () => {
       { account: "cust", currency: "USD", debit: 1_000 },
       { account: "cust", currency: "LRD", debit: 950_000, base: 5_000 },
     ]);
+  });
+
+  it("adds what the business owes from its open bills, on the other side", () => {
+    const w = work({
+      lines: [line({ debit: "60" })],
+      open: [bill({})],
+      bills: [bill({ key: "s", name: "Cement House", currency: "LRD", amount: "9500" })],
+      worths: { bills_LRD: "70" },
+    });
+    expect(w.problems.size).toBe(0);
+    expect(w.lines.slice(1)).toEqual([
+      { account: "cust", currency: "USD", debit: 1_000 },
+      { account: "supp", currency: "LRD", credit: 950_000, base: 7_000 },
+    ]);
+    expect([w.debit, w.credit]).toEqual([7_000, 7_000]);
+    expect(w.bills.list).toMatchObject([{ name: "Cement House", amount: 950_000 }]);
+    // Its worth is asked for beside that of the customers.
+    expect([...work({ bills: [bill({ currency: "LRD" })] }).problems.keys()]).toEqual([
+      "worth_bills_LRD",
+    ]);
+    expect([...work({ bills: [bill({ name: "" })] }).problems.values()]).toEqual([E.supplier]);
   });
 
   it("says for every row what is missing, and books nothing of it", () => {
@@ -165,7 +187,8 @@ describe("a file of balances", () => {
 
 describe("a file of unpaid invoices", () => {
   it("reads customers, days and amounts", () => {
-    const { rows, leftOut } = readOpenInvoices(
+    const { rows, leftOut } = readOpen(
+      "open",
       "open.csv",
       csv(
         "Customer name,Invoice number,Invoice date,Due date,Currency,Balance due\nKollie,77,01/12/2025,31/12/2025,,120\nToe,A-1,2025-11-05,,LRD,5000\nToe,A-2,31/02/2025,,,1\nTotal,,,,,121\n",
@@ -177,6 +200,17 @@ describe("a file of unpaid invoices", () => {
       { name: "Toe", number: "A-1", date: "2025-11-05", due: "", currency: "LRD" },
     ]);
     expect(leftOut).toEqual([{ line: 4, why: E.readDate }]);
+  });
+
+  it("reads the bills of suppliers", () => {
+    const { rows } = readOpen(
+      "bills",
+      "bills.csv",
+      csv("Supplier,Bill no,Bill date,Pay by,Open amount\nCement House,C-9,20/12/2025,,75.5\n"),
+      US,
+    );
+    expect(rows).toMatchObject([{ name: "Cement House", number: "C-9", amount: "75.50" }]);
+    expect(() => readOpen("bills", "a.csv", csv("a,b\n1,2\n"), US)).toThrow(E.columnsBills);
   });
 
   it("reads days as the country and Excel write them", () => {

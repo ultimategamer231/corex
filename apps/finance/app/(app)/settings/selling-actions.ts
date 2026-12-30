@@ -2,6 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { productEnv } from "@corex/product/env";
+import { jsonField } from "@/lib/sale-schema";
 import type { FormState } from "@corex/product/form-state";
 import { z } from "zod";
 import { ActionError, must, runAction, uuid } from "@/lib/action";
@@ -9,6 +10,7 @@ import { decimalOf } from "@/lib/amounts";
 import { getBusiness } from "@/lib/business";
 import { pictureType } from "@/lib/documents";
 import { DOCUMENT_NUMBERS, LAYOUTS } from "@/lib/look";
+import { REMINDER_MODES } from "@/lib/reminder-modes";
 import { MANAGER, OWNER, type Role } from "@/lib/roles";
 import { getAdminSupabase } from "@/lib/supabase";
 import { words } from "@/words";
@@ -220,6 +222,39 @@ export async function setStaffRight(_p: FormState, form: FormData): Promise<Form
   const schema = one.extend({ right: z.enum(["sell", "buy"]), on: yes });
   return runAction(form, options(schema), async (d, { supabase }) => {
     must(await supabase.rpc("set_staff_right", { p_user_id: d.id, p_right: d.right, p_on: d.on }));
+    return W.saved;
+  });
+}
+
+const reminderSchema = z.object({
+  mode: z.enum(REMINDER_MODES),
+  steps: jsonField(
+    z
+      .array(
+        z.object({
+          id: z.uuid(),
+          days: z.number().int().min(-30).max(180).nullable(),
+          subject: z.string().trim().max(200),
+          words: z.string().trim().max(2000),
+        }),
+      )
+      .max(10),
+    W.reminders.wrongDays,
+  ).superRefine((steps, ctx) => {
+    const days = steps.map((s) => s.days);
+    const wrong = days.includes(null)
+      ? W.reminders.wrongDays
+      : new Set(days).size < days.length
+        ? W.reminders.same
+        : steps.some((s) => !s.subject || !s.words)
+          ? W.reminders.empty
+          : null;
+    if (wrong) ctx.addIssue({ code: "custom", message: wrong });
+  }),
+});
+export async function saveReminders(_p: FormState, form: FormData): Promise<FormState> {
+  return runAction(form, options(reminderSchema), async (d, { supabase }) => {
+    must(await supabase.rpc("save_reminders", { p_mode: d.mode, p_steps: d.steps }));
     return W.saved;
   });
 }

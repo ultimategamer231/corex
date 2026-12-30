@@ -93,8 +93,14 @@ const HEAD =
 const LINES =
   "line_no, item_id, description, note, quantity, unit_price_minor, discount_percent, tax_id, account_id" as const;
 
-/** One that is not finished yet, as it is typed in the form; null when it is gone or finished. */
+/** One that is not finished yet; null when it is gone or finished. */
 export async function loadDraft(db: FinanceDb, kind: "invoice" | "quote", id: string) {
+  const sale = await loadSale(db, kind, id);
+  return sale?.status === "draft" ? sale : null;
+}
+
+/** A quote or invoice as it is typed in the form. */
+export async function loadSale(db: FinanceDb, kind: "invoice" | "quote", id: string) {
   const read =
     kind === "invoice"
       ? await db
@@ -109,7 +115,7 @@ export async function loadDraft(db: FinanceDb, kind: "invoice" | "quote", id: st
           .eq("id", id)
           .maybeSingle()
           .then(rows);
-  if (!read || read.status !== "draft") return null;
+  if (!read) return null;
   const basics = await loadSaleBasics(db, { contact: read.contact_id, currency: read.currency });
   const { country } = basics.form;
   const date = read.issue_date ?? basics.today;
@@ -136,5 +142,5 @@ export async function loadDraft(db: FinanceDb, kind: "invoice" | "quote", id: st
         note: l.note ?? "",
       })),
   };
-  return { ...basics, start };
+  return { ...basics, start, status: read.status };
 }

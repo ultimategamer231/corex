@@ -6,7 +6,7 @@ import { currencyInfo, isAnyCurrency } from "@corex/core/money-any";
 import { excelDate, readXlsx, type SheetRow } from "@corex/core/xlsx-read";
 import { words } from "@/words";
 import { forInput, minorOf } from "./amounts";
-import type { LineRow, OpenRow } from "./starting";
+import type { LineRow, OpenRow, Owed } from "./starting";
 
 const E = words.starting.errors;
 const MAX_ROWS = 2000;
@@ -40,7 +40,7 @@ const plain = (text: string) =>
     .toLowerCase();
 
 type Column = "code" | "account" | "currency" | "debit" | "credit" | "worth";
-type OpenColumn = "customer" | "number" | "date" | "due" | "currency" | "amount";
+type OpenColumn = "name" | "number" | "date" | "due" | "currency" | "amount";
 const BALANCE_COLUMNS: [Column, RegExp][] = [
   ["code", /^(account )?(code|number|no|nr)$|^gl (code|account)$/],
   ["worth", /worth|value|base|equivalent/],
@@ -52,10 +52,10 @@ const BALANCE_COLUMNS: [Column, RegExp][] = [
 const OPEN_COLUMNS: [OpenColumn, RegExp][] = [
   ["due", /^due|due date|pay by/],
   ["date", /date|^day$|issued/],
-  ["number", /number|invoice (no|nr)|^(no|nr|num|ref|reference|invoice)$/],
+  ["number", /number|(invoice|bill) (no|nr)|^(no|nr|num|ref|reference|invoice|bill)$/],
   ["currency", /^currency|^cur$/],
   ["amount", /open|balance|amount|unpaid|outstanding|total/],
-  ["customer", /customer|client|name|contact/],
+  ["name", /customer|client|supplier|vendor|name|contact/],
 ];
 
 type Table<C extends string> = {
@@ -192,15 +192,17 @@ export function readBalances(name: string, data: Buffer, accounts: ReadAccount[]
   return { rows: lines, leftOut };
 }
 
-export function readOpenInvoices(name: string, data: Buffer, c: Context) {
-  const needed: OpenColumn[] = ["customer", "number", "date", "amount"];
-  const table = tableOf(name, data, OPEN_COLUMNS, needed, E.columnsOpen);
+/** The invoices customers did not pay yet, or the bills the business did not pay. */
+export function readOpen(what: Owed, name: string, data: Buffer, c: Context) {
+  const needed: OpenColumn[] = ["name", "number", "date", "amount"];
+  const missing = what === "open" ? E.columnsOpen : E.columnsBills;
+  const table = tableOf(name, data, OPEN_COLUMNS, needed, missing);
   const open: OpenRow[] = [];
   const leftOut: LeftOut[] = [];
   for (const row of table.rows) {
-    const customer = table.cell(row, "customer");
+    const who = table.cell(row, "name");
     const amount = table.cell(row, "amount");
-    if (isTotal(customer) || isZero(amount)) continue;
+    if (isTotal(who) || isZero(amount)) continue;
     const currency = table.cell(row, "currency").toUpperCase() || c.main;
     const day = dayOf(table.cell(row, "date"), c.country, table.excel);
     const typedDue = table.cell(row, "due");
@@ -219,8 +221,8 @@ export function readOpenInvoices(name: string, data: Buffer, c: Context) {
       continue;
     }
     open.push({
-      key: `file-${row.line}`,
-      name: customer.slice(0, 120),
+      key: `${what}-file-${row.line}`,
+      name: who.slice(0, 120),
       number: table.cell(row, "number").slice(0, 40),
       date: day ?? "",
       due: due ?? "",

@@ -27,7 +27,17 @@ export type OpenRow = {
   currency: string;
   amount: string;
 };
-export type Draft = { lines: LineRow[]; open: OpenRow[]; worths: Record<string, string> };
+/** `open`: invoices of customers. `bills`: those of suppliers. */
+export type Draft = {
+  lines: LineRow[];
+  open: OpenRow[];
+  bills: OpenRow[];
+  /** What the open ones in another currency were worth, by worthKey(). */
+  worths: Record<string, string>;
+};
+export type Owed = "open" | "bills";
+export const worthKey = (what: Owed, currency: string) =>
+  what === "open" ? currency : `bills_${currency}`;
 
 export type StartingContext = {
   main: string;
@@ -36,6 +46,8 @@ export type StartingContext = {
   day: string;
   /** The account that holds what customers owe. */
   customers: string;
+  /** The one that holds what the business owes suppliers. */
+  suppliers: string;
 };
 export type BookLine = {
   account: string;
@@ -64,7 +76,6 @@ export const emptyOpen = (row: OpenRow) =>
 export function startingWork(draft: Draft, c: StartingContext) {
   const problems = new Map<string, string>();
   const lines: BookLine[] = [];
-  const open: BookOpen[] = [];
   const amount = (typed: string, currency: string) => minorOf(typed, currency, c.country);
   let debit = 0;
   let credit = 0;
@@ -92,42 +103,49 @@ export function startingWork(draft: Draft, c: StartingContext) {
       }
     }
   }
-  const owed = new Map<string, number>();
-  for (const row of draft.open) {
-    if (emptyOpen(row)) continue;
-    const say = (why: string) => problems.set(row.key, why);
-    const minor = isAnyCurrency(row.currency) ? amount(row.amount, row.currency) : null;
-    if (!row.name.trim()) say(E.name);
-    else if (!row.number.trim()) say(E.number);
-    else if (!isDay(row.date) || row.date > c.day) say(E.date);
-    else if (row.due && (!isDay(row.due) || row.due < row.date)) say(E.due);
-    else if (!isAnyCurrency(row.currency)) say(E.currency);
-    else if (minor === null) say(E.amount);
-    else {
-      open.push({
-        name: row.name.trim(),
-        number: row.number.trim(),
-        date: row.date,
-        ...(row.due ? { due: row.due } : {}),
-        currency: row.currency,
-        amount: minor,
+  function read(what: Owed) {
+    const open: BookOpen[] = [];
+    const owed = new Map<string, number>();
+    for (const row of draft[what]) {
+      if (emptyOpen(row)) continue;
+      const say = (why: string) => problems.set(row.key, why);
+      const minor = isAnyCurrency(row.currency) ? amount(row.amount, row.currency) : null;
+      if (!row.name.trim()) say(what === "open" ? E.name : E.supplier);
+      else if (!row.number.trim()) say(E.number);
+      else if (!isDay(row.date) || row.date > c.day) say(E.date);
+      else if (row.due && (!isDay(row.due) || row.due < row.date)) say(E.due);
+      else if (!isAnyCurrency(row.currency)) say(E.currency);
+      else if (minor === null) say(E.amount);
+      else {
+        open.push({
+          name: row.name.trim(),
+          number: row.number.trim(),
+          date: row.date,
+          ...(row.due ? { due: row.due } : {}),
+          currency: row.currency,
+          amount: minor,
+        });
+        owed.set(row.currency, (owed.get(row.currency) ?? 0) + minor);
+      }
+    }
+    for (const [currency, minor] of owed) {
+      const key = worthKey(what, currency);
+      const base = currency === c.main ? minor : amount(draft.worths[key] ?? "", c.main);
+      if (base === null) {
+        problems.set(`worth_${key}`, E.worth);
+        continue;
+      }
+      lines.push({
+        account: what === "open" ? c.customers : c.suppliers,
+        currency,
+        [what === "open" ? "debit" : "credit"]: minor,
+        ...(currency === c.main ? {} : { base }),
       });
-      owed.set(row.currency, (owed.get(row.currency) ?? 0) + minor);
+      if (what === "open") debit += base;
+      else credit += base;
     }
+    return { list: open, owed };
   }
-  for (const [currency, minor] of owed) {
-    const base = currency === c.main ? minor : amount(draft.worths[currency] ?? "", c.main);
-    if (base === null) {
-      problems.set(`worth_${currency}`, E.worth);
-      continue;
-    }
-    lines.push({
-      account: c.customers,
-      currency,
-      debit: minor,
-      ...(currency === c.main ? {} : { base }),
-    });
-    debit += base;
-  }
-  return { lines, open, owed, problems, debit, credit };
+  const [open, bills] = [read("open"), read("bills")];
+  return { lines, open, bills, problems, debit, credit };
 }

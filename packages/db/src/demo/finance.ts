@@ -4,6 +4,7 @@
 // fictional, from a fixed random seed, dated relative to today.
 import { DEMOS } from "@corex/core/demo";
 import { randomUUID } from "node:crypto";
+import { seedBuying } from "./finance-buying.ts";
 import { person } from "./people.ts";
 import { addDays, asUser, day, insert, type Row, type SeedContext, userId } from "./seed.ts";
 
@@ -449,6 +450,8 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
     bank: accounts.bank,
     sales: cat("Sales"),
   });
+
+  await seedBuying(ctx, { accountant, vendors, customers, bank: accounts.bank, cat });
 
   // The accountant valued the foreign money of every month but the last one, which still waits.
   await asUser(ctx, accountant, async () => {

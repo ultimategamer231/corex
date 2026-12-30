@@ -8,7 +8,7 @@ import { ConfirmAction } from "@/components/action-form";
 import { PageHeader } from "@/components/page-head";
 import { PaperSheet } from "@/components/selling/paper-sheet";
 import { SendDialog } from "@/components/selling/send-dialog";
-import { LinkCard, SideCard } from "@/components/selling/side";
+import { LinkCard, SentCard, SideCard } from "@/components/selling/side";
 import { State } from "@/components/state";
 import { loadDocument, loadPaper } from "@/lib/documents";
 import { invoiceName } from "@/lib/invoice-name";
@@ -105,6 +105,7 @@ export default async function PaymentPage({ params, searchParams }: Props) {
             </SideCard>
           ) : null}
           <LinkCard db={supabase} id={id} />
+          <SentCard db={supabase} id={id} />
           {office ? (
             <SideCard title={words.menu.more}>
               <Link className={link} href={`/transactions/${id}`}>

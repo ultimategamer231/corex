@@ -22,6 +22,8 @@ export function DialogForm({
   small = false,
   title,
   about,
+  save = words.setup.save,
+  saving,
   children,
 }: {
   action: React.ComponentProps<typeof ActionForm>["action"];
@@ -30,6 +32,9 @@ export function DialogForm({
   small?: boolean;
   title: string;
   about?: string;
+  /** The words of its button, when it does more than saving. */
+  save?: string;
+  saving?: string;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -54,7 +59,7 @@ export function DialogForm({
           }}
         >
           {children}
-          <SubmitButton>{words.setup.save}</SubmitButton>
+          <SubmitButton pendingLabel={saving}>{save}</SubmitButton>
         </ActionForm>
       </DialogContent>
     </Dialog>

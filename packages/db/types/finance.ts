@@ -4442,6 +4442,7 @@ export type Database = {
       };
       finish_paid_message: { Args: { p_id: string }; Returns: undefined };
       fits_line: { Args: { p_account_id: string; p_buying: boolean }; Returns: boolean };
+      forget_message: { Args: { p_id: string }; Returns: undefined };
       full_number: { Args: { p_number: number; p_prefix: string }; Returns: string };
       give_money: {
         Args: {
@@ -4776,7 +4777,7 @@ export type Database = {
       require_office: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_role: { Args: { p_roles: string[] }; Returns: undefined };
       require_sales: { Args: Record<PropertyKey, never>; Returns: undefined };
-      retry_message: { Args: { p_id: string }; Returns: undefined };
+      retry_message: { Args: { p_id: string; p_to?: string }; Returns: undefined };
       retry_repeating: { Args: { p_id: string }; Returns: undefined };
       run_repeating: { Args: { p_limit?: number }; Returns: number };
       save_bill: { Args: { p: Json; p_id: string }; Returns: string };

@@ -345,7 +345,10 @@ describe("FIN-23, reminders", () => {
     const id = await invoice("2027-01-12", { contact: await person() });
     await Promise.all(b.others.map((c) => c.unsafe(`select ${b.s}.plan_reminders()`)));
     const taken = await Promise.all(
-      b.others.map(async (c) => (await c.unsafe(`select ${b.s}.take_message() as m`))[0]?.m),
+      b.others.map(async (c) => {
+        const [row] = await c.unsafe<{ m: unknown }[]>(`select ${b.s}.take_message() as m`);
+        return row?.m;
+      }),
     );
     expect(taken.filter(Boolean)).toHaveLength(1);
     expect(
@@ -378,6 +381,30 @@ describe("FIN-23, reminders", () => {
     expect(await take()).toBeNull();
     await b.call("accountant", "retry_message", [m?.id]);
     expect((await take())?.id).toBe(m?.id);
+    // Tried again at a better address, by somebody who may write to customers.
+    await b.rows(`select {s}.finish_message($1, false, 'No such address')`, [m?.id]);
+    for (const who of ["staff", "auditor", "outsider"] as const)
+      await expect(b.call(who, "retry_message", [m?.id, "a@b.test"]), who).rejects.toThrow();
+    await b.call("accountant", "retry_message", [m?.id, " new@customer.test "]);
+    expect(await take()).toMatchObject({ id: m?.id, to: "new@customer.test" });
+    await b.rows(`select {s}.finish_message($1, true)`, [m?.id]);
+    // What arrived is not sent once more.
+    await b.call("accountant", "retry_message", [m?.id, "third@customer.test"]).catch(() => null);
+    expect(await take()).toBeNull();
+    expect(await messageState(id)).toBe("sent");
+  });
+
+  it("lets the office give up on an email that cannot arrive", async () => {
+    const id = await invoice("2027-01-12", { contact: await person() });
+    await b.rows(`select {s}.plan_reminders()`);
+    const m = await take();
+    await b.rows(`select {s}.finish_message($1, false, 'No such address')`, [m?.id]);
+    for (const who of ["staff", "auditor", "outsider"] as const)
+      await expect(b.call(who, "forget_message", [m?.id]), who).rejects.toThrow();
+    await b.call("accountant", "forget_message", [m?.id]);
+    await b.call("accountant", "forget_message", [m?.id]).catch(() => null);
+    expect(await messageState(id)).toBe("not_needed");
+    expect(await take()).toBeNull();
   });
 
   it("leaves people alone who are not to be reminded, have no address, or were just written to", async () => {

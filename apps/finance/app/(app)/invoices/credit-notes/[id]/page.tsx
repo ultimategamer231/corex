@@ -9,7 +9,7 @@ import { ConfirmAction } from "@/components/action-form";
 import { PageHeader } from "@/components/page-head";
 import { PaperSheet } from "@/components/selling/paper-sheet";
 import { SendDialog } from "@/components/selling/send-dialog";
-import { LinkCard, SideCard } from "@/components/selling/side";
+import { LinkCard, SentCard, SideCard } from "@/components/selling/side";
 import { State } from "@/components/state";
 import { loadDocument, loadPaper } from "@/lib/documents";
 import { MANAGER } from "@/lib/roles";
@@ -80,6 +80,7 @@ export default async function CreditNotePage({ params, searchParams }: Props) {
             </Link>
           </SideCard>
           <LinkCard db={supabase} id={id} />
+          <SentCard db={supabase} id={id} />
           {memberHas(member, MANAGER) && !cancelled ? (
             <SideCard title={words.menu.more}>
               <ConfirmAction

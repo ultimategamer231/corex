@@ -5,7 +5,7 @@ import { words } from "@/words";
 
 const W = words.setup;
 /** Only the Owner and an Admin may open these; the others are for the accountant too. */
-const MANAGERS_ONLY = ["documents", "selling"];
+const MANAGERS_ONLY = ["documents", "reminders", "selling"];
 
 /** The settings pages of selling. */
 export function SettingsLinks({ manager }: { manager: boolean }) {

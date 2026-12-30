@@ -315,6 +315,14 @@ export default async function BillPage({ params, searchParams }: Props) {
                     {W.credit}
                   </Link>
                 )}
+                {bill.starting_id ? null : (
+                  <Link
+                    href={`/bills/repeating/new?from=${id}`}
+                    className={buttonVariants({ variant: "secondary", size: "sm" })}
+                  >
+                    {words.repeating.repeat}
+                  </Link>
+                )}
                 {allocations.length === 0 && !bill.starting_id ? (
                   <ConfirmAction
                     action={cancelBuying}

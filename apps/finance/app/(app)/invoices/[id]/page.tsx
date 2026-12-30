@@ -11,13 +11,14 @@ import { PageHeader } from "@/components/page-head";
 import { MarkForm } from "@/components/selling/mark-form";
 import { PaperSheet } from "@/components/selling/paper-sheet";
 import { SendDialog } from "@/components/selling/send-dialog";
-import { LinkCard, OnePress, SideCard } from "@/components/selling/side";
+import { LinkCard, OnePress, SentCard, SideCard } from "@/components/selling/side";
 import { State } from "@/components/state";
 import { getShow } from "@/lib/business";
 import type { Method } from "@/lib/document";
 import { loadDocument, loadPaper } from "@/lib/documents";
 import { fullName } from "@/lib/invoice-name";
 import { getSettings } from "@/lib/org";
+import { reminderFor } from "@/lib/reminders";
 import { MANAGER } from "@/lib/roles";
 import { invoiceState, loadCredits, requireSelling } from "@/lib/selling";
 import { sendingFor } from "@/lib/send";
@@ -66,6 +67,7 @@ export default async function InvoicePage({ params, searchParams }: Props) {
       .then(rows),
   ]);
   const today = todayIso(settings.timezone);
+  const reminder = await reminderFor(supabase, doc, today);
   const state = invoiceState(doc.status, waits && doc.due !== null && doc.due < today);
   const money = (minor: number) => show.money(minor, doc.currency);
   const fits = credits.filter((c) => c.currency === doc.currency);
@@ -125,6 +127,13 @@ export default async function InvoicePage({ params, searchParams }: Props) {
                   start={done === "sent"}
                 />
               )}
+              {reminder ? (
+                <SendDialog
+                  {...await sendingFor(supabase, doc, reminder)}
+                  pdf={pdf}
+                  label={W.remind}
+                />
+              ) : null}
               <a
                 href={pdf}
                 target="_blank"
@@ -237,6 +246,7 @@ export default async function InvoicePage({ params, searchParams }: Props) {
             </SideCard>
           )}
           {draft ? null : <LinkCard db={supabase} id={id} />}
+          {draft ? null : <SentCard db={supabase} id={id} />}
           {office && !draft && doc.status !== "void" ? (
             <SideCard title={words.menu.more}>
               <div className="flex flex-wrap gap-2.5">
@@ -245,6 +255,12 @@ export default async function InvoicePage({ params, searchParams }: Props) {
                   className={buttonVariants({ variant: "secondary", size: "sm" })}
                 >
                   {W.credit}
+                </Link>
+                <Link
+                  href={`/invoices/repeating/new?from=${id}`}
+                  className={buttonVariants({ variant: "secondary", size: "sm" })}
+                >
+                  {words.repeating.repeat}
                 </Link>
                 {doc.mark ? null : <MarkForm id={id} today={today} />}
                 {allocations.length === 0 ? (

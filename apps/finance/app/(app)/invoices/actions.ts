@@ -6,7 +6,7 @@ import { newSecret, secretHash } from "@corex/product/device-secret";
 import { z } from "zod";
 import { ActionError, must, runAction, uuid } from "@/lib/action";
 import { priceOf } from "@/lib/amounts";
-import { getBusiness, getShow } from "@/lib/business";
+import { getShow } from "@/lib/business";
 import { DOCUMENTS } from "@/lib/document";
 import { amountIn, contactOf, currencyOf, FieldError } from "@/lib/entries";
 import { saveAndOpen } from "@/lib/save-and-open";

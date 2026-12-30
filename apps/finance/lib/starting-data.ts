@@ -17,9 +17,10 @@ export async function loadStartingAccounts(db: FinanceDb) {
       .range(from, to),
   );
   const customers = all.find((a) => a.key === "customers")?.id;
-  if (!customers) throw new ActionError("No account for customers");
+  const suppliers = all.find((a) => a.key === "suppliers")?.id;
+  if (!customers || !suppliers) throw new ActionError("No account for customers or suppliers");
   const offered = all.filter((a) => a.key !== "customers" && a.key !== "suppliers");
-  return { all, offered, customers, opening: offered.find((a) => a.key === "opening") };
+  return { all, offered, customers, suppliers, opening: offered.find((a) => a.key === "opening") };
 }
 
 /** The starting balances in the books, if there are any. */

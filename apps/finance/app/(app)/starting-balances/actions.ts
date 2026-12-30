@@ -15,12 +15,25 @@ import {
   type LeftOut,
   MAX_FILE_BYTES,
   readBalances,
-  readOpenInvoices,
+  readOpen,
 } from "@/lib/starting-files";
 import { words } from "@/words";
 
 const W = words.starting;
 const cell = z.string().max(200);
+const openRows = z
+  .array(
+    z.object({
+      key: cell,
+      name: cell,
+      number: cell,
+      date: cell,
+      due: cell,
+      currency: cell,
+      amount: cell,
+    }),
+  )
+  .max(5000);
 const draftSchema = z.object({
   lines: z
     .array(
@@ -35,20 +48,9 @@ const draftSchema = z.object({
       }),
     )
     .max(2000),
-  open: z
-    .array(
-      z.object({
-        key: cell,
-        name: cell,
-        number: cell,
-        date: cell,
-        due: cell,
-        currency: cell,
-        amount: cell,
-      }),
-    )
-    .max(5000),
-  worths: z.record(z.string().regex(/^[A-Z]{3}$/), cell),
+  open: openRows,
+  bills: openRows.default([]),
+  worths: z.record(z.string().regex(/^(bills_)?[A-Z]{3}$/), cell),
 });
 
 const draftText = z.string().transform((text, ctx) => {
@@ -71,12 +73,13 @@ export async function bookStart(_p: FormState, formData: FormData): Promise<Form
     },
     async ({ id, draft }, { supabase }) => {
       const business = await getBusiness();
-      const { customers } = await loadStartingAccounts(supabase);
+      const { customers, suppliers } = await loadStartingAccounts(supabase);
       const work = startingWork(draft, {
         main: business.main_currency,
         country: business.country,
         day: business.books_start,
         customers,
+        suppliers,
       });
       const missing = work.problems.size;
       if (missing > 0) return { status: "error", message: W.problems(missing) };
@@ -85,7 +88,8 @@ export async function bookStart(_p: FormState, formData: FormData): Promise<Form
         await supabase.rpc("book_starting_balances", {
           p_id: id,
           p_lines: work.lines,
-          p_open: work.open,
+          p_open: work.open.list,
+          p_bills: work.bills.list,
         }),
       );
       return W.done;
@@ -126,8 +130,9 @@ export async function readStartingFile(formData: FormData): Promise<Read> {
   const business = await getBusiness();
   const context = { main: business.main_currency, country: business.country };
   try {
-    if (formData.get("what") === "open") {
-      const { rows, leftOut } = readOpenInvoices(file.name, data, context);
+    const what = formData.get("what");
+    if (what === "open" || what === "bills") {
+      const { rows, leftOut } = readOpen(what, file.name, data, context);
       return { open: rows, leftOut };
     }
     const { all } = await loadStartingAccounts(supabase);

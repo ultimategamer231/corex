@@ -1,0 +1,33 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+import { appAddress } from "@corex/product/address";
+import { getAccess } from "@corex/product/subscription";
+import { connection } from "next/server";
+import { deliverAll } from "@/lib/deliver";
+import { canEmail } from "@/lib/mail";
+import { makeRepeating } from "@/lib/repeating";
+import { getAdminSupabase } from "@/lib/supabase";
+
+export const maxDuration = 60;
+
+const hash = (text: string) => createHash("sha256").update(text).digest();
+
+/**
+ * Once a day (vercel.json): makes what repeats, then sends what waits and today's reminders.
+ * Vercel calls it with `Authorization: Bearer <CRON_SECRET>`; without that secret it does
+ * nothing. Called twice it makes and sends nothing twice: the database sees to that (FIN-22).
+ */
+export async function GET(request: Request): Promise<Response> {
+  await connection();
+  const secret = process.env.CRON_SECRET ?? "";
+  const given = request.headers.get("authorization") ?? "";
+  if (secret.length < 16 || !timingSafeEqual(hash(given), hash(`Bearer ${secret}`)))
+    return Response.json({ ok: false }, { status: 401 });
+  if ((await getAccess()).mode !== "open") return Response.json({ ok: true, off: true });
+  const admin = getAdminSupabase();
+  const made = await makeRepeating(admin, 15_000);
+  if (canEmail()) {
+    const { error } = await admin.rpc("plan_reminders");
+    if (error) throw new Error(error.message);
+  }
+  return Response.json({ ok: true, made, sent: await deliverAll(await appAddress(), 35_000) });
+}

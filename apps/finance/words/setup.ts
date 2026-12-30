@@ -7,6 +7,7 @@ export const setup = {
     documents: ["Your documents", "Logo, color, words and numbers"],
     pay: ["How customers pay you", "Bank accounts and mobile money on your invoices"],
     taxes: ["Taxes", "The taxes you add to your prices"],
+    reminders: ["Reminders", "Whom to remind of an open invoice, when, and with which words"],
     selling: ["Small rules", "Days to pay, rounding, and what the staff may do"],
   },
   saved: "Saved.",
@@ -132,6 +133,47 @@ export const setup = {
       percent: "Enter a number between 0 and 100",
       from: "Choose the first day",
     },
+  },
+
+  reminders: {
+    title: "Reminders",
+    about: "Late invoices are paid sooner when somebody asks. You decide who does it.",
+    how: "How to remind",
+    modes: {
+      list: "Show me who to remind, I send it myself",
+      email: "Send them by email without asking me",
+      off: "Do not remind anybody",
+    },
+    noEmail:
+      "Emails do not work here yet, so reminders wait for you in a list. Ask Corex to set it up.",
+    steps: "When, and what to say",
+    stepsAbout:
+      "Each rule reminds once for each invoice. Somebody who paid in the meantime gets nothing.",
+    rule: (n: number) => `Reminder ${n}`,
+    days: "Days",
+    when: "When",
+    before: "days before it must be paid",
+    after: "days after it should be paid",
+    subject: "Subject",
+    words: "Words",
+    places: "These are filled in for you:",
+    placeNames: {
+      name: "the customer",
+      number: "the number of the invoice",
+      amount: "what is still open",
+      day: "the last day to pay",
+      business: "the name of your business",
+    },
+    add: "Add a reminder",
+    remove: (n: number) => `Remove reminder ${n}`,
+    fresh: {
+      subject: "Invoice {number}",
+      words: "Hello {name},\n\n{amount} of invoice {number} is still open.\n\n{business}",
+    },
+    never: "To leave somebody out, open the customer and choose “Never remind them”.",
+    wrongDays: "Enter up to 30 days before, or up to 180 days after",
+    same: "Two reminders are on the same day",
+    empty: "Every reminder needs a subject and words",
   },
 
   selling: {
