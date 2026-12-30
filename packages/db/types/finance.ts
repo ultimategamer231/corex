@@ -392,10 +392,12 @@ export type Database = {
           figures: NonNullable<Json>;
           finished_at: string;
           finished_by: string | null;
+          finished_name: string;
           id: string;
           reason: string | null;
           taken_back_at: string | null;
           taken_back_by: string | null;
+          taken_back_name: string | null;
           taken_back_reason: string | null;
           up_to: string;
         };
@@ -407,10 +409,12 @@ export type Database = {
           figures: NonNullable<Json>;
           finished_at?: string;
           finished_by?: string | null;
+          finished_name?: string;
           id: string;
           reason?: string | null;
           taken_back_at?: string | null;
           taken_back_by?: string | null;
+          taken_back_name?: string | null;
           taken_back_reason?: string | null;
           up_to: string;
         };
@@ -421,10 +425,12 @@ export type Database = {
           figures?: NonNullable<Json>;
           finished_at?: string;
           finished_by?: string | null;
+          finished_name?: string;
           id?: string;
           reason?: string | null;
           taken_back_at?: string | null;
           taken_back_by?: string | null;
+          taken_back_name?: string | null;
           taken_back_reason?: string | null;
           up_to?: string;
         };
@@ -1010,6 +1016,7 @@ export type Database = {
           counted_at: string;
           counted_by: string | null;
           counted_minor: number;
+          counted_name: string;
           day: string;
           difference_minor: number;
           entry_id: string | null;
@@ -1025,6 +1032,7 @@ export type Database = {
           counted_at?: string;
           counted_by?: string | null;
           counted_minor: number;
+          counted_name?: string;
           day: string;
           difference_minor: number;
           entry_id?: string | null;
@@ -1039,6 +1047,7 @@ export type Database = {
           counted_at?: string;
           counted_by?: string | null;
           counted_minor?: number;
+          counted_name?: string;
           day?: string;
           difference_minor?: number;
           entry_id?: string | null;
@@ -5986,6 +5995,7 @@ export type Database = {
         };
         Returns: string;
       };
+      my_name: { Args: Record<PropertyKey, never>; Returns: string };
       next_code: { Args: { p_from: number; p_to: number }; Returns: string };
       next_document_number: { Args: { p_kind: string }; Returns: number };
       next_number: { Args: { p_name: string }; Returns: number };

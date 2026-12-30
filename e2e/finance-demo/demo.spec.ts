@@ -140,6 +140,22 @@ test("the reports have a year of figures, and a number opens what makes it", asy
   await expect(page.getByText("Accounts to choose")).toHaveCount(1);
 });
 
+test("a statement is ready to match, with a mistake to find", async ({ page }) => {
+  await logInAs(page, "Accountant");
+  await open(page, "/");
+  await page.getByRole("link", { name: /^\d+ lines? of Bank account \(USD\) to match/ }).click();
+  await expect(page.getByText(/^Matched up to /)).toBeVisible();
+  const all = page.getByRole("button", { name: /^Match all \d+ sure ones/ });
+  // On a second try they are matched already.
+  if (await all.isVisible()) await all.click();
+  await expect(all).toHaveCount(0);
+  await expect(page.getByRole("row", { name: /MONTHLY MAINT FEE/ })).toContainText("by your rule");
+  await expect(page.getByRole("row", { name: /PAYNESVILLE SCHOOL/ })).toContainText("US$540.00");
+  // The finished months of the sample data stay.
+  await page.getByRole("link", { name: "Finished" }).click();
+  await expect(page.getByRole("table").getByRole("link")).toHaveCount(2);
+});
+
 const screens: { role: string; path: string; heading: string | RegExp }[] = [
   { role: "Owner", path: "/", heading: /^Good / },
   { role: "Owner", path: "/invoices", heading: "Invoices" },
@@ -147,6 +163,7 @@ const screens: { role: string; path: string; heading: string | RegExp }[] = [
   { role: "Accountant", path: "/reports", heading: "Reports" },
   { role: "Owner", path: "/reports/profit?compare=before", heading: "Profit and loss" },
   { role: "Accountant", path: "/day-totals", heading: "Days from other systems" },
+  { role: "Accountant", path: "/accounts", heading: "Cash and bank" },
   { role: "Staff", path: "/transactions", heading: "Money in and out" },
 ];
 

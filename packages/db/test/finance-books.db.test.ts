@@ -321,7 +321,8 @@ describe("FIN-10 what is booked never changes", () => {
     "update {s}.journal_lines set memo = 'x'",
     "delete from {s}.journal_entries",
     "delete from {s}.journal_lines",
-    "truncate {s}.journal_lines",
+    // The matching with the bank points at these lines: without cascade it is refused even earlier.
+    "truncate {s}.journal_lines cascade",
     "truncate {s}.journal_entries cascade",
   ];
 

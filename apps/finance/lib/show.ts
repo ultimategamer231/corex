@@ -30,6 +30,7 @@ export function showFor(country: string) {
   const money = (minor: Digits, currency: string) =>
     formatAmount(BigInt(minor ?? 0), currency, style);
   return {
+    country,
     /** "US$1,250.50" */
     money,
     /** "US$1,250.50, L$900.00": what is open in each currency. */

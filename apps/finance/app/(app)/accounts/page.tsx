@@ -10,12 +10,14 @@ import { PageHeader } from "@/components/page-head";
 import { Pages } from "@/components/pages";
 import { State } from "@/components/state";
 import { Table, TableScroll, Td, Th } from "@/components/table";
+import { type BankWork, loadBankWork } from "@/lib/bank/data";
 import { getBusiness, getShow } from "@/lib/business";
 import { loadAccounts, loadStaffMoney } from "@/lib/finance";
 import { pageFrom, pageOf } from "@/lib/pages";
 import { pageHref } from "@/lib/read-page";
 import { MANAGER } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
+import type { Show } from "@/lib/show";
 import { words } from "@/words";
 
 const W = words.accounts;
@@ -25,27 +27,34 @@ type Props = { searchParams: Promise<{ page?: string; staff?: string; done?: str
 
 export default async function AccountsPage({ searchParams }: Props) {
   const { supabase } = await requireRoles(MANAGER);
-  const [params, business, show, accounts, staff, months] = await Promise.all([
+  const [params, business, show, accounts, staff, months, work] = await Promise.all([
     searchParams,
     getBusiness(),
     getShow(),
     loadAccounts(supabase),
     loadStaffMoney(supabase),
     supabase.rpc("months_to_value").then(rows),
+    loadBankWork(),
   ]);
   const main = business.main_currency;
   const page = pageFrom(params.page);
   const foreign = accounts.some((a) => a.currency !== main);
   const [oldest] = months;
+  const checked = new Map(work.map((w) => [w.account_id, w]));
   return (
     <>
       <PageHeader
         title={W.title}
         description={W.about}
         actions={
-          <Link href="/accounts/new" className={buttonVariants({ variant: "accent" })}>
-            {W.add}
-          </Link>
+          <>
+            <Link href="/accounts/rules" className={buttonVariants({ variant: "secondary" })}>
+              {words.bank.rules}
+            </Link>
+            <Link href="/accounts/new" className={buttonVariants({ variant: "accent" })}>
+              {W.add}
+            </Link>
+          </>
         }
       />
       <div className="flex flex-col gap-6">
@@ -80,6 +89,7 @@ export default async function AccountsPage({ searchParams }: Props) {
                 <tr>
                   <Th>{W.account}</Th>
                   <Th className="@max-xl:hidden">{W.kind}</Th>
+                  <Th className="@max-4xl:hidden">{words.bank.state}</Th>
                   <Th numeric className="@max-xl:pr-4">
                     {W.balance}
                   </Th>
@@ -107,6 +117,9 @@ export default async function AccountsPage({ searchParams }: Props) {
                       )}
                     </Td>
                     <Td className="@max-xl:hidden">{W.kinds[a.type]}</Td>
+                    <Td className="@max-4xl:hidden">
+                      <Checked work={checked.get(a.id)} show={show} />
+                    </Td>
                     <Td numeric className="whitespace-nowrap @max-xl:pr-4">
                       {show.money(a.balance_minor, a.currency)}
                     </Td>
@@ -122,6 +135,7 @@ export default async function AccountsPage({ searchParams }: Props) {
                 <tr>
                   <Td>{W.total}</Td>
                   <Td className="@max-xl:hidden" />
+                  <Td className="@max-4xl:hidden" />
                   {foreign ? <Td className="@max-xl:hidden" /> : null}
                   <Td numeric className="whitespace-nowrap">
                     {show.money(
@@ -154,4 +168,25 @@ export default async function AccountsPage({ searchParams }: Props) {
       </div>
     </>
   );
+}
+
+/** How far the account was compared with the bank, or when its cash was counted. */
+function Checked({ work, show }: { work: BankWork | undefined; show: Show }) {
+  const B = words.bank;
+  if (!work) return null;
+  if (work.open_lines > 0)
+    return (
+      <Link
+        href={`/accounts/${work.account_id}/match`}
+        className="inline-flex min-h-11 items-center rounded-[7px]"
+      >
+        <State look="waits">{B.toDo(work.open_lines)}</State>
+      </Link>
+    );
+  const day = work.type === "cash" ? work.last_count : work.up_to;
+  if (!day)
+    return (
+      <span className="text-muted">{work.type === "cash" ? B.neverCounted : B.neverMatched}</span>
+    );
+  return <State look="done">{(work.type === "cash" ? B.countedOn : B.upTo)(show.day(day))}</State>;
 }

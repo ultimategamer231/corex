@@ -33,7 +33,7 @@ No critical defects. No way was found to change or delete an entry in the books,
 
 - **A month cannot be closed yet.** Closing comes with release 2 (block F10). Until then the office can write something down for an earlier month. It is never hidden: the entry has its real time of saving, and a tax return that was handed in keeps its figures and shows the difference.
 - **An accountant can still choose a wrong exchange rate on purpose** by ticking the question. The rate stands on the document and in the journal.
-- **A cash sale that nobody writes down** is invisible to every system. Counting the cash box comes with release 2.
+- **A cash sale that nobody writes down** is invisible to every system. Counting the cash box shows it when something is missing.
 - **A changed bank account of an employee or supplier** is in the activity log, but no second person has to confirm it yet. That comes with paying in release 3 (block F14). Corex pays nobody until then.
 - **Income tax tables** are not there yet. Payroll keeps back fixed amounts and percentages, as before.
 - **One outside package has a new notice** (`minimatch`, moderate, 30 December 2026). It is used only while the apps are built, never with anything a visitor sends. It concerns all products and is left to the next general update.

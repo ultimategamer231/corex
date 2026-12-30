@@ -24,7 +24,7 @@ export type ReadAccount = {
 type Context = { main: string; country: string };
 
 /** Excel on Windows still saves CSV files in the old Windows letters. */
-function textOf(data: Buffer): string {
+export function textOf(data: Buffer): string {
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(data);
   } catch {
@@ -32,7 +32,7 @@ function textOf(data: Buffer): string {
   }
 }
 
-const plain = (text: string) =>
+export const plain = (text: string) =>
   text
     .normalize("NFKD")
     .replace(/[^\p{L}\p{N}]+/gu, " ")

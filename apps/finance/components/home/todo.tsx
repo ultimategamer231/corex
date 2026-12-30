@@ -1,11 +1,13 @@
 import { buttonVariants } from "@corex/ui/components/button";
 import { cn } from "@corex/ui/lib/utils";
 import {
+  Banknote,
   BellRing,
   CircleAlert,
   Coins,
   FileText,
   HandCoins,
+  Landmark,
   MailWarning,
   MessageSquareText,
   Percent,
@@ -135,6 +137,22 @@ function thingsFor(
       title: W.days(work.days),
       about: W.daysAbout,
       icon: <Store />,
+    });
+  for (const a of work.bank)
+    things.push({
+      key: `bank-${a.id}`,
+      href: `/accounts/${a.id}/match`,
+      title: W.bankLines(a.lines, a.name),
+      about: W.bankLinesAbout,
+      icon: <Landmark />,
+    });
+  for (const a of work.count)
+    things.push({
+      key: `count-${a.id}`,
+      href: `/accounts/${a.id}/count`,
+      title: W.countCash(a.name),
+      about: W.countCashAbout(a.since ? show.day(a.since) : ""),
+      icon: <Banknote />,
     });
   if (work.reminders > 0)
     things.push({

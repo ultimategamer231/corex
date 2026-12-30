@@ -2,10 +2,13 @@ import { todayIso } from "@corex/product/format";
 import { isUuid } from "@corex/product/ids";
 import { monthToDate, periodFrom } from "@corex/product/period";
 import { Input } from "@corex/ui/components/input";
+import { buttonVariants } from "@corex/ui/components/button";
 import { Label } from "@corex/ui/components/label";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, ConfirmAction, FormField, SubmitButton } from "@/components/action-form";
+import { CountsList } from "@/components/bank/counts-list";
 import { Card } from "@/components/card";
 import { Filters } from "@/components/filters";
 import { PageHeader } from "@/components/page-head";
@@ -27,7 +30,7 @@ export const metadata: Metadata = { title: W.title };
 
 type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ from?: string; to?: string; page?: string }>;
+  searchParams: Promise<{ from?: string; to?: string; page?: string; counts?: string }>;
 };
 
 /** One cash box, bank or mobile money with its statement (FIN-84). */
@@ -47,6 +50,7 @@ export default async function AccountPage({ params, searchParams }: Props) {
   ]);
   const account = accounts.find((a) => a.id === id);
   if (!account || !sheet) notFound();
+  const cash = account.type === "cash";
   const asked = { id, name: account.name, active: account.active ? "false" : "true" };
   return (
     <>
@@ -56,26 +60,36 @@ export default async function AccountPage({ params, searchParams }: Props) {
         description={`${W.kinds[account.type]}, ${show.money(account.balance_minor, account.currency)}`}
         sign={account.active ? null : <State look="quiet">{W.closed}</State>}
         actions={
-          account.active ? (
-            <ConfirmAction
-              action={setAccountActive}
-              fields={asked}
-              triggerLabel={W.close}
-              title={W.closeAsk(account.name)}
-              description={W.closeAbout}
-              confirmLabel={W.close}
-            />
-          ) : (
-            <ConfirmAction
-              action={setAccountActive}
-              fields={asked}
-              triggerLabel={W.reopen}
-              title={W.reopenAsk(account.name)}
-              description={W.reopenAbout}
-              confirmLabel={W.reopen}
-              variant="primary"
-            />
-          )
+          <>
+            <Link
+              href={`/accounts/${id}/${cash ? "count" : "match"}`}
+              className={buttonVariants({ variant: "accent" })}
+            >
+              {cash ? words.bank.count : words.bank.match}
+            </Link>
+            {account.active ? (
+              <ConfirmAction
+                action={setAccountActive}
+                fields={asked}
+                triggerLabel={W.close}
+                triggerSize="md"
+                title={W.closeAsk(account.name)}
+                description={W.closeAbout}
+                confirmLabel={W.close}
+              />
+            ) : (
+              <ConfirmAction
+                action={setAccountActive}
+                fields={asked}
+                triggerLabel={W.reopen}
+                triggerSize="md"
+                title={W.reopenAsk(account.name)}
+                description={W.reopenAbout}
+                confirmLabel={W.reopen}
+                variant="primary"
+              />
+            )}
+          </>
         }
       />
       <Filters label={W.filter}>
@@ -94,6 +108,15 @@ export default async function AccountPage({ params, searchParams }: Props) {
         files={pageHref("/reports/account/export", { period: "own", account: id, ...period })(1)}
         page={pageFrom(query.page)}
       />
+      {cash ? (
+        <CountsList
+          db={supabase}
+          account={account}
+          page={pageFrom(query.counts)}
+          show={show}
+          choices={{ from: query.from, to: query.to, page: query.page }}
+        />
+      ) : null}
       <Card className="mt-6 max-w-xl p-4 sm:p-6">
         <ActionForm action={renameAccount} resetOnSuccess={false} aria-label={W.rename}>
           <input type="hidden" name="id" value={id} />

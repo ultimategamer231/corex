@@ -3,6 +3,12 @@
 -- with the lines of the ledger on the same account. A finished matching is kept as it was (FIN-27, FIN-28).
 -- A cash box has no statement: somebody counts it (FIN-71).
 
+-- The name of the person at work now, for papers that keep it as it was.
+create function {{schema}}.my_name()
+returns text language sql stable security definer set search_path = '' as $$
+  select coalesce(min(trim(m.display_name)), '') from {{schema}}.memberships m where m.user_id = (select auth.uid());
+$$;
+
 -- What comes in ---------------------------------------------------------------------------------------
 
 -- Which column of the file is what, remembered for each account.
@@ -83,9 +89,11 @@ create table {{schema}}.bank_reports (
   figures jsonb not null,
   reason text check (length(reason) <= 500),
   finished_by uuid default auth.uid(),
+  finished_name text not null default {{schema}}.my_name(),
   finished_at timestamptz not null default {{schema}}.clock(),
   taken_back_reason text check (length(taken_back_reason) <= 500),
   taken_back_by uuid,
+  taken_back_name text,
   taken_back_at timestamptz,
   check ((taken_back_reason is null) = (taken_back_at is null))
 );
@@ -98,7 +106,7 @@ create table {{schema}}.bank_matches (
   -- Set when the matching is finished: from then on it stays.
   report_id uuid references {{schema}}.bank_reports (id),
   created_by uuid default auth.uid(),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default clock_timestamp()
 );
 create index bank_matches_account_idx on {{schema}}.bank_matches (account_id, created_at desc, id);
 create table {{schema}}.bank_match_lines (
@@ -144,6 +152,7 @@ create table {{schema}}.cash_counts (
   -- The last entry of the journal at that moment, to show what was added later for a day before.
   last_entry_no bigint not null,
   counted_by uuid default auth.uid(),
+  counted_name text not null default {{schema}}.my_name(),
   counted_at timestamptz not null default {{schema}}.clock(),
   check (difference_minor = counted_minor - books_minor),
   check (difference_minor = 0 or length(trim(coalesce(reason, ''))) > 0),
@@ -172,8 +181,8 @@ create function {{schema}}.bank_report_fixed()
 returns trigger language plpgsql set search_path = '' as $$
 begin
   if tg_op = 'DELETE' or old.taken_back_at is not null
-    or (to_jsonb(new) - array['taken_back_reason', 'taken_back_by', 'taken_back_at'])
-      <> (to_jsonb(old) - array['taken_back_reason', 'taken_back_by', 'taken_back_at']) then
+    or (to_jsonb(new) - array['taken_back_reason', 'taken_back_by', 'taken_back_name', 'taken_back_at'])
+      <> (to_jsonb(old) - array['taken_back_reason', 'taken_back_by', 'taken_back_name', 'taken_back_at']) then
     raise exception 'A finished report never changes.' using errcode = '23514';
   end if;
   return new;
@@ -629,6 +638,8 @@ language plpgsql stable security definer set search_path = '' as $$
 declare
   v_lines uuid[] := '{}';
   v_entries uuid[] := '{}';
+  -- The parts of entries that a line has already: "entry number".
+  v_parts text[] := '{}';
   hit record;
 begin
   if (select auth.uid()) is not null and not {{schema}}.can_read_books() then
@@ -667,20 +678,26 @@ begin
       left join {{schema}}.money_entries m on j.source_kind = 'money' and m.id = j.source_id
     )
     select r.id, r.entry_id, r.nos,
-      count(*) over (partition by r.id) = 1 and count(*) over (partition by r.entry_id) = 1
+      -- Each part of an entry can have its own line of the bank, but the whole of it only alone.
+      count(*) over (partition by r.id) = 1 and count(*) over (partition by r.entry_id, r.nos) = 1
+        and (count(*) filter (where cardinality(r.nos) > 1) over (partition by r.entry_id) = 0
+          or count(*) over (partition by r.entry_id) = 1)
         and (r.days <= 5 or r.words > 0)
       -- Words decide between several of the same amount.
       or r.words > 0 and r.days <= 5 and rank() over (partition by r.id order by r.words desc) = 1
         and count(*) filter (where r.words > 0) over (partition by r.id) = 1
-        and count(*) filter (where r.words > 0) over (partition by r.entry_id) = 1 as sure
+        and count(*) filter (where r.words > 0) over (partition by r.entry_id, r.nos) = 1
+        and (count(*) filter (where cardinality(r.nos) > 1) over (partition by r.entry_id) = 0
+          or count(*) over (partition by r.entry_id) = 1) as sure
     from rated r
     -- The cancellation of a matched entry is a line like any other; of an open one it is nothing.
     where r.corrects_id is null or exists (select 1 from {{schema}}.bank_match_entries m where m.entry_id = r.corrects_id)
     order by least(r.words, 3) * 10 - r.days desc, r.day, r.id, r.entry_no
   loop
-    if hit.id = any (v_lines) or hit.entry_id = any (v_entries) then
+    if hit.id = any (v_lines) or v_parts && array(select concat_ws(' ', hit.entry_id, no) from unnest(hit.nos) no) then
       continue;
     end if;
+    v_parts := v_parts || array(select concat_ws(' ', hit.entry_id, no) from unnest(hit.nos) no);
     v_lines := v_lines || hit.id;
     v_entries := v_entries || hit.entry_id;
     line_id := hit.id;
@@ -990,7 +1007,7 @@ begin
   end if;
   update {{schema}}.bank_matches set report_id = null where report_id = p_id;
   update {{schema}}.bank_reports set taken_back_reason = trim(p_reason), taken_back_by = auth.uid(),
-    taken_back_at = {{schema}}.clock() where id = p_id;
+    taken_back_name = {{schema}}.my_name(), taken_back_at = {{schema}}.clock() where id = p_id;
 end;
 $$;
 

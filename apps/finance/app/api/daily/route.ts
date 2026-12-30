@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { appAddress } from "@corex/product/address";
 import { getAccess } from "@corex/product/subscription";
 import { connection } from "next/server";
+import { fetchLines } from "@/lib/bank/connect";
 import { deliverAll } from "@/lib/deliver";
 import { canEmail } from "@/lib/mail";
 import { makeRepeating } from "@/lib/repeating";
@@ -25,6 +26,8 @@ export async function GET(request: Request): Promise<Response> {
   if ((await getAccess()).mode !== "open") return Response.json({ ok: true, off: true });
   const admin = getAdminSupabase();
   const made = await makeRepeating(admin, 15_000);
+  // New lines of connected banks (none until a company is behind lib/bank/connect.ts).
+  await fetchLines(admin, { until: Date.now() + 5000 });
   if (canEmail()) {
     const { error } = await admin.rpc("plan_reminders");
     if (error) throw new Error(error.message);

@@ -1,7 +1,7 @@
 // The accountant's test of Corex Finance: one whole year of a small shop, worked out by hand before the
 // first report was written. Two currencies, sales tax, part payments, a credit note, a loan, payroll, a
 // corrected entry and two tax returns. Every report must give these figures to the cent. FIN-30, FIN-31,
-// FIN-73 to FIN-84.
+// FIN-73 to FIN-84. At the end the bank and the cash box are compared with the books (FIN-28, FIN-71).
 //
 // By hand, in US dollars (LRD at the rate of the day: 200 in January and March, 250 on 31 March, 220 in
 // April and August, 240 in October, 200 on 31 December):
@@ -15,6 +15,8 @@
 //   Rates: cash 2,860 - (2,000 + 500 + 500 - 200) = 60; Buchanan paid 500 for what was worth 550 = -50
 //   Tax:   January to June 50 + 100 - 10 collected, 120 + 80 paid = 60 left over;
 //          July to December 20 + 130 collected, less the 60 = 90 to hand over
+//   Bank:  its statement has everything but the 530 of 1 December, a cheque the lender has not brought in:
+//          5,323 + 530 = 5,853 on 31 December. The rent went out once, with 350.
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Business, checkReports, openBusiness, type Person } from "./finance-helpers.ts";
@@ -595,5 +597,72 @@ describe("FIN-30 every number opens", () => {
     expect(
       Object.keys(await figures("balances_on('2026-12-31')", "auditor")).length,
     ).toBeGreaterThan(10);
+  });
+});
+
+describe("FIN-28 and FIN-71 the bank and the cash box", () => {
+  it("agree with the books at the end of the year, but for the cheque on its way", async () => {
+    const lines: [day: string, amount: number, text: string][] = [
+      ["2026-01-21", 1_000, "TRF SINKOR BAKERY"],
+      ["2026-01-26", -600, "TRF WATERSIDE WHOLESALE"],
+      ["2026-02-05", 2_000, "CASH DEPOSIT"],
+      ["2026-03-02", -1_320, "TRF WATERSIDE WHOLESALE"],
+      ["2026-03-20", -500, "TRF WATERSIDE WHOLESALE"],
+      ["2026-05-20", 440, "TRF SINKOR BAKERY"],
+      ["2026-06-30", -350, "RENT"],
+      ["2026-07-01", 220, "CASH DEPOSIT"],
+      ["2026-08-10", -500, "WITHDRAWAL"],
+      ["2026-08-10", -5, "FEE"],
+      ["2026-09-01", 1_500, "LOAN"],
+      ["2026-10-30", -632, "SALARIES"],
+      ["2026-11-20", -400, "WITHDRAWAL"],
+    ];
+    await b.call("accountant", "take_statement", [
+      randomUUID(),
+      bank,
+      {
+        source: "file:list:year",
+        file_name: "year.csv",
+        from: "2026-01-01",
+        to: "2026-12-31",
+        opening: usd(5_000),
+        closing: usd(5_853),
+        lines: lines.map(([day, amount, text]) => ({ day, amount: usd(amount), text })),
+      },
+    ]);
+    await b.call("accountant", "match_sure", [bank]);
+    // The money taken out and its fee are two lines at the bank, and one entry in the books.
+    const open = await list(
+      `select day::text as day, (amount / 100.0)::float as amount
+       from {s}.bank_open_lines('${bank}', '2026-12-31') order by n`,
+    );
+    expect(open).toEqual([]);
+    const report = await b.call("accountant", "finish_matching", [
+      randomUUID(),
+      bank,
+      "2026-12-31",
+      usd(5_853),
+    ]);
+    expect(report).toBeTruthy();
+    const [kept] = await list<{ bank: number; books: number; list: { amount: number }[] }>(
+      `select (bank_minor / 100.0)::float as bank, (books_minor / 100.0)::float as books,
+         figures->'entry_list' as list from {s}.bank_reports`,
+    );
+    expect(kept).toMatchObject({ bank: 5_853, books: 5_323 });
+    expect(kept?.list.reduce((sum, e) => sum + e.amount, 0)).toBe(usd(-530));
+  });
+  it("finds the cash box right, in its own money", async () => {
+    await b.call("accountant", "count_cash", [
+      randomUUID(),
+      cash,
+      "2026-12-31",
+      usd(572_000),
+      usd(572_000),
+      null,
+    ]);
+    expect(
+      await list(`select difference_minor::int as off, entry_id from {s}.cash_counts`),
+    ).toEqual([{ off: 0, entry_id: null }]);
+    await checkReports(b, "2026-12-01", "2027-01-15");
   });
 });

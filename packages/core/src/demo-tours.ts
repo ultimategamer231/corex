@@ -534,10 +534,10 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "Both sides of every entry, with its document one press away. A mistake is corrected with a new entry.",
       ),
       stop(
-        "/bills",
-        "Bills",
-        "From the bill to the payment",
-        "Bills, supplier credits and deposits, in more than one currency.",
+        "/accounts",
+        "Cash and bank",
+        "The books and the bank agree",
+        "Bring in the statement of the bank. Corex finds the entry of each line, and the month ends with a report. A cash box is counted here too.",
       ),
       stop(
         "/taxes",

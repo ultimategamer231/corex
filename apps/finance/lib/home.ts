@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { rows } from "@corex/product/queries";
+import type { BankWork } from "./bank/data";
 import { getSession } from "./session";
 import { loadTaxWork, type TaxWork } from "./taxes";
 
@@ -44,7 +45,12 @@ export type WaitingWork = {
   tax: TaxWork | null;
   /** Days of other Corex systems that are not in the books yet (FIN-90). */
   days: number;
+  /** Lines of a bank to match, and cash boxes nobody counted for a while. */
+  bank: { id: string; name: string; lines: number }[];
+  count: { id: string; name: string; since: string | null }[];
 };
+/** So many days after the last count, a cash box with new entries is due again. */
+const COUNT_AFTER = 7;
 
 export async function loadOwnerHome(): Promise<OwnerHome> {
   const { supabase } = await getSession();
@@ -54,7 +60,7 @@ export async function loadOwnerHome(): Promise<OwnerHome> {
 /** Asked once for each page: the signs in the menu and the lists on the home pages. */
 export const loadWaitingWork = cache(async (): Promise<WaitingWork> => {
   const { supabase } = await getSession();
-  const [work, tax, days] = await Promise.all([
+  const [work, tax, days, accounts] = await Promise.all([
     supabase.rpc("waiting_work").then(rows),
     loadTaxWork(supabase),
     supabase
@@ -62,6 +68,20 @@ export const loadWaitingWork = cache(async (): Promise<WaitingWork> => {
       .select("id", { count: "exact", head: true })
       .eq("status", "waiting")
       .then(({ count }) => count ?? 0),
+    supabase.rpc("bank_work").order("name").order("account_id").then(rows) as Promise<BankWork[]>,
   ]);
-  return { ...(work as Omit<WaitingWork, "tax" | "days">), tax, days };
+  const due = new Date(Date.now() - COUNT_AFTER * 86_400_000).toISOString().slice(0, 10);
+  return {
+    ...(work as Omit<WaitingWork, "tax" | "days" | "bank" | "count">),
+    tax,
+    days,
+    bank: accounts.flatMap((a) =>
+      a.open_lines > 0 ? [{ id: a.account_id, name: a.name, lines: a.open_lines }] : [],
+    ),
+    count: accounts.flatMap((a) =>
+      a.type === "cash" && a.moves && a.last_count !== null && a.last_count < due
+        ? [{ id: a.account_id, name: a.name, since: a.last_count }]
+        : [],
+    ),
+  };
 });

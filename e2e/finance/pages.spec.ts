@@ -43,6 +43,7 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "accountant", path: "/invoices/repeating/new", heading: "New repeating invoice" },
   { role: "owner", path: "/accounts", heading: "Cash and bank" },
   { role: "owner", path: "/accounts/new", heading: "Add an account" },
+  { role: "accountant", path: "/accounts/rules", heading: "Rules" },
   { role: "owner", path: "/counterparties", heading: "Customers and suppliers" },
   { role: "staff", path: "/counterparties/new", heading: "Add a customer or supplier" },
   { role: "accountant", path: "/starting-balances", heading: "Starting balances" },

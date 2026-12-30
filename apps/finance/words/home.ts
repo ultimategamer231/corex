@@ -98,6 +98,11 @@ export const home = {
   days: (n: number) =>
     n === 1 ? "1 day of another system waits" : `${n} days of other systems wait`,
   daysAbout: "It is not in the books yet.",
+  bankLines: (n: number, account: string) =>
+    n === 1 ? `1 line of ${account} to match` : `${n} lines of ${account} to match`,
+  bankLinesAbout: "Say what each line of the bank is in your books.",
+  countCash: (account: string) => `Count the cash: ${account}`,
+  countCashAbout: (day: string) => `It was counted last on ${day}.`,
   rateOf: (month: string) => `Exchange rate at the end of ${month}`,
   rateAbout: "Your foreign money needs it.",
   staffHold: (n: number) =>

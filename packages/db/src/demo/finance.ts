@@ -4,6 +4,7 @@
 // Fully fictional, from a fixed random seed, dated relative to today.
 import { DEMOS } from "@corex/core/demo";
 import { randomUUID } from "node:crypto";
+import { seedBank } from "./finance-bank.ts";
 import { seedBuying } from "./finance-buying.ts";
 import { person } from "./people.ts";
 import { addDays, asUser, day, insert, type Row, type SeedContext, userId } from "./seed.ts";
@@ -499,6 +500,14 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
       await tx.unsafe(`select ${s}.value_month($1)`, [month]);
   });
   await seedReturns(ctx, { accountant, bank: accounts.bank });
+  const month = (back: number) => ({ from: monthStart(back), to: monthEnd(monthStart(back)) });
+  await seedBank(ctx, {
+    accountant,
+    bank: accounts.bank,
+    cash: accounts.cash,
+    cat,
+    months: [month(3), month(2), month(1)],
+  });
 
   // Both sides of every entry are checked now, so the rebuild can go on changing tables.
   await tx.unsafe("set constraints all immediate");

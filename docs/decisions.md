@@ -1099,6 +1099,18 @@ To change it: this rule is in the Finance database only. School, Hospital, Churc
 
 **FINANCE-94. An exchange rate that is more than a fifth away from the latest one asks first.** Most of these are typed the wrong way round. After a tick it is saved; the rate stands on the document.
 
+**FINANCE-95. Corex suggests what a line of the bank is, a person says yes.** One press takes all the sure ones. The client's own rules only suggest too, so a wrong rule never books anything by itself.
+
+**FINANCE-96. A line of the bank is entered without tax.** Most of these lines are charges, salaries or payments of invoices. For a purchase with tax in it, enter the payment or the bill first, then match it.
+
+**FINANCE-97. A finished month is kept as it is.** What it holds cannot be undone or cancelled in silence. Only the newest report can be taken back, with a reason, and the old one stays in the list. If the books and the bank were already apart before the first statement, that amount stands in every report with its reason.
+
+**FINANCE-98. Only the office counts cash and matches the bank.** A difference in a cash box needs a reason and is entered at once under cash differences. Staff can count from block F11 on, when counting also works without internet.
+
+**FINANCE-99. Statements come as Excel, CSV, OFX, CAMT or MT940, not as PDF.** Reading a PDF often gets an amount wrong. Nearly every bank gives one of the others when asked.
+
+**FINANCE-100. No real bank is connected yet.** The place for it is built and tested with a bank that only exists on the test computer. Corex could only read lines there, never pay. Tell Claude when a client has a bank or a mobile money company that offers this.
+
 ## What Claude always leaves to you
 
 - Spending money
