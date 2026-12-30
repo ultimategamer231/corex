@@ -14,7 +14,7 @@ No critical defects. Nobody found a way to change a closed month without a trace
 
 1. **Half a copy showed figures** (important, money). A device gets a big business in pieces. When the internet broke in the middle, its reports added up only the part that had arrived, and did not say so. Now it says how much is here and adds nothing up until the rest came (`e2e/finance/reading.spec.ts`).
 2. **The history left things out** (important). Matching the bank, totals from a shop, private links, messages to customers, photos of receipts and tax settings were written down, but the page did not show them. A test now compares the page with every table that is written down (`packages/db/test/finance-packages.db.test.ts`).
-3. **Big businesses were slow** (a fault, no security). The signs in the menu looked at every open invoice on every page. With 5,000 open invoices each page took about a second; now 0.1 to 0.2. A PDF of an account with 2,700 lines took a minute and would have failed online. It takes about 10 seconds now, and a list of more than 4,000 lines asks for Excel or a shorter period.
+3. **Big businesses were slow** (a fault, no security). The signs in the menu looked at every open invoice on every page. With 5,000 open invoices each page took about a second; now 0.1 to 0.2. A PDF of an account with 2,700 lines took a minute and would have failed online. It takes about 10 seconds now, and a list of more than 2,000 lines asks for Excel or a shorter period.
 
 ## What was tried, and held
 

@@ -32,7 +32,7 @@ export async function loadReport(db: FinanceDb, kind: ReportKind, params: Report
 }
 
 /** About a hundred pages; longer ones take too long to make, and nobody reads them on paper. */
-const PDF_ROWS = 4_000;
+const PDF_ROWS = 2_000;
 /** The most an answer of the server can carry. */
 const EXCEL_ROWS = 100_000;
 

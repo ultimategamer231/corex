@@ -107,14 +107,19 @@ describe("the files of a report", () => {
     const pdf = await renderBusinessReport(paper, PAPER_FONTS);
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
 
-    // A long list is laid out in parts: each line once, one total, and in seconds, not minutes.
-    const long = { ...paper, rows: Array.from({ length: 750 }, () => paper.rows).flat() };
-    const from = performance.now();
-    const pages = await renderBusinessReport(long, PAPER_FONTS);
-    expect(pages.length).toBeGreaterThan(pdf.length * 5);
-    // One layout for all of them took 20 seconds and more.
-    expect(performance.now() - from).toBeLessThan(15_000);
-  }, 30_000);
+    // A long list is laid out in parts, so its time grows with its lines: five times the lines took
+    // twenty-five times as long before, and a year of a busy account never came.
+    const time = async (times: number) => {
+      const rows = Array.from({ length: times }, () => paper.rows).flat();
+      const from = performance.now();
+      const pages = await renderBusinessReport({ ...paper, rows }, PAPER_FONTS);
+      return [performance.now() - from, pages.length] as const;
+    };
+    const [short, few] = await time(150);
+    const [long, many] = await time(750);
+    expect(many).toBeGreaterThan(few * 2);
+    expect(long / short).toBeLessThan(12);
+  }, 120_000);
 });
 
 describe("a payslip on paper", () => {

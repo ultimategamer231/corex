@@ -1181,6 +1181,8 @@ To change it: this rule is in the Finance database only. School, Hospital, Churc
 
 **FINANCE-134. The whole journal can be taken out as an Excel file,** with every line, its account, the person and the time of saving. An outside accountant asks for it first.
 
+**FINANCE-135. A PDF of a report holds up to 2,000 lines, an Excel file up to 100,000.** A longer one says so and offers Excel or fewer days. Nobody reads 60 pages of lines, and a slow server would give up before the file is ready.
+
 ## What Claude always leaves to you
 
 - Spending money
