@@ -230,6 +230,9 @@ The reports of Basic, one by one. Each is tested against the test year worked ou
 - **FIN-56** Every loan payment is split into loan and interest, and the last one ends at zero. _Test:_ a plan with rounding, an extra payment.
 - **FIN-57** Hours are paid once and billed once. _Test:_ the same hours in two payrolls and on two invoices.
 - **FIN-58** The forecast uses each open amount once and shows the first day the money runs low. _Test:_ worked by hand for 90 days.
+- **FIN-99** Tax kept back from a supplier is a debt to the tax office from the day of the payment. The bill is paid in full, the supplier gets the rest, and the tax is handed over once. _Test:_ with and without sales tax, part payments, another currency, a payment run, a cancelled payment, handed over twice at once.
+- **FIN-100** A cost that belongs to several months gives each month its part, to the cent, never before the month begins. All parts together are the cost. _Test:_ rounding, a part of a bill, ended early, undone, run twice at once, a closed month.
+- **FIN-101** A budget changes nothing in the books. Planned and real use the same categories, months and way to count as the profit and loss. _Test:_ against the profit and loss, both ways to count, a year that does not start in January.
 
 **NGOs**
 
@@ -611,7 +614,7 @@ Until release 2, people without internet write down new money in and out, with a
 
 - [x] **F14. Paying:** payment runs, two people, bank details, files and lists, the connection point with a pretend company. FIN-47 to 50
 - [x] **F15. Payroll:** steps, employer's part, advances, salary and tax in two currencies, starting in the middle of a year, bonus and leaving, lists for authorities, the start for Liberia. FIN-51, 97, 98
-- [ ] **F16. Control:** large expenses, budgets, forecast, tax kept back from suppliers, spreading costs. FIN-52, 58
+- [x] **F16. Control:** large expenses, budgets, forecast, tax kept back from suppliers, spreading costs. FIN-52, 58, 99 to 101
 - [ ] **F17. Projects, branches and hours.** FIN-53, 57
 - [ ] **F18. Stock and purchase orders.** FIN-54
 - [ ] **F19. What the business owns, and loans.** FIN-55, 56

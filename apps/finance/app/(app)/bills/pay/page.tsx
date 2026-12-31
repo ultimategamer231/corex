@@ -1,4 +1,5 @@
 import { isUuid } from "@corex/product/ids";
+import { rows } from "@corex/product/queries";
 import { Button } from "@corex/ui/components/button";
 import { Label } from "@corex/ui/components/label";
 import { Select } from "@corex/ui/components/select";
@@ -9,6 +10,7 @@ import { PageHeader } from "@/components/page-head";
 import { PayForm } from "@/components/selling/pay-form";
 import { billName, loadOpenBills } from "@/lib/buying";
 import { loadCounterparties } from "@/lib/finance";
+import { offeredTaxes } from "@/lib/kept";
 import { loadFormBasics, loadPlaces, usualPlace } from "@/lib/money-forms";
 import { MANAGER } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
@@ -47,10 +49,12 @@ export default async function PaySupplierPage({ searchParams }: Props) {
         </form>
       </>
     );
-  const [open, places, basics] = await Promise.all([
+  const [open, places, basics, kept, usualTax] = await Promise.all([
     loadOpenBills(supabase, who.id),
     loadPlaces(supabase, true),
     loadFormBasics(),
+    offeredTaxes(supabase),
+    supabase.from("counterparties").select("kept_tax_id").eq("id", who.id).single().then(rows),
   ]);
   const bills = open.flatMap((o) =>
     o.id && o.currency
@@ -60,6 +64,8 @@ export default async function PaySupplierPage({ searchParams }: Props) {
             name: billName(o.number),
             currency: o.currency,
             open: Number(o.open_minor),
+            total: Number(o.total_minor),
+            tax: Number(o.tax_minor),
             due: o.due_date ?? "",
             late: o.due_date !== null && o.due_date < basics.today,
           },
@@ -80,6 +86,8 @@ export default async function PaySupplierPage({ searchParams }: Props) {
         invoices={bills}
         first={bill}
         places={places}
+        kept={kept}
+        usualTax={usualTax.kept_tax_id ?? ""}
         place={fits.find((p) => p.id === usual)?.id ?? fits[0]?.id ?? usual}
       />
     </>

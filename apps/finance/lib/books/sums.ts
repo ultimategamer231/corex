@@ -17,7 +17,7 @@ export type Sums = {
   i: Record<string, [billed: number, paid: number, quantity: number | null]>;
   /** Tax: "side rate other". */
   t: Record<string, [net: number, tax: number, cost: number]>;
-  /** Why the two bases differ: invoices sent and paid, bills received and paid, exchange rates, salaries. */
+  /** Why the two bases differ: invoices sent and paid, bills received and paid, exchange rates, salaries, and costs moved to other months. */
   d: [
     invoicesBilled: number,
     invoicesPaid: number,
@@ -26,6 +26,7 @@ export type Sums = {
     rates: number,
     salariesBilled: number,
     salariesPaid: number,
+    spread: number,
   ];
 };
 export const noSums = (): Sums => ({
@@ -35,7 +36,7 @@ export const noSums = (): Sums => ({
   k: {},
   i: {},
   t: {},
-  d: [0, 0, 0, 0, 0, 0, 0],
+  d: [0, 0, 0, 0, 0, 0, 0, 0],
 });
 
 export const plus = (a: number, b: number): number => {
@@ -67,7 +68,9 @@ export function addEntry(sums: Sums, entry: Entry, types: ReadonlyMap<string, st
         ? 2
         : entry.what === "payroll"
           ? 5
-          : 4;
+          : entry.what === "spread" || entry.what === "by_hand"
+            ? 7
+            : 4;
   for (const l of entry.lines) {
     const own = l.currency ? (l.minor ?? 0) : l.base;
     const [billed, paid, minor, debit, credit] = a[l.account] ?? [0, 0, 0, 0, 0];
@@ -79,9 +82,9 @@ export function addEntry(sums: Sums, entry: Entry, types: ReadonlyMap<string, st
       plus(credit, Math.max(-l.base, 0)),
     ];
     if (entry.kind === "year_end") y[l.account] = plus(y[l.account] ?? 0, l.base);
-    // Of bills and salaries the cost counts, of everything else what was earned.
+    // Of invoices and rates what was earned counts, of everything else the cost.
     if (l.onlyBilled && profits(l.account))
-      d[why] = plus(d[why], why === 2 || why === 5 ? l.base : 0 - l.base);
+      d[why] = plus(d[why], why === 0 || why === 4 ? 0 - l.base : l.base);
   }
   for (const [account, base, of] of entry.p ?? []) {
     const [billed, paid, ...rest] = a[account] ?? [0, 0, 0, 0, 0];

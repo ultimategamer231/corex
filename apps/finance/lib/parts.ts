@@ -57,6 +57,24 @@ const hasRecords: Record<PartId, () => Promise<boolean>> = {
     const { supabase } = await getSession();
     return rows(await supabase.from("payroll_runs").select("id").limit(1)).length > 0;
   },
+  approvals: async () => {
+    const { supabase } = await getSession();
+    return rows(await supabase.from("expense_requests").select("id").limit(1)).length > 0;
+  },
+  kept_tax: async () => {
+    const { supabase } = await getSession();
+    return rows(await supabase.from("supplier_taxes").select("id").limit(1)).length > 0;
+  },
+  budgets: async () => {
+    const { supabase } = await getSession();
+    return rows(await supabase.from("budget_amounts").select("account_id").limit(1)).length > 0;
+  },
+  // It only shows what is written down elsewhere.
+  forecast: () => Promise.resolve(false),
+  spreading: async () => {
+    const { supabase } = await getSession();
+    return rows(await supabase.from("cost_spreads").select("id").limit(1)).length > 0;
+  },
 };
 
 /** What is not in the menu. */

@@ -5,6 +5,7 @@ import { attention } from "./attention";
 import { bank } from "./bank";
 import { closing } from "./closing";
 import { contacts } from "./contacts";
+import { approvals, budgets, costs, forecast, kept } from "./control";
 import { starting } from "./starting";
 import { app, buttons, lists, noPage, offlinePage, status } from "./common";
 import { days } from "./days";
@@ -31,19 +32,24 @@ import { taxes } from "./taxes";
 const english = {
   accounts,
   app,
+  approvals,
   attention,
   bank,
+  budgets,
   closing,
   starting,
   contacts,
+  costs,
   books,
   buttons,
   buying,
   days,
   device,
+  forecast,
   guest,
   history,
   home,
+  kept,
   lists,
   menu,
   money,

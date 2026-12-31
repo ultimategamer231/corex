@@ -1,5 +1,6 @@
 import {
   BookOpenText,
+  CalendarRange,
   ChartColumn,
   FileText,
   History,
@@ -12,6 +13,8 @@ import {
   Lock,
   ArrowLeftRight,
   SlidersHorizontal,
+  Target,
+  TrendingUp,
   Users,
   WalletMinimal,
 } from "lucide-react";
@@ -62,6 +65,9 @@ const PAGES = {
   paying: { href: "/paying", label: P.paying, icon: <Send />, roles: READERS },
   payroll: { href: "/payroll", label: P.payroll, icon: <WalletMinimal />, roles: READERS },
   taxes: { href: "/taxes", label: P.taxes, icon: <Percent />, roles: READERS },
+  budgets: { href: "/budgets", label: P.budgets, icon: <Target />, roles: READERS },
+  forecast: { href: "/forecast", label: P.forecast, icon: <TrendingUp />, roles: READERS },
+  spreading: { href: "/costs", label: P.spreading, icon: <CalendarRange />, roles: READERS },
   reports: { href: "/reports", label: P.reports, icon: <ChartColumn />, roles: READERS },
   settings: { href: "/settings", label: P.settings, icon: <SlidersHorizontal />, roles: MANAGER },
   journal: { href: "/journal", label: P.journal, icon: <BookOpenText />, roles: READERS },
@@ -76,7 +82,7 @@ const OWNER_MENU: Layout = [
   [null, ["home"]],
   [G.money, ["money", "accounts"]],
   [G.people, ["contacts", "invoices", "bills", "paying", "payroll"]],
-  [G.business, ["taxes", "reports", "closing"]],
+  [G.business, ["taxes", "budgets", "forecast", "reports", "closing"]],
   [null, ["settings"]],
 ];
 const MENUS: Record<View, Layout> = {
@@ -88,7 +94,10 @@ const MENUS: Record<View, Layout> = {
       G.daily,
       ["journal", "money", "invoices", "bills", "paying", "accounts", "contacts", "payroll"],
     ],
-    [G.books, ["chart", "taxes", "reports", "closing", "history"]],
+    [
+      G.books,
+      ["chart", "taxes", "spreading", "budgets", "forecast", "reports", "closing", "history"],
+    ],
     [null, ["settings"]],
   ],
 };

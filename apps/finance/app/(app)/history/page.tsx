@@ -13,7 +13,7 @@ import { Pages } from "@/components/pages";
 import { NothingYet } from "@/components/selling/list";
 import { State } from "@/components/state";
 import { Table, TableScroll, Td, Th } from "@/components/table";
-import { getShow } from "@/lib/business";
+import { getBusiness, getShow } from "@/lib/business";
 import { momentText } from "@/lib/closing";
 import { dayStart, isDay } from "@/lib/day-start";
 import { AREAS, isArea, tell } from "@/lib/history";
@@ -41,9 +41,10 @@ type Props = {
 /** The activity log in plain words, for the Owner and whoever checks the books (CORE-03). */
 export default async function HistoryPage({ searchParams }: Props) {
   const { supabase, member } = await requireRoles([...OWNER, "auditor"]);
-  const [params, show, { timezone }, pay, members] = await Promise.all([
+  const [params, show, { main_currency }, { timezone }, pay, members] = await Promise.all([
     searchParams,
     getShow(),
+    getBusiness(),
     getSettings(),
     supabase.rpc("may_read_pay").then(rows),
     supabase
@@ -98,6 +99,7 @@ export default async function HistoryPage({ searchParams }: Props) {
           reason: s.reason,
         },
         show,
+        main_currency,
       ),
     })),
   );

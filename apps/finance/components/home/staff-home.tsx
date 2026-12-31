@@ -1,5 +1,6 @@
 import { rows } from "@corex/product/queries";
 import Link from "next/link";
+import { LargeNote } from "@/components/money/large";
 import { StaffMoney } from "@/components/money/staff-money";
 import { Card, CardHead, MoreLink } from "@/components/card";
 import { numberLink } from "@/components/journal-table";
@@ -33,6 +34,7 @@ export async function StaffHomePage({ session }: { session: Session }) {
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
       <Quick sells={sells} />
+      <LargeNote />
       {held.length > 0 ? (
         <Card aria-labelledby="holding-title">
           <CardHead id="holding-title" title={W.holding} line>

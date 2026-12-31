@@ -13,6 +13,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Card } from "@/components/card";
 import { Filters } from "@/components/filters";
+import { LargeNote } from "@/components/money/large";
 import { PageHeader } from "@/components/page-head";
 import { Pages } from "@/components/pages";
 import { PendingEntries } from "@/components/pending";
@@ -134,7 +135,8 @@ export default async function MoneyPage({ searchParams }: Props) {
           </>
         }
       />
-      <div className="mb-5 empty:hidden">
+      <div className="mb-5 flex flex-col gap-3 empty:hidden">
+        <LargeNote />
         <PendingEntries />
       </div>
       {contactName ? (

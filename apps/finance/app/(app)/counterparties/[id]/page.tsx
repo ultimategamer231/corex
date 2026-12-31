@@ -16,6 +16,7 @@ import { ContactCard } from "@/components/contacts-view";
 import { Filters } from "@/components/filters";
 import { KeptNote } from "@/components/attention/kept";
 import { PageHeader } from "@/components/page-head";
+import { UsualTax } from "@/components/kept/usual";
 import { PayeeCard } from "@/components/paying/payee";
 import { ReportSheet } from "@/components/report-view";
 import { SendDialog } from "@/components/selling/send-dialog";
@@ -152,8 +153,9 @@ export default async function ContactPage({ params, searchParams }: Props) {
         ) : null}
         <ContactCard customer={customer} owes={owes} facts={facts} show={show} />
         {!customer && !isStaff ? (
-          <div className="max-w-3xl">
+          <div className="flex max-w-3xl flex-col gap-5">
             <PayeeCard who={{ contact: id }} name={contact.name} />
+            <UsualTax contact={id} />
           </div>
         ) : null}
         {credits.length > 0 ? (

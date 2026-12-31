@@ -318,6 +318,7 @@ export default async function PaymentRunPage({ params, searchParams }: Props) {
                       <span className="block text-sm text-muted">
                         <What item={i} show={show} />
                       </span>
+                      <KeptBack item={i} currency={run.currency} show={show} />
                       <span className="mt-1 block text-sm @2xl:hidden">{account}</span>
                     </Td>
                     <Td className="@max-2xl:hidden">{account}</Td>
@@ -464,6 +465,19 @@ function Account({ item: { payee_details: d } }: { item: RunItem }) {
       <span className="block text-sm text-muted">
         {[d.holder, d.company, d.branch].filter(Boolean).join(", ")}
       </span>
+    </span>
+  );
+}
+
+/** The tax that stays back from this supplier (FIN-99). */
+function KeptBack({ item, currency, show }: { item: RunItem; currency: string; show: Show }) {
+  const lines = item.lines.filter((l) => l.kept_minor > 0);
+  if (lines.length === 0) return null;
+  const names = [...new Set(lines.flatMap((l) => l.kept_taxes?.name ?? []))].join(", ");
+  const sum = lines.reduce((s, l) => s + l.kept_minor, 0);
+  return (
+    <span className="block text-sm text-muted">
+      {`${words.kept.back(names)}: ${show.money(sum, currency)}`}
     </span>
   );
 }

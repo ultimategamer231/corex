@@ -2,7 +2,7 @@
 
 import { SyncError } from "@corex/core/offline/server";
 import type { SyncResponse } from "@corex/core/offline/transport";
-import { ActionError, dbMessage } from "@/lib/action";
+import { ActionError } from "@/lib/action";
 import { saveEntry } from "@/lib/entries";
 import { getBusiness } from "@/lib/business";
 import { RECEIPT_FIELDS } from "@/lib/receipts";
@@ -27,11 +27,11 @@ export async function syncOutbox(form: FormData): Promise<SyncResponse> {
       const { country } = await getBusiness();
       const receipts = RECEIPT_FIELDS.flatMap((name) => files[name] ?? []);
       try {
-        const { error } = await saveEntry(supabase, d, {
+        // Also a large expense that waits for a second person has arrived (FIN-52).
+        await saveEntry(supabase, d, {
           country,
           files: () => uploadReceipts(receipts, d.id, member.userId),
         });
-        if (error) throw new SyncError(dbMessage(error));
       } catch (error) {
         if (error instanceof ActionError) throw new SyncError(error.message);
         throw error;

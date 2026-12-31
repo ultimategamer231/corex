@@ -1231,6 +1231,30 @@ To change it: this rule is in the Finance database only. School, Hospital, Churc
 
 **FINANCE-158. The journal and the list of money never name who got an advance.** They say "advance or loan". Only people who may see salaries see the name.
 
+**FINANCE-159. Only the Owner sets the limit for large expenses, and there is none at the start.** Above it, an Owner or Admin who did not ask has to agree. The Owner can allow accountants to agree too. A business with one person agrees alone, and the page says so.
+
+**FINANCE-160. An expense in parts counts as one.** Parts on the same day to the same supplier, or by the same person for the same category, are added up. The limit also counts for a line of the bank, a payment to a supplier, a refund, an advance, and what a phone wrote down without internet. Money in another currency counts at whichever makes it largest, the typed rate or a saved one of the last 30 days, so a false rate cannot make an expense look small.
+
+**FINANCE-161. When somebody agrees, it is booked at once, on the day that was asked for.** If that month was closed since then, it gets the date of today, and the page says so before. Money that goes out through a payment run is not asked twice: two people agreed to it already.
+
+**FINANCE-162. Tax kept back from a supplier starts when you pay, not when the bill comes.** The bill is then paid in full, the supplier gets the rest, and you owe the tax to the tax office. A supplier can have a usual tax, so nobody forgets it.
+
+**FINANCE-163. The kinds of tax kept back in Liberia are offered, and none of them counts before you add it.** They come from one public source, looked up on 30 December 2026. No last day was found, so the system asks for it. The demo uses day 15 as an example.
+
+**FINANCE-164. Tax kept back is handed over as a whole month.** One payment for each kind of tax, so the list for the tax office and the payment always agree.
+
+**FINANCE-165. A cost for several months counts its part on the first day of each month.** Only for profit on invoices: when you count money as it is paid, the whole cost stays on the day you paid. What is left can be ended early, with a reason.
+
+**FINANCE-166. A cost without a bill yet can count now, and goes back by itself on the first day of the next month.** Then the real bill takes its place, and nothing counts twice.
+
+**FINANCE-167. A budget can be changed at any time.** It is a plan and books nothing. It can start from the year before, a little more or less, and categories that already have a plan stay as they are.
+
+**FINANCE-168. The forecast leaves late invoices out until you say after how many days they are usually paid.** Next salaries are taken as high as the last ones. Money that staff hold is not counted.
+
+**FINANCE-169. "Sales tax" in the menu is now "Taxes".** It holds the sales tax and the tax kept back from suppliers.
+
+**FINANCE-170. All of this belongs to the package Business.** A client with Basic does not see it. If they had it before, they can still read it.
+
 ## What Claude always leaves to you
 
 - Spending money

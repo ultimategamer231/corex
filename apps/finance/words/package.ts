@@ -27,6 +27,20 @@ export const packages = {
       about: "Paying many bills and salaries at once, approved by a second person",
     },
     payroll: { name: "Payroll", about: "Salaries, payslips, and approving before paying" },
+    approvals: {
+      name: "Large expenses",
+      about: "Above an amount you set, a second person has to agree",
+    },
+    kept_tax: {
+      name: "Tax kept back from suppliers",
+      about: "Keeping back tax when you pay a supplier, and the list for the tax office",
+    },
+    budgets: { name: "Budgets", about: "A plan for each category and month, beside what happened" },
+    forecast: { name: "Forecast", about: "Your money in the next 30, 60 and 90 days" },
+    spreading: {
+      name: "Costs over time",
+      about: "Spreading a cost over months, and counting a cost before its bill comes",
+    },
   },
   on: "In use",
   hidden: "Hidden",

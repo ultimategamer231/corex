@@ -5,7 +5,11 @@ import { showFor } from "./show";
 const show = showFor("LR");
 const id = "11111111-1111-4111-8111-111111111111";
 const row = (r: Partial<HistoryRow> & Pick<HistoryRow, "table_name">) =>
-  tell({ action: "update", record_id: id, before: null, after: null, reason: null, ...r }, show);
+  tell(
+    { action: "update", record_id: id, before: null, after: null, reason: null, ...r },
+    show,
+    "USD",
+  );
 
 describe("the history in words", () => {
   it("says what a new record is, and where it is", () => {

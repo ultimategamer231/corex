@@ -28,6 +28,7 @@ import {
   similarBill,
   waitsForMoney,
 } from "@/lib/buying";
+import { canSpread, spreadHref, spreadsOf } from "@/lib/costs";
 import { signedFiles } from "@/lib/files";
 import { getSettings } from "@/lib/org";
 import { pageFrom, pageOf } from "@/lib/pages";
@@ -67,7 +68,7 @@ export default async function BillPage({ params, searchParams }: Props) {
     supabase
       .from("bill_allocations")
       .select(
-        "id, amount_minor, allocated_on, payment_id, credit_id, note_id, supplier_payments(number), supplier_notes(id, number, reason, total_minor)",
+        "id, amount_minor, allocated_on, payment_id, credit_id, note_id, tax_kept_id, supplier_payments(number), supplier_notes(id, number, reason, total_minor), supplier_taxes(name, payment_id)",
       )
       .eq("bill_id", id)
       .eq("status", "posted")
@@ -92,6 +93,10 @@ export default async function BillPage({ params, searchParams }: Props) {
           .maybeSingle()
           .then(rows)
       : null,
+  ]);
+  const [spreadable, spreads] = await Promise.all([
+    office && !draft && bill.status !== "void" && canSpread(supabase, "bill", id),
+    isStaff ? [] : spreadsOf(supabase, id),
   ]);
   const held = waits && !isStaff ? await runHolding(supabase, { bill: id }) : null;
   const versions = draft ? await loadVersions(supabase, id, show) : [];
@@ -120,6 +125,12 @@ export default async function BillPage({ params, searchParams }: Props) {
       ) : null,
     ],
     [W.notes, bill.notes],
+    ...spreads.map((s): [string, React.ReactNode] => [
+      words.costs.title,
+      <Link key={s.id} className={link} href={`/costs/${s.id}`}>
+        {s.name}
+      </Link>,
+    ]),
   ];
   return (
     <>
@@ -264,7 +275,9 @@ export default async function BillPage({ params, searchParams }: Props) {
                               ? W.paidOn(day)
                               : a.note_id
                                 ? W.creditedOn(day)
-                                : W.usedOn(day)}
+                                : a.supplier_taxes
+                                  ? words.kept.back(a.supplier_taxes.name)
+                                  : W.usedOn(day)}
                           </span>
                           <span className="font-semibold tabular-nums">
                             {money(a.amount_minor)}
@@ -285,7 +298,8 @@ export default async function BillPage({ params, searchParams }: Props) {
                               .join(": ")}
                           </p>
                         ) : null}
-                        {office && !a.payment_id ? (
+                        {a.supplier_taxes ? <p className="text-sm text-muted">{day}</p> : null}
+                        {office && !a.payment_id && !a.supplier_taxes ? (
                           <div className="mt-1.5">
                             <ConfirmAction
                               action={cancelBuying}
@@ -342,6 +356,14 @@ export default async function BillPage({ params, searchParams }: Props) {
                     {words.repeating.repeat}
                   </WriteLink>
                 )}
+                {spreadable ? (
+                  <WriteLink
+                    href={spreadHref("bill", id)}
+                    className={buttonVariants({ variant: "secondary", size: "sm" })}
+                  >
+                    {words.costs.button}
+                  </WriteLink>
+                ) : null}
                 {allocations.length === 0 && !bill.starting_id ? (
                   <ConfirmAction
                     action={cancelBuying}

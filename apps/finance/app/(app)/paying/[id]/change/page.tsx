@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/page-head";
 import { RunForm } from "@/components/paying/run-form";
 import { getShow } from "@/lib/business";
 import { loadCategories } from "@/lib/finance";
+import { offeredTaxes } from "@/lib/kept";
 import { loadFormBasics } from "@/lib/money-forms";
 import { loadPayable, loadRun, requirePaying } from "@/lib/paying";
 import { words } from "@/words";
@@ -25,11 +26,12 @@ export default async function ChangeRunPage({ params }: { params: Promise<{ id: 
     run.items.some((i) => i.state !== "open")
   )
     redirect(`/paying/${id}`);
-  const [basics, show, payable, categories] = await Promise.all([
+  const [basics, show, payable, categories, taxes] = await Promise.all([
     loadFormBasics(),
     getShow(),
     loadPayable(supabase, { currency: run.currency, type: run.accounts.type }, run),
     loadCategories(supabase),
+    offeredTaxes(supabase),
   ]);
   const costs = categories.filter(
     (c) => (c.type === "cost" && c.active) || c.id === run.category_id,
@@ -58,8 +60,10 @@ export default async function ChangeRunPage({ params }: { params: Promise<{ id: 
         costs={costs.map(({ id: c, name }) => ({ id: c, name }))}
         category={run.category_id ?? costs.find((c) => c.key === "salaries")?.id ?? ""}
         {...payable}
+        taxes={taxes}
+        keeps={lines.some((l) => l.kept_tax_id !== null)}
         chosen={Object.fromEntries(
-          lines.flatMap((l) => (l.bill_id ? [[l.bill_id, l.amount_minor]] : [])),
+          lines.flatMap((l) => (l.bill_id ? [[l.bill_id, l.amount_minor + l.kept_minor]] : [])),
         )}
         slips={lines.flatMap((l) => l.payslip_id ?? [])}
       />

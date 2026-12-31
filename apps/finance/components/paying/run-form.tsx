@@ -13,12 +13,14 @@ import { LocalPages, useLocalPages } from "@/components/local-pages";
 import { type Choice, options } from "@/components/money/options";
 import { Table, TableScroll, Td, Th } from "@/components/table";
 import { forInput, minorOf } from "@/lib/amounts";
+import { type KeptRule, keptPart } from "@/lib/kept-part";
 import { PAGE_ROWS } from "@/lib/pages";
 import type { Payable, PayableBill, PayableSalary } from "@/lib/paying";
 import { showFor } from "@/lib/show";
 import { words } from "@/words";
 
 const W = words.paying;
+const K = words.kept;
 const BOX = "size-5 shrink-0 accent-primary";
 
 /** Which bills and salaries one run pays. Choices stay when somebody turns a page of a list. */
@@ -35,6 +37,8 @@ export function RunForm({
   salaries,
   chosen,
   slips,
+  taxes = [],
+  keeps = true,
 }: {
   id: string;
   /** The version that is being changed. */
@@ -50,6 +54,9 @@ export function RunForm({
   /** Bills with the amount to pay, in the smallest unit. */
   chosen: Record<string, number>;
   slips: string[];
+  /** The kinds of tax that are kept back from suppliers, and whether this run does it. */
+  taxes?: KeptRule[];
+  keeps?: boolean;
 }) {
   const { currency } = account;
   const show = useMemo(() => showFor(country), [country]);
@@ -58,6 +65,7 @@ export function RunForm({
   const [parts, setParts] = useState<Record<string, string>>(() =>
     Object.fromEntries(Object.entries(chosen).map(([b, minor]) => [b, typed(minor)])),
   );
+  const [keep, setKeep] = useState(keeps);
   const [people, setPeople] = useState(() => new Set(slips));
   const billPages = useLocalPages(bills.length);
   const salaryPages = useLocalPages(salaries.length);
@@ -69,14 +77,25 @@ export function RunForm({
     amount: text,
     minor: minorOf(text, currency, country) ?? 0,
   }));
+  // What stays back of a bill, when the supplier has a usual tax (FIN-99).
+  const ruleOf = (b: PayableBill) => (keep ? taxes.find((t) => t.id === b.kept) : undefined);
+  const backOf = (b: PayableBill) => {
+    const rule = ruleOf(b);
+    const minor = minorOf(parts[b.id] ?? "", currency, country);
+    return rule && minor ? keptPart(rule, b, minor).tax : 0;
+  };
+  const back = bills.reduce((sum, b) => sum + backOf(b), 0);
   const paidOut = salaries.filter((s) => people.has(s.id));
   const total =
-    amounts.reduce((sum, a) => sum + a.minor, 0) + paidOut.reduce((sum, s) => sum + s.open, 0);
+    amounts.reduce((sum, a) => sum + a.minor, 0) -
+    back +
+    paidOut.reduce((sum, s) => sum + s.open, 0);
   const count = amounts.length + paidOut.length;
   const uses = [
     ...bills.flatMap((b) => {
       const amount = parts[b.id];
-      return amount === undefined ? [] : [{ bill: b.id, amount }];
+      const tax = ruleOf(b)?.id;
+      return amount === undefined ? [] : [{ bill: b.id, amount, ...(tax ? { tax } : {}) }];
     }),
     ...paidOut.map((s) => ({ payslip: s.id })),
   ];
@@ -101,6 +120,20 @@ export function RunForm({
         <FormField name="note" label={W.note} hint={W.noteHint}>
           <Input maxLength={300} autoComplete="off" defaultValue={note} />
         </FormField>
+        {bills.some((b) => taxes.some((t) => t.id === b.kept)) ? (
+          <div className="sm:col-span-2">
+            <label className="flex min-h-11 items-center gap-3">
+              <input
+                type="checkbox"
+                className={BOX}
+                checked={keep}
+                onChange={(e) => setKeep(e.target.checked)}
+              />
+              {K.inRun}
+            </label>
+            <p className="text-sm text-muted">{K.inRunAbout}</p>
+          </div>
+        ) : null}
         {paidOut.some((s) => s.old) ? (
           <FormField name="category" label={W.category} required>
             <Select defaultValue={category}>
@@ -198,6 +231,11 @@ export function RunForm({
                               setParts((now) => ({ ...now, [b.id]: e.target.value }))
                             }
                           />
+                          {!wrong && backOf(b) > 0 ? (
+                            <span className="mt-0.5 block text-sm text-muted">
+                              {K.less(show.money(backOf(b), currency))}
+                            </span>
+                          ) : null}
                           {wrong ? (
                             <span id={`wrong-${b.id}`} className="block text-sm text-danger">
                               {wrong}

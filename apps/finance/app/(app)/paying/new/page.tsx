@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/page-head";
 import { RunForm } from "@/components/paying/run-form";
 import { NothingYet } from "@/components/selling/list";
 import { loadAccounts, loadCategories } from "@/lib/finance";
+import { offeredTaxes } from "@/lib/kept";
 import { loadFormBasics } from "@/lib/money-forms";
 import { loadPayable, requirePaying } from "@/lib/paying";
 import { words } from "@/words";
@@ -56,10 +57,11 @@ export default async function NewRunPage({ searchParams }: Props) {
         )}
       </>
     );
-  const [basics, payable, categories] = await Promise.all([
+  const [basics, payable, categories, taxes] = await Promise.all([
     loadFormBasics(),
     loadPayable(supabase, from),
     loadCategories(supabase),
+    offeredTaxes(supabase),
   ]);
   const costs = categories.filter((c) => c.type === "cost" && c.active);
   const chosen = Object.fromEntries(
@@ -76,6 +78,7 @@ export default async function NewRunPage({ searchParams }: Props) {
         costs={costs.map(({ id, name }) => ({ id, name }))}
         category={costs.find((c) => c.key === "salaries")?.id ?? ""}
         {...payable}
+        taxes={taxes}
         chosen={chosen}
         slips={payable.salaries
           .filter((s) => s.payroll === payroll && s.ready === "yes")

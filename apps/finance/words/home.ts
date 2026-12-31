@@ -88,6 +88,10 @@ export const home = {
   lateDues: "Tax and social security of salaries is late",
   soonDues: "Tax and social security of salaries is due within 7 days",
   duesAbout: (amount: string) => `${amount} to pay.`,
+  lateKept: "Tax kept back from suppliers is late",
+  soonKept: "Tax kept back from suppliers is due within 7 days",
+  keptAbout: (amount: string) => `${amount} for the tax office.`,
+  expensesAbout: "Nothing is booked before you agree.",
   soonBills: (n: number) =>
     n === 1 ? "1 bill to pay in the next 7 days" : `${n} bills to pay in the next 7 days`,
   soonBillsAbout: (amount: string) => `${amount} together.`,

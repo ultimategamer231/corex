@@ -493,7 +493,7 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "/transactions",
         "Money in and out",
         "Write down a payment",
-        "Choose what it was for and the books are kept for you. An entry can be cancelled with a reason, never deleted.",
+        "Choose what it was for and the books are kept for you. A large expense waits here until you agree to it.",
       ),
       stop(
         "/invoices",
@@ -505,13 +505,13 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "/paying",
         "Paying bills",
         "One prepares, another approves",
-        "The accountant has a list of payments ready for you. Look at who gets what, then approve it or send it back.",
+        "The accountant has a list of payments ready for you. Look at who gets what, then approve it or send it back. Salaries work the same way.",
       ),
       stop(
-        "/payroll",
-        "Payroll",
-        "Salaries and payslips",
-        "The accountant prepares the month. You check it and approve it before anybody is paid.",
+        "/forecast",
+        "Forecast",
+        "See trouble before it comes",
+        "Open invoices, bills, salaries and taxes, day by day for up to 90 days. It names the day the money runs low.",
       ),
       stop(
         "/reports",
@@ -541,9 +541,9 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
       ),
       stop(
         "/taxes",
-        "Sales tax",
+        "Taxes",
         "From the invoice to the tax office",
-        "The system adds up what was collected and what was paid. You file the return and record the payment.",
+        "The system adds up the tax of sales, and what you kept back from suppliers. You file the return and record the payment.",
       ),
       stop(
         "/closing",

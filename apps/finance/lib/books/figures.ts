@@ -156,6 +156,7 @@ export function figures(shelf: Shelf) {
       rates: d[4],
       salaries_billed: d[5],
       salaries_paid: d[6],
+      spread: d[7],
     };
   }
 

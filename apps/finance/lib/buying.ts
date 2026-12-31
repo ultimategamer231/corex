@@ -78,7 +78,7 @@ export async function loadOpenBills(db: FinanceDb, contact: string) {
   return selectAll((from, to) =>
     db
       .from("open_bills")
-      .select("id, number, currency, due_date, open_minor")
+      .select("id, number, currency, due_date, open_minor, total_minor, tax_minor")
       .eq("contact_id", contact)
       .order("due_date")
       .order("bill_date")

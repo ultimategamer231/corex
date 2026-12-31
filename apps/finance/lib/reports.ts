@@ -243,6 +243,7 @@ async function profit(c: Context): Promise<Sheet> {
                     [W.why.salariesPaid, -difference.salaries_paid],
                   ] as [string, number][])
                 : []),
+              ...(difference.spread ? [[W.why.spread, difference.spread] as [string, number]] : []),
               ...(difference.rates ? [[W.why.rates, -difference.rates] as [string, number]] : []),
               [W.why.paid, difference.paid + leftOut, true],
             ] as [string, number, boolean?][],

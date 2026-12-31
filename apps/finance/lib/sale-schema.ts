@@ -148,6 +148,8 @@ export const paymentSchema = z.object({
   /** The currency of the invoices, when the money came in another one. */
   other: z.string().optional(),
   keep: z.string().optional(),
+  /** The tax to keep back from a supplier (FIN-99). */
+  tax: z.union([z.literal("").transform(() => undefined), z.uuid()]).optional(),
   fx_rate: rateText,
   fx_divides: rateDivides,
 });

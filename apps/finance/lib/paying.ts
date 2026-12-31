@@ -70,7 +70,7 @@ export async function loadRun(db: FinanceDb, id: string) {
       db
         .from("payment_run_items")
         .select(
-          "id, line_no, contact_id, employee_id, amount_minor, paid_minor, state, settled_on, reference, reason, entry_id, counterparties(name), employees(first_name, last_name), payee_details(kind, company, branch, holder, number), payment_run_lines(id, line_no, amount_minor, state, bill_id, payslip_id, bills(number), payslips(payroll_runs(period_month)))",
+          "id, line_no, contact_id, employee_id, amount_minor, paid_minor, state, settled_on, reference, reason, entry_id, counterparties(name), employees(first_name, last_name), payee_details(kind, company, branch, holder, number), payment_run_lines(id, line_no, amount_minor, kept_tax_id, kept_minor, kept_taxes(name), state, bill_id, payslip_id, bills(number), payslips(payroll_runs(period_month)))",
           { count: "exact" },
         )
         .eq("run_id", id)
@@ -107,7 +107,14 @@ export type Payable = {
   open: number;
   ready: "yes" | "waits" | "no";
 };
-export type PayableBill = Payable & { name: string; due: string | null };
+export type PayableBill = Payable & {
+  name: string;
+  due: string | null;
+  total: number;
+  tax: number;
+  /** The tax that is usually kept back from this supplier, or is kept back in this run. */
+  kept: string | null;
+};
 export type PayableSalary = Payable & {
   month: string;
   payroll: string;
@@ -164,6 +171,9 @@ export async function loadPayable(
       whoHref: `/counterparties/${b.contact_id}?side=supplier`,
       due: b.due_date,
       open: Number(b.open_minor),
+      total: Number(b.total_minor),
+      tax: Number(b.tax_minor),
+      kept: b.kept_tax_id,
       ready: ready(b),
     })),
     salaries: salaries.map((s): PayableSalary => ({
@@ -184,7 +194,7 @@ export async function loadPayable(
   const own = billIds.length
     ? await db
         .from("bills")
-        .select("id, due_date, total_minor, paid_minor, credited_minor")
+        .select("id, due_date, total_minor, tax_minor, paid_minor, credited_minor")
         .in("id", billIds.slice(0, 500))
         .limit(500)
         .then(rows)
@@ -199,7 +209,10 @@ export async function loadPayable(
         name: billName(l.bills?.number ?? null),
         whoHref: `/counterparties/${l.item.contact_id}?side=supplier`,
         due: b?.due_date ?? null,
-        open: b ? b.total_minor - b.paid_minor - b.credited_minor : l.amount_minor,
+        open: b ? b.total_minor - b.paid_minor - b.credited_minor : l.amount_minor + l.kept_minor,
+        total: b?.total_minor ?? 0,
+        tax: b?.tax_minor ?? 0,
+        kept: l.kept_tax_id,
       });
     } else if (l.payslip_id)
       found.salaries.unshift({

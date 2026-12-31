@@ -46,11 +46,11 @@ test("a figure opens the entries that make it, down to the document", async ({ p
 
   // An invoice that nobody paid counts when it is sent, and not when it is paid.
   await open(page, `/reports/profit?${time}&basis=billed`);
-  const billed = await cents(page, /^(Profit|Loss) /);
+  const billed = await cents(page, /^All sales/);
   await page.getByLabel("Count an invoice").selectOption("paid");
   await expect(page).toHaveURL(/basis=paid/);
   await expect(page.getByText("Why this differs from the profit on invoices")).toBeVisible();
-  expect(await cents(page, /^(Profit|Loss) /)).toBeLessThan(billed);
+  expect(await cents(page, /^All sales/)).toBeLessThan(billed);
 
   // The files come from the same choices.
   for (const [name, type] of [

@@ -6,6 +6,7 @@ import { DEMOS } from "@corex/core/demo";
 import { randomUUID } from "node:crypto";
 import { seedBank } from "./finance-bank.ts";
 import { seedClosing } from "./finance-closing.ts";
+import { seedKeptTax, seedPlans } from "./finance-control.ts";
 import { seedPaying } from "./finance-paying.ts";
 import { seedPayroll } from "./finance-payroll.ts";
 import { seedBuying } from "./finance-buying.ts";
@@ -518,6 +519,7 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
     cat,
   });
   const month = (back: number) => ({ from: monthStart(back), to: monthEnd(monthStart(back)) });
+  await seedKeptTax(ctx, { accountant, vendors, bank: accounts.bank, cat, insured: month(5) });
   await seedBank(ctx, {
     accountant,
     bank: accounts.bank,
@@ -527,6 +529,13 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
     months: [month(3), month(2), month(1)],
   });
   await seedClosing(ctx, { accountant, cat, months: [month(3), month(2)] });
+  await seedPlans(ctx, {
+    owner,
+    accountant,
+    bank: accounts.bank,
+    cat,
+    year: { from: month(12).from, to: month(1).to },
+  });
 
   // Both sides of every entry are checked now, so the rebuild can go on changing tables.
   await tx.unsafe("set constraints all immediate");

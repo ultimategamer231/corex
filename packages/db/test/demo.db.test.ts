@@ -564,7 +564,13 @@ describe("finance demo seed", () => {
            join ${f}.chart_accounts c on c.id = l.account_id where c.key = 'suppliers') as same`,
     );
     expect(owe?.same).toBe(true);
-    expect(await count(`${f}.bills`)).toBe(18);
+    expect(await count(`${f}.bills`)).toBe(22);
+    // One large expense waits for the Owner, one tax is still to hand over, half the insurance has counted.
+    expect(await count(`${f}.expense_requests where state = 'waiting'`)).toBe(1);
+    expect(await count(`${f}.kept_tax_months where open_minor > 0`)).toBeGreaterThan(0);
+    expect(await count(`${f}.kept_tax_months where due_on < ${f}.business_today()`)).toBe(0);
+    expect(await count(`${f}.cost_spread_steps where state = 'booked'`)).toBe(6);
+    expect(await count(`${f}.budget_amounts`)).toBeGreaterThan(100);
     expect(await count(`${f}.open_bills where due_date = ${f}.business_today() + 1`)).toBe(1);
     expect(await count(`${f}.open_bills where due_date < ${f}.business_today()`)).toBe(2);
     expect(await count(`${f}.repeating`)).toBe(3);
@@ -594,9 +600,12 @@ describe("finance demo seed", () => {
           const [n] = await then.unsafe(
             `select (select count(*)::int from ${f}.open_bills where due_date = ${f}.business_today() + 1) as due,
               (select count(*)::int from ${f}.open_bills where due_date < ${f}.business_today()) as late,
-              (select count(*)::int from ${f}.repeating where problem is not null) as stuck`,
+              (select count(*)::int from ${f}.repeating where problem is not null) as stuck,
+              (select count(*)::int from ${f}.expense_requests where state = 'waiting') as asked,
+              (select count(*)::int from ${f}.kept_tax_months where due_on < ${f}.business_today()) as kept,
+              (select count(*)::int from ${f}.account_balances where balance_minor < 0) as negative`,
           );
-          expect(n, date).toEqual({ due: 1, late: 2, stuck: 0 });
+          expect(n, date).toEqual({ due: 1, late: 2, stuck: 0, asked: 1, kept: 0, negative: 0 });
         } finally {
           await then.end();
         }

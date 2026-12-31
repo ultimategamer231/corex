@@ -90,7 +90,7 @@ const runSchema = z.object({
     z
       .array(
         z.union([
-          z.object({ bill: z.uuid(), amount: z.string().max(40) }),
+          z.object({ bill: z.uuid(), amount: z.string().max(40), tax: z.uuid().optional() }),
           z.object({ payslip: z.uuid() }),
         ]),
       )
@@ -108,7 +108,7 @@ export async function saveRun(_p: FormState, form: FormData): Promise<FormState>
       const currency = await currencyOf(supabase, d.account, "account");
       const uses = d.uses.map((u) =>
         "bill" in u
-          ? { bill: u.bill, amount: amountIn("uses", u.amount, currency, country) }
+          ? { ...u, amount: amountIn("uses", u.amount, currency, country) }
           : { payslip: u.payslip },
       );
       // The form asks for a category only for a payroll that is not in the books yet.

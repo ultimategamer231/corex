@@ -4,8 +4,10 @@ import { createHash } from "node:crypto";
 import { rows } from "@corex/product/queries";
 import type { Json } from "@corex/db/types/finance";
 import { words } from "@/words";
+import { must } from "./action";
 import { rateArgs } from "./rates";
 import type { Entry, Move } from "./schemas";
+import { spend } from "./spend";
 import type { FinanceDb } from "./supabase";
 import { amountIn, entryAmounts, FieldError } from "./typed";
 
@@ -53,6 +55,7 @@ export async function contactOf(
 
 type Correction = { oldId: string; reason: string; kept: string[] };
 
+/** "booked", or what became of a large expense that needs a second person (FIN-52). */
 export async function saveEntry(
   db: FinanceDb,
   d: Entry,
@@ -65,44 +68,56 @@ export async function saveEntry(
     /** Stores the photos, once everything else is right. */ files: () => Promise<string[]>;
     corrects?: Correction;
   },
-) {
+): Promise<string> {
   const currency = await currencyOf(db, d.account_id);
   const { amount, parts } = entryAmounts(d, currency, country);
   const kind = d.type === "income" ? "in" : "out";
   const contact = await contactOf(db, d);
   const fileIds = await files();
-  if (corrects)
-    return db.rpc("correct_money", {
-      p_old_id: corrects.oldId,
-      p_reason: corrects.reason,
-      p_new: {
-        id: d.id,
-        kind,
-        date: d.date,
-        account: d.account_id,
-        amount,
-        parts,
-        contact: contact ?? null,
-        memo: d.memo,
-        reference: d.reference,
-        rate: d.fx_rate,
-        divides: d.fx_divides,
-        files: [...corrects.kept, ...fileIds],
-      } satisfies Json,
+  const entry = {
+    kind,
+    date: d.date,
+    account: d.account_id,
+    amount,
+    parts,
+    contact: contact ?? null,
+    memo: d.memo,
+    reference: d.reference,
+    rate: d.fx_rate,
+    divides: d.fx_divides,
+    files: [...(corrects?.kept ?? []), ...fileIds],
+  } satisfies Json;
+  if (kind === "out")
+    return spend(db, d.id, {
+      ...entry,
+      what: "money",
+      ...(corrects ? { replaces: corrects.oldId, reason: corrects.reason } : {}),
     });
-  return db.rpc("record_money", {
-    p_id: d.id,
-    p_kind: kind,
-    p_date: d.date,
-    p_account_id: d.account_id,
-    p_amount_minor: amount,
-    p_parts: parts,
-    p_contact_id: contact,
-    p_memo: d.memo ?? undefined,
-    p_reference: d.reference ?? undefined,
-    p_file_ids: fileIds.length > 0 ? fileIds : undefined,
-    ...rateArgs(d),
-  });
+  if (corrects)
+    must(
+      await db.rpc("correct_money", {
+        p_old_id: corrects.oldId,
+        p_reason: corrects.reason,
+        p_new: { ...entry, id: d.id },
+      }),
+    );
+  else
+    must(
+      await db.rpc("record_money", {
+        p_id: d.id,
+        p_kind: kind,
+        p_date: d.date,
+        p_account_id: d.account_id,
+        p_amount_minor: amount,
+        p_parts: parts,
+        p_contact_id: contact,
+        p_memo: d.memo ?? undefined,
+        p_reference: d.reference ?? undefined,
+        p_file_ids: fileIds.length > 0 ? fileIds : undefined,
+        ...rateArgs(d),
+      }),
+    );
+  return "booked";
 }
 
 export async function saveMove(

@@ -27,9 +27,16 @@ Use the demo, or a client's system before the first entry. Say yes or no, and wr
 - [ ] Tax that may not be claimed back is set that way.
 - [ ] The return is due every month, quarter or year, as set.
 - [ ] The currency of the return and the exchange rate for it are right.
-- [ ] Take one finished period. Add up the invoices and bills by hand. The page "Sales tax" shows the same.
+- [ ] Take one finished period. Add up the invoices and bills by hand. The page "Taxes" shows the same.
 - [ ] If more was paid than collected: it may be carried to the next return, or asked back.
 - [ ] A deposit has no tax until its invoice is written. Is that right here?
+
+**Tax kept back from suppliers (5 minutes)**
+
+- [ ] Open Settings, Tax kept back from suppliers. Which kinds must this business keep back, and is each percentage right? Nothing is kept back before somebody saved it there.
+- [ ] Is it counted on the amount without sales tax, or on everything? Is there a smallest amount below which nothing is kept back?
+- [ ] By which day must it be handed over, and is the Excel list what the office asks for?
+- [ ] Pay one bill with it. The supplier gets the rest, the bill is paid, and the PDF for the supplier shows what they need.
 
 **Payroll (15 minutes)**
 
@@ -49,6 +56,7 @@ Use the demo, or a client's system before the first entry. Say yes or no, and wr
 
 - [ ] Bring in a real bank statement of one month. The difference is zero, or each difference has a reason.
 - [ ] Close one finished month. The page "Month end" lists what an accountant here checks before closing. Write down what is missing.
+- [ ] A cost for a whole year, such as insurance, may count a part in each month. Open Costs over time and look at one of them in the journal.
 - [ ] A mistake in a closed month is corrected in the open one. Is that right here, also for a tax return that was handed in?
 - [ ] The business may close its year by itself, or an outside accountant has to write the last entries. Both work: the Owner approves year-end entries.
 - [ ] The books may be kept on a computer, and for how many years. Take out the journal as an Excel file and see if the tax office would accept it.
@@ -62,6 +70,7 @@ What was found on 30 December 2026. None of it is certain enough to file with.
 - [ ] **The day a return is due.** No official source was found.
 - [ ] **Electronic invoices and devices.** They are being given to selected businesses. Ask the Liberia Revenue Authority whether this client must have one.
 - [ ] **Two currencies.** Which rate counts for the return, of which bank, on which day?
+- [ ] **Tax kept back from suppliers.** Found: 10% on services and rent of homes, 15% on interest, royalties and rent paid abroad, 20% on services from abroad. No last day, no smallest amount and no exception was found.
 - [ ] **Income tax and social security** with the tables of the year, when the salary is in US dollars.
 
 ## Another country

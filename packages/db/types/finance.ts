@@ -564,6 +564,7 @@ export type Database = {
           note_id: string | null;
           payment_id: string | null;
           status: string;
+          tax_kept_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -578,6 +579,7 @@ export type Database = {
           note_id?: string | null;
           payment_id?: string | null;
           status?: string;
+          tax_kept_id?: string | null;
         };
         Update: {
           allocated_on?: string;
@@ -591,6 +593,7 @@ export type Database = {
           note_id?: string | null;
           payment_id?: string | null;
           status?: string;
+          tax_kept_id?: string | null;
         };
         Relationships: [
           {
@@ -633,6 +636,13 @@ export type Database = {
             columns: ["payment_id"];
             isOneToOne: false;
             referencedRelation: "supplier_payments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bill_allocations_tax_kept_id_fkey";
+            columns: ["tax_kept_id"];
+            isOneToOne: false;
+            referencedRelation: "supplier_taxes";
             referencedColumns: ["id"];
           },
         ];
@@ -943,6 +953,42 @@ export type Database = {
           },
         ];
       };
+      budget_amounts: {
+        Row: {
+          account_id: string;
+          amount_minor: number;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          month: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          amount_minor: number;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          month: string;
+        };
+        Update: {
+          account_id?: string;
+          amount_minor?: number;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          month?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "budget_amounts_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "chart_accounts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       business: {
         Row: {
           accountant_approves: boolean;
@@ -950,9 +996,12 @@ export type Database = {
           country: string;
           created_at: string;
           created_by: string | null;
+          expense_limit_minor: number | null;
           id: boolean;
           kind: string;
+          late_days: number | null;
           link_days: number;
+          low_money_minor: number;
           main_currency: string;
           one_person: boolean;
           pay_days: number;
@@ -969,9 +1018,12 @@ export type Database = {
           country: string;
           created_at?: string;
           created_by?: string | null;
+          expense_limit_minor?: number | null;
           id?: boolean;
           kind: string;
+          late_days?: number | null;
           link_days?: number;
+          low_money_minor?: number;
           main_currency: string;
           one_person?: boolean;
           pay_days?: number;
@@ -987,9 +1039,12 @@ export type Database = {
           country?: string;
           created_at?: string;
           created_by?: string | null;
+          expense_limit_minor?: number | null;
           id?: boolean;
           kind?: string;
+          late_days?: number | null;
           link_days?: number;
+          low_money_minor?: number;
           main_currency?: string;
           one_person?: boolean;
           pay_days?: number;
@@ -1261,6 +1316,128 @@ export type Database = {
           },
         ];
       };
+      cost_spread_steps: {
+        Row: {
+          amount_minor: number;
+          entry_id: string | null;
+          id: string;
+          month: string;
+          n: number;
+          spread_id: string;
+          state: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          entry_id?: string | null;
+          id?: string;
+          month: string;
+          n: number;
+          spread_id: string;
+          state?: string;
+        };
+        Update: {
+          amount_minor?: number;
+          entry_id?: string | null;
+          id?: string;
+          month?: string;
+          n?: number;
+          spread_id?: string;
+          state?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cost_spread_steps_entry_id_fkey";
+            columns: ["entry_id"];
+            isOneToOne: false;
+            referencedRelation: "journal_entries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cost_spread_steps_spread_id_fkey";
+            columns: ["spread_id"];
+            isOneToOne: false;
+            referencedRelation: "cost_spreads";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      cost_spreads: {
+        Row: {
+          account_id: string;
+          amount_minor: number;
+          booked_on: string;
+          contact_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          created_name: string | null;
+          ended_on: string | null;
+          first_month: string;
+          id: string;
+          months: number;
+          name: string;
+          reason: string | null;
+          request: string;
+          source_id: string;
+          source_kind: string;
+          state: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          amount_minor: number;
+          booked_on: string;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          created_name?: string | null;
+          ended_on?: string | null;
+          first_month: string;
+          id: string;
+          months: number;
+          name: string;
+          reason?: string | null;
+          request: string;
+          source_id: string;
+          source_kind: string;
+          state?: string;
+        };
+        Update: {
+          account_id?: string;
+          amount_minor?: number;
+          booked_on?: string;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          created_name?: string | null;
+          ended_on?: string | null;
+          first_month?: string;
+          id?: string;
+          months?: number;
+          name?: string;
+          reason?: string | null;
+          request?: string;
+          source_id?: string;
+          source_kind?: string;
+          state?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cost_spreads_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "chart_accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cost_spreads_contact_id_fkey";
+            columns: ["contact_id"];
+            isOneToOne: false;
+            referencedRelation: "counterparties";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       counterparties: {
         Row: {
           active: boolean;
@@ -1268,6 +1445,7 @@ export type Database = {
           created_at: string;
           email: string | null;
           id: string;
+          kept_tax_id: string | null;
           name: string;
           note: string | null;
           phone: string | null;
@@ -1282,6 +1460,7 @@ export type Database = {
           created_at?: string;
           email?: string | null;
           id?: string;
+          kept_tax_id?: string | null;
           name: string;
           note?: string | null;
           phone?: string | null;
@@ -1295,6 +1474,7 @@ export type Database = {
           created_at?: string;
           email?: string | null;
           id?: string;
+          kept_tax_id?: string | null;
           name?: string;
           note?: string | null;
           phone?: string | null;
@@ -1302,7 +1482,15 @@ export type Database = {
           tax_number?: string | null;
           type?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "counterparties_kept_tax_id_fkey";
+            columns: ["kept_tax_id"];
+            isOneToOne: false;
+            referencedRelation: "kept_taxes";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       credit_note_lines: {
         Row: {
@@ -2333,6 +2521,149 @@ export type Database = {
           },
         ];
       };
+      expected_items: {
+        Row: {
+          active: boolean;
+          amount_minor: number;
+          created_at: string;
+          created_by: string | null;
+          day: string;
+          id: string;
+          kind: string;
+          name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          amount_minor: number;
+          created_at?: string;
+          created_by?: string | null;
+          day: string;
+          id: string;
+          kind: string;
+          name: string;
+        };
+        Update: {
+          active?: boolean;
+          amount_minor?: number;
+          created_at?: string;
+          created_by?: string | null;
+          day?: string;
+          id?: string;
+          kind?: string;
+          name?: string;
+        };
+        Relationships: [];
+      };
+      expense_requests: {
+        Row: {
+          account_id: string;
+          amount_minor: number;
+          answer: string | null;
+          asked_at: string;
+          asked_by: string | null;
+          asked_name: string | null;
+          base_minor: number;
+          contact_id: string | null;
+          currency: string;
+          decided_alone: boolean;
+          decided_at: string | null;
+          decided_by: string | null;
+          decided_name: string | null;
+          entry_date: string;
+          id: string;
+          kind: string;
+          limit_minor: number;
+          memo: string | null;
+          payload: NonNullable<Json>;
+          replaces_id: string | null;
+          state: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          amount_minor: number;
+          answer?: string | null;
+          asked_at?: string;
+          asked_by?: string | null;
+          asked_name?: string | null;
+          base_minor: number;
+          contact_id?: string | null;
+          currency: string;
+          decided_alone?: boolean;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decided_name?: string | null;
+          entry_date: string;
+          id: string;
+          kind: string;
+          limit_minor: number;
+          memo?: string | null;
+          payload: NonNullable<Json>;
+          replaces_id?: string | null;
+          state?: string;
+        };
+        Update: {
+          account_id?: string;
+          amount_minor?: number;
+          answer?: string | null;
+          asked_at?: string;
+          asked_by?: string | null;
+          asked_name?: string | null;
+          base_minor?: number;
+          contact_id?: string | null;
+          currency?: string;
+          decided_alone?: boolean;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decided_name?: string | null;
+          entry_date?: string;
+          id?: string;
+          kind?: string;
+          limit_minor?: number;
+          memo?: string | null;
+          payload?: NonNullable<Json>;
+          replaces_id?: string | null;
+          state?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "expense_requests_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "account_balances";
+            referencedColumns: ["account_id"];
+          },
+          {
+            foreignKeyName: "expense_requests_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "expense_requests_contact_id_fkey";
+            columns: ["contact_id"];
+            isOneToOne: false;
+            referencedRelation: "counterparties";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "expense_requests_currency_fkey";
+            columns: ["currency"];
+            isOneToOne: false;
+            referencedRelation: "currencies";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "expense_requests_replaces_id_fkey";
+            columns: ["replaces_id"];
+            isOneToOne: false;
+            referencedRelation: "money_entries";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       exports: {
         Row: {
           by_id: string;
@@ -2848,6 +3179,46 @@ export type Database = {
           },
         ];
       };
+      kept_taxes: {
+        Row: {
+          active: boolean;
+          authority: string | null;
+          counts_on: string;
+          created_at: string;
+          created_by: string | null;
+          due_day: number | null;
+          id: string;
+          name: string;
+          percent: number;
+          source: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          authority?: string | null;
+          counts_on?: string;
+          created_at?: string;
+          created_by?: string | null;
+          due_day?: number | null;
+          id: string;
+          name: string;
+          percent: number;
+          source?: string | null;
+        };
+        Update: {
+          active?: boolean;
+          authority?: string | null;
+          counts_on?: string;
+          created_at?: string;
+          created_by?: string | null;
+          due_day?: number | null;
+          id?: string;
+          name?: string;
+          percent?: number;
+          source?: string | null;
+        };
+        Relationships: [];
+      };
       link_keys: {
         Row: {
           link_id: string;
@@ -3007,8 +3378,9 @@ export type Database = {
           void_reason: string | null;
           voided_at: string | null;
           voided_by: string | null;
+          same_expense: number | null;
         };
-        ComputedFields: never;
+        ComputedFields: "same_expense";
         Insert: {
           account_id: string;
           amount_minor: number;
@@ -4311,6 +4683,9 @@ export type Database = {
           bill_id: string | null;
           id: string;
           item_id: string;
+          kept_minor: number;
+          kept_on_minor: number;
+          kept_tax_id: string | null;
           line_no: number;
           payslip_id: string | null;
           run_id: string;
@@ -4322,6 +4697,9 @@ export type Database = {
           bill_id?: string | null;
           id?: string;
           item_id: string;
+          kept_minor?: number;
+          kept_on_minor?: number;
+          kept_tax_id?: string | null;
           line_no: number;
           payslip_id?: string | null;
           run_id: string;
@@ -4332,6 +4710,9 @@ export type Database = {
           bill_id?: string | null;
           id?: string;
           item_id?: string;
+          kept_minor?: number;
+          kept_on_minor?: number;
+          kept_tax_id?: string | null;
           line_no?: number;
           payslip_id?: string | null;
           run_id?: string;
@@ -4364,6 +4745,13 @@ export type Database = {
             columns: ["item_id"];
             isOneToOne: false;
             referencedRelation: "payment_run_items";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payment_run_lines_kept_tax_id_fkey";
+            columns: ["kept_tax_id"];
+            isOneToOne: false;
+            referencedRelation: "kept_taxes";
             referencedColumns: ["id"];
           },
           {
@@ -5308,8 +5696,9 @@ export type Database = {
           state: string;
           tax_included: boolean;
           make_repeating: undefined | null;
+          repeating_worth: number | null;
         };
-        ComputedFields: "make_repeating";
+        ComputedFields: "make_repeating" | "repeating_worth";
         Insert: {
           contact_id: string;
           created_at?: string;
@@ -6431,6 +6820,143 @@ export type Database = {
           },
         ];
       };
+      supplier_taxes: {
+        Row: {
+          amount_minor: number;
+          authority: string | null;
+          base_minor: number;
+          bill_id: string;
+          contact_id: string;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          due_on: string | null;
+          entry_id: string | null;
+          id: string;
+          kept_on: string;
+          name: string;
+          on_minor: number;
+          paid_id: string | null;
+          payment_id: string;
+          percent: number;
+          rate: number;
+          rate_divides: boolean;
+          status: string;
+          tax_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          authority?: string | null;
+          base_minor: number;
+          bill_id: string;
+          contact_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency: string;
+          due_on?: string | null;
+          entry_id?: string | null;
+          id?: string;
+          kept_on: string;
+          name: string;
+          on_minor: number;
+          paid_id?: string | null;
+          payment_id: string;
+          percent: number;
+          rate: number;
+          rate_divides: boolean;
+          status?: string;
+          tax_id: string;
+        };
+        Update: {
+          amount_minor?: number;
+          authority?: string | null;
+          base_minor?: number;
+          bill_id?: string;
+          contact_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          due_on?: string | null;
+          entry_id?: string | null;
+          id?: string;
+          kept_on?: string;
+          name?: string;
+          on_minor?: number;
+          paid_id?: string | null;
+          payment_id?: string;
+          percent?: number;
+          rate?: number;
+          rate_divides?: boolean;
+          status?: string;
+          tax_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "supplier_taxes_bill_id_fkey";
+            columns: ["bill_id"];
+            isOneToOne: false;
+            referencedRelation: "bills";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "supplier_taxes_bill_id_fkey";
+            columns: ["bill_id"];
+            isOneToOne: false;
+            referencedRelation: "open_bills";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "supplier_taxes_bill_id_fkey";
+            columns: ["bill_id"];
+            isOneToOne: false;
+            referencedRelation: "payable_bills";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "supplier_taxes_contact_id_fkey";
+            columns: ["contact_id"];
+            isOneToOne: false;
+            referencedRelation: "counterparties";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "supplier_taxes_currency_fkey";
+            columns: ["currency"];
+            isOneToOne: false;
+            referencedRelation: "currencies";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "supplier_taxes_entry_id_fkey";
+            columns: ["entry_id"];
+            isOneToOne: false;
+            referencedRelation: "journal_entries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "supplier_taxes_paid_id_fkey";
+            columns: ["paid_id"];
+            isOneToOne: false;
+            referencedRelation: "money_entries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "supplier_taxes_payment_id_fkey";
+            columns: ["payment_id"];
+            isOneToOne: false;
+            referencedRelation: "supplier_payments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "supplier_taxes_tax_id_fkey";
+            columns: ["tax_id"];
+            isOneToOne: false;
+            referencedRelation: "kept_taxes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       tax_due_rules: {
         Row: {
           created_at: string;
@@ -7160,6 +7686,37 @@ export type Database = {
         };
         Relationships: [];
       };
+      kept_tax_months: {
+        Row: {
+          amount_minor: number | null;
+          authority: string | null;
+          base_minor: number | null;
+          currency: string;
+          due_on: string | null;
+          lines: number | null;
+          month: string | null;
+          name: string;
+          open_minor: number | null;
+          tax_id: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "supplier_taxes_currency_fkey";
+            columns: ["currency"];
+            isOneToOne: false;
+            referencedRelation: "currencies";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "supplier_taxes_tax_id_fkey";
+            columns: ["tax_id"];
+            isOneToOne: false;
+            referencedRelation: "kept_taxes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       open_bills: {
         Row: {
           bill_date: string | null;
@@ -7170,6 +7727,8 @@ export type Database = {
           number: string | null;
           open_base: number | null;
           open_minor: number | null;
+          tax_minor: number;
+          total_minor: number;
         };
         ComputedFields: never;
         Insert: {
@@ -7181,6 +7740,8 @@ export type Database = {
           number?: string | null;
           open_base?: never;
           open_minor?: never;
+          tax_minor?: number | null;
+          total_minor?: number | null;
         };
         Update: {
           bill_date?: string | null;
@@ -7191,6 +7752,8 @@ export type Database = {
           number?: string | null;
           open_base?: never;
           open_minor?: never;
+          tax_minor?: number | null;
+          total_minor?: number | null;
         };
         Relationships: [
           {
@@ -7278,8 +7841,11 @@ export type Database = {
           due_date: string | null;
           has_details: boolean | null;
           id: string;
+          kept_tax_id: string | null;
           number: string | null;
           open_minor: number | null;
+          tax_minor: number;
+          total_minor: number;
         };
         ComputedFields: never;
         Relationships: [
@@ -7296,6 +7862,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "currencies";
             referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "counterparties_kept_tax_id_fkey";
+            columns: ["kept_tax_id"];
+            isOneToOne: false;
+            referencedRelation: "kept_taxes";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -7411,6 +7984,7 @@ export type Database = {
       answer_quote: { Args: { p_accepted: boolean; p_id: string }; Returns: undefined };
       answer_work_question: { Args: { p_id: string; p_same?: boolean }; Returns: undefined };
       approve_entry: { Args: { p_id: string }; Returns: string };
+      approve_expense: { Args: { p_id: string; p_today?: boolean }; Returns: undefined };
       approve_payment_run: {
         Args: { p_id: string; p_key: string; p_revision: number };
         Returns: undefined;
@@ -7514,6 +8088,7 @@ export type Database = {
           rates: number;
           salaries_billed: number;
           salaries_paid: number;
+          spread: number;
         }[];
       };
       bill_key: { Args: { p_number: string }; Returns: string };
@@ -7525,6 +8100,19 @@ export type Database = {
           >;
         };
         Returns: string;
+      };
+      bill_rate: {
+        Args: {
+          b: Omit<
+            Database["finance"]["Tables"]["bills"]["Row"],
+            Database["finance"]["Tables"]["bills"]["ComputedFields"]
+          >;
+          p_currency: string;
+          p_date: string;
+          p_divides: boolean;
+          p_rate: number;
+        };
+        Returns: Record<string, unknown>;
       };
       billing_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
       book: {
@@ -7585,6 +8173,20 @@ export type Database = {
         Returns: string;
       };
       book_sales_invoice: { Args: { p_id: string; p_kind?: string }; Returns: string };
+      book_spread: {
+        Args: {
+          p_date: string;
+          p_minor: number;
+          p_purpose: string;
+          p_to_cost: boolean;
+          s: Omit<
+            Database["finance"]["Tables"]["cost_spreads"]["Row"],
+            Database["finance"]["Tables"]["cost_spreads"]["ComputedFields"]
+          >;
+        };
+        Returns: string;
+      };
+      book_spread_steps: { Args: { p_spread_id?: string }; Returns: number };
       book_starting_balances: {
         Args: { p_bills?: Json; p_id: string; p_lines: Json; p_open?: Json };
         Returns: string;
@@ -7604,6 +8206,22 @@ export type Database = {
       };
       book_waiting_work: { Args: { p_change?: Json; p_id: string }; Returns: undefined };
       books_since: { Args: { p_after: number; p_limit?: number; p_secret: string }; Returns: Json };
+      budget_compare: {
+        Args: { p_basis: string; p_from: string; p_to: string };
+        Returns: {
+          account_id: string;
+          actual: number;
+          planned: number;
+        }[];
+      };
+      budget_months: {
+        Args: { p_account_id: string; p_basis: string; p_from: string };
+        Returns: {
+          actual: number;
+          month: string;
+          planned: number;
+        }[];
+      };
       business_day: { Args: { p_at: string }; Returns: string };
       business_today: { Args: Record<PropertyKey, never>; Returns: string };
       calculate_payslips: { Args: { p_run_id: string }; Returns: number };
@@ -7629,6 +8247,7 @@ export type Database = {
           part: string;
         }[];
       };
+      cash_forecast: { Args: { p_days: number }; Returns: Json };
       cash_lines: {
         Args: { p_from: string; p_to: string };
         Returns: {
@@ -7784,6 +8403,7 @@ export type Database = {
       };
       decimals_of: { Args: { p_currency: string }; Returns: number };
       decline_entry: { Args: { p_id: string; p_reason: string }; Returns: undefined };
+      decline_expense: { Args: { p_id: string; p_reason?: string }; Returns: undefined };
       decline_to_open: { Args: { p_answer?: string; p_id: string }; Returns: undefined };
       delete_bank_rule: { Args: { p_id: string }; Returns: undefined };
       delete_bill_draft: { Args: { p_id: string }; Returns: undefined };
@@ -7864,6 +8484,7 @@ export type Database = {
         };
       };
       divide_rounded: { Args: { p_denominator: number; p_numerator: number }; Returns: number };
+      do_spend: { Args: { p: Json; p_id: string }; Returns: undefined };
       document_data: { Args: { p_id: string; p_kind: string; p_params?: Json }; Returns: Json };
       document_owner: { Args: { p_id: string }; Returns: Record<string, unknown> };
       document_parts: {
@@ -7898,6 +8519,10 @@ export type Database = {
       enable_audit: { Args: { target: unknown }; Returns: undefined };
       end_connection: { Args: { p_account_id: string }; Returns: undefined };
       end_payment_connection: { Args: { p_account_id: string }; Returns: undefined };
+      end_spread: {
+        Args: { p_id: string; p_reason: string; p_undo?: boolean };
+        Returns: undefined;
+      };
       ensure_month: { Args: { p_date: string }; Returns: string };
       enter_line: { Args: { p: Json; p_id: string; p_line_id: string }; Returns: string };
       entries_behind: {
@@ -7921,6 +8546,18 @@ export type Database = {
           total: number;
         }[];
       };
+      expected_money: {
+        Args: { p_to: string };
+        Returns: {
+          amount: number;
+          counted: boolean;
+          day: string;
+          due: string;
+          kind: string;
+          name: string;
+          source_id: string;
+        }[];
+      };
       feature_list: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -7934,6 +8571,10 @@ export type Database = {
       fill_bill_lines: {
         Args: { p_date: string; p_id: string; p_included: boolean; p_lines: Json };
         Returns: undefined;
+      };
+      fill_budget: {
+        Args: { p_basis?: string; p_percent?: number; p_year_start: string };
+        Returns: number;
       };
       fill_currencies: { Args: Record<PropertyKey, never>; Returns: undefined };
       fill_features: { Args: Record<PropertyKey, never>; Returns: undefined };
@@ -7976,6 +8617,18 @@ export type Database = {
       finish_photo: { Args: { p_file_id: string; p_id: string }; Returns: undefined };
       fits_line: { Args: { p_account_id: string; p_buying: boolean }; Returns: boolean };
       fits_money: { Args: { p_account_id: string; p_kind: string }; Returns: boolean };
+      forecast_items: {
+        Args: { p_days: number; p_late?: boolean; p_limit?: number; p_skip?: number };
+        Returns: {
+          amount: number;
+          day: string;
+          due: string;
+          kind: string;
+          name: string;
+          source_id: string;
+          total: number;
+        }[];
+      };
       forget_message: { Args: { p_id: string }; Returns: undefined };
       free_series: { Args: Record<PropertyKey, never>; Returns: string };
       full_number: { Args: { p_number: number; p_prefix: string }; Returns: string };
@@ -8027,6 +8680,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      hold_expenses: { Args: Record<PropertyKey, never>; Returns: undefined };
       hold_month: { Args: { p_date: string }; Returns: undefined };
       hold_pay_month: { Args: { p_month: string }; Returns: undefined };
       hold_payee: { Args: { p_contact_id: string; p_employee_id: string }; Returns: undefined };
@@ -8111,6 +8765,33 @@ export type Database = {
           p_work_id: string;
         };
         Returns: Json;
+      };
+      keep_tax: {
+        Args: {
+          p_bill_id: string;
+          p_date: string;
+          p_divides: boolean;
+          p_minor: number;
+          p_on: number;
+          p_payment_id: string;
+          p_rate: number;
+          p_tax_id: string;
+        };
+        Returns: undefined;
+      };
+      kept_part: {
+        Args: {
+          b: Omit<
+            Database["finance"]["Tables"]["bills"]["Row"],
+            Database["finance"]["Tables"]["bills"]["ComputedFields"]
+          >;
+          p_minor: number;
+          p_tax: Omit<
+            Database["finance"]["Tables"]["kept_taxes"]["Row"],
+            Database["finance"]["Tables"]["kept_taxes"]["ComputedFields"]
+          >;
+        };
+        Returns: Record<string, unknown>;
       };
       last_entry_up_to: { Args: { p_day: string }; Returns: number };
       latest_rates: {
@@ -8347,6 +9028,19 @@ export type Database = {
         Args: { p_from: string; p_minor: number; p_rates: Json; p_to: string };
         Returns: number;
       };
+      pay_kept_tax: {
+        Args: {
+          p_account_id: string;
+          p_amount_minor: number;
+          p_date: string;
+          p_id: string;
+          p_lines: string[];
+          p_rate?: number;
+          p_rate_divides?: boolean;
+          p_reference?: string;
+        };
+        Returns: string;
+      };
       pay_line: {
         Args: { p_amount: number; p_kind: string; p_more?: Json; p_name: string; p_slip: string };
         Returns: undefined;
@@ -8391,6 +9085,7 @@ export type Database = {
         };
         Returns: string;
       };
+      pay_supplier_less_tax: { Args: { p: Json; p_id: string }; Returns: string };
       pay_tax: {
         Args: {
           p_account_id: string;
@@ -8673,6 +9368,15 @@ export type Database = {
       remove_payee_detail: { Args: { p_id: string }; Returns: undefined };
       rename_device: { Args: { p_id: string; p_name: string }; Returns: undefined };
       reopen_payroll_run: { Args: { p_reason: string; p_run_id: string }; Returns: undefined };
+      repeating_worth: {
+        Args: {
+          r: Omit<
+            Database["finance"]["Tables"]["repeating"]["Row"],
+            Database["finance"]["Tables"]["repeating"]["ComputedFields"]
+          >;
+        };
+        Returns: number;
+      };
       require_billing_role: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_buying: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_feature: { Args: { p_id: string }; Returns: undefined };
@@ -8697,6 +9401,7 @@ export type Database = {
         }[];
       };
       run_repeating: { Args: { p_limit?: number }; Returns: number };
+      run_spreads: { Args: Record<PropertyKey, never>; Returns: number };
       run_step: {
         Args: {
           p_note?: string;
@@ -8722,6 +9427,21 @@ export type Database = {
           name: string;
           number: string;
           reference: string;
+        }[];
+      };
+      run_uses: {
+        Args: { p_uses: Json };
+        Returns: {
+          amount: number;
+          bill_id: string;
+          contact_id: string;
+          employee_id: string;
+          n: number;
+          on_minor: number;
+          payslip_id: string;
+          tax: number;
+          tax_id: string;
+          whole: number;
         }[];
       };
       run_warnings: {
@@ -8752,8 +9472,18 @@ export type Database = {
           quantity: number;
         }[];
       };
+      same_expense: {
+        Args: {
+          e: Omit<
+            Database["finance"]["Tables"]["money_entries"]["Row"],
+            Database["finance"]["Tables"]["money_entries"]["ComputedFields"]
+          >;
+        };
+        Returns: number;
+      };
       save_bank_rule: { Args: { p: Json; p_id: string }; Returns: string };
       save_bill: { Args: { p: Json; p_id: string }; Returns: string };
+      save_budget: { Args: { p_lines: Json }; Returns: undefined };
       save_chart_account: {
         Args: {
           p_active?: boolean;
@@ -8771,6 +9501,8 @@ export type Database = {
         Returns: string;
       };
       save_document_look: { Args: { p: Json }; Returns: undefined };
+      save_expected: { Args: { p: Json; p_id: string }; Returns: undefined };
+      save_forecast_settings: { Args: { p_late_days: number; p_low: number }; Returns: undefined };
       save_item: {
         Args: {
           p_account_id: string;
@@ -8785,6 +9517,7 @@ export type Database = {
         };
         Returns: string;
       };
+      save_kept_tax: { Args: { p: Json; p_id: string }; Returns: undefined };
       save_pay_change: { Args: { p: Json; p_id: string }; Returns: string };
       save_pay_opening: {
         Args: {
@@ -8885,6 +9618,7 @@ export type Database = {
         Args: { p_holder_id?: string; p_keep_days: number; p_numbers: string };
         Returns: undefined;
       };
+      set_expense_limit: { Args: { p_minor: number }; Returns: undefined };
       set_feature: { Args: { p_id: string; p_on: boolean }; Returns: undefined };
       set_next_number: { Args: { p_kind: string; p_next: number }; Returns: undefined };
       set_one_person: { Args: { p_one_person: boolean }; Returns: undefined };
@@ -8903,6 +9637,7 @@ export type Database = {
         Args: { p_on: boolean; p_right: string; p_user_id: string };
         Returns: undefined;
       };
+      set_supplier_tax: { Args: { p_contact_id: string; p_tax_id: string }; Returns: undefined };
       set_year_first_month: { Args: { p_month: number }; Returns: undefined };
       settle_bill: {
         Args: { p_bill_id: string; p_credited: number; p_paid: number };
@@ -8945,6 +9680,7 @@ export type Database = {
         Returns: Json;
       };
       similar_bill: { Args: { p_id: string }; Returns: string };
+      spend: { Args: { p: Json; p_id: string }; Returns: string };
       split_minor: { Args: { p_total: number; p_weights: number[] }; Returns: number[] };
       spread_again: {
         Args: {
@@ -8956,6 +9692,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      spread_cost: { Args: { p: Json; p_id: string }; Returns: string };
       spread_paid: {
         Args: {
           p_amount_minor: number;
@@ -8965,6 +9702,14 @@ export type Database = {
           p_entry_id: string;
         };
         Returns: undefined;
+      };
+      spreadable: {
+        Args: { p_source_id: string; p_source_kind: string };
+        Returns: {
+          account_id: string;
+          name: string;
+          open_minor: number;
+        }[];
       };
       staff_account: {
         Args: { p_currency: string; p_name: string; p_user_id: string };
@@ -9167,6 +9912,10 @@ export type Database = {
       waiting_work: { Args: Record<PropertyKey, never>; Returns: Json };
       work_device: { Args: Record<PropertyKey, never>; Returns: string };
       work_time: { Args: Record<PropertyKey, never>; Returns: string };
+      worth_today: {
+        Args: { p_currency: string; p_else: number; p_minor: number };
+        Returns: number;
+      };
       write_entry: { Args: { p: Json; p_id: string }; Returns: string };
       write_message: { Args: { p: Json; p_id: string }; Returns: undefined };
       written_by_hand: {

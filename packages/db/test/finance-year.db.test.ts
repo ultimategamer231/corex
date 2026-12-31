@@ -441,6 +441,7 @@ describe("FIN-73 profit and loss", () => {
       // 650 - 40 + 208.33 + 51.50, and what was paid of it.
       salaries_billed: "86983",
       salaries_paid: "77783",
+      spread: "0",
     });
   });
 });

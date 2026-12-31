@@ -10,8 +10,10 @@ import { ConfirmAction } from "@/components/action-form";
 import { Card } from "@/components/card";
 import { PhotoList } from "@/components/money/photo-list";
 import { PageHeader } from "@/components/page-head";
+import { WriteLink } from "@/components/reads";
 import { State } from "@/components/state";
 import { getBusiness, getShow } from "@/lib/business";
+import { canSpread, spreadHref, spreadsOf } from "@/lib/costs";
 import { signedFiles } from "@/lib/files";
 import { loadEntry } from "@/lib/money-forms";
 import { MANAGER, RECORDERS } from "@/lib/roles";
@@ -59,7 +61,7 @@ export default async function EntryPage({ params, searchParams }: Props) {
     notFound();
   }
   const manager = memberHas(member, MANAGER);
-  const [files, booked] = await Promise.all([
+  const [files, booked, spreadable, spreads] = await Promise.all([
     signedFiles(t.money_files.map((f) => f.file_id)),
     manager
       ? supabase
@@ -70,6 +72,8 @@ export default async function EntryPage({ params, searchParams }: Props) {
           .limit(1)
           .then(rows)
       : [],
+    manager && t.status !== "void" && t.for_kind === "direct" && canSpread(supabase, "money", id),
+    manager ? spreadsOf(supabase, id) : [],
   ]);
   const payrollLink = manager ? await payrollLinkOf(supabase, id, t.for_kind) : null;
   // Money of customers has pages of its own, where it is also cancelled.
@@ -154,6 +158,14 @@ export default async function EntryPage({ params, searchParams }: Props) {
                   {W.correct}
                 </Link>
               ) : null}
+              {spreadable ? (
+                <WriteLink
+                  href={spreadHref("money", id)}
+                  className={buttonVariants({ variant: "secondary" })}
+                >
+                  {words.costs.button}
+                </WriteLink>
+              ) : null}
               <ConfirmAction
                 action={
                   refund
@@ -227,11 +239,22 @@ export default async function EntryPage({ params, searchParams }: Props) {
         {t.for_kind === "tax" ? <p className="text-muted">{W.taxNote}</p> : null}
         {t.for_kind === "payroll" ? <p className="text-muted">{W.payrollNote}</p> : null}
         {t.for_kind === "payroll_due" ? <p className="text-muted">{W.payrollDueNote}</p> : null}
+        {t.for_kind === "kept_tax" ? <p className="text-muted">{W.keptNote}</p> : null}
         {t.for_kind === "staff_loan" ? <p className="text-muted">{W.loanNote}</p> : null}
         <p className="flex flex-wrap gap-x-6">
+          {spreads.map((s) => (
+            <Link key={s.id} className={link} href={`/costs/${s.id}`}>
+              {`${words.costs.title}: ${s.name}`}
+            </Link>
+          ))}
           {t.tax_payments && manager ? (
             <Link className={link} href={`/taxes/${t.tax_payments.return_id}`}>
               {W.openReturn}
+            </Link>
+          ) : null}
+          {t.for_kind === "kept_tax" && manager ? (
+            <Link className={link} href="/taxes/kept">
+              {words.kept.title}
             </Link>
           ) : null}
           {payrollLink ? (

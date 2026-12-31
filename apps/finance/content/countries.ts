@@ -24,6 +24,8 @@ export type StartPay = {
   due_day: number | null;
   sources: Source[];
 };
+/** A tax to keep back when a supplier is paid (FIN-99). */
+export type StartKept = { name: string; percent: number; authority: string; source: Source };
 export type CountryStart = {
   /** The day everything here was looked up. */
   checked: string;
@@ -31,6 +33,8 @@ export type CountryStart = {
   pay: StartPay[];
   /** What else somebody has to know before they pay salaries with it. */
   payWatch: string[];
+  kept: StartKept[];
+  keptWatch: string[];
   /** FIN-92: a country is only here when each question has an answer, and where we looked. */
   answers: Record<"offline" | "number" | "software", { answer: string; source: Source }>;
   /** What else somebody has to know before they rely on it. */
@@ -45,6 +49,22 @@ const NEWSPAPER: Source = {
   name: "allAfrica, 24 December 2026",
   url: "https://allafrica.com/stories/202612240412.html",
 };
+
+const LRA = "Liberia Revenue Authority";
+const KEPT_LR: Source = {
+  name: "PwC Worldwide Tax Summaries, reviewed 24 September 2026",
+  url: "https://taxsummaries.pwc.com/republic-of-liberia/corporate/withholding-taxes",
+};
+/** From a business in the country, and from one abroad. */
+const KEPT_LR_RATES: [name: string, percent: number][] = [
+  ["Services", 10],
+  ["Management and consulting", 10],
+  ["Rent of homes", 10],
+  ["Interest", 15],
+  ["Royalties", 15],
+  ["Services from abroad", 20],
+  ["Rent to somebody abroad", 15],
+];
 
 export const COUNTRY_STARTS: Partial<Record<string, CountryStart>> = {
   LR: {
@@ -127,6 +147,17 @@ export const COUNTRY_STARTS: Partial<Record<string, CountryStart>> = {
       "The tax of a month is one twelfth of the tax of a year. Ask how to count somebody who starts in the middle of a year.",
       "Social security is paid at the end of every month. We found no exact last day, so ask NASSCORP.",
       "We found no highest pay for social security. Ask whether all of it counts.",
+    ],
+    kept: KEPT_LR_RATES.map(([name, percent]) => ({
+      name,
+      percent,
+      authority: LRA,
+      source: KEPT_LR,
+    })),
+    keptWatch: [
+      "We found no exact day by which this tax is handed over. Ask the tax office and enter the day.",
+      "We did not find whether it is counted with or without sales tax. It starts without it.",
+      "We found no smallest amount and no exceptions for small suppliers. Ask the tax office.",
     ],
     answers: {
       offline: {

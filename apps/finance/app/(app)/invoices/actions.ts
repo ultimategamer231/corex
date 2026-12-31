@@ -12,6 +12,7 @@ import { amountIn, contactOf, currencyOf, FieldError } from "@/lib/entries";
 import { paymentAmounts } from "@/lib/typed";
 import { saveAndOpen } from "@/lib/save-and-open";
 import { rateArgs } from "@/lib/rates";
+import { afterSpending, spend } from "@/lib/spend";
 import { MANAGER, RECORDERS } from "@/lib/roles";
 import {
   creditNoteSchema,
@@ -204,19 +205,18 @@ export async function refundCustomer(_p: FormState, form: FormData): Promise<For
     form,
     refundSchema,
     async (d, { supabase, country }) => {
-      must(
-        await supabase.rpc("refund_customer", {
-          p_id: d.id,
-          p_credit_id: d.credit,
-          p_amount_minor: amountIn("amount", d.amount, d.currency, country),
-          p_method: d.method,
-          p_account_id: d.account_id,
-          p_date: d.date,
-          p_reference: d.reference ?? undefined,
-          ...rateArgs(d),
-        }),
-      );
-      return `/transactions/${d.id}?done=refunded`;
+      const state = await spend(supabase, d.id, {
+        what: "refund",
+        credit: d.credit,
+        amount: amountIn("amount", d.amount, d.currency, country),
+        method: d.method,
+        account: d.account_id,
+        date: d.date,
+        reference: d.reference,
+        rate: d.fx_rate,
+        divides: d.fx_divides,
+      });
+      return afterSpending(d.id, state, `/transactions/${d.id}?done=refunded`);
     },
     MANAGER,
   );

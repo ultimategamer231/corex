@@ -7,6 +7,7 @@ import { OwnerHomePage } from "@/components/home/owner-home";
 import { StaffHomePage } from "@/components/home/staff-home";
 import { PageHeader } from "@/components/page-head";
 import { getBusiness, getShow } from "@/lib/business";
+import { countMonths } from "@/lib/costs";
 import { deliverAll } from "@/lib/deliver";
 import { getSettings } from "@/lib/org";
 import { makeDueNow } from "@/lib/repeating";
@@ -32,6 +33,7 @@ export default async function HomePage() {
     const address = await appAddress();
     after(() => deliverAll(address, 20_000));
   }
+  if (memberHas(session.member, MANAGER)) await countMonths(session.supabase, today);
   const view = viewFor(session.member.roles, store.get(VIEW_COOKIE)?.value);
   if (view === "accountant")
     return <AccountantHomePage session={session} business={business} today={today} />;

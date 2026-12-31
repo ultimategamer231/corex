@@ -1,6 +1,7 @@
 "use server";
 
 import type { FormState } from "@corex/product/form-state";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { must, optionalText, runAction, uuid } from "@/lib/action";
 import { typedAmount } from "@/lib/amounts";
@@ -8,6 +9,7 @@ import { getBusiness } from "@/lib/business";
 import { amountIn, currencyOf, FieldError, fieldState } from "@/lib/entries";
 import { rateArgs, rateDivides, rateText } from "@/lib/rates";
 import { MANAGER } from "@/lib/roles";
+import { afterSpending, spend } from "@/lib/spend";
 import { words } from "@/words";
 
 const W = words.payroll;
@@ -82,7 +84,8 @@ export async function dropChange(_p: FormState, form: FormData): Promise<FormSta
 
 /** Money for somebody of the staff before payday, or a loan (FIN-51). */
 export async function giveLoan(_p: FormState, form: FormData): Promise<FormState> {
-  return runAction(
+  let waits = "";
+  const result = await runAction(
     form,
     {
       roles: MANAGER,
@@ -109,22 +112,19 @@ export async function giveLoan(_p: FormState, form: FormData): Promise<FormState
         const amount = amountIn("amount", d.amount, currency, country);
         const monthly = amountIn("monthly", d.monthly, currency, country);
         if (monthly > amount) throw new FieldError("monthly", E.monthly);
-        must(
-          await supabase.rpc("give_staff_loan", {
-            p_id: d.id,
-            p: {
-              employee: d.employee,
-              kind: d.kind,
-              account: d.account_id,
-              amount,
-              monthly,
-              day: d.date,
-              first_month: d.first_month,
-              note: d.note,
-              ...(d.fx_rate ? { rate: d.fx_rate, divides: d.fx_divides } : {}),
-            },
-          }),
-        );
+        const state = await spend(supabase, d.id, {
+          what: "loan",
+          employee: d.employee,
+          kind: d.kind,
+          account: d.account_id,
+          amount,
+          monthly,
+          day: d.date,
+          first_month: d.first_month,
+          note: d.note,
+          ...(d.fx_rate ? { rate: d.fx_rate, divides: d.fx_divides } : {}),
+        });
+        waits = afterSpending(d.id, state, "");
       } catch (error) {
         if (error instanceof FieldError) return fieldState(error);
         throw error;
@@ -132,6 +132,8 @@ export async function giveLoan(_p: FormState, form: FormData): Promise<FormState
       return W.giveSaved;
     },
   );
+  if (waits && result.status === "success") redirect(waits);
+  return result;
 }
 
 /** Another part each month, from the next payslip on. */

@@ -334,6 +334,7 @@ describe("FIN-44, who did what, for the Owner and an outside accountant", () => 
       "announcements",
       "audit_events",
       "bill_allocations",
+      "cost_spread_steps",
       "customer_credits",
       "device_entries",
       "draft_versions",

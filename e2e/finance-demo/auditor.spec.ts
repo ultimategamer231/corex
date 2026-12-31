@@ -71,6 +71,11 @@ test("an auditor reaches the whole books and finds nothing to change", async ({ 
     "/history",
     "/payroll/runs/id",
     "/paying/id",
+    "/transactions/waiting/id",
+    "/budgets",
+    "/costs/id",
+    "/forecast",
+    "/taxes/kept",
   ])
     expect([...seen]).toContain(reached);
   expect([...seen].filter((p) => /\/(new|edit|settings|attention|device)\b/.test(p))).toEqual([]);
@@ -92,6 +97,7 @@ test("an auditor cannot open what is for others", async ({ page }) => {
     "/journal/new",
     "/payroll/employees",
     "/paying/new",
+    "/costs/new",
     "/starting-balances",
     "/accounts/new",
   ])

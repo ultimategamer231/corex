@@ -120,6 +120,7 @@ export const money = {
   payrollNote: "This belongs to payroll.",
   payrollDueNote: "This paid tax or social security of salaries.",
   openDue: "See what it paid",
+  keptNote: "This handed over tax that was kept back from suppliers.",
   loanNote: "This is an advance or a loan to one of your staff.",
   openLoan: "Open the advance",
   openReceipt: "Open the receipt",

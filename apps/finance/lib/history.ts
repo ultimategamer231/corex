@@ -43,8 +43,14 @@ const feature = (id: string) =>
   id in words.package.parts ? words.package.parts[id as keyof typeof words.package.parts].name : id;
 
 /** What a step is about, and where it is found. */
-function subject(table: string, r: Kept, show: Show, id: string): [string, string | null] {
-  const money = (key: string) => show.money(text(r, key) || "0", text(r, "currency"));
+function subject(
+  table: string,
+  r: Kept,
+  show: Show,
+  id: string,
+  main: string,
+): [string, string | null] {
+  const money = (key: string) => show.money(text(r, key) || "0", text(r, "currency") || main);
   const day = (key: string) => (text(r, key) ? show.day(text(r, key)) : "");
   const numbered = (prefix: string) =>
     r.number === null || r.number === undefined
@@ -56,6 +62,29 @@ function subject(table: string, r: Kept, show: Show, id: string): [string, strin
       const kind = r.kind === "in" ? S.in : r.kind === "out" ? S.out : S.transfer;
       return [kind(money("amount_minor")), at("/transactions")];
     }
+    case "expense_requests":
+      return [
+        S.expense(text(r, "memo"), money("amount_minor")),
+        r.state === "approved" ? null : at("/transactions/waiting"),
+      ];
+    case "kept_taxes":
+      return [S.keptTax(text(r, "name")), "/settings/kept-tax"];
+    case "supplier_taxes":
+      return [
+        S.supplierTax(text(r, "name"), money("amount_minor")),
+        isUuid(text(r, "payment_id")) ? `/bills/payments/${text(r, "payment_id")}` : null,
+      ];
+    case "cost_spreads":
+      return [S.spread(text(r, "name")), at("/costs")];
+    case "budget_amounts": {
+      const account = text(r, "account_id");
+      return [
+        S.budget(show.month(text(r, "month")), money("amount_minor")),
+        isUuid(account) ? `/budgets/${account}?year=${text(r, "month").slice(0, 7)}` : null,
+      ];
+    }
+    case "expected_items":
+      return [S.expected(text(r, "name"), money("amount_minor")), "/forecast"];
     case "hand_entries":
       return [r.kind === "year_end" ? S.yearEnd : S.hand, at("/journal/by-hand")];
     case "starting_balances":
@@ -283,6 +312,7 @@ function stepOf(row: HistoryRow, before: Kept | null, after: Kept | null): keyof
     if (t === "cash_counts") return "counted";
     if (t === "month_requests") return "asked";
     if (t === "month_openings") return "opened";
+    if (t === "expense_requests") return "asked";
     return "create";
   }
   if (row.action !== "update" || !before || !after) return row.action as keyof typeof W.steps;
@@ -302,7 +332,15 @@ function stepOf(row: HistoryRow, before: Kept | null, after: Kept | null): keyof
   if (before.state === "closed" && after.state === "open") return "opened";
   if (became("state", "booked")) return "booked";
   if (became("state", "confirmed")) return "confirmed";
-  if (became("state", "cancelled")) return "void";
+  if (became("state", "cancelled") || became("state", "withdrawn")) return "void";
+  if (t === "expense_requests" && became("state", "approved")) return "approve";
+  if (t === "cost_spreads") {
+    if (became("state", "stopped")) return "stopped";
+    if (became("state", "undone")) return "takenBack";
+    if (became("state", "done")) return "finished";
+  }
+  if (t === "expected_items" && before.active === true && after.active === false) return "delete";
+  if (t === "supplier_taxes" && !before.paid_id && after.paid_id) return "paid";
   if (t === "payee_details" && became("state", "removed")) return "delete";
   if (t === "payment_runs") {
     if (became("state", "approved")) return "approve";
@@ -318,13 +356,19 @@ function stepOf(row: HistoryRow, before: Kept | null, after: Kept | null): keyof
 const BAD = new Set<string>(["void", "delete", "declined", "stopped", "takenBack"]);
 
 /** Only fields people know by a name, and never one that was only filled in by the step itself. */
-function changesOf(before: Kept | null, after: Kept | null, show: Show): Told["changes"] {
+function changesOf(
+  before: Kept | null,
+  after: Kept | null,
+  show: Show,
+  main: string,
+): Told["changes"] {
   if (!before || !after) return [];
   const value = (row: Kept, key: string): string => {
     const v = row[key];
     if (v === null || v === undefined || v === "") return W.nothing;
     if (typeof v === "boolean") return v ? W.yes : W.no;
-    if (key.endsWith("_minor")) return show.money(String(v as number), text(row, "currency"));
+    if (key.endsWith("_minor"))
+      return show.money(String(v as number), text(row, "currency") || main);
     if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) return show.day(v);
     if (typeof v === "string" || typeof v === "number") return String(v).slice(0, 120);
     return "";
@@ -336,19 +380,26 @@ function changesOf(before: Kept | null, after: Kept | null, show: Show): Told["c
   });
 }
 
-export function tell(row: HistoryRow, show: Show): Told {
+/** `main`: the main currency, for amounts of tables that keep no other. */
+export function tell(row: HistoryRow, show: Show, main: string): Told {
   const [before, after] = [kept(row.before), kept(row.after)];
   const step = stepOf(row, before, after);
   if (row.action === "login")
     return { step: W.steps.login, wrong: false, what: "", href: null, changes: [], reason: null };
-  const [what, href] = subject(row.table_name, after ?? before ?? {}, show, row.record_id ?? "");
+  const [what, href] = subject(
+    row.table_name,
+    after ?? before ?? {},
+    show,
+    row.record_id ?? "",
+    main,
+  );
   return {
     step: W.steps[step],
     wrong: BAD.has(step),
     what,
     // What was removed has no page any more.
     href: row.action === "delete" ? null : href,
-    changes: step === "sent" || step === "booked" ? [] : changesOf(before, after, show),
+    changes: step === "sent" || step === "booked" ? [] : changesOf(before, after, show, main),
     reason: row.reason ?? (row.action === "create" && after ? text(after, "reason") || null : null),
   };
 }

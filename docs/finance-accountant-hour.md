@@ -16,6 +16,7 @@ Nothing has to be prepared. The company and the people in the pictures are made 
 8. **Salaries** (picture: payroll). When a salary is in US dollars, which rate is used for the income tax? How do you work it out for somebody who starts in June, gets a bonus or leaves? By which day must the lists be handed in? For social security: is it still 4% from the employee and 6% from the employer, on the salary with or without allowances, is there a highest pay that counts, and does it come off before the income tax is worked out?
 9. **Closing a month** (pictures: closing a month, opening it again). Do your clients close their months? Is it right that only the latest month can be opened again?
 10. **Reports** (pictures: profit and loss, balance sheet). Would the tax office, a bank and an auditor accept these? For how many years must papers be kept, and must they be on paper?
+11. **Tax kept back from suppliers.** Which payments does it count for: services, rent, transport, small repairs? Is it counted with or without GST? From which amount, by which day, and what does the supplier get on paper?
 
 **At the end:** "What would stop you from using this with your own clients?"
 

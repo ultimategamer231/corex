@@ -81,7 +81,7 @@ export type Account = {
   currency: string | null;
 };
 /** Goes up when the copy is built in another way: then a device fetches all of it again. */
-export const COPY_VERSION = 5;
+export const COPY_VERSION = 6;
 export type Overview = {
   version: number;
   last: number;

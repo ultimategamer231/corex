@@ -13,7 +13,8 @@ import { State } from "@/components/state";
 import { getShow } from "@/lib/business";
 import { billName, requireBillsReader } from "@/lib/buying";
 import type { Method } from "@/lib/document";
-import { MANAGER } from "@/lib/roles";
+import { groupHref } from "@/lib/kept";
+import { MANAGER, READERS } from "@/lib/roles";
 import { memberHas } from "@/lib/session";
 import { words } from "@/words";
 import { cancelBuying } from "../../actions";
@@ -33,7 +34,7 @@ export default async function SupplierPaymentPage({ params, searchParams }: Prop
   const { supabase, member } = await requireBillsReader();
   const [{ id }, { done }, show] = await Promise.all([params, searchParams, getShow()]);
   if (!isUuid(id)) notFound();
-  const [payment, entry, bills, ahead] = await Promise.all([
+  const [payment, entry, bills, ahead, kept] = await Promise.all([
     supabase
       .from("supplier_payments")
       .select("number, method, status, void_reason, contact_id, counterparties(name)")
@@ -61,10 +62,20 @@ export default async function SupplierPaymentPage({ params, searchParams }: Prop
       .eq("id", id)
       .maybeSingle()
       .then(rows),
+    supabase
+      .from("supplier_taxes")
+      .select("id, name, amount_minor, currency, tax_id, kept_on")
+      .eq("payment_id", id)
+      .eq("status", "posted")
+      .order("created_at")
+      .limit(500)
+      .then(rows),
   ]);
   if (!payment || !entry) notFound();
   const cancelled = payment.status === "void";
   const office = memberHas(member, MANAGER);
+  const books = memberHas(member, READERS);
+  const [tax] = kept;
   const facts: [string, React.ReactNode][] = [
     [
       P.to,
@@ -136,6 +147,36 @@ export default async function SupplierPaymentPage({ params, searchParams }: Prop
               {ahead ? (
                 <p className="mt-2">{P.ahead(show.money(ahead.amount_minor, ahead.currency))}</p>
               ) : null}
+            </SideCard>
+          ) : null}
+          {tax ? (
+            <SideCard title={words.kept.title}>
+              <p className="flex justify-between gap-3">
+                <span>{tax.name}</span>
+                <span className="font-semibold tabular-nums">
+                  {show.money(
+                    kept.reduce((sum, k) => sum + k.amount_minor, 0),
+                    tax.currency,
+                  )}
+                </span>
+              </p>
+              <p className="mt-2 flex flex-wrap gap-x-5">
+                <a className={link} href={`/bills/payments/${id}/kept/pdf`}>
+                  {words.kept.statementOpen}
+                </a>
+                {books ? (
+                  <Link
+                    className={link}
+                    href={groupHref({
+                      tax: tax.tax_id,
+                      month: tax.kept_on,
+                      currency: tax.currency,
+                    })}
+                  >
+                    {words.kept.see}
+                  </Link>
+                ) : null}
+              </p>
             </SideCard>
           ) : null}
           {office ? (

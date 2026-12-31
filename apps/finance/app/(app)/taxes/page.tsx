@@ -5,6 +5,7 @@ import { buttonVariants } from "@corex/ui/components/button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardHead } from "@/components/card";
+import { TaxTabs } from "@/components/kept/tabs";
 import { PageHeader } from "@/components/page-head";
 import { Pages } from "@/components/pages";
 import { NothingYet } from "@/components/selling/list";
@@ -50,7 +51,7 @@ export default async function TaxesPage({ searchParams }: Props) {
   return (
     <>
       <PageHeader
-        title={W.title}
+        title={words.kept.tabs}
         description={W.about}
         actions={
           <WriteLink href="/settings/taxes" className={buttonVariants({ variant: "secondary" })}>
@@ -58,6 +59,7 @@ export default async function TaxesPage({ searchParams }: Props) {
           </WriteLink>
         }
       />
+      <TaxTabs here="/taxes" />
       {setup && work ? (
         <div className="flex flex-col gap-7">
           <NextReturn db={supabase} setup={setup} work={work} />

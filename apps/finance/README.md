@@ -41,6 +41,13 @@ Basic, Business or NGO, set by Corex: `pnpm finance:package --schema <name> --se
 - A tax or percentage is a row in `pay_rules` with a rate for each time. The figures offered for a country are in `content/countries.ts`, the only place in the code with a rate. A new country needs its sources and the day it was looked up.
 - Pages that show one person ask `requirePayroll({ single: true })`: an auditor sees them only when the Owner allows it.
 
+## Control
+
+- `packages/db/finance/migrations/0022_control.sql` has the rules: large expenses (FIN-52), the forecast (FIN-58), tax kept back from suppliers (FIN-99), costs over months (FIN-100) and budgets (FIN-101).
+- Every form that sends money out goes through `lib/spend.ts`, so it is either booked or waits at `/transactions/waiting`. A trigger on the money itself refuses every other way around the limit.
+- `run_spreads` counts the new month of a spread cost: from the daily job, and when the office opens Home, Month end or Costs over time.
+- The forecast is worked out in the database (`cash_forecast`, `forecast_items`); a new kind of open amount is added there once.
+
 ## Deploy (Vercel)
 
 Each client instance and each demo is its own Vercel project created from this monorepo:

@@ -19,11 +19,12 @@ import {
   monthHref,
   monthsOf,
 } from "@/lib/closing";
+import { countMonths } from "@/lib/costs";
 import { getSettings } from "@/lib/org";
 import { pageFrom } from "@/lib/pages";
 import { monthStart } from "@/lib/report/period";
-import { READERS } from "@/lib/roles";
-import { requireRoles } from "@/lib/session";
+import { MANAGER, READERS } from "@/lib/roles";
+import { memberHas, requireRoles } from "@/lib/session";
 import { words } from "@/words";
 
 const W = words.closing;
@@ -40,6 +41,7 @@ export default async function ClosingPage({ searchParams }: Props) {
     loadClosingWork(),
   ]);
   const today = todayIso(settings.timezone);
+  if (memberHas(member, MANAGER)) await countMonths(supabase, today);
   const years = await loadYears(supabase, business.books_start);
   // Without a choice: the year of the month to close now.
   const wanted = work?.opened?.month ?? work?.next ?? work?.closed_to ?? today;

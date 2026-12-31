@@ -153,6 +153,7 @@ export const reports = {
     billsPaid: "Less bills paid in this period",
     salariesBilled: "Salaries earned in this period",
     salariesPaid: "Less salaries, tax and social security paid in this period",
+    spread: "Costs moved between this period and other months",
     rates: "Less exchange rate differences on open invoices and bills",
     paid: "Profit when they count as they are paid",
   },

@@ -43,13 +43,20 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     const work = await loadWaitingWork();
     const drafts = work.payrolls.filter((p) => p.status === "draft").length;
     waiting = {
+      money: {
+        count: work.approves ? work.expenses.others : 0,
+        label: words.menu.waiting.expenses,
+      },
       invoices:
         work.messages > 0
           ? { count: work.messages, label: words.menu.waiting.messages }
           : { count: work.late.count, label: words.menu.waiting.overdue, wrong: true },
       bills: { count: work.bills.late, label: words.menu.waiting.bills, wrong: true },
       taxes: {
-        count: (work.tax?.over ? 1 : 0) + (work.tax?.unpaid.length ?? 0),
+        count:
+          (work.tax?.over ? 1 : 0) +
+          (work.tax?.unpaid.length ?? 0) +
+          (work.kept_tax.late > 0 ? 1 : 0),
         label: words.menu.waiting.taxes,
       },
       closing: {

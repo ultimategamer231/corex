@@ -75,8 +75,9 @@ const VIEWS = ["invoice_balances", "payable_salaries", "tax_changes"];
 /** Every function that changes something and lets a person of this role past its first check. */
 const MAY_DO = {
   auditor: "demo_write_allowed log_login log_view note_export settle_draft_version",
+  // They ask for a large expense, and may take back only their own (finance-control.db.test.ts).
   staff:
-    "add_device demo_write_allowed keep_photo_part log_login log_view note_export record_money settle_draft_version",
+    "add_device decline_expense demo_write_allowed keep_photo_part log_login log_view note_export record_money settle_draft_version spend",
   // It says "not found" to everybody; whose draft it is comes after that.
   outsider: "demo_write_allowed settle_draft_version",
 };

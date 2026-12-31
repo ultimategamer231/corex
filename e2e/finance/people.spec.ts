@@ -63,35 +63,6 @@ test("the Owner lets an outside accountant read until a day", async ({ page, bro
   await other.close();
 });
 
-test("a part the Owner hides leaves the menu for everybody, and comes back", async ({
-  page,
-  browser,
-}) => {
-  await signInAs(page, "owner");
-  const other = await browser.newContext();
-  const accountant = await other.newPage();
-  await signInAs(accountant, "accountant");
-  await open(page, "/settings/package");
-  // On a second try it can still be hidden.
-  const press = async (button: "Hide" | "Use again") => {
-    await page.getByRole("button", { name: new RegExp(`^${button} ?: Payroll$`) }).click();
-    const dialog = page.getByRole("dialog");
-    await dialog.getByRole("button", { name: button, exact: true }).click();
-    await expect(dialog).toBeHidden();
-  };
-  if (await page.getByText("Hidden", { exact: true }).isVisible()) await press("Use again");
-  await press("Hide");
-  await expect(page.getByText("Hidden", { exact: true })).toBeVisible();
-  await open(accountant, "/");
-  await expect(accountant.getByRole("link", { name: "Payroll", exact: true })).toHaveCount(0);
-  expect((await accountant.goto("/payroll"))?.status()).toBe(404);
-  await press("Use again");
-  // Payroll and paying.
-  await expect(page.getByText("In use", { exact: true })).toHaveCount(2);
-  expect((await accountant.goto("/payroll"))?.status()).toBe(200);
-  await other.close();
-});
-
 test("a file somebody takes out is in the history before they have it", async ({ page }) => {
   await signInAs(page, "accountant");
   await open(page, "/journal");

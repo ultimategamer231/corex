@@ -17,11 +17,13 @@ import {
   RateInput,
 } from "@/components/money/fields";
 import { forInput, minorOf } from "@/lib/amounts";
+import { type KeptRule, keptPart } from "@/lib/kept-part";
 import { showFor } from "@/lib/show";
 import { words } from "@/words";
 import { MethodField } from "./method-field";
 
 const W = words.selling;
+const K = words.kept;
 /** Money that comes in from a customer, or goes out to a supplier. */
 const SIDES = {
   customer: { action: receivePayment, P: W.pay },
@@ -35,6 +37,9 @@ export type OpenInvoice = {
   open: number;
   due: string;
   late: boolean;
+  /** Of a bill: the whole amount and the sales tax in it, for the tax that is kept back. */
+  total?: number;
+  tax?: number;
 };
 
 /** One payment for several invoices or bills, the oldest first, and the rest as credit (FIN-20). */
@@ -49,6 +54,8 @@ export function PayForm({
   main,
   country,
   today,
+  kept = [],
+  usualTax = "",
 }: {
   side?: keyof typeof SIDES;
   id: string;
@@ -62,6 +69,9 @@ export function PayForm({
   main: string;
   country: string;
   today: string;
+  /** The taxes that can be kept back from a supplier, and the usual one (FIN-99). */
+  kept?: KeptRule[];
+  usualTax?: string;
 }) {
   const { action, P } = SIDES[side];
   const show = useMemo(() => showFor(country), [country]);
@@ -95,6 +105,14 @@ export function PayForm({
     : mine
         .map((i) => ({ invoice: i.id, amount: parts[i.id] ?? "" }))
         .filter((u) => u.amount.trim());
+  const [taxId, setTaxId] = useState(usualTax);
+  const rule = invoices.length > 0 ? kept.find((k) => k.id === taxId) : undefined;
+  const back = uses.reduce((sum, u) => {
+    const bill = invoices.find((i) => i.id === u.invoice);
+    const minor = bill ? minorOf(u.amount, bill.currency, country) : null;
+    if (!rule || !bill || !minor) return sum;
+    return sum + keptPart(rule, { total: bill.total ?? 0, tax: bill.tax ?? 0 }, minor).tax;
+  }, 0);
   const at = useLocalPages(mine.length);
   const { first: from, ...pages } = at;
 
@@ -112,8 +130,27 @@ export function PayForm({
       {single ? <input type="hidden" name="other" value={single.currency} /> : null}
       <div className={`${CARD} grid gap-x-4 gap-y-5 p-4 sm:grid-cols-2 sm:p-6`}>
         <div className="sm:col-span-2">
-          <AmountField label={P.amount} currency={currency} value={amount} onChange={setAmount} />
+          <AmountField
+            label={rule && !single ? K.wholeAmount : P.amount}
+            currency={currency}
+            value={amount}
+            onChange={setAmount}
+          />
         </div>
+        {kept.length > 0 && invoices.length > 0 ? (
+          <div className="sm:col-span-2">
+            <FormField name="tax" label={K.choose} hint={K.chooseHint}>
+              <Select value={taxId} onChange={(e) => setTaxId(e.target.value)}>
+                <option value="">{K.chooseNone}</option>
+                {kept.map((k) => (
+                  <option key={k.id} value={k.id}>
+                    {K.usualIs(k.name, show.figure(k.percent))}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+          </div>
+        ) : null}
         <FormField name="account_id" label={P.account} required>
           <Select
             value={place}
@@ -231,12 +268,34 @@ export function PayForm({
           </>
         ) : null}
         <div className="px-4 py-4 sm:px-6">
+          {rule && back > 0 ? (
+            <div role="status">
+              <dl className="mb-3 grid max-w-md grid-cols-[1fr_auto] gap-x-6 gap-y-1">
+                <dt>{K.back(rule.name)}</dt>
+                <dd className="text-right tabular-nums">
+                  {show.money(back, single?.currency ?? currency)}
+                </dd>
+                {single ? null : (
+                  <>
+                    <dt className="font-semibold">{K.toSupplier}</dt>
+                    <dd className="text-right font-semibold tabular-nums">
+                      {show.money(Math.max(came - back, 0), currency)}
+                    </dd>
+                  </>
+                )}
+              </dl>
+            </div>
+          ) : null}
           {single ? null : rest < 0 ? (
             <p role="status" className="mb-3 font-medium text-danger">
               {P.short(show.money(-rest, currency))}
             </p>
           ) : rest > 0 ? (
-            mine.length > 0 ? (
+            rule ? (
+              <p role="status" className="mb-3 font-medium text-danger">
+                {K.wholeBills}
+              </p>
+            ) : mine.length > 0 ? (
               <label className="mb-3 flex min-h-11 items-center gap-3">
                 <input type="checkbox" name="keep" value="yes" className="size-5 accent-primary" />
                 {P.keep(show.money(rest, currency))}

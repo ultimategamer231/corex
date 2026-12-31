@@ -137,6 +137,26 @@ function thingsFor(
       wrong: late,
     });
   }
+  const { kept_tax: kept, expenses } = work;
+  if (kept.late > 0 || kept.soon > 0) {
+    const late = kept.late > 0;
+    things.push({
+      key: "kept-tax",
+      href: "/taxes/kept",
+      title: late ? W.lateKept : W.soonKept,
+      about: W.keptAbout(show.money(late ? kept.late_base : kept.soon_base, currency)),
+      icon: <Percent />,
+      wrong: late,
+    });
+  }
+  if (expenses.others > 0 && approves)
+    things.unshift({
+      key: "expenses",
+      href: "/transactions/waiting",
+      title: words.approvals.notice(expenses.others),
+      about: W.expensesAbout,
+      icon: <ShieldCheck />,
+    });
   if (work.tax && work.tax.changes > 0)
     things.push({
       key: "tax-changes",

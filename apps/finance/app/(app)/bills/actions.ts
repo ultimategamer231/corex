@@ -14,6 +14,9 @@ import { rateArgs } from "@/lib/rates";
 import { MANAGER } from "@/lib/roles";
 import { linesFor, paymentSchema, refundSchema } from "@/lib/sale-schema";
 import { saveAndOpen } from "@/lib/save-and-open";
+import { loadKeptTaxes } from "@/lib/kept";
+import { keptPart } from "@/lib/kept-part";
+import { afterSpending, spend } from "@/lib/spend";
 import type { FinanceDb } from "@/lib/supabase";
 import { keepVersion, settleVersion, wasChanged } from "@/lib/versions";
 import { words } from "@/words";
@@ -135,6 +138,19 @@ export async function cancelBuying(_p: FormState, form: FormData): Promise<FormS
   });
 }
 
+/** How much of these bills stays back for the tax office. */
+async function keptOf(db: FinanceDb, tax: string, uses: { bill: string; amount: number }[]) {
+  const rule = (await loadKeptTaxes(db)).find((t) => t.id === tax);
+  if (!rule) throw new FieldError("tax", words.kept.chooseAgain);
+  const ids = uses.map((u) => u.bill);
+  const bills = rows(await db.from("bills").select("id, total_minor, tax_minor").in("id", ids));
+  return uses.reduce((sum, u) => {
+    const b = bills.find((x) => x.id === u.bill);
+    const whole = { total: b?.total_minor ?? 0, tax: b?.tax_minor ?? 0 };
+    return sum + keptPart(rule, whole, u.amount).tax;
+  }, 0);
+}
+
 /** Money for a supplier, for one or more bills; the rest is kept as paid ahead. */
 export async function paySupplier(_p: FormState, form: FormData): Promise<FormState> {
   return saveAndOpen(
@@ -152,22 +168,26 @@ export async function paySupplier(_p: FormState, form: FormData): Promise<FormSt
       if (!d.other) {
         const rest = amount - uses.reduce((sum, u) => sum + u.amount, 0);
         if (rest < 0) throw new FieldError("uses", E.over);
+        if (rest > 0 && d.tax) throw new FieldError("uses", words.kept.wholeBills);
         if (rest > 0 && !d.keep) throw new FieldError("keep", E.keep);
       }
-      const id = must(
-        await supabase.rpc("pay_supplier", {
-          p_id: d.id,
-          p_contact_id: d.customer,
-          p_amount_minor: amount,
-          p_method: d.method,
-          p_account_id: d.account_id,
-          p_date: d.date,
-          p_uses: uses,
-          p_reference: d.reference ?? undefined,
-          ...rateArgs(d),
-        }),
-      );
-      return `/bills/payments/${id}?done=${uses.length > 0 ? "paid" : "ahead"}`;
+      // With a tax, the bills are settled whole and the supplier gets less (FIN-99).
+      const kept = d.tax ? await keptOf(supabase, d.tax, uses) : 0;
+      const state = await spend(supabase, d.id, {
+        what: "supplier",
+        contact: d.customer,
+        amount: d.other ? amount : amount - kept,
+        method: d.method,
+        account: d.account_id,
+        date: d.date,
+        uses,
+        tax: d.tax ?? null,
+        reference: d.reference,
+        rate: d.fx_rate,
+        divides: d.fx_divides,
+      });
+      const done = uses.length > 0 ? "paid" : "ahead";
+      return afterSpending(d.id, state, `/bills/payments/${d.id}?done=${done}`);
     },
     MANAGER,
   );
