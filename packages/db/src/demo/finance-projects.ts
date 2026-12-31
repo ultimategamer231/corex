@@ -295,7 +295,7 @@ export async function seedProjects(
 }
 
 /** Calls a function of the books; objects go as JSON. */
-function caller({ tx, schema: s }: SeedContext) {
+export function caller({ tx, schema: s }: SeedContext) {
   const isJson = (a: unknown) => typeof a === "object" && a !== null;
   return (fn: string, args: unknown[]) => {
     const places = args.map((a, i) => `$${i + 1}${isJson(a) ? "::text::jsonb" : ""}`).join(", ");

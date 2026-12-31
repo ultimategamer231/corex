@@ -100,6 +100,16 @@ export const home = {
   soonBillsAbout: (amount: string) => `${amount} together.`,
   billDrafts: (n: number) => (n === 1 ? "1 bill is not finished" : `${n} bills are not finished`),
   billDraftsAbout: "They are not in the books yet.",
+  goodsLow: (n: number) => (n === 1 ? "1 item is running low" : `${n} items are running low`),
+  goodsLowAbout: "Order them in one step.",
+  goodsBelow: (n: number) =>
+    n === 1 ? "1 item was sold before it came" : `${n} items were sold before they came`,
+  goodsBelowAbout: "Write down the delivery or the bill, or count what is there.",
+  ordersLate: (n: number) => (n === 1 ? "1 order is late" : `${n} orders are late`),
+  ordersLateAbout: "Ask the supplier when the goods come.",
+  goodsUnbilled: (n: number) =>
+    n === 1 ? "1 delivery waits for its bill" : `${n} deliveries wait for their bill`,
+  goodsUnbilledAbout: "The goods are in stock already.",
   remind: (n: number) => (n === 1 ? "1 customer to remind" : `${n} customers to remind`),
   remindAbout: "The reminder is written already. You only send it.",
   failed: (n: number) => (n === 1 ? "1 email did not go out" : `${n} emails did not go out`),

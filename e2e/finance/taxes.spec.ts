@@ -84,10 +84,11 @@ test("a tax, when it counts and how often it is handed in", async ({ page }) => 
   await form.getByLabel("One return is for").selectOption({ label: "one month" });
   // closing.spec.ts closes the month of 90 days ago and all before it, so the returns start after it.
   const firstDay = form.getByLabel("First month made here");
-  const start = await firstDay.inputValue();
   const closed = new Date(Date.now() - 90 * 86_400_000);
   const after = new Date(Date.UTC(closed.getUTCFullYear(), closed.getUTCMonth() + 1, 1));
-  if (start.endsWith("-01-01")) await firstDay.fill(after.toISOString().slice(0, 10));
+  // Another test may have booked a tax this month; the page would start the returns there.
+  const first = after.toISOString().slice(0, 10);
+  if ((await firstDay.inputValue()) !== first) await firstDay.fill(first);
   await form.getByLabel("Days until it has to be there").fill("400");
   await expect(form.getByLabel("Days until it has to be there")).toHaveValue("400");
   await form.getByRole("button", { name: "Save" }).click();

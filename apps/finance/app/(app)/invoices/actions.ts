@@ -5,7 +5,8 @@ import { appAddress } from "@corex/product/address";
 import { newSecret, secretHash } from "@corex/product/device-secret";
 import { z } from "zod";
 import { ActionError, must, runAction, uuid } from "@/lib/action";
-import { priceOf } from "@/lib/amounts";
+import { decimalOf, priceOf } from "@/lib/amounts";
+import { mustAt } from "@/lib/at-field";
 import { getShow } from "@/lib/business";
 import { DOCUMENTS } from "@/lib/document";
 import { amountIn, contactOf, currencyOf, FieldError } from "@/lib/entries";
@@ -249,6 +250,26 @@ export async function saveItem(_p: FormState, form: FormData): Promise<FormState
     async (d, { supabase, country }) => {
       const price = priceOf(d.price, d.currency, country);
       if (price === null) throw new FieldError("price", E.price);
+      const low = d.low ? decimalOf(d.low, country, 4) : undefined;
+      if (low === null) throw new FieldError("low", words.stock.onForm.errors.low);
+      /** Whether it is counted has a function of its own: stock stands behind it. */
+      const count = async () => {
+        if (!d.stock) return;
+        mustAt(
+          await supabase.rpc("set_item_stock", {
+            p_id: d.id,
+            p_tracked: d.tracked === "on",
+            ...(d.unit ? { p_unit: d.unit } : {}),
+            ...(low ? { p_low: Number(low) } : {}),
+          }),
+          { tracked: "tracked" },
+        );
+      };
+      // What is there now comes next, for goods that are counted from today.
+      const next =
+        d.stock === "start" && d.tracked === "on"
+          ? `/stock/items/${d.id}?done=item`
+          : "/invoices/items?done=saved";
       if (d.was) {
         // Somebody may have changed it since: the same field twice asks a person (FIN-41).
         const kept = await changeRecord(supabase, "item", d.id, d.was, {
@@ -260,7 +281,8 @@ export async function saveItem(_p: FormState, form: FormData): Promise<FormState
           account: d.account_id,
           active: d.active === "on",
         });
-        return `/invoices/items?done=saved${kept}`;
+        await count();
+        return kept ? `/invoices/items?done=saved${kept}` : next;
       }
       must(
         await supabase.rpc("save_item", {
@@ -276,7 +298,8 @@ export async function saveItem(_p: FormState, form: FormData): Promise<FormState
           p_active: d.active === "on",
         }),
       );
-      return "/invoices/items?done=saved";
+      await count();
+      return next;
     },
     MANAGER,
   );

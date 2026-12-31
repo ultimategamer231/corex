@@ -1,5 +1,6 @@
 import {
   BookOpenText,
+  Boxes,
   CalendarRange,
   ChartColumn,
   Clock,
@@ -40,7 +41,7 @@ export type MenuGroup = { label: string | null; pages: MenuPage[] };
 const { pages: P, groups: G } = words.menu;
 
 /** What the Owner lets one of the staff do beside their own entries (staff_rights). */
-export type StaffRights = { sell?: boolean; buy?: boolean };
+export type StaffRights = { sell?: boolean; buy?: boolean; stock?: boolean };
 /** `hours`: this person belongs to an employee, so they write down their own hours. */
 type May = StaffRights & { hours?: boolean };
 type Rights = {
@@ -70,6 +71,7 @@ const PAGES = {
   payroll: { href: "/payroll", label: P.payroll, icon: <WalletMinimal />, roles: READERS },
   projects: { href: "/projects", label: P.projects, icon: <FolderKanban />, roles: READERS },
   hours: { href: "/hours", label: P.hours, icon: <Clock />, roles: READERS, right: "hours" },
+  stock: { href: "/stock", label: P.stock, icon: <Boxes />, roles: READERS, right: "stock" },
   taxes: { href: "/taxes", label: P.taxes, icon: <Percent />, roles: READERS },
   budgets: { href: "/budgets", label: P.budgets, icon: <Target />, roles: READERS },
   forecast: { href: "/forecast", label: P.forecast, icon: <TrendingUp />, roles: READERS },
@@ -88,7 +90,10 @@ const OWNER_MENU: Layout = [
   [null, ["home"]],
   [G.money, ["money", "accounts"]],
   [G.people, ["contacts", "invoices", "bills", "paying", "payroll"]],
-  [G.business, ["projects", "hours", "taxes", "budgets", "forecast", "reports", "closing"]],
+  [
+    G.business,
+    ["stock", "projects", "hours", "taxes", "budgets", "forecast", "reports", "closing"],
+  ],
   [null, ["settings"]],
 ];
 const MENUS: Record<View, Layout> = {
@@ -106,6 +111,7 @@ const MENUS: Record<View, Layout> = {
         "paying",
         "accounts",
         "contacts",
+        "stock",
         "projects",
         "hours",
         "payroll",
@@ -156,7 +162,7 @@ export function navFor(
 /** What this person may write beside their entries: then the page is in their menu. */
 export function rightsIn(groups: MenuGroup[]): Required<May> {
   const has = (href: string) => groups.some((g) => g.pages.some((p) => p.href === href));
-  return { sell: has("/invoices"), buy: has("/bills"), hours: has("/hours") };
+  return { sell: has("/invoices"), buy: has("/bills"), hours: has("/hours"), stock: has("/stock") };
 }
 
 /**

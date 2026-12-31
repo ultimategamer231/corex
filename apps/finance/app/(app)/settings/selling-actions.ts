@@ -8,6 +8,7 @@ import { z } from "zod";
 import { ActionError, must, runAction, uuid } from "@/lib/action";
 import { pictureType } from "@/lib/documents";
 import { DOCUMENT_NUMBERS, LAYOUTS } from "@/lib/look";
+import { FieldError } from "@/lib/entries";
 import { REMINDER_MODES } from "@/lib/reminder-modes";
 import { MANAGER, OWNER, type Role } from "@/lib/roles";
 import { getAdminSupabase } from "@/lib/supabase";
@@ -90,6 +91,7 @@ const numbersSchema = z.object(
     ]),
   ),
 );
+const orderNumber = z.object({ order_next: next, order_was: next }).partial();
 
 export async function saveNumbers(_p: FormState, form: FormData): Promise<FormState> {
   return runAction(form, options(numbersSchema), async (d, { supabase }) => {
@@ -105,6 +107,13 @@ export async function saveNumbers(_p: FormState, form: FormData): Promise<FormSt
             p_next: Number(d[`${kind}_next`]),
           }),
         );
+    // Purchase orders have no prefix to choose, and only a business with stock has them.
+    const order = orderNumber.safeParse(Object.fromEntries(form));
+    if (!order.success) throw new FieldError("order_next", D.badNumber);
+    if (order.data.order_next && order.data.order_next !== order.data.order_was)
+      must(
+        await supabase.rpc("set_next_number", { p_kind: "order", p_next: order.data.order_next }),
+      );
     return W.saved;
   });
 }
@@ -183,7 +192,7 @@ export async function saveRules(_p: FormState, form: FormData): Promise<FormStat
   });
 }
 export async function setStaffRight(_p: FormState, form: FormData): Promise<FormState> {
-  const schema = one.extend({ right: z.enum(["sell", "buy"]), on: yes });
+  const schema = one.extend({ right: z.enum(["sell", "buy", "stock"]), on: yes });
   return runAction(form, options(schema), async (d, { supabase }) => {
     must(await supabase.rpc("set_staff_right", { p_user_id: d.id, p_right: d.right, p_on: d.on }));
     return W.saved;

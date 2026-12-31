@@ -1275,6 +1275,30 @@ To change it: this rule is in the Finance database only. School, Hospital, Churc
 
 **FINANCE-180. A connected shop can belong to a branch.** Its days count for that branch from then on. Days that are booked already stay as they are.
 
+**FINANCE-181. Stock and orders are one part of the package Business.** The Owner ticks "Count how many there are" on an item of the price list. An item without that tick stays a cost when it is bought, as before.
+
+**FINANCE-182. The cost of goods counts on the day of the sale.** This is so for both ways to look at profit, also when you count money as it is paid. Buying goods is then never a cost, only selling them is.
+
+**FINANCE-183. The cost of an item is its average.** Each purchase changes the average, in the order things happened. A bill that is written down late puts the later sales right by itself. When their month is closed, the correction goes into the open month.
+
+**FINANCE-184. You can sell more than the list says is there.** The form warns, and the sale goes through, because deliveries are often written down late. When the goods arrive, the cost of that sale is put right. Closing a month with goods below zero asks for a reason.
+
+**FINANCE-185. Goods that come before their bill are stock at once.** They count at the price of the order. When the bill comes with another price, the difference is put right. Until then it stands as a debt called "Goods without a bill yet".
+
+**FINANCE-186. Freight and customs on a bill are shared over the goods of that bill,** by what each of them is worth. A lamp that costs three times as much gets three times as much of the freight.
+
+**FINANCE-187. What is missing in a count is a cost of its own.** It stands in the profit and loss as "Goods lost or found when counting", so nobody has to look for it.
+
+**FINANCE-188. Staff can count, take in deliveries and see what is there, if you allow it.** They do not see what goods cost or the orders, because an order shows prices. Somebody who may also write bills sees the prices on those bills.
+
+**FINANCE-189. An order is a paper for the supplier and books nothing.** Its number starts with PO, and you can choose the next number. "Order what is low" fills in what is missing up to twice the low number, and you can change every line.
+
+**FINANCE-190. A credit note asks if the goods came back.** The tick is set at the start. Take it away when they are broken or stay with the customer.
+
+**FINANCE-191. Counting works without internet, the list and the report of stock need it.** An invoice made without internet takes its goods when it arrives. Until then the profit on that device does not know what they cost.
+
+**FINANCE-192. A client who moves to a smaller package keeps the numbers right.** The pages can only be read then, but every sale and bill still changes the stock behind them.
+
 ## What Claude always leaves to you
 
 - Spending money

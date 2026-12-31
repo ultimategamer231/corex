@@ -14,9 +14,10 @@ import { getSettings } from "../org";
 import type { PayDetail } from "../document";
 import { hasAnyRole, MANAGER } from "../roles";
 import { loadCurrencies, loadSaleBasics } from "../sale-form";
-import { hiddenParts } from "../parts";
-import { loadItems, maySell } from "../selling";
+import { hiddenParts, partState } from "../parts";
+import { loadItemsLeft, maySell } from "../selling";
 import type { Session } from "../session";
+import { mayKeepStock } from "../stock-access";
 import type { FinanceDb } from "../supabase";
 import type { Lists } from "./lists";
 
@@ -96,7 +97,7 @@ export async function loadLists({ supabase, member }: Session): Promise<Lists> {
       loadMoneyChoices(supabase, "out"),
       loadMoneyChoices(supabase, "in"),
       loadCounterparties(supabase),
-      loadItems(supabase),
+      loadItemsLeft(supabase),
       getRates(),
       loadCurrencies(),
     ]);
@@ -115,6 +116,7 @@ export async function loadLists({ supabase, member }: Session): Promise<Lists> {
       sell,
       buy,
       hidden: await hiddenParts(),
+      stock: (await partState("stock")) === "on" && (await mayKeepStock()),
     },
     org: { name: settings.orgName, place: settings.address },
     country: business.country,

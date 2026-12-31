@@ -365,7 +365,8 @@ describe("FIN-18, numbers", () => {
     expect(await next("owner")).toEqual(
       expect.arrayContaining([expect.objectContaining({ kind: "quote", next: 500 })]),
     );
-    expect(await next("owner")).toHaveLength(4);
+    // Quotes, invoices, credit notes, receipts and orders.
+    expect(await next("owner")).toHaveLength(5);
     await expect(next("accountant")).rejects.toThrow(/role/);
     const id = randomUUID();
     await b.call("accountant", "save_quote", [

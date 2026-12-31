@@ -11,6 +11,7 @@ import { seedPaying } from "./finance-paying.ts";
 import { seedPayroll } from "./finance-payroll.ts";
 import { type Places, seedHours, seedPlaces, seedProjects } from "./finance-projects.ts";
 import { seedBuying } from "./finance-buying.ts";
+import { seedStock } from "./finance-stock.ts";
 import { person } from "./people.ts";
 import { addDays, asUser, day, insert, type Row, type SeedContext, userId } from "./seed.ts";
 
@@ -538,6 +539,17 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
     tax: priceList.tax,
     sales: cat("Sales"),
     cat,
+  });
+  await seedStock(ctx, {
+    owner,
+    accountant,
+    staff,
+    vendors,
+    customers,
+    bank: accounts.bank,
+    tax: priceList.tax,
+    sales: cat("Sales"),
+    branch: places.main,
   });
   await seedBuying(ctx, { accountant, vendors, customers, bank: accounts.bank, cat });
   await seedShopDays(ctx, {

@@ -4,14 +4,14 @@ import type { Priced } from "@corex/core/pricing";
 import { Input } from "@corex/ui/components/input";
 import { Select } from "@corex/ui/components/select";
 import { cn } from "@corex/ui/lib/utils";
-import { ChevronDown, Plus, X } from "lucide-react";
+import { ChevronDown, CircleAlert, Plus, X } from "lucide-react";
 import type * as React from "react";
 import { useId, useState } from "react";
 import { CARD } from "@/components/card";
 import { type Labels, LabelsOfLine } from "@/components/labels/fields";
 import { LocalPages, useLocalPages } from "@/components/local-pages";
 import { type Choice, options } from "@/components/money/options";
-import { forInput } from "@/lib/amounts";
+import { decimalOf, forInput } from "@/lib/amounts";
 import { PAGE_ROWS } from "@/lib/pages";
 import type { TypedLine } from "@/lib/sale-schema";
 import type { Item } from "@/lib/selling";
@@ -21,6 +21,7 @@ import { words } from "@/words";
 
 const W = words.selling;
 const B = words.buying;
+const T = words.stock;
 export type Line = TypedLine & { key: number };
 const ICON =
   "grid size-11 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-muted hover:text-ink";
@@ -42,6 +43,7 @@ export function SaleLines({
   show,
   labels,
   buying = false,
+  title = buying ? B.whatYouBought : W.whatYouSell,
 }: {
   lines: Line[];
   onChange: (lines: Line[]) => void;
@@ -56,8 +58,8 @@ export function SaleLines({
   /** The projects and branches to choose for a line. */
   labels?: Labels;
   buying?: boolean;
+  title?: string;
 }) {
-  const title = buying ? B.whatYouBought : W.whatYouSell;
   const list = useId();
   const [made, setMade] = useState(lines.length);
   const [opened, setOpened] = useState<number[]>([]);
@@ -66,11 +68,33 @@ export function SaleLines({
   const put = (key: number, change: Partial<Line>) =>
     onChange(lines.map((l) => (l.key === key ? { ...l, ...change } : l)));
 
+  const itemOf = (line: Line) => items.find((i) => i.id === line.item);
+  const counted = (line: Line) => buying && line.counted === true;
+  /** What is left on the shelf for this line, when there is something to say about it. */
+  function leftFor(line: Line) {
+    const item = buying ? undefined : itemOf(line);
+    if (item?.left === undefined) return null;
+    const wanted = lines
+      .filter((l) => l.item === item.id)
+      .reduce((sum, l) => sum + Number(decimalOf(l.quantity, country, 4) ?? 0), 0);
+    const left = T.amount(show.figure(item.left), item.unit);
+    if (wanted <= item.left) return { text: T.onSale.left(left), few: false };
+    return { text: item.left > 0 ? T.onSale.tooMany(left) : T.onSale.noneLeft, few: true };
+  }
+
   function describe(line: Line, text: string) {
     const item = items.find((i) => i.name === text || (i.code !== null && i.code === text));
-    if (!item) return put(line.key, { description: text, item: null });
+    // Counted goods have one category; another thing in the same line has to choose its own.
+    const other = counted(line) ? { account: null, counted: false } : {};
+    if (!item) return put(line.key, { description: text, item: null, ...other });
     // What it is sold for says nothing about what it cost.
-    if (buying) return put(line.key, { item: item.id, description: item.name, tax: item.tax_id });
+    if (buying)
+      return put(line.key, {
+        item: item.id,
+        description: item.name,
+        tax: item.tax_id,
+        ...(item.tracked ? { account: null, counted: true } : other),
+      });
     put(line.key, {
       item: item.id,
       description: item.name,
@@ -166,6 +190,7 @@ export function SaleLines({
           const n = first + i + 1;
           const figures = priced.lines[first + i];
           const open = opened.includes(line.key);
+          const left = leftFor(line);
           return (
             <li key={line.key} className="px-4 py-3 sm:px-6">
               <div className={cn("grid grid-cols-2 gap-2 xl:items-center", grid)}>
@@ -176,6 +201,8 @@ export function SaleLines({
                     autoComplete="off"
                     maxLength={500}
                     value={line.description}
+                    readOnly={Boolean(line.delivery)}
+                    aria-describedby={left ? `${list}-left-${line.key}` : undefined}
                     onChange={(e) => describe(line, e.target.value)}
                   />
                 </Cell>
@@ -183,6 +210,7 @@ export function SaleLines({
                   <Figure
                     label={W.inLine(W.quantity, n)}
                     value={line.quantity}
+                    readOnly={Boolean(line.delivery)}
                     onChange={(quantity) => put(line.key, { quantity })}
                   />
                 </Cell>
@@ -194,7 +222,13 @@ export function SaleLines({
                   />
                 </Cell>
                 <Cell label={buying ? W.category : W.discount} wide={buying}>
-                  {buying ? category(line, n) : discount(line, n)}
+                  {!buying ? (
+                    discount(line, n)
+                  ) : counted(line) ? (
+                    <p className="flex min-h-11 items-center text-ink-soft">{T.onSale.category}</p>
+                  ) : (
+                    category(line, n)
+                  )}
                 </Cell>
                 {withTax ? (
                   <Cell label={W.tax}>
@@ -246,6 +280,20 @@ export function SaleLines({
                   </button>
                 </div>
               </div>
+              {left ? (
+                <p
+                  id={`${list}-left-${line.key}`}
+                  className={cn(
+                    "mt-1.5 flex items-start gap-1.5 text-sm",
+                    left.few ? "font-medium text-warning" : "text-muted",
+                  )}
+                >
+                  {left.few ? (
+                    <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  ) : null}
+                  {left.text}
+                </p>
+              ) : null}
               {open ? (
                 <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_16rem]">
                   <Always label={W.note}>
@@ -281,7 +329,7 @@ export function SaleLines({
                       </Always>
                     </>
                   ) : null}
-                  {labels ? (
+                  {labels && !counted(line) ? (
                     <div className="col-span-full grid gap-2 empty:hidden sm:grid-cols-2">
                       <LabelsOfLine
                         labels={labels}
@@ -355,15 +403,18 @@ function Figure({
   value,
   onChange,
   placeholder,
+  readOnly,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  readOnly?: boolean;
 }) {
   return (
     <Input
       placeholder={placeholder}
+      readOnly={readOnly}
       aria-label={label}
       inputMode="decimal"
       autoComplete="off"

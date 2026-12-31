@@ -38,6 +38,10 @@ export const lineSchema = z.object({
   claim: typed.default(""),
   project: z.uuid().nullable().default(null),
   branch: z.uuid().nullable().default(null),
+  /** On a bill: the line of a delivery this belongs to. */
+  delivery: z.uuid().nullable().default(null),
+  /** Goods that are counted have a category of their own, which the database knows. */
+  counted: z.boolean().default(false),
 });
 export type TypedLine = z.input<typeof lineSchema>;
 
@@ -115,7 +119,7 @@ export function linesFor(
                 ? B.tax
                 : claim === null || Number(claim ?? 0) > 100
                   ? B.claim
-                  : buying && !l.account
+                  : buying && !l.account && !l.counted
                     ? B.category
                     : null;
     if (wrong) return { wrong: E.line(i + 1, wrong) };
@@ -130,6 +134,7 @@ export function linesFor(
       note: l.note.trim() || null,
       project: l.project ?? null,
       branch: l.branch ?? null,
+      ...(buying ? { delivery: l.delivery ?? null } : {}),
       ...(written ? { tax_amount: taxAmount } : {}),
       // Nothing typed: what the settings say about this tax.
       ...(claim === undefined ? {} : { claim }),
@@ -171,6 +176,8 @@ export const refundSchema = z.object({
   fx_divides: rateDivides,
 });
 
+/** How many of goods that are counted came back into stock. */
+const goods = z.number().min(0).max(1e10).optional();
 export const creditNoteSchema = z.object({
   id: z.uuid(),
   invoice: z.uuid(),
@@ -180,8 +187,8 @@ export const creditNoteSchema = z.object({
     z
       .array(
         z.union([
-          z.object({ line: z.uuid(), quantity: z.string().regex(/^\d+(\.\d+)?$/) }),
-          z.object({ line: z.uuid(), amount: z.number().int().positive() }),
+          z.object({ line: z.uuid(), quantity: z.string().regex(/^\d+(\.\d+)?$/), goods }),
+          z.object({ line: z.uuid(), amount: z.number().int().positive(), goods }),
         ]),
       )
       .min(1)
@@ -214,4 +221,9 @@ export const itemSchema = z.object({
   account_id: z.uuid({ error: E.category }),
   active: z.string().optional(),
   was: wasField,
+  /** Asked where stock is in use (FIN-54). */
+  stock: z.string().optional(),
+  tracked: z.string().optional(),
+  unit: optionalText.pipe(z.string().max(20).nullable()),
+  low: z.string().trim().max(20).default(""),
 });

@@ -12,6 +12,7 @@ import {
   ArrowLeftRight,
   ArrowUpFromLine,
   Banknote,
+  Boxes,
   Clock,
   FilePen,
   FileText,
@@ -47,6 +48,7 @@ export const THINGS: {
     office: true,
   },
   { href: "/transactions/new?type=give", label: W.adding.give, icon: <HandCoins />, office: true },
+  { href: "/stock/counts/new", label: W.adding.stockCount, icon: <Boxes />, right: "stock" },
   { href: "/hours/new", label: W.adding.hours, icon: <Clock />, right: "hours" },
   { href: "/counterparties/new", label: W.adding.contact, icon: <UserPlus /> },
 ];

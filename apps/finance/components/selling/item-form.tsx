@@ -5,6 +5,7 @@ import { saveItem } from "@/app/(app)/invoices/actions";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { CARD } from "@/components/card";
 import { type Choice, options } from "@/components/money/options";
+import { StockFields } from "@/components/stock/item-fields";
 import type { Item } from "@/lib/selling";
 import type { Tax } from "@/lib/tax-rates";
 import { words } from "@/words";
@@ -30,6 +31,8 @@ export function ItemForm({
   taxes,
   categories,
   currencies,
+  stock = false,
+  low = "",
 }: {
   id: string;
   item?: Item;
@@ -37,6 +40,9 @@ export function ItemForm({
   taxes: Tax[];
   categories: Choice[];
   currencies: string[];
+  /** Whether this business counts its goods. */
+  stock?: boolean;
+  low?: string;
 }) {
   return (
     <ActionForm
@@ -83,6 +89,9 @@ export function ItemForm({
           <Textarea rows={2} maxLength={1000} defaultValue={item?.note ?? ""} />
         </FormField>
       </div>
+      {stock ? (
+        <StockFields tracked={item?.tracked ?? false} unit={item?.unit ?? ""} low={low} />
+      ) : null}
       <label className="mt-4 flex min-h-11 items-center gap-3">
         <input
           type="checkbox"

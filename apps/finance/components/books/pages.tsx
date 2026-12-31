@@ -17,6 +17,7 @@ import { MoneyForm } from "@/components/money/money-form";
 import { options } from "@/components/money/options";
 import { PageHeader } from "@/components/page-head";
 import { ReportsList } from "@/components/reports-list";
+import { StockCountForm } from "@/components/stock/count-form";
 import { PayForm } from "@/components/selling/pay-form";
 import { SaleForm } from "@/components/selling/sale-form";
 import { piecesOf } from "@/lib/bank/cash";
@@ -41,7 +42,7 @@ import { behindAt, DeviceEntry, DeviceJournal, DeviceReport, heardAt } from "./r
 import { WaitingList } from "./waiting-list";
 
 const D = words.device.desk;
-const { money: M, selling: S, buying: B, bank: K, contacts: C, reports: R } = words;
+const { money: M, selling: S, buying: B, bank: K, contacts: C, reports: R, stock: T } = words;
 
 /** What a list from an older version of the app does not have. */
 const NO_LABELS = { projects: [], branches: [] };
@@ -151,6 +152,28 @@ export function pageAt({ url, id, desk, lists }: PageProps): DeskPage {
     };
   if (lists.hours && path === "/hours")
     return list(words.hours.title, D.hours, ["hours"], desk, [["/hours/new", words.hours.add]]);
+  if (lists.me.stock && path === "/stock/counts/new")
+    return {
+      title: T.counts.add,
+      form: true,
+      body: (
+        <>
+          <PageHeader title={T.counts.add} description={T.counts.about} back={HOME} />
+          <StockCountForm
+            id={id}
+            goods={lists.items.flatMap((i) =>
+              i.tracked
+                ? [{ id: i.id, name: i.name, code: i.code, unit: i.unit, quantity: i.left ?? 0 }]
+                : [],
+            )}
+            country={lists.country}
+            today={desk.today()}
+          />
+        </>
+      ),
+    };
+  if (lists.me.stock && (path === "/stock" || path === "/stock/counts"))
+    return list(T.title, D.goods, ["stock_count"], desk, [["/stock/counts/new", T.counts.add]]);
   if (path === "/transactions")
     return list(M.title, D.money, ["money", "count"], desk, [
       ["/transactions/new?type=income", M.forms.in],
@@ -179,13 +202,14 @@ export function pageAt({ url, id, desk, lists }: PageProps): DeskPage {
               hide={[
                 ...(lists.labels?.projects.length ? [] : (["projects"] as const)),
                 ...(lists.labels?.branches.length ? [] : (["branches"] as const)),
+                ...(lists.items.some((i) => i.tracked) ? [] : (["stock"] as const)),
               ]}
             />
           </>
         ),
       };
     const [report = "", entries] = /^\/reports\/([a-z]+)(\/entries)?$/.exec(path)?.slice(1) ?? [];
-    if (isReport(report) && report !== "payroll" && !isPlaces(report)) {
+    if (isReport(report) && report !== "payroll" && report !== "stock" && !isPlaces(report)) {
       const body = entries ? (
         behindAt({ ...props, report })
       ) : (
@@ -241,7 +265,12 @@ function list(
 function Home({ desk, lists }: Open) {
   const { sell, buy } = lists.me;
   const office = hasAnyRole(lists.me.roles, MANAGER);
-  const may = { sell, buy, hours: Boolean(lists.hours) };
+  const may = {
+    sell,
+    buy,
+    hours: Boolean(lists.hours),
+    stock: (lists.me.stock ?? false) && lists.items.some((i) => i.tracked),
+  };
   const things = THINGS.filter((t) => !t.office && (!t.right || may[t.right]));
   return (
     <>
@@ -482,6 +511,8 @@ const REASONS: [start: string, reason: keyof typeof D.needsAbout][] = [
   ["/reports/payroll", "payroll"],
   ["/reports/projects", "projects"],
   ["/reports/branches", "projects"],
+  ["/reports/stock", "stock"],
+  ["/stock", "stock"],
   ["/closing", "closing"],
   ["/accounts", "bank"],
   ["/settings", "settings"],

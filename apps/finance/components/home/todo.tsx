@@ -3,6 +3,7 @@ import { cn } from "@corex/ui/lib/utils";
 import {
   Banknote,
   BellRing,
+  Boxes,
   CircleAlert,
   Clock,
   Coins,
@@ -20,6 +21,7 @@ import {
   ShieldCheck,
   Smartphone,
   Store,
+  Truck,
   WalletMinimal,
 } from "lucide-react";
 import Link from "next/link";
@@ -239,6 +241,39 @@ function thingsFor(
       title: P.pay(approved),
       about: P.payAbout,
       icon: <Send />,
+    });
+  const { stock } = work;
+  if (stock && stock.below > 0)
+    things.push({
+      key: "goods-below",
+      href: "/stock?show=below",
+      title: W.goodsBelow(stock.below),
+      about: W.goodsBelowAbout,
+      icon: <Boxes />,
+    });
+  if (stock && stock.late > 0)
+    things.push({
+      key: "orders-late",
+      href: "/stock/deliveries",
+      title: W.ordersLate(stock.late),
+      about: W.ordersLateAbout,
+      icon: <Truck />,
+    });
+  if (stock && stock.low > 0)
+    things.push({
+      key: "goods-low",
+      href: "/stock?show=low",
+      title: W.goodsLow(stock.low),
+      about: W.goodsLowAbout,
+      icon: <Boxes />,
+    });
+  if (stock && stock.unbilled > 0)
+    things.push({
+      key: "goods-unbilled",
+      href: "/stock/deliveries",
+      title: W.goodsUnbilled(stock.unbilled),
+      about: W.goodsUnbilledAbout,
+      icon: <Truck />,
     });
   if (work.hours > 0)
     things.push({

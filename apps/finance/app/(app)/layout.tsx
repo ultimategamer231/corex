@@ -16,6 +16,7 @@ import { getSettings } from "@/lib/org";
 import { hasAnyRole, isReader, OWNER, roleLabel } from "@/lib/roles";
 import { mayBuy } from "@/lib/buying";
 import { maySell } from "@/lib/selling";
+import { mayKeepStock } from "@/lib/stock-access";
 import { hiddenParts } from "@/lib/parts";
 import { getSession } from "@/lib/session";
 import { menuFor, type Waiting } from "@/lib/shell";
@@ -72,20 +73,22 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         ? { count: work.runs.waiting, label: words.menu.waiting.payrolls }
         : { count: work.runs.returned, label: words.menu.waiting.returned },
       hours: { count: work.hours, label: words.menu.waiting.hours },
+      stock: { count: work.stock?.low ?? 0, label: words.menu.waiting.stock },
       payroll: {
         count: hasAnyRole(roles, OWNER) ? drafts : 0,
         label: words.menu.waiting.payrolls,
       },
     };
   }
-  const [sell, buy, hidden, hours] = await Promise.all([
+  const [sell, buy, hidden, hours, stock] = await Promise.all([
     maySell(),
     mayBuy(),
     hiddenParts(),
     mayWriteHours(),
+    mayKeepStock(),
   ]);
   const menu = (of: "owner" | "accountant" | "staff") =>
-    menuFor(of, roles, waiting, { sell, buy, hidden, hours });
+    menuFor(of, roles, waiting, { sell, buy, hidden, hours, stock });
   return (
     <>
       <Opener style="work" />

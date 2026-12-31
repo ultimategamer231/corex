@@ -21,10 +21,15 @@ export default async function ReportsPage({ searchParams }: Props) {
   const { report, ...choices } = await searchParams;
   const now = report ? OLD_NAMES[report] : undefined;
   if (now) redirect(pageHref(`/reports/${now}`, choices)(1));
-  const [projects, branches] = await Promise.all([partState("projects"), partState("branches")]);
+  const [projects, branches, stock] = await Promise.all([
+    partState("projects"),
+    partState("branches"),
+    partState("stock"),
+  ]);
   const hide = [
     ...(projects === "off" ? ["projects" as const] : []),
     ...(branches === "off" ? ["branches" as const] : []),
+    ...(stock === "off" ? ["stock" as const] : []),
   ];
   return (
     <>

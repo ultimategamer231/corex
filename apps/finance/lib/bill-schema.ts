@@ -55,7 +55,14 @@ export const supplierNoteSchema = z.object({
   reason: z.string({ error: E.reason }).trim().min(1, E.reason).max(500),
   lines: jsonField(
     z
-      .array(z.object({ line: z.uuid(), amount: z.number().int().positive() }))
+      .array(
+        z.object({
+          line: z.uuid(),
+          amount: z.number().int().positive(),
+          /** Of goods that are counted: how many go back to the supplier. */
+          quantity: z.number().positive().max(1e10).optional(),
+        }),
+      )
       .min(1)
       .max(200),
     E.nothing,

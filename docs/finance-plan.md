@@ -236,6 +236,10 @@ The reports of Basic, one by one. Each is tested against the test year worked ou
 - **FIN-102** The project or branch of something booked can be chosen again while its month is open. No amount changes, and who changed it and what stood there before is kept. _Test:_ an invoice with a payment and a credit note, a closed month, somebody without the right.
 - **FIN-103** The pay of somebody counts for their branch, and for the projects of their hours. A monthly salary is shared over projects only when the hours of a normal month are known. _Test:_ worked by hand, with two currencies and the employer's part, to the cent.
 - **FIN-104** Each person writes down only their own hours. Nobody but the Owner approves their own. _Test:_ staff for somebody else, an accountant with hours of their own, hours that were approved, paid or billed.
+- **FIN-105** An order books nothing. Goods that come before their bill are stock at once, at the price of the order, and a debt that waits for the bill. The bill puts the real price right and the goods count once. _Test:_ parts of an order, a dearer bill, two bills for one delivery at once, a delivery taken back.
+- **FIN-106** Freight and customs on a bill belong to the goods of that bill, shared by what they are worth, to the cent. _Test:_ rounding, another currency, goods that are sold already.
+- **FIN-107** A count is true for its own time. What was sold later is taken off, and something earlier that is written down late changes the difference, never the number that was counted. _Test:_ a late sale, a late bill, two counts, a count from a device without internet.
+- **FIN-108** What was there before, and what left without an invoice, is written down with its cost and can be taken back. _Test:_ each way a start can stand in the books, lost, used, taken by the owner, taken back in a closed month.
 
 **NGOs**
 
@@ -619,7 +623,7 @@ Until release 2, people without internet write down new money in and out, with a
 - [x] **F15. Payroll:** steps, employer's part, advances, salary and tax in two currencies, starting in the middle of a year, bonus and leaving, lists for authorities, the start for Liberia. FIN-51, 97, 98
 - [x] **F16. Control:** large expenses, budgets, forecast, tax kept back from suppliers, spreading costs. FIN-52, 58, 99 to 101
 - [x] **F17. Projects, branches and hours.** FIN-53, 57, 102 to 104
-- [ ] **F18. Stock and purchase orders.** FIN-54
+- [x] **F18. Stock and purchase orders.** FIN-54, 105 to 108
 - [ ] **F19. What the business owns, and loans.** FIN-55, 56
 - [ ] **F20. Release 3:** the test year with everything, demo, audit, handover
 

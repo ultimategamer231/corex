@@ -56,6 +56,9 @@ Use the demo, or a client's system before the first entry. Say yes or no, and wr
 
 - [ ] Bring in a real bank statement of one month. The difference is zero, or each difference has a reason.
 - [ ] Close one finished month. The page "Month end" lists what an accountant here checks before closing. Write down what is missing.
+- [ ] If the client counts goods: open Stock and Reports, Goods in stock. The value is the same as the account "Goods in stock" in the balance sheet.
+- [ ] The average cost is allowed here for goods, and freight and customs belong to the cost of the goods.
+- [ ] Sell one item and look at it in the journal. Its cost is booked with the sale. Take one item out as lost and one as taken by the owner. Does the tax on them have to be paid back?
 - [ ] A cost for a whole year, such as insurance, may count a part in each month. Open Costs over time and look at one of them in the journal.
 - [ ] Open Reports, Profit by branch. The last line is the same as the profit and loss of the same days.
 - [ ] Open a payroll in which somebody has hours for a project. Is it right that their pay is a cost of that project?

@@ -202,6 +202,18 @@ function subject(
       return [S.item(text(r, "name")), null];
     case "bills":
       return [r.number ? S.bill(text(r, "number")) : S.billNoName, at("/bills")];
+    case "purchase_orders": {
+      const name = numbered("PO-");
+      return [name ? S.order(name) : S.orderDraft, at("/stock/orders")];
+    }
+    case "deliveries":
+      return [S.delivery(day("came_on")), at("/stock/deliveries")];
+    case "stock_counts":
+      return [S.stockCount(day("counted_on")), at("/stock/counts")];
+    case "stock_changes": {
+      const kinds: Record<string, string> = words.stock.changes.kindsShort;
+      return [S.stockChange(kinds[text(r, "kind")] ?? "", day("changed_on")), at("/stock/changes")];
+    }
     case "supplier_notes":
       return [S.supplierNote, isUuid(text(r, "bill_id")) ? `/bills/${text(r, "bill_id")}` : null];
     case "supplier_payments":

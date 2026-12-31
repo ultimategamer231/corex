@@ -189,6 +189,10 @@ export async function checkOf(f: Found, month: string, show: Show): Promise<Chec
       }
       case "device_work":
         return [C.deviceWork, n ? C.deviceWorkOpen(n) : C.none, null];
+      case "stock":
+        return [C.stock, n ? C.stockBelow(n) : C.stockDone, "/stock?show=below"];
+      case "unbilled":
+        return [C.unbilled, C.unbilledOpen(n), "/stock/deliveries"];
       case "values": {
         const months = (about.months ?? []) as string[];
         return [

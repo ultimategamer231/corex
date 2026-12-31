@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { appAddress } from "@corex/product/address";
+import { rows } from "@corex/product/queries";
 import { getAccess } from "@corex/product/subscription";
 import { connection } from "next/server";
 import { fetchLines } from "@/lib/bank/connect";
@@ -34,14 +35,16 @@ export async function GET(request: Request): Promise<Response> {
   // FIN-32: a month that is over closes by itself, and nobody changed a closed one around the app.
   const changed = await admin.rpc("check_closed_months");
   if (changed.error) throw new Error(changed.error.message);
+  // FIN-54: the list of stock says the same as the books.
+  const [stock] = rows(await admin.rpc("stock_check"));
   if (canEmail()) {
     const { error } = await admin.rpc("plan_reminders");
     if (error) throw new Error(error.message);
   }
-  return Response.json({
-    ok: true,
-    made,
-    changed: changed.data,
-    sent: await deliverAll(await appAddress(), 35_000),
-  });
+  const sent = await deliverAll(await appAddress(), 35_000);
+  const same = !stock || Number(stock.list) === Number(stock.ledger);
+  return Response.json(
+    { ok: same, made, changed: changed.data, sent, ...(same ? {} : { stock }) },
+    { status: same ? 200 : 500 },
+  );
 }

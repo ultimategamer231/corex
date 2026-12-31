@@ -15,9 +15,14 @@ import { loadItems, loadSellingSettings, loadTaxes } from "./selling";
 import type { Show } from "./show";
 import type { FinanceDb } from "./supabase";
 
+/** What a draft has already, so its form still offers it. */
+type Kept = Pick<Bill, "id" | "contact_id" | "currency"> & {
+  lines: Pick<Bill["lines"][number], "account_id" | "project_id" | "branch_id">[];
+};
+
 export async function loadBillBasics(
   db: FinanceDb,
-  { office, show, keep }: { office: boolean; show: Show; keep?: Bill },
+  { office, show, keep }: { office: boolean; show: Show; keep?: Kept },
 ) {
   const today = todayIso((await getSettings()).timezone);
   const [business, selling, contacts, items, taxes, categories, currencies, labels, goods] =
@@ -77,6 +82,53 @@ export async function loadBillBasics(
 }
 type Basics = Awaited<ReturnType<typeof loadBillBasics>>;
 
+/** A bill for goods that came already: their quantities stand, the price is that of the order. */
+export async function billOfDelivery(
+  db: FinanceDb,
+  id: string,
+  { today, form }: Basics,
+): Promise<BillValues | null> {
+  const delivery = await db
+    .from("deliveries")
+    .select(
+      "id, contact_id, currency, status, delivery_lines(id, line_no, item_id, description, quantity, unit_price_minor, discount_percent, bill_id, order_lines(tax_id, account_id, note, project_id, branch_id))",
+    )
+    .eq("id", id)
+    .maybeSingle()
+    .then(rows);
+  if (!delivery || delivery.status === "void") return null;
+  const { country } = form;
+  const lines = delivery.delivery_lines
+    .filter((l) => l.bill_id === null)
+    .sort((a, b) => a.line_no - b.line_no);
+  if (lines.length === 0) return null;
+  return {
+    contact: delivery.contact_id,
+    currency: delivery.currency,
+    number: "",
+    date: today,
+    until: "",
+    // The prices of a delivery are kept without tax.
+    included: false,
+    notes: "",
+    goods: "",
+    lines: lines.map((l) => ({
+      item: l.item_id,
+      description: l.description,
+      quantity: plainNumber(l.quantity, country),
+      price: forInput(l.unit_price_minor, delivery.currency, country),
+      discount: Number(l.discount_percent) ? plainNumber(l.discount_percent, country) : "",
+      tax: l.order_lines?.tax_id ?? null,
+      account: l.order_lines?.account_id ?? null,
+      note: l.order_lines?.note ?? "",
+      project: l.order_lines?.project_id ?? null,
+      branch: l.order_lines?.branch_id ?? null,
+      delivery: l.id,
+      counted: form.items.some((i) => i.id === l.item_id && i.tracked),
+    })),
+  };
+}
+
 /** One that is not in the books yet, as it is typed in the form. */
 export function billValues(bill: Bill, { today, form }: Basics): BillValues {
   const { country } = form;
@@ -106,6 +158,8 @@ export function billValues(bill: Bill, { today, form }: Basics): BillValues {
           : plainNumber(l.claim_percent, country),
       project: l.project_id,
       branch: l.branch_id,
+      delivery: l.delivery_line_id,
+      counted: form.items.some((i) => i.id === l.item_id && i.tracked),
     })),
   };
 }

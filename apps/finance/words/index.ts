@@ -28,6 +28,7 @@ import { repeating } from "./repeating";
 import { selling } from "./selling";
 import { setup } from "./setup";
 import { start } from "./start";
+import { stock } from "./stock";
 import { taxes } from "./taxes";
 
 const english = {
@@ -69,6 +70,7 @@ const english = {
   selling,
   setup,
   start,
+  stock,
   taxes,
   status,
 };

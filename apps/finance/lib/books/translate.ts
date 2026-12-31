@@ -17,6 +17,7 @@ import { rateArgs, type RateInput } from "../rates";
 import { RECEIPT_FIELDS } from "../receipts";
 import { linesFor, paymentSchema, type Sale, saleSchema } from "../sale-schema";
 import { entrySchema } from "../schemas";
+import { countedOf, countSchema as stockSchema } from "../stock-schema";
 import { rateOn, type Tax } from "../tax-rates";
 import { entryAmounts, FieldError, fieldState, paymentAmounts } from "../typed";
 import type { ListContact, Lists } from "./lists";
@@ -295,6 +296,15 @@ const READERS: Record<WorkKind, (form: FormData, lists: Lists) => Written | Form
     return { work: [{ id: d.id, kind: "hours", data: hoursData(d), about }], photos: [] };
   }),
 
+  stock_count: reads(stockSchema, (d, lists) => {
+    if (!lists.me.stock) throw new FieldError("form", E.notHere);
+    const counted = countedOf(d, lists.country);
+    if ("wrong" in counted) throw new FieldError("lines", counted.wrong);
+    const data = { date: d.date, note: d.note, lines: counted.lines };
+    const about: About = { who: words.stock.counts.filled(counted.lines.length) };
+    return { work: [{ id: d.id, kind: "stock_count", data, about }], photos: [] };
+  }),
+
   quote: reads(saleSchema, (d, lists) => ({ work: sale("quote", d, lists), photos: [] })),
   invoice: reads(saleSchema, (d, lists) => ({ work: sale("invoice", d, lists), photos: [] })),
 
@@ -353,17 +363,21 @@ const READERS: Record<WorkKind, (form: FormData, lists: Lists) => Written | Form
     };
     const about: About = { who: contact.name, total: sums.total, currency: d.currency, finish };
     if (finish)
-      about.profit = read.lines.map((l, i) => {
+      about.profit = read.lines.flatMap((l, i): [string, number][] => {
         const { shown: amount = 0, tax: taxed = 0 } = sums.lines[i] ?? {};
-        const { account, tax } = l as { account: string; tax: string | null };
+        const { account, tax } = l as { account: string | null; tax: string | null };
+        // Goods for the shelf are no cost before they are sold.
+        if (!account) return [];
         const whole = d.tax_included ? amount : amount + taxed;
         return [
-          account,
-          costOf(
-            whole,
-            lists.taxes.find((t) => t.id === tax),
-            taxed,
-          ),
+          [
+            account,
+            costOf(
+              whole,
+              lists.taxes.find((t) => t.id === tax),
+              taxed,
+            ),
+          ],
         ];
       });
     return {

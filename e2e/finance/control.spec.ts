@@ -143,6 +143,8 @@ test("the Owner agrees to one and declines another", async ({ page, browser }, i
 });
 
 test("tax is kept back from a supplier and handed over", async ({ page }, info) => {
+  // From the setting to the paper of the supplier, with four sizes on four pages.
+  test.slow();
   const tax = `Service tax ${run}`;
   const supplier = `Duala Repairs ${run}`;
   await signInAs(page, "accountant");

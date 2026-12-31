@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { rows, selectAll } from "@corex/product/queries";
 import { words } from "@/words";
+import { partState } from "./parts";
 import { getSession, requireRoles, type Session } from "./session";
 import type { FinanceDb } from "./supabase";
 import type { Tax } from "./tax-rates";
@@ -86,13 +87,31 @@ export async function loadItems(db: FinanceDb) {
   return selectAll((from, to) =>
     db
       .from("items")
-      .select("id, name, code, note, currency, price_minor, tax_id, account_id, active")
+      .select(
+        "id, name, code, note, currency, price_minor, tax_id, account_id, active, tracked, unit, low_at",
+      )
       .order("name")
       .order("id")
       .range(from, to),
   );
 }
-export type Item = Awaited<ReturnType<typeof loadItems>>[number];
+export type Item = Awaited<ReturnType<typeof loadItems>>[number] & {
+  /** How many there are, for items that are counted. */
+  left?: number;
+};
+
+/** The same with how many there are, for whoever may know it (on_hand). */
+export async function loadItemsLeft(db: FinanceDb): Promise<Item[]> {
+  const items = await loadItems(db);
+  if (!items.some((i) => i.tracked) || (await partState("stock")) !== "on") return items;
+  const left = await loadOnHand(db);
+  return items.map((i) => ({ ...i, left: left.get(i.id) }));
+}
+/** How many there are of each item that is counted. */
+export async function loadOnHand(db: FinanceDb): Promise<Map<string, number>> {
+  const list = await selectAll((from, to) => db.rpc("on_hand").order("item_id").range(from, to));
+  return new Map(list.map((r) => [r.item_id, Number(r.quantity)]));
+}
 
 /** What a customer still has to pay, the oldest first. */
 export async function loadOpenInvoices(db: FinanceDb, contact: string) {

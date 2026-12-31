@@ -598,6 +598,12 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "Enter the amount, choose what it was for, and take a photo of the receipt. It also works without internet.",
       ),
       stop(
+        "/stock",
+        "Stock",
+        "What is on the shelf",
+        "Count the goods and tick off what a supplier brings. You see how many there are, never what they cost.",
+      ),
+      stop(
         "/hours",
         "Hours",
         "Write down your hours",

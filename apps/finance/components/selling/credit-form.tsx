@@ -14,6 +14,7 @@ import { decimalOf, minorOf } from "@/lib/amounts";
 import { showFor } from "@/lib/show";
 import { words } from "@/words";
 
+const B = words.stock.back;
 const SIDES = {
   customer: { action: creditInvoice, W: words.selling.crediting },
   supplier: { action: creditBill, W: { ...words.selling.crediting, ...words.buying.crediting } },
@@ -23,6 +24,8 @@ export type Creditable = CreditLine & {
   description: string;
   /** Set when this line shows its tax inside, whatever the others do: it is only tax. */
   included?: boolean;
+  /** Goods that are counted: how many can still go back. */
+  goods?: number;
 };
 type Part = { line: Creditable; ask: { quantity: string } | { amount: number } };
 type Typed = { quantity: string; amount: string };
@@ -58,6 +61,7 @@ export function CreditForm({
   const { action, W } = SIDES[side];
   const buying = side === "supplier";
   const [all, setAll] = useState(true);
+  const [moved, setMoved] = useState(true);
   const [typed, setTyped] = useState<Record<string, Typed>>({});
   const show = useMemo(() => showFor(country), [country]);
   const money = (minor: number) => show.money(minor, currency);
@@ -76,6 +80,16 @@ export function CreditForm({
     sum: creditPart(p.line, p.ask, p.line.included ?? included),
   }));
   const wrong = worked.find((p) => p.sum === null);
+  /** How many of a line go back on the shelf, or to the supplier. */
+  const goodsOf = ({ line, ask }: Part) =>
+    line.goods === undefined || !moved
+      ? 0
+      : all
+        ? line.goods
+        : Number("quantity" in ask ? ask.quantity : 0);
+  const withGoods = parts.some(
+    (p) => p.line.goods !== undefined && p.line.goods > 0 && (all || "quantity" in p.ask),
+  );
   const total = worked.reduce((sum, p) => sum + (p.sum?.total ?? 0), 0);
   const put = (line: string, change: Partial<Typed>) =>
     setTyped((now) => ({
@@ -97,10 +111,15 @@ export function CreditForm({
         value={JSON.stringify(
           wrong
             ? []
-            : worked.map((p) => ({
-                line: p.line.id,
-                ...(buying ? { amount: p.sum?.shown ?? 0 } : p.ask),
-              })),
+            : worked.map((p) => {
+                const goods = goodsOf(p);
+                return {
+                  line: p.line.id,
+                  ...(buying
+                    ? { amount: p.sum?.shown ?? 0, ...(goods > 0 ? { quantity: goods } : {}) }
+                    : { ...p.ask, ...(p.line.goods === undefined ? {} : { goods }) }),
+                };
+              }),
         )}
       />
       <div className={cn(CARD, "overflow-hidden")}>
@@ -188,6 +207,23 @@ export function CreditForm({
             <FormField name="number" label={words.buying.crediting.number}>
               <Input maxLength={60} autoComplete="off" />
             </FormField>
+          ) : null}
+          {withGoods ? (
+            <div className="sm:col-span-2">
+              <label className="flex min-h-11 items-center gap-2.5 font-medium">
+                <input
+                  type="checkbox"
+                  checked={moved}
+                  onChange={(e) => setMoved(e.target.checked)}
+                  aria-describedby="goods-back"
+                  className="size-5 shrink-0 accent-primary"
+                />
+                {buying ? B.went : B.came}
+              </label>
+              <p id="goods-back" className="pl-[30px] text-sm text-muted">
+                {buying ? B.wentHint : B.cameHint}
+              </p>
+            </div>
           ) : null}
           <div role="status" className="sm:col-span-2">
             {wrong ? (

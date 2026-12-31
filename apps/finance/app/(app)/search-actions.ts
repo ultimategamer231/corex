@@ -9,6 +9,7 @@ import { hiddenParts } from "@/lib/parts";
 import { isReader } from "@/lib/roles";
 import { mayBuy } from "@/lib/buying";
 import { maySell } from "@/lib/selling";
+import { mayKeepStock } from "@/lib/stock-access";
 import { getSession } from "@/lib/session";
 import { mayWriteHours } from "@/lib/hours-access";
 import { navFor } from "@/lib/shell";
@@ -34,13 +35,14 @@ export async function searchAll(text: string): Promise<SearchHit[]> {
   const { supabase, member } = await getSession();
   const lower = term.toLowerCase();
   const reads = isReader(member.roles);
-  const [sells, buys, hidden, hours] = await Promise.all([
+  const [sells, buys, hidden, hours, stock] = await Promise.all([
     reads || maySell(),
     reads || mayBuy(),
     hiddenParts(),
     mayWriteHours(),
+    reads || mayKeepStock(),
   ]);
-  const pages: SearchHit[] = navFor(member.roles, { sell: sells, buy: buys, hidden, hours })
+  const pages: SearchHit[] = navFor(member.roles, { sell: sells, buy: buys, hidden, hours, stock })
     .filter((n) => n.label.toLowerCase().includes(lower))
     .map((n) => ({
       kind: "page",

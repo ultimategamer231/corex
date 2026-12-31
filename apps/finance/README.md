@@ -55,6 +55,13 @@ Basic, Business or NGO, set by Corex: `pnpm finance:package --schema <name> --se
 - `lib/report/places.ts` makes both reports with the profit and loss of `lib/reports.ts`, from the figures of `profit_by_place`.
 - `lib/hours-access.ts` says whose hours somebody may see and write. A person is linked to an employee with `employees.user_id`, by the Owner only.
 
+## Stock and purchase orders
+
+- `packages/db/finance/migrations/0024_stock.sql` has the rules: average cost and its corrections (FIN-54), orders and deliveries (FIN-105), freight (FIN-106), counts (FIN-107), what was there before and what left without an invoice (FIN-108).
+- Every change of a quantity is a row in `stock_moves`; `stock_now` and the ledger follow from it. `stock_check` compares both, the daily job calls it and answers 500 when they differ.
+- Staff with the right `stock` get their figures from functions without costs (`lib/stock-access.ts`). The tables with costs are for those who read the books.
+- `lib/stock.ts` loads lists and pages, `lib/orders.ts` orders and their PDF, `lib/report/stock.ts` the report.
+
 ## Deploy (Vercel)
 
 Each client instance and each demo is its own Vercel project created from this monorepo:

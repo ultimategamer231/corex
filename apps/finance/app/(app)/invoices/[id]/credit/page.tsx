@@ -9,6 +9,7 @@ import { invoiceName } from "@/lib/invoice-name";
 import { loadFormBasics } from "@/lib/money-forms";
 import { MANAGER } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
+import { goodsLeft } from "@/lib/stock";
 import { words } from "@/words";
 
 const W = words.selling.crediting;
@@ -38,6 +39,7 @@ export default async function CreditPage({ params }: { params: Promise<{ id: str
   if (!invoice) notFound();
   if (invoice.status === "draft" || invoice.status === "void") redirect(`/invoices/${id}`);
   const gone = notes.flatMap((n) => n.credit_note_lines);
+  const goods = await goodsLeft(supabase, invoice.sales_lines);
   const lines = invoice.sales_lines
     .sort((a, b) => a.line_no - b.line_no)
     .map((l) => {
@@ -58,6 +60,7 @@ export default async function CreditPage({ params }: { params: Promise<{ id: str
         back: back.some((q) => q === null)
           ? null
           : String(Math.round(back.reduce((sum: number, q) => sum + Number(q), 0) * 1e4) / 1e4),
+        goods: goods.get(l.id),
       };
     })
     .filter((l) => l.left > 0);

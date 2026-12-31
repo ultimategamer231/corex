@@ -280,6 +280,25 @@ export async function checkReports(b: Pick<Business, "rows">, from: string, to: 
     [from, to],
   );
   expect(Number(gap?.gap)).toBe(0);
+  // FIN-54: the list of stock is worth what the ledger says, on every day; nothing is worth something without being there.
+  expect(
+    await b.rows(
+      `with days as (select distinct entry_date as day from {s}.journal_lines l join {s}.chart_accounts c on c.id = l.account_id
+         and c.key = 'items_in_stock' join {s}.journal_entries e using (entry_date))
+       select d.day::text, x.list::text, y.ledger::text from days d
+       cross join lateral (select coalesce(sum(v.amount), 0) as list from {s}.stock_values v where v.entry_date <= d.day) x
+       cross join lateral (select coalesce(sum(z.balance), 0) as ledger from {s}.balances_on(d.day) z
+         join {s}.chart_accounts c on c.id = z.account_id and c.key = 'items_in_stock') y
+       where x.list <> y.ledger
+       union all
+       select n.item_id::text, n.value_minor::text, x.value::text from {s}.stock_now n
+       cross join lateral (select coalesce(sum(v.amount), 0) as value from {s}.stock_values v where v.item_id = n.item_id) x
+       cross join lateral (select coalesce(sum(m.quantity), 0) as quantity from {s}.stock_moves m where m.item_id = n.item_id) q
+       where n.value_minor <> x.value or n.quantity <> q.quantity or (n.quantity = 0 and n.value_minor <> 0)
+         or (n.quantity > 0 and n.value_minor < 0) or (n.quantity < 0 and n.value_minor > 0)
+       limit 10`,
+    ),
+  ).toEqual([]);
   // The ledger has every account at the balance of the trial balance.
   expect(
     await b.rows(

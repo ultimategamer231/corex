@@ -6,6 +6,7 @@ import { words } from "@/words";
 import type {
   CreditNoteDoc,
   InvoiceDoc,
+  OrderDoc,
   PaperData,
   QuoteDoc,
   ReceiptDoc,
@@ -24,8 +25,13 @@ type Part = Pick<
 
 const full = (values: (string | null | undefined)[]) =>
   values.filter((v): v is string => Boolean(v?.trim()));
-function itemTable(doc: InvoiceDoc | QuoteDoc | CreditNoteDoc, show: Show): PaperTable {
-  const { look } = doc.paper;
+type WithLines = InvoiceDoc | QuoteDoc | CreditNoteDoc | OrderDoc;
+function itemTable(doc: WithLines, show: Show): PaperTable {
+  // A supplier has to know how many, and at which price.
+  const look = {
+    ...doc.paper.look,
+    ...(doc.kind === "order" ? { show_quantity: true, show_price: true } : {}),
+  };
   const price = look.show_price && doc.kind !== "credit_note";
   const taxed = look.show_tax && doc.taxes.length > 0;
   const amount = (minor: number) => show.amount(minor, doc.currency);
@@ -53,7 +59,7 @@ function itemTable(doc: InvoiceDoc | QuoteDoc | CreditNoteDoc, show: Show): Pape
   };
 }
 
-function taxTotals(doc: InvoiceDoc | QuoteDoc | CreditNoteDoc, show: Show) {
+function taxTotals(doc: WithLines, show: Show) {
   const money = (minor: number) => show.money(minor, doc.currency);
   const taxes = doc.taxes.map((t) => ({
     label: doc.tax_included
@@ -135,6 +141,28 @@ function quote(doc: QuoteDoc, show: Show): Part {
     totals: taxTotals(doc, show).filter((t) => !("strong" in t) || doc.tax_included),
     box: { label: W.total, value: show.money(doc.total, doc.currency) },
     words: full([doc.notes, doc.paper.look.quote_words]),
+  };
+}
+
+function order(doc: OrderDoc, show: Show): Part {
+  const over = doc.status === "cancelled";
+  return {
+    title: W.order,
+    number: doc.number,
+    buyer: W.to,
+    stamp: over
+      ? { text: W.cancelled, wrong: true, reason: doc.end_reason }
+      : doc.status === "draft"
+        ? { text: W.draft, wrong: false }
+        : null,
+    facts: [
+      [W.date, show.day(doc.date)],
+      ...(doc.due ? [[W.deliverBy, show.day(doc.due)] as Fact] : []),
+    ],
+    tables: [itemTable(doc, show)],
+    totals: taxTotals(doc, show).filter((t) => !("strong" in t) || doc.tax_included),
+    box: { label: W.total, value: show.money(doc.total, doc.currency) },
+    words: full([doc.notes]),
   };
 }
 
@@ -270,8 +298,10 @@ function payBox(paper: PaperData, reference: string): BusinessPaper["pay"] {
   };
 }
 
-function partOf(doc: SalesDocument, show: Show): Part {
+function partOf(doc: SalesDocument | OrderDoc, show: Show): Part {
   switch (doc.kind) {
+    case "order":
+      return order(doc, show);
     case "invoice":
       return invoice(doc, show);
     case "quote":
@@ -286,7 +316,7 @@ function partOf(doc: SalesDocument, show: Show): Part {
 }
 
 /** The document, ready to print. `logo` is the picture itself, as a data address. */
-export function paperFor(doc: SalesDocument, logo: string | null): BusinessPaper {
+export function paperFor(doc: SalesDocument | OrderDoc, logo: string | null): BusinessPaper {
   const { seller, buyer, look } = doc.paper;
   const { buyer: label, ...part } = partOf(doc, showFor(doc.country));
   return {

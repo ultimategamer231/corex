@@ -28,6 +28,10 @@ export async function seedFinanceActivity({ tx, schema: s, users }: SeedContext)
     ["tax_returns", "t.filed_on", "$1::uuid"],
     ["cash_counts", "t.day", "$1::uuid"],
     ["bank_reports", "(t.up_to + 2)", "$1::uuid"],
+    ["purchase_orders", "t.order_date", "$1::uuid", "t.number is not null"],
+    ["deliveries", "t.came_on", "coalesce(t.created_by, $1::uuid)"],
+    ["stock_counts", "t.counted_on", "coalesce(t.created_by, $1::uuid)"],
+    ["stock_changes", "t.changed_on", "coalesce(t.created_by, $1::uuid)"],
   ];
   for (const [table, day, by, only = "true"] of made)
     await tx.unsafe(

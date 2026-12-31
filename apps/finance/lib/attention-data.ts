@@ -45,6 +45,7 @@ export function placeOf({ id, kind, p }: Pick<Work, "id" | "kind" | "p">): strin
     payment: `/invoices/payments/${id}`,
     bill: `/bills/${id}`,
     hours: `/hours/${id}`,
+    stock_count: `/stock/counts/${id}`,
   };
   return places[kind];
 }

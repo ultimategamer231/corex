@@ -530,7 +530,7 @@ describe("finance demo seed", () => {
     expect(await count(`${f}.accounts`)).toBe(3);
     expect(await count(`(select distinct currency from ${f}.accounts) c`)).toBe(2);
     expect(await count(`${f}.counterparties`)).toBe(25);
-    expect(await count(`${f}.sales_invoices`)).toBe(58);
+    expect(await count(`${f}.sales_invoices`)).toBe(63);
     expect(await count(`${f}.quotes`)).toBe(5);
     expect(await count(`${f}.credit_notes`)).toBe(1);
     expect(await count(`${f}.customer_credits where amount_minor > used_minor`)).toBe(2);
@@ -564,7 +564,7 @@ describe("finance demo seed", () => {
            join ${f}.chart_accounts c on c.id = l.account_id where c.key = 'suppliers') as same`,
     );
     expect(owe?.same).toBe(true);
-    expect(await count(`${f}.bills`)).toBe(25);
+    expect(await count(`${f}.bills`)).toBe(27);
     // One large expense waits for the Owner, one tax is still to hand over, half the insurance has counted.
     expect(await count(`${f}.expense_requests where state = 'waiting'`)).toBe(1);
     expect(await count(`${f}.kept_tax_months where open_minor > 0`)).toBeGreaterThan(0);
@@ -577,6 +577,9 @@ describe("finance demo seed", () => {
     expect(await count(`${f}.repeating where problem is not null`)).toBe(0);
     expect(await count(`${f}.due_reminders()`)).toBeGreaterThan(0);
     expect(await count(`${f}.messages where state in ('waiting', 'sending')`)).toBe(0);
+    // Five counted items, two of them low, and one order that is late. The list is the ledger.
+    expect(await count(`${f}.stock_now`)).toBe(5);
+    expect(await count(`${f}.stock_check() where list <> ledger or list <= 0`)).toBe(0);
     // A connected shop: yesterday waits for an account, everything before is booked.
     expect(await count(`${f}.day_totals where status = 'booked'`)).toBeGreaterThan(15);
     expect(await count(`${f}.day_totals where status = 'waiting' and waits_for = 'accounts'`)).toBe(
@@ -603,9 +606,20 @@ describe("finance demo seed", () => {
               (select count(*)::int from ${f}.repeating where problem is not null) as stuck,
               (select count(*)::int from ${f}.expense_requests where state = 'waiting') as asked,
               (select count(*)::int from ${f}.kept_tax_months where due_on < ${f}.business_today()) as kept,
-              (select count(*)::int from ${f}.account_balances where balance_minor < 0) as negative`,
+              (select count(*)::int from ${f}.account_balances where balance_minor < 0) as negative,
+              (select count(*)::int from ${f}.stock_now where quantity < 0) as below,
+              (select count(*)::int from ${f}.stock_check() where list <> ledger) as differs`,
           );
-          expect(n, date).toEqual({ due: 1, late: 2, stuck: 0, asked: 1, kept: 0, negative: 0 });
+          expect(n, date).toEqual({
+            due: 1,
+            late: 2,
+            stuck: 0,
+            asked: 1,
+            kept: 0,
+            negative: 0,
+            below: 0,
+            differs: 0,
+          });
         } finally {
           await then.end();
         }

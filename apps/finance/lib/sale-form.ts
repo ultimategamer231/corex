@@ -7,7 +7,7 @@ import { loadLabels } from "./labels";
 import { loadCategories, loadCounterparties } from "./finance";
 import { daysAfter, plainNumber } from "./form-starts";
 import { getSettings } from "./org";
-import { loadItems, loadSellingSettings, loadTaxes } from "./selling";
+import { loadItemsLeft, loadSellingSettings, loadTaxes } from "./selling";
 import { getSession } from "./session";
 import type { FinanceDb } from "./supabase";
 import type { SaleValues } from "@/components/selling/sale-form";
@@ -34,7 +34,7 @@ export async function loadSaleBasics(
       getSettings(),
       loadSellingSettings(db),
       loadCounterparties(db),
-      loadItems(db),
+      loadItemsLeft(db),
       loadTaxes(db),
       loadCategories(db),
       loadCurrencies(),

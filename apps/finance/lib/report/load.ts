@@ -14,6 +14,7 @@ import type { FinanceDb } from "../supabase";
 import { buildSheet } from "../reports";
 import { payrollSheet } from "./payroll";
 import { placesSheet } from "./places";
+import { stockSheet } from "./stock";
 import { serverSource } from "./source-server";
 import { reportExcel } from "./excel";
 import { reportPaper } from "./paper";
@@ -28,9 +29,11 @@ export async function loadReport(db: FinanceDb, kind: ReportKind, params: Report
   const sheet =
     kind === "payroll"
       ? await payrollSheet(db, about)
-      : isPlaces(kind)
-        ? await placesSheet(db, { source: serverSource(db), ...about })
-        : await buildSheet({ source: serverSource(db), ...about });
+      : kind === "stock"
+        ? await stockSheet(db, about)
+        : isPlaces(kind)
+          ? await placesSheet(db, { source: serverSource(db), ...about })
+          : await buildSheet({ source: serverSource(db), ...about });
   return { ...about, sheet };
 }
 

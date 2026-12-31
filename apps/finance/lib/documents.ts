@@ -4,7 +4,7 @@ import { renderBusinessPaper } from "@corex/pdf/business-paper";
 import { productEnv } from "@corex/product/env";
 import { pdfResponse } from "@corex/product/pdf";
 import { rows } from "@corex/product/queries";
-import type { DocumentKind, SalesDocument } from "./document";
+import type { DocumentKind, OrderDoc, SalesDocument } from "./document";
 import { loadLook } from "./look";
 import { letterhead } from "./org";
 import { fileName, paperFor } from "./paper";
@@ -63,10 +63,10 @@ export async function loadSeller(db: FinanceDb) {
   return { name: org.orgName, lines: lines.filter((l): l is string => Boolean(l)), logo, look };
 }
 
-export const loadPaper = async (doc: SalesDocument) =>
+export const loadPaper = async (doc: SalesDocument | OrderDoc) =>
   paperFor(doc, await logoData(doc.paper.seller.logo));
 
-export async function documentFile(doc: SalesDocument): Promise<Response> {
+export async function documentFile(doc: SalesDocument | OrderDoc): Promise<Response> {
   const paper = await loadPaper(doc);
   return pdfResponse(await renderBusinessPaper(paper, PAPER_FONTS), fileName(paper));
 }

@@ -83,7 +83,7 @@ export function DeviceReport({
   account,
 }: Open & {
   url: URL;
-  kind: Exclude<ReportKind, "payroll" | PlaceKind>;
+  kind: Exclude<ReportKind, "payroll" | "stock" | PlaceKind>;
   /** Chosen by the address of the page. */
   account?: string;
 }) {

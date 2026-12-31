@@ -23,6 +23,7 @@ const NEXT = {
   count: "/accounts",
   money: "/transactions/new",
   hours: "/hours/new",
+  stock_count: "/stock/counts/new",
 };
 
 /** What was just written down. A quote or invoice can go to the customer at once. */

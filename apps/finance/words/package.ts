@@ -50,6 +50,10 @@ export const packages = {
       name: "Staff hours",
       about: "Hours of your staff, for their pay and for the invoice of a customer",
     },
+    stock: {
+      name: "Stock and purchase orders",
+      about: "How many you have, what they cost on average, and what you ordered",
+    },
   },
   on: "In use",
   hidden: "Hidden",

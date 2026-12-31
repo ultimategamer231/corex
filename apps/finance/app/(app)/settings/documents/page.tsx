@@ -12,6 +12,7 @@ import { demoInstance } from "@/lib/demo";
 import type { PayDetail } from "@/lib/document";
 import { logoData } from "@/lib/documents";
 import { DOCUMENT_NUMBERS, exampleInvoice, loadLook } from "@/lib/look";
+import { partState } from "@/lib/parts";
 import { getSettings } from "@/lib/org";
 import { OWNER } from "@/lib/roles";
 import { daysAfter } from "@/lib/form-starts";
@@ -46,6 +47,10 @@ export default async function DocumentsPage() {
       .then(rows),
     supabase.rpc("next_numbers").then(rows),
   ]);
+  const orders =
+    (await partState("stock")) === "on"
+      ? (numbers.find((n) => n.kind === "order")?.next ?? 1)
+      : null;
   const date = todayIso(settings.timezone);
   const tax = rateOn(
     taxes.find((t) => t.active),
@@ -115,6 +120,21 @@ export default async function DocumentsPage() {
                 </fieldset>
               );
             })}
+            {orders ? (
+              <fieldset className="grid grid-cols-2 gap-3">
+                <legend className="mb-1.5 font-semibold">{D.kinds.order}</legend>
+                <input type="hidden" name="order_was" value={orders} />
+                <FormField name="order_next" label={D.next} required className="col-start-2">
+                  <Input
+                    inputMode="numeric"
+                    autoComplete="off"
+                    maxLength={9}
+                    defaultValue={orders}
+                    className="tabular-nums"
+                  />
+                </FormField>
+              </fieldset>
+            ) : null}
           </div>
           <div>
             <SubmitButton>{W.save}</SubmitButton>

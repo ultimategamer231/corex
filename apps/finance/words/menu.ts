@@ -31,6 +31,7 @@ export const menu = {
     bills: "Bills",
     paying: "Payment runs",
     payroll: "Payroll",
+    stock: "Stock",
     projects: "Projects",
     hours: "Hours",
     taxes: "Taxes",
@@ -64,6 +65,7 @@ export const menu = {
     give: "Money for staff",
     contact: "Customer or supplier",
     hours: "Hours",
+    stockCount: "Stock count",
   },
   waiting: {
     closing: "to close",
@@ -76,5 +78,6 @@ export const menu = {
     overdue: "late",
     messages: "say they paid",
     bills: "late",
+    stock: "running low",
   },
 };

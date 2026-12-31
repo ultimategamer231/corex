@@ -74,6 +74,17 @@ export const closing = {
     deviceNever: "Never seen. Work written on it is not here yet.",
     deviceWork: "Work from devices is booked",
     deviceWorkOpen: (n: number) => (n === 1 ? "1 entry waits" : `${n} entries wait`),
+    stock: "No goods are below zero",
+    stockBelow: (n: number) =>
+      n === 1
+        ? "1 item was sold before it came. Its cost is not certain yet."
+        : `${n} items were sold before they came. Their cost is not certain yet.`,
+    stockDone: "Everything sold was there",
+    unbilled: "Deliveries without a bill",
+    unbilledOpen: (n: number) =>
+      n === 1
+        ? "1 delivery counts at the price of its order until the bill comes"
+        : `${n} deliveries count at the price of their orders until the bills come`,
     values: "Exchange rates of the last day are entered",
     valuesOpen: (months: string) => `Missing for ${months}`,
     tax: "Sales tax return",

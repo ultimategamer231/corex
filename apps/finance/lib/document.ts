@@ -133,4 +133,16 @@ export type StatementDoc = Base & {
     open: number;
   }[];
 };
+/** What the business wants from a supplier. It has no private link and is no debt. */
+export type OrderDoc = Base &
+  Lines & {
+    kind: "order";
+    number: string | null;
+    status: "draft" | "sent" | "done" | "cancelled";
+    end_reason: string | null;
+    date: string;
+    /** When the goods should come. */
+    due: string | null;
+    notes: string | null;
+  };
 export type SalesDocument = InvoiceDoc | QuoteDoc | CreditNoteDoc | ReceiptDoc | StatementDoc;

@@ -11,6 +11,7 @@ import { State } from "@/components/state";
 import { Table, TableScroll, Td, Th } from "@/components/table";
 import { demoInstance } from "@/lib/demo";
 import { OWNER } from "@/lib/roles";
+import { hiddenParts } from "@/lib/parts";
 import { loadSellingSettings } from "@/lib/selling";
 import { memberHas, requireRoles } from "@/lib/session";
 import { words } from "@/words";
@@ -18,7 +19,7 @@ import { saveRules, setStaffRight } from "../selling-actions";
 
 const W = words.setup;
 const S = W.selling;
-const RIGHTS = ["sell", "buy"] as const;
+const RIGHTS = ["sell", "buy", "stock"] as const;
 export const metadata: Metadata = { title: S.title };
 
 export default async function RulesPage() {
@@ -36,8 +37,10 @@ export default async function RulesPage() {
           .limit(500)
           .then(rows)
       : [],
-    owner ? supabase.from("staff_rights").select("user_id, sell, buy").then(rows) : [],
+    owner ? supabase.from("staff_rights").select("user_id, sell, buy, stock").then(rows) : [],
   ]);
+  const hidden = await hiddenParts();
+  const shown = RIGHTS.filter((right) => right !== "stock" || !hidden.includes("stock"));
   return (
     <>
       <PageHeader title={S.title} back={{ href: "/settings", label: W.back }} />
@@ -92,7 +95,7 @@ export default async function RulesPage() {
                 <thead>
                   <tr>
                     <Th>{S.name}</Th>
-                    {RIGHTS.map((right) => (
+                    {shown.map((right) => (
                       <Th key={right}>{S.rights[right]}</Th>
                     ))}
                   </tr>
@@ -104,7 +107,7 @@ export default async function RulesPage() {
                     return (
                       <tr key={m.user_id}>
                         <Td className="font-semibold">{name}</Td>
-                        {RIGHTS.map((right) => {
+                        {shown.map((right) => {
                           const on = mine?.[right] ?? false;
                           return (
                             <Td key={right}>

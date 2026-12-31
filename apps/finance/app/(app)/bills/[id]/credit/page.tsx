@@ -9,6 +9,7 @@ import { billName, loadBill } from "@/lib/buying";
 import { loadFormBasics } from "@/lib/money-forms";
 import { MANAGER } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
+import { goodsLeft } from "@/lib/stock";
 import { words } from "@/words";
 
 const W = words.buying;
@@ -31,6 +32,10 @@ export default async function CreditBillPage({ params }: { params: Promise<{ id:
     loadFormBasics(),
   ]);
   const gone = notes.flatMap((n) => n.supplier_note_lines);
+  const goods = await goodsLeft(
+    supabase,
+    bill.lines.map((l) => ({ id: l.id, from: l.delivery_line_id })),
+  );
   const lines = bill.lines
     .map((l) => {
       const before = gone.filter((g) => g.bill_line_id === l.id);
@@ -50,6 +55,7 @@ export default async function CreditBillPage({ params }: { params: Promise<{ id:
         // A supplier credits amounts, so nobody knows how many came back before.
         back: before.length > 0 ? null : "0",
         included: inside,
+        goods: goods.get(l.id),
       };
     })
     .filter((l) => l.left > 0);

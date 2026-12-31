@@ -904,7 +904,7 @@ export async function accountStatement(
 export const entryLink = (entry: number | string | null) =>
   entry && (typeof entry === "string" || entry < WAITING_NO) ? `/journal/${entry}` : null;
 
-/** The report somebody asked for, or null when an account still has to be chosen. Not payroll. */
+/** The report somebody asked for, or null when an account still has to be chosen. Not payroll and stock. */
 export async function buildSheet(c: Context): Promise<Sheet | null> {
   const { request, source, show } = c;
   switch (request.kind) {
@@ -937,6 +937,7 @@ export async function buildSheet(c: Context): Promise<Sheet | null> {
         ? accountStatement(source, request.account, request.period, show)
         : null;
     case "payroll":
+    case "stock":
       return null;
   }
 }

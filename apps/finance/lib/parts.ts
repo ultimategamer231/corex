@@ -87,6 +87,11 @@ const hasRecords: Record<PartId, () => Promise<boolean>> = {
     const { supabase } = await getSession();
     return rows(await supabase.from("hours").select("id").limit(1)).length > 0;
   },
+  // Goods that are counted stay counted in the books with every package.
+  stock: async () => {
+    const { supabase } = await getSession();
+    return rows(await supabase.from("items").select("id").eq("tracked", true).limit(1)).length > 0;
+  },
 };
 
 /** What is not in the menu. */

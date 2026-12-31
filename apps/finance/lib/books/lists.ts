@@ -21,7 +21,16 @@ export type OpenBill = {
   due: string;
 };
 export type Lists = {
-  me: { id: string; name: string; roles: string[]; sell: boolean; buy: boolean; hidden?: PartId[] };
+  me: {
+    id: string;
+    name: string;
+    roles: string[];
+    sell: boolean;
+    buy: boolean;
+    hidden?: PartId[];
+    /** May count the goods. */
+    stock?: boolean;
+  };
   org: { name: string; place: string | null };
   country: string;
   timezone: string;
