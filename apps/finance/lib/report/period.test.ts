@@ -99,6 +99,18 @@ describe("what a report was asked for", () => {
     expect(readRequest("profit", { basis: "billed" }, "2026-12-30", paid).basis).toBe("billed");
   });
 
+  it("is about one project, or what has none, and compares only then (FIN-53)", () => {
+    const place = "11111111-1111-4111-8111-111111111111";
+    const ask = (params: Parameters<typeof readRequest>[1]) =>
+      readRequest("projects", { compare: "year", ...params }, "2026-12-30", business);
+    expect(ask({ place })).toMatchObject({ place, compare: "year" });
+    expect(ask({ place: "none" }).place).toBe("none");
+    expect(ask({ place: "1 or 1=1" })).toMatchObject({ place: undefined, compare: null });
+    expect(choicesOf(ask({ place })).place).toBe(place);
+    // Other reports have no such choice.
+    expect(readRequest("profit", { place }, "2026-12-30", business).place).toBeUndefined();
+  });
+
   it("is the same after it went through an address", () => {
     for (const params of [
       { period: "last-quarter", compare: "year", basis: "paid" },

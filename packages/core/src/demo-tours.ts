@@ -517,7 +517,7 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "/reports",
         "Reports",
         "Open any number",
-        "Profit and loss, balance sheet, cash flow and more. Press a figure to see what makes it, then print it or save it for Excel.",
+        "Profit and loss, balance sheet, and what each project and branch earned. Press a figure to see what makes it, then print it or save it for Excel.",
       ),
     ],
     accountant: [
@@ -596,6 +596,12 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "Write down a sale",
         "A sale or a purchase",
         "Enter the amount, choose what it was for, and take a photo of the receipt. It also works without internet.",
+      ),
+      stop(
+        "/hours",
+        "Hours",
+        "Write down your hours",
+        "A day, how long, and for which project. The office approves them, then they are paid and invoiced.",
       ),
       stop(
         "/counterparties",

@@ -39,7 +39,9 @@ const EXPECTED: [Sees, string][] = [
   // An account shows staff no balance; that is tested in finance.db.test.ts.
   [EVERYBODY, "account_balances accounts business counterparties currencies device_rules"],
   [EVERYBODY, "exchange_rates features items package settings tax_rates taxes"],
-  [["all", "all", "all", "some"], "chart_accounts money_entries money_entry_parts"],
+  // Staff choose a project and a branch, and see only their own hours (FIN-104).
+  [EVERYBODY, "branches projects"],
+  [["all", "all", "all", "some"], "chart_accounts hours money_entries money_entry_parts"],
   // What single people earn.
   [["all", "all", "none", "none"], "employees employee_components payslips payslip_lines"],
   [["all", "all", "none", "none"], "pay_changes staff_loans staff_loan_steps"],
@@ -57,7 +59,7 @@ const EMPTY: [rule: RegExp, string][] = [
     /can_read_books/,
     "bank_columns connections device_entries devices field_conflicts payment_connections",
   ],
-  [/can_read_books/, "month_openings month_requests moved_figures"],
+  [/can_read_books/, "month_openings month_requests moved_figures place_changes"],
   [/can_read_books/, "staff_rights starting_balances tax_due_rules"],
   [/may_read_sales/, "document_links paid_messages refunds tax_office_marks"],
   [/may_read_bills/, "bill_files supplier_refunds"],
@@ -75,9 +77,10 @@ const VIEWS = ["invoice_balances", "payable_salaries", "tax_changes"];
 /** Every function that changes something and lets a person of this role past its first check. */
 const MAY_DO = {
   auditor: "demo_write_allowed log_login log_view note_export settle_draft_version",
-  // They ask for a large expense, and may take back only their own (finance-control.db.test.ts).
+  // They ask for a large expense, and may take back only their own (finance-control.db.test.ts). The same
+  // with their hours (finance-projects.db.test.ts).
   staff:
-    "add_device decline_expense demo_write_allowed keep_photo_part log_login log_view note_export record_money settle_draft_version spend",
+    "add_device decline_expense demo_write_allowed drop_hours keep_photo_part log_login log_view note_export record_money save_hours settle_draft_version spend",
   // It says "not found" to everybody; whose draft it is comes after that.
   outsider: "demo_write_allowed settle_draft_version",
 };

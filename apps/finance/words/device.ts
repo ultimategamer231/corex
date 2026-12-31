@@ -127,6 +127,7 @@ export const device = {
       invoice: "Invoice",
       payment: "Payment from a customer",
       bill: "Bill",
+      hours: "Hours",
     },
     draft: "Draft",
     numberLater: "The number comes when it is sent",
@@ -169,6 +170,7 @@ export const device = {
       cancel: "So that nobody takes something back while nobody can see it.",
       settings: "So that everybody works with the same settings.",
       payroll: "What each person earns is not kept on devices.",
+      projects: "Income and costs of each project and branch are added up there.",
     },
     home: "To the start page",
     countWhich: "Which cash box?",
@@ -198,6 +200,7 @@ export const device = {
     nothing: "Nothing was made here since the internet is gone.",
     money: "Money written down on this device, until it is sent.",
     bills: "Bills written down on this device, until they are sent.",
+    hours: "Hours written down on this device, until they are sent.",
   },
 
   paper: {

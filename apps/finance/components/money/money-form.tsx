@@ -12,6 +12,7 @@ import { showFor } from "@/lib/show";
 import type { Tax } from "@/lib/tax-rates";
 import { words } from "@/words";
 import { AmountField, type MoneyPlace, PersonField, PlaceOptions, RateInput } from "./fields";
+import type { Labels } from "@/components/labels/fields";
 import { type Choice } from "./options";
 import { type Part, Parts } from "./parts";
 import { Photos } from "./photos";
@@ -22,7 +23,14 @@ const W = words.money;
 export type EntryValues = {
   account: string;
   amount: string;
-  parts: { account: string; amount: string; tax: string; taxAmount: string }[];
+  parts: {
+    account: string;
+    amount: string;
+    tax: string;
+    taxAmount: string;
+    project?: string | null;
+    branch?: string | null;
+  }[];
   person: string;
   date: string;
   memo: string;
@@ -37,6 +45,7 @@ export function MoneyForm({
   places,
   categories,
   taxes,
+  labels,
   people,
   main,
   country,
@@ -50,6 +59,7 @@ export function MoneyForm({
   places: MoneyPlace[];
   categories: Choice[];
   taxes: Tax[];
+  labels: Labels;
   people: Choice[];
   main: string;
   country: string;
@@ -106,6 +116,7 @@ export function MoneyForm({
             <Parts
               categories={categories}
               taxes={taxes}
+              labels={labels}
               date={date}
               asWritten={kind === "out"}
               parts={parts}

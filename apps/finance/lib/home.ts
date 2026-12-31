@@ -46,6 +46,8 @@ export type WaitingWork = {
   /** Tax kept back from suppliers, and large expenses that wait for a second person (F16). */
   kept_tax: { late: number; late_base: number; soon: number; soon_base: number };
   expenses: { others: number; mine: number };
+  /** Hours this person may approve (F17). */
+  hours: number;
   payrolls: { id: string; month: string; status: "draft" | "approved"; people: number }[];
   /** Months that are over and still need a rate for foreign money (FIN-63). */
   values: string[];

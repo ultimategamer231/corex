@@ -13,10 +13,11 @@ import { PAPER_FONTS } from "../paper-fonts";
 import type { FinanceDb } from "../supabase";
 import { buildSheet } from "../reports";
 import { payrollSheet } from "./payroll";
+import { placesSheet } from "./places";
 import { serverSource } from "./source-server";
 import { reportExcel } from "./excel";
 import { reportPaper } from "./paper";
-import { type ReportKind, type ReportParams, readRequest } from "../report-request";
+import { isPlaces, type ReportKind, type ReportParams, readRequest } from "../report-request";
 import type { Sheet } from "./sheet";
 
 /** The report for an address. The screen and the files both come through here (FIN-08). */
@@ -27,7 +28,9 @@ export async function loadReport(db: FinanceDb, kind: ReportKind, params: Report
   const sheet =
     kind === "payroll"
       ? await payrollSheet(db, about)
-      : await buildSheet({ source: serverSource(db), ...about });
+      : isPlaces(kind)
+        ? await placesSheet(db, { source: serverSource(db), ...about })
+        : await buildSheet({ source: serverSource(db), ...about });
   return { ...about, sheet };
 }
 

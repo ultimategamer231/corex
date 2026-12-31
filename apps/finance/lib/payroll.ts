@@ -3,6 +3,7 @@ import { currencyInfo } from "@corex/core/money-any";
 import { rows, selectAll } from "@corex/product/queries";
 import { forInput } from "./amounts";
 import type { Look } from "./document";
+import { timeText } from "./hours";
 import type { FinanceDb } from "./supabase";
 import type { Show } from "./show";
 import { words } from "@/words";
@@ -89,7 +90,7 @@ export async function loadSlip(db: FinanceDb, id: string) {
     db
       .from("payslips")
       .select(
-        "currency, net_minor, employer_minor, rates, year_note, payroll_runs(id, period_month, status), employees(first_name, last_name, employee_number, position, payment_method, bank_or_wallet_ref, tax_number, social_number)",
+        "currency, net_minor, employer_minor, minutes, hour_minor, rates, year_note, payroll_runs(id, period_month, status), employees(first_name, last_name, employee_number, position, payment_method, bank_or_wallet_ref, tax_number, social_number)",
       )
       .eq("id", id)
       .maybeSingle()
@@ -109,6 +110,15 @@ export async function loadSlip(db: FinanceDb, id: string) {
   lines.sort((a, b) => LINE_ORDER.indexOf(a.kind) - LINE_ORDER.indexOf(b.kind));
   return { slip, lines };
 }
+
+/** The hours a payslip pays, and what one of them is worth. */
+export const workedText = (
+  slip: { minutes: number | null; hour_minor: number | null; currency: string },
+  show: Show,
+) =>
+  slip.minutes === null
+    ? null
+    : W.workedAt(timeText(slip.minutes), show.money(slip.hour_minor ?? 0, slip.currency));
 
 /** The usual salary and an advance have no name of their own. */
 export const lineName = (l: { kind: string; name: string }) =>
@@ -135,6 +145,8 @@ export type Slip = {
   net: number;
   month: string;
   paid: boolean;
+  /** "160 h at USD 3.00", for somebody who is paid by the hour. */
+  worked: string | null;
   /** "1 USD = 190 LRD, 20 Jun 2026", when a tax is in another currency (FIN-97). */
   rates: string[];
   employee: {
@@ -177,6 +189,7 @@ export function slipPaper(
     [P.number, employee.number],
     [W.taxNumber, employee.taxNumber],
     [W.socialNumber, employee.socialNumber],
+    [W.worked, slip.worked],
     [P.paidBy, method],
     [P.paidTo, employee.reference],
   ];

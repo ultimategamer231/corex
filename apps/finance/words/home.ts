@@ -92,6 +92,9 @@ export const home = {
   soonKept: "Tax kept back from suppliers is due within 7 days",
   keptAbout: (amount: string) => `${amount} for the tax office.`,
   expensesAbout: "Nothing is booked before you agree.",
+  hours: (n: number) =>
+    n === 1 ? "1 entry of hours waits for you" : `${n} entries of hours wait for you`,
+  hoursAbout: "Only approved hours are paid or billed.",
   soonBills: (n: number) =>
     n === 1 ? "1 bill to pay in the next 7 days" : `${n} bills to pay in the next 7 days`,
   soonBillsAbout: (amount: string) => `${amount} together.`,

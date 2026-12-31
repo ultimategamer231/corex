@@ -150,6 +150,7 @@ describe("a payslip on paper", () => {
           { name: "Loan", kind: "loan", amount: 1_000 },
           { name: "Social security", kind: "employer", amount: 3_150 },
         ],
+        worked: null,
         rates: ["1 USD = 190 LRD, 20 Dec 2026"],
         year: ["Income tax of this year: pay 1, tax 1, kept back 1."],
       },

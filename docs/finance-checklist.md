@@ -57,6 +57,8 @@ Use the demo, or a client's system before the first entry. Say yes or no, and wr
 - [ ] Bring in a real bank statement of one month. The difference is zero, or each difference has a reason.
 - [ ] Close one finished month. The page "Month end" lists what an accountant here checks before closing. Write down what is missing.
 - [ ] A cost for a whole year, such as insurance, may count a part in each month. Open Costs over time and look at one of them in the journal.
+- [ ] Open Reports, Profit by branch. The last line is the same as the profit and loss of the same days.
+- [ ] Open a payroll in which somebody has hours for a project. Is it right that their pay is a cost of that project?
 - [ ] A mistake in a closed month is corrected in the open one. Is that right here, also for a tax return that was handed in?
 - [ ] The business may close its year by itself, or an outside accountant has to write the last entries. Both work: the Owner approves year-end entries.
 - [ ] The books may be kept on a computer, and for how many years. Take out the journal as an Excel file and see if the tax office would accept it.

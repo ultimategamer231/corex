@@ -9,7 +9,7 @@ import { Table, TableScroll, Td, Th } from "@/components/table";
 import { getBusiness, getShow } from "@/lib/business";
 import { rateLine, type RunRates } from "@/lib/pay-rules";
 import { requirePayroll } from "@/lib/payroll-access";
-import { lineName, loadSlip, RUN_LOOK, type YearNote } from "@/lib/payroll";
+import { lineName, loadSlip, RUN_LOOK, workedText, type YearNote } from "@/lib/payroll";
 import { words } from "@/words";
 
 const W = words.payroll;
@@ -30,6 +30,7 @@ export default async function PayslipPage({ params }: { params: Promise<{ id: st
   const { payroll_runs: run, employees: e } = slip;
   const draft = run.status === "draft";
   const { currency } = slip;
+  const worked = workedText(slip, show);
   const rates = Object.entries(slip.rates as RunRates);
   const own = lines.filter((l) => l.kind !== "employer");
   const employer = lines.filter((l) => l.kind === "employer");
@@ -108,6 +109,7 @@ export default async function PayslipPage({ params }: { params: Promise<{ id: st
         }
       />
       <div className="flex max-w-3xl flex-col gap-5">
+        {worked ? <p>{`${W.worked}: ${worked}`}</p> : null}
         {table(W.slipLines, own, W.net, Number(slip.net_minor))}
         {employer.length > 0
           ? table(W.employerPays, employer, W.employer, Number(slip.employer_minor))

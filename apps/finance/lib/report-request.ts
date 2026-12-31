@@ -12,7 +12,7 @@ import {
 } from "./report/period";
 
 export const REPORT_GROUPS = {
-  business: ["profit", "balance", "cash", "months"],
+  business: ["profit", "balance", "cash", "months", "projects", "branches"],
   people: ["owed", "owing", "customers", "products"],
   pay: ["tax", "payroll"],
   books: ["trial", "ledger", "account"],
@@ -21,6 +21,11 @@ export type ReportKind = (typeof REPORT_GROUPS)[keyof typeof REPORT_GROUPS][numb
 export const REPORT_KINDS: readonly ReportKind[] = Object.values(REPORT_GROUPS).flat();
 export const isReport = (kind: string | undefined): kind is ReportKind =>
   REPORT_KINDS.some((k) => k === kind);
+
+/** The reports by project and by branch are added up in the database, never on a device. */
+export type PlaceKind = "projects" | "branches";
+export const isPlaces = (kind: string): kind is PlaceKind =>
+  kind === "projects" || kind === "branches";
 
 export type Basis = "billed" | "paid";
 export type Compare = "before" | "year";
@@ -36,12 +41,16 @@ export const CHOICES: Record<
     by?: true;
     /** With or without the entries of the outside accountant (FIN-85). */
     yearEnd?: true;
+    /** One project or branch by itself; compared with another time only then. */
+    place?: true;
   }
 > = {
   profit: { of: "period", basis: true, compare: true, yearEnd: true },
   balance: { of: "day", compare: true, yearEnd: true },
   cash: { of: "period", compare: true },
   months: { of: "period", basis: true },
+  projects: { of: "period", basis: true, compare: true, place: true },
+  branches: { of: "period", basis: true, compare: true, place: true },
   owed: { of: "day", by: true },
   owing: { of: "day", by: true },
   customers: { of: "period", basis: true, compare: true },
@@ -58,6 +67,7 @@ const USUAL: Partial<Record<ReportKind, Exclude<PeriodName, "own">>> = {
   payroll: "twelve-months",
   customers: "this-year",
   products: "this-year",
+  projects: "this-year",
 };
 
 export type ReportParams = Partial<
@@ -74,6 +84,7 @@ export type ReportParams = Partial<
     | "id"
     | "part"
     | "yearend"
+    | "place"
     | "page"
     | "format",
     string
@@ -94,7 +105,12 @@ export type ReportRequest = {
   withoutYearEnd: boolean;
   account: string | undefined;
   contact: string | undefined;
+  /** A project or branch, or "none" for what has no label. */
+  place: string | undefined;
 };
+
+export const placeOf = (asked: string | undefined) =>
+  asked === "none" || isUuid(asked) ? asked : undefined;
 
 /** Everything asked for, with something sensible for what is missing or wrong. */
 export function readRequest(
@@ -121,8 +137,11 @@ export function readRequest(
     const [a, b] = [from ?? month.from, to ?? month.to];
     period = a <= b ? { from: a, to: b } : { from: b, to: a };
   } else period = namedPeriod(periodName, today, firstMonth);
+  const place = choices.place ? placeOf(params.place) : undefined;
   const compare =
-    choices.compare && (params.compare === "before" || params.compare === "year")
+    choices.compare &&
+    (!choices.place || place !== undefined) &&
+    (params.compare === "before" || params.compare === "year")
       ? params.compare
       : null;
   let other: Period | null = null;
@@ -142,6 +161,7 @@ export function readRequest(
     by: params.by === "document" ? "document" : "contact",
     account: isUuid(params.account) ? params.account : undefined,
     contact: isUuid(params.contact) ? params.contact : undefined,
+    place,
   };
 }
 
@@ -160,6 +180,7 @@ export function choicesOf(r: ReportRequest): Record<string, string | undefined> 
     by: by && r.by === "document" ? "document" : undefined,
     account: account ? r.account : undefined,
     contact: by ? r.contact : undefined,
+    place: r.place,
   };
 }
 

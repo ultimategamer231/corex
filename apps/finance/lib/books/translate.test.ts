@@ -256,3 +256,34 @@ it("makes a PDF whose table says where every part begins", () => {
     expect(pdf.slice(start).startsWith(`${i + 1} 0 obj`)).toBe(true);
   });
 });
+
+describe("hours written down without internet (FIN-57, FIN-104)", () => {
+  const PROJECT = id(30);
+  const hours = { id: id(31), date: TODAY, time: "7:30", project: PROJECT, note: "Roof" };
+  const own = { ...lists, hours: { people: null } };
+  const read = (fields: Record<string, string>, from: Lists) => {
+    const form = new FormData();
+    for (const [name, value] of Object.entries(fields)) form.set(name, value);
+    return writtenIn("hours", form, from, TODAY);
+  };
+
+  it("are the minutes of one day, for the person who signs in", () => {
+    expect(read(hours, own)).toMatchObject({
+      work: [
+        {
+          kind: "hours",
+          data: { date: TODAY, minutes: 450, project: PROJECT, billable: false, note: "Roof" },
+          about: { time: "7 h 30 min" },
+        },
+      ],
+      photos: [],
+    });
+  });
+
+  it("are refused when they are no time, longer than a day, or for no employee", () => {
+    for (const time of ["", "abc", "25", "-1"])
+      expect(read({ ...hours, time }, own)).toMatchObject({ status: "error" });
+    // Somebody whose sign-in belongs to no employee has no hours of their own.
+    expect(read(hours, lists)).toMatchObject({ status: "error" });
+  });
+});

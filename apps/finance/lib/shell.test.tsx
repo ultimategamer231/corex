@@ -40,6 +40,14 @@ describe("the menu", () => {
     expect(hrefs(menuFor("staff", ["staff"], undefined, { sell: true }))).not.toContain("/bills");
   });
 
+  it("shows Staff their hours only when they are an employee (FIN-104)", () => {
+    expect(hrefs(menuFor("staff", ["staff"], undefined, { hours: true }))).toContain("/hours");
+    expect(hrefs(menuFor("staff", ["staff"], undefined, { sell: true }))).not.toContain("/hours");
+    expect(hrefs(menuFor("staff", ["staff"], undefined, { hours: true }))).not.toContain(
+      "/projects",
+    );
+  });
+
   it("loses no page of the owner in the accountant's menu", () => {
     const accountant = hrefs(menuFor("accountant", ["accountant"]));
     for (const href of hrefs(menuFor("owner", ["owner"]))) expect(accountant).toContain(href);
@@ -97,7 +105,8 @@ describe("the two views", () => {
 describe("the demo's tour", () => {
   it.each(DEMOS.finance.accounts)("shows the $label only pages in their menu", (account) => {
     const stops = DEMO_TOURS.finance[account.slug] ?? [];
-    const menu = navFor([account.role]).map((i) => i.href);
+    // The staff member of the demo is one of the employees.
+    const menu = navFor([account.role], { hours: true }).map((i) => i.href);
     expect(stops.length).toBeGreaterThanOrEqual(3);
     expect(stops.length).toBeLessThanOrEqual(6);
     for (const stop of stops) expect(menu).toContain(stop.href);

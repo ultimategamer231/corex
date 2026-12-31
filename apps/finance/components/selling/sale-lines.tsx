@@ -8,6 +8,7 @@ import { ChevronDown, Plus, X } from "lucide-react";
 import type * as React from "react";
 import { useId, useState } from "react";
 import { CARD } from "@/components/card";
+import { type Labels, LabelsOfLine } from "@/components/labels/fields";
 import { LocalPages, useLocalPages } from "@/components/local-pages";
 import { type Choice, options } from "@/components/money/options";
 import { forInput } from "@/lib/amounts";
@@ -39,6 +40,7 @@ export function SaleLines({
   currency,
   country,
   show,
+  labels,
   buying = false,
 }: {
   lines: Line[];
@@ -51,6 +53,8 @@ export function SaleLines({
   currency: string;
   country: string;
   show: Show;
+  /** The projects and branches to choose for a line. */
+  labels?: Labels;
   buying?: boolean;
 }) {
   const title = buying ? B.whatYouBought : W.whatYouSell;
@@ -92,6 +96,8 @@ export function SaleLines({
         // Most lines of one invoice have the same tax.
         tax: lines.at(-1)?.tax ?? null,
         account: buying ? (lines.at(-1)?.account ?? null) : null,
+        project: lines.at(-1)?.project ?? null,
+        branch: lines.at(-1)?.branch ?? null,
         note: "",
       },
     ]);
@@ -274,6 +280,16 @@ export function SaleLines({
                         />
                       </Always>
                     </>
+                  ) : null}
+                  {labels ? (
+                    <div className="col-span-full grid gap-2 empty:hidden sm:grid-cols-2">
+                      <LabelsOfLine
+                        labels={labels}
+                        line={line}
+                        n={n}
+                        onChange={(next) => put(line.key, next)}
+                      />
+                    </div>
                   ) : null}
                 </div>
               ) : null}

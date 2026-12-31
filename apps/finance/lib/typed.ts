@@ -39,10 +39,14 @@ export function entryAmounts(d: Entry, currency: string, country: string) {
     if (written === null || written > whole) throw new FieldError(field, E.taxAmount);
     return { tax: p.tax, tax_amount: written };
   };
+  const label = (p: Pick<Entry, "project" | "branch">) => ({
+    ...(p.project ? { project: p.project } : {}),
+    ...(p.branch ? { branch: p.branch } : {}),
+  });
   const parts = d.parts?.map((p) => {
     const whole = amountIn("parts", p.amount, currency, country);
-    return { account: p.account, amount: whole, ...taxIn(p, whole, "part_tax") };
-  }) ?? [{ account: d.category_id ?? "", amount, ...taxIn(d, amount, "tax_amount") }];
+    return { account: p.account, amount: whole, ...taxIn(p, whole, "part_tax"), ...label(p) };
+  }) ?? [{ account: d.category_id ?? "", amount, ...taxIn(d, amount, "tax_amount"), ...label(d) }];
   if (parts.reduce((sum, p) => sum + p.amount, 0) !== amount)
     throw new FieldError("parts", E.parts);
   return { amount, parts };

@@ -26,6 +26,16 @@ describe("the history in words", () => {
     });
   });
 
+  it("leads from another project on a document to that document", () => {
+    expect(
+      row({
+        action: "create",
+        table_name: "place_changes",
+        after: { kind: "bill", document_id: id, was: [] },
+      }),
+    ).toMatchObject({ step: "Changed", href: `/bills/${id}` });
+  });
+
   it("names what was changed, before and after, in the way of the country", () => {
     const { changes, step } = row({
       table_name: "items",
@@ -41,6 +51,10 @@ describe("the history in words", () => {
     ["memberships", { status: "suspended" }, { status: "active" }, "Let in again", false],
     ["bills", { status: "draft" }, { status: "booked" }, "Booked", false],
     ["quotes", { status: "sent" }, { status: "declined" }, "Declined", true],
+    ["hours", { state: "waiting" }, { state: "approved" }, "Approved", false],
+    ["hours", { state: "waiting" }, { state: "sent_back" }, "Sent back", false],
+    ["projects", { state: "open" }, { state: "done" }, "Finished", false],
+    ["projects", { state: "done" }, { state: "open" }, "Opened again", false],
     [
       "months",
       { state: "open", month: "2026-10-01" },

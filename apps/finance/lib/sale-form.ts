@@ -3,6 +3,7 @@ import { rows } from "@corex/product/queries";
 import { todayIso } from "@corex/product/format";
 import { forInput } from "./amounts";
 import { getBusiness } from "./business";
+import { loadLabels } from "./labels";
 import { loadCategories, loadCounterparties } from "./finance";
 import { daysAfter, plainNumber } from "./form-starts";
 import { getSettings } from "./org";
@@ -23,8 +24,11 @@ export async function loadCurrencies(): Promise<string[]> {
   return [...new Set([business.main_currency, ...used.map((c) => c.code)])];
 }
 
-export async function loadSaleBasics(db: FinanceDb, keep: { contact?: string; currency?: string }) {
-  const [business, settings, selling, contacts, items, taxes, categories, currencies] =
+export async function loadSaleBasics(
+  db: FinanceDb,
+  keep: { contact?: string; currency?: string; labels?: (string | null)[] },
+) {
+  const [business, settings, selling, contacts, items, taxes, categories, currencies, labels] =
     await Promise.all([
       getBusiness(),
       getSettings(),
@@ -34,6 +38,7 @@ export async function loadSaleBasics(db: FinanceDb, keep: { contact?: string; cu
       loadTaxes(db),
       loadCategories(db),
       loadCurrencies(),
+      loadLabels(db, keep.labels),
     ]);
   const income = categories.filter((c) => c.type === "income" && c.active);
   return {
@@ -53,6 +58,7 @@ export async function loadSaleBasics(db: FinanceDb, keep: { contact?: string; cu
       main: business.main_currency,
       country: business.country,
       rounding: selling.tax_rounding,
+      labels,
     },
   };
 }
@@ -73,7 +79,7 @@ export async function loadSale(db: FinanceDb, kind: "invoice" | "quote", id: str
     kind === "invoice"
       ? await db
           .from("sales_invoices")
-          .select(`${HEAD}, until:due_date, lines:sales_lines(${LINES})`)
+          .select(`${HEAD}, until:due_date, lines:sales_lines(${LINES}, project_id, branch_id)`)
           .eq("id", id)
           .maybeSingle()
           .then(rows)
@@ -84,7 +90,15 @@ export async function loadSale(db: FinanceDb, kind: "invoice" | "quote", id: str
           .maybeSingle()
           .then(rows);
   if (!read) return null;
-  const basics = await loadSaleBasics(db, { contact: read.contact_id, currency: read.currency });
+  const label = (l: object) => ({
+    project: "project_id" in l ? (l.project_id as string | null) : null,
+    branch: "branch_id" in l ? (l.branch_id as string | null) : null,
+  });
+  const basics = await loadSaleBasics(db, {
+    contact: read.contact_id,
+    currency: read.currency,
+    labels: read.lines.map(label).flatMap((l) => [l.project, l.branch]),
+  });
   const { country } = basics.form;
   const date = read.issue_date ?? basics.today;
   const plain = (n: number) => plainNumber(n, country);
@@ -108,6 +122,7 @@ export async function loadSale(db: FinanceDb, kind: "invoice" | "quote", id: str
         tax: l.tax_id,
         account: l.account_id,
         note: l.note ?? "",
+        ...label(l),
       })),
   };
   return { ...basics, start, status: read.status };

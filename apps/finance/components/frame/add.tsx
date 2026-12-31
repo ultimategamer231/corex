@@ -12,6 +12,7 @@ import {
   ArrowLeftRight,
   ArrowUpFromLine,
   Banknote,
+  Clock,
   FilePen,
   FileText,
   HandCoins,
@@ -21,16 +22,17 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import type * as React from "react";
-import type { StaffRights } from "@/lib/shell";
+import type { rightsIn } from "@/lib/shell";
 import { words } from "@/words";
 
 const W = words.menu;
+type Rights = ReturnType<typeof rightsIn>;
 export const THINGS: {
   href: string;
   label: string;
   icon: React.ReactNode;
   office?: boolean;
-  right?: keyof StaffRights;
+  right?: keyof Rights;
 }[] = [
   { href: "/invoices/new", label: W.adding.invoice, icon: <FileText />, right: "sell" },
   { href: "/invoices/quotes/new", label: W.adding.quote, icon: <FilePen />, right: "sell" },
@@ -45,6 +47,7 @@ export const THINGS: {
     office: true,
   },
   { href: "/transactions/new?type=give", label: W.adding.give, icon: <HandCoins />, office: true },
+  { href: "/hours/new", label: W.adding.hours, icon: <Clock />, right: "hours" },
   { href: "/counterparties/new", label: W.adding.contact, icon: <UserPlus /> },
 ];
 
@@ -56,7 +59,7 @@ export function Add({
   bar = false,
 }: {
   office: boolean;
-  may: Required<StaffRights>;
+  may: Rights;
   folded?: boolean;
   bar?: boolean;
 }) {

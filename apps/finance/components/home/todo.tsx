@@ -4,6 +4,7 @@ import {
   Banknote,
   BellRing,
   CircleAlert,
+  Clock,
   Coins,
   FileText,
   HandCoins,
@@ -238,6 +239,14 @@ function thingsFor(
       title: P.pay(approved),
       about: P.payAbout,
       icon: <Send />,
+    });
+  if (work.hours > 0)
+    things.push({
+      key: "hours",
+      href: "/hours?show=waiting",
+      title: W.hours(work.hours),
+      about: W.hoursAbout,
+      icon: <Clock />,
     });
   if (work.payees > 0)
     things.push({

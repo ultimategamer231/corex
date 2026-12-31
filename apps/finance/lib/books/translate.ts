@@ -11,6 +11,8 @@ import { countAmounts, countSchema } from "../bank/count";
 import { billSchema } from "../bill-schema";
 import { contactSchema } from "../contact-schema";
 import type { InvoiceDoc, PaperData, QuoteDoc } from "../document";
+import { timeText } from "../hours";
+import { hoursData, hoursSchema } from "../hours-schema";
 import { rateArgs, type RateInput } from "../rates";
 import { RECEIPT_FIELDS } from "../receipts";
 import { linesFor, paymentSchema, type Sale, saleSchema } from "../sale-schema";
@@ -31,6 +33,8 @@ export type About = {
   /** For money: "in" or "out". For a bill, quote or invoice: whether it is finished. */
   side?: "in" | "out";
   finish?: boolean;
+  /** For hours: "7 h 30 min". */
+  time?: string;
   /** What it changes in the profit: the category, and the amount in this currency (cost above zero). */
   profit?: [account: string, amount: number][];
   /** The cash box or bank it moves money in, with a sign. */
@@ -279,6 +283,17 @@ const READERS: Record<WorkKind, (form: FormData, lists: Lists) => Written | Form
     work: [{ id, kind: "contact", data: d, about: { who: d.name } }],
     photos: [],
   })),
+
+  hours: reads(hoursSchema, (d, lists) => {
+    if (!lists.hours) throw new FieldError("form", E.notHere);
+    const project = lists.labels?.projects.find((p) => p.id === d.project);
+    const who = lists.hours.people?.find((p) => p.id === d.employee)?.name;
+    const about: About = {
+      who: [who, project?.name].filter(Boolean).join(", ") || undefined,
+      time: timeText(d.time),
+    };
+    return { work: [{ id: d.id, kind: "hours", data: hoursData(d), about }], photos: [] };
+  }),
 
   quote: reads(saleSchema, (d, lists) => ({ work: sale("quote", d, lists), photos: [] })),
   invoice: reads(saleSchema, (d, lists) => ({ work: sale("invoice", d, lists), photos: [] })),

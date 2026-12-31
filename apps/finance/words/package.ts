@@ -41,6 +41,15 @@ export const packages = {
       name: "Costs over time",
       about: "Spreading a cost over months, and counting a cost before its bill comes",
     },
+    projects: { name: "Projects", about: "Income, costs and hours of each job, and what is left" },
+    branches: {
+      name: "Branches and departments",
+      about: "A profit and loss for each branch and department",
+    },
+    hours: {
+      name: "Staff hours",
+      about: "Hours of your staff, for their pay and for the invoice of a customer",
+    },
   },
   on: "In use",
   hidden: "Hidden",

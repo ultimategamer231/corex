@@ -8,6 +8,7 @@ import { useMemo, useState } from "react";
 import { customerNow, saveInvoice, saveQuote } from "@/app/(app)/invoices/actions";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { CARD } from "@/components/card";
+import { type Labels, LabelsOfAll } from "@/components/labels/fields";
 import { FieldError, PersonField, RateInput } from "@/components/money/fields";
 import { type Choice } from "@/components/money/options";
 import { decimalOf, priceOf } from "@/lib/amounts";
@@ -47,6 +48,7 @@ export function SaleForm({
   main,
   country,
   rounding,
+  labels,
   editing = false,
   version,
 }: {
@@ -61,6 +63,8 @@ export function SaleForm({
   main: string;
   country: string;
   rounding: "invoice" | "line";
+  /** Projects and branches, for an invoice. */
+  labels?: Labels;
   editing?: boolean;
   /** Of a draft: what this is called when somebody else saves first, and the version opened. */
   version?: { next: string; uses?: string };
@@ -159,6 +163,9 @@ export function SaleForm({
             <Input maxLength={80} autoComplete="off" defaultValue={start.reference} />
           </FormField>
           {invoice ? <RateInput key={currency} main={main} currency={currency} /> : null}
+          {invoice && labels ? (
+            <LabelsOfAll labels={labels} lines={lines} onChange={setLines} />
+          ) : null}
         </div>
 
         <SaleLines
@@ -172,6 +179,7 @@ export function SaleForm({
           currency={currency}
           country={country}
           show={show}
+          labels={invoice ? labels : undefined}
         />
         <FieldError name="lines" />
 

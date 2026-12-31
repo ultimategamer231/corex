@@ -9,6 +9,7 @@ import type * as React from "react";
 import { ConfirmAction } from "@/components/action-form";
 import { Card } from "@/components/card";
 import { PhotoList } from "@/components/money/photo-list";
+import { PlaceCard } from "@/components/labels/place-card";
 import { PageHeader } from "@/components/page-head";
 import { WriteLink } from "@/components/reads";
 import { State } from "@/components/state";
@@ -16,7 +17,7 @@ import { getBusiness, getShow } from "@/lib/business";
 import { canSpread, spreadHref, spreadsOf } from "@/lib/costs";
 import { signedFiles } from "@/lib/files";
 import { loadEntry } from "@/lib/money-forms";
-import { MANAGER, RECORDERS } from "@/lib/roles";
+import { MANAGER, READERS, RECORDERS } from "@/lib/roles";
 import { mayBuy } from "@/lib/buying";
 import { maySell } from "@/lib/selling";
 import { memberHas, requireRoles } from "@/lib/session";
@@ -233,6 +234,15 @@ export default async function EntryPage({ params, searchParams }: Props) {
             </div>
           ) : null}
         </Card>
+        {t.for_kind === "direct" && t.kind !== "transfer" ? (
+          <PlaceCard
+            db={supabase}
+            kind="money"
+            id={id}
+            change={manager && !cancelled}
+            reads={memberHas(member, READERS)}
+          />
+        ) : null}
         <PhotoList files={files} />
         {t.for_kind === "sales_payment" ? <p className="text-muted">{W.invoiceNote}</p> : null}
         {t.for_kind === "supplier_payment" ? <p className="text-muted">{W.billNote}</p> : null}

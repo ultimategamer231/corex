@@ -8,6 +8,8 @@ export type JournalLine = {
   account: string;
   code: string;
   contact: string | null;
+  /** Its project and branch. Not in the copy on a device. */
+  label?: string | null;
   debit: number;
   credit: number;
   currency: string;

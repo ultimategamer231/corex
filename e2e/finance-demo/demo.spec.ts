@@ -298,8 +298,9 @@ test("a visitor tries another package on their own screen only", async ({ page, 
   await logInAs(page, "Owner");
   await open(page, "/settings/package");
   await page.getByRole("button", { name: "Show Basic" }).click();
-  // Payroll, paying, large expenses, tax kept back, budgets, the forecast and costs over time.
-  await expect(page.getByText("Not in your package")).toHaveCount(7);
+  // Payroll, paying, large expenses, tax kept back, budgets, the forecast, costs over time,
+  // projects, branches and hours.
+  await expect(page.getByText("Not in your package")).toHaveCount(10);
   // What is there stays readable, and nothing can be added.
   await open(page, "/payroll");
   await expect(page.getByText(/^Payroll is not in your package/)).toBeVisible();
@@ -316,5 +317,5 @@ test("a visitor tries another package on their own screen only", async ({ page, 
 
   await open(page, "/settings/package");
   await page.getByRole("button", { name: "Show Business" }).click();
-  await expect(page.getByText("In use", { exact: true })).toHaveCount(7);
+  await expect(page.getByText("In use", { exact: true })).toHaveCount(10);
 });

@@ -69,7 +69,12 @@ export default async function CorrectPage({ params }: { params: Promise<{ id: st
       </>
     );
   const keep = [
-    ...entry.parts.flatMap((p) => [p.account_id, p.tax_id ?? ""]),
+    ...entry.parts.flatMap((p) => [
+      p.account_id,
+      p.tax_id ?? "",
+      p.project_id ?? "",
+      p.branch_id ?? "",
+    ]),
     entry.contact_id ?? "",
   ];
   return (
@@ -93,6 +98,8 @@ export default async function CorrectPage({ params }: { params: Promise<{ id: st
               Number(taxOf(BigInt(p.amount_minor), String(p.tax_percent), true)) !== p.tax_minor
                 ? typed(p.tax_minor, entry.currency, country)
                 : "",
+            project: p.project_id,
+            branch: p.branch_id,
           })),
           person: entry.contact_id ?? "",
           date,

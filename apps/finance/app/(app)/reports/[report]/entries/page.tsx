@@ -31,7 +31,7 @@ export default async function BehindPage({ params, searchParams }: Props) {
   if (!isReport(report) || !asked) notFound();
   const [found, name] = await Promise.all([
     entriesBehind(supabase, report, asked, pageFrom(query.page)),
-    nameBehind(supabase, report, asked.id),
+    nameBehind(supabase, report, asked),
   ]);
   if (!found) notFound();
   const { list, total, page, sum } = found;

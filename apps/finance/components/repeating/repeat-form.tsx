@@ -9,6 +9,7 @@ import { useMemo, useState } from "react";
 import { saveRepeating } from "@/app/(app)/invoices/repeating/actions";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { CARD } from "@/components/card";
+import { type Labels, LabelsOfAll } from "@/components/labels/fields";
 import { FieldError } from "@/components/money/fields";
 import { type Choice, options } from "@/components/money/options";
 import { type Line, SaleLines } from "@/components/selling/sale-lines";
@@ -54,6 +55,7 @@ export function RepeatForm({
   currencies,
   country,
   rounding,
+  labels,
   editing = false,
 }: {
   kind: "invoice" | "bill";
@@ -69,6 +71,7 @@ export function RepeatForm({
   currencies: string[];
   country: string;
   rounding: "invoice" | "line";
+  labels: Labels;
   editing?: boolean;
 }) {
   const invoice = kind === "invoice";
@@ -201,6 +204,7 @@ export function RepeatForm({
               </Select>
             </FormField>
           ) : null}
+          <LabelsOfAll labels={labels} lines={lines} onChange={setLines} />
         </div>
         <SaleLines
           buying={!invoice}
@@ -214,6 +218,7 @@ export function RepeatForm({
           currency={currency}
           country={country}
           show={show}
+          labels={labels}
         />
         <FieldError name="lines" />
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">

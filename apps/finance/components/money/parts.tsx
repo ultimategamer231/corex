@@ -14,6 +14,7 @@ import type { Show } from "@/lib/show";
 import { rateOn, type Tax, taxName } from "@/lib/tax-rates";
 import { words } from "@/words";
 import { FieldError } from "./fields";
+import { type Labels, LabelsOfLine, withProject } from "@/components/labels/fields";
 import { type Choice, options } from "./options";
 
 const W = words.money;
@@ -24,11 +25,14 @@ export type Part = {
   /** The tax inside the amount, and what the receipt says it is. */
   tax: string;
   taxAmount: string;
+  project?: string | null;
+  branch?: string | null;
 };
 type Props = {
   categories: readonly Choice[];
   /** Asked only in a business that has taxes. */
   taxes: readonly Tax[];
+  labels: Labels;
   /** The day whose percentages count. */
   date: string;
   /** Whether a receipt can say another tax than the one worked out. */
@@ -46,6 +50,7 @@ type Props = {
 export function Parts({
   categories,
   taxes,
+  labels,
   date,
   asWritten,
   parts,
@@ -59,7 +64,11 @@ export function Parts({
   const minor = (typed: string) => minorOf(typed, currency, country) ?? 0;
   const add = (first?: Part[]) => {
     setNext(next + 1);
-    onChange([...(first ?? parts), { key: next, account: "", amount: "", tax: "", taxAmount: "" }]);
+    const { project, branch } = parts.at(-1) ?? {};
+    onChange([
+      ...(first ?? parts),
+      { key: next, account: "", amount: "", tax: "", taxAmount: "", project, branch },
+    ]);
   };
   const put = (key: number, change: Partial<Part>) =>
     onChange(parts.map((p) => (p.key === key ? { ...p, ...change } : p)));
@@ -121,6 +130,29 @@ export function Parts({
           </Select>
         </FormField>
         {taxes.length > 0 ? taxOfPart(only, minor(total)) : null}
+        <div className="grid gap-x-4 gap-y-5 empty:hidden sm:grid-cols-2">
+          {(["project", "branch"] as const).map((key) => {
+            const list = key === "project" ? labels.projects : labels.branches;
+            return list.length === 0 ? null : (
+              <FormField key={key} name={key} label={words.labels[key]}>
+                <Select
+                  value={only[key] ?? ""}
+                  onChange={(e) => {
+                    const id = e.target.value || null;
+                    onChange([
+                      key === "project" ? withProject(only, id, labels) : { ...only, branch: id },
+                    ]);
+                  }}
+                >
+                  <option value="">
+                    {key === "project" ? words.labels.noProject : words.labels.noBranch}
+                  </option>
+                  {options(list)}
+                </Select>
+              </FormField>
+            );
+          })}
+        </div>
         <button
           type="button"
           onClick={() => add([{ ...only, amount: total }])}
@@ -140,10 +172,12 @@ export function Parts({
         type="hidden"
         name="parts"
         value={JSON.stringify(
-          parts.map(({ account, amount, tax, taxAmount }) => ({
+          parts.map(({ account, amount, tax, taxAmount, project, branch }) => ({
             account,
             amount,
             ...(tax ? { tax, tax_amount: taxAmount } : {}),
+            ...(project ? { project } : {}),
+            ...(branch ? { branch } : {}),
           })),
         )}
       />
@@ -181,6 +215,14 @@ export function Parts({
               {taxes.length > 0 ? (
                 <div className="col-span-full">{taxOfPart(part, minor(part.amount), i + 1)}</div>
               ) : null}
+              <div className="col-span-full grid gap-x-4 gap-y-2 empty:hidden sm:grid-cols-2">
+                <LabelsOfLine
+                  labels={labels}
+                  line={part}
+                  n={i + 1}
+                  onChange={(change) => put(part.key, change)}
+                />
+              </div>
             </li>
           ))}
         </ul>

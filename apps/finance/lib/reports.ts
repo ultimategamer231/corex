@@ -42,6 +42,7 @@ export function behind(
   if (CHOICES[request.kind].basis) query.set("basis", request.basis);
   if (part) query.set("part", part);
   if (request.withoutYearEnd) query.set("yearend", "without");
+  if (request.place) query.set("place", request.place);
   return `/reports/${request.kind}/entries?${query.toString()}`;
 }
 
@@ -121,7 +122,10 @@ async function twice(
 }
 
 /** Says for what time, how invoices count, and the currency. */
-function aboutOf({ request, business, show }: Context, basis = false): Pick<Sheet, "when" | "how"> {
+function aboutOf(
+  { request, business, show }: Omit<Context, "source">,
+  basis = false,
+): Pick<Sheet, "when" | "how"> {
   const { period, kind } = request;
   const day = ["balance", "trial", "owed", "owing"].includes(kind);
   return {
@@ -133,6 +137,8 @@ function aboutOf({ request, business, show }: Context, basis = false): Pick<Shee
     ].join(", "),
   };
 }
+
+export const howOf = (c: Pick<Context, "request" | "business" | "show">) => aboutOf(c, true).how;
 
 export const base = (
   c: Pick<Context, "request" | "business">,
@@ -179,7 +185,9 @@ async function profit(c: Context): Promise<Sheet> {
   };
   const [[now, before], difference] = await Promise.all([
     twice(request, read),
-    request.basis === "paid" ? source.basisDifference(request.period) : null,
+    request.basis === "paid" && request.kind === "profit"
+      ? source.basisDifference(request.period)
+      : null,
   ]);
   const columns = beside.columns(W.accountName);
   // The two ways to count both have the year-end entries, or both have not.
@@ -902,6 +910,10 @@ export async function buildSheet(c: Context): Promise<Sheet | null> {
   switch (request.kind) {
     case "profit":
       return profit(c);
+    // One of them; the list of all of them is made in lib/report/places.ts.
+    case "projects":
+    case "branches":
+      return request.place ? profit(c) : null;
     case "balance":
       return balance(c);
     case "cash":

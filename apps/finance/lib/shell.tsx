@@ -2,7 +2,9 @@ import {
   BookOpenText,
   CalendarRange,
   ChartColumn,
+  Clock,
   FileText,
+  FolderKanban,
   History,
   House,
   Landmark,
@@ -39,10 +41,12 @@ const { pages: P, groups: G } = words.menu;
 
 /** What the Owner lets one of the staff do beside their own entries (staff_rights). */
 export type StaffRights = { sell?: boolean; buy?: boolean };
+/** `hours`: this person belongs to an employee, so they write down their own hours. */
+type May = StaffRights & { hours?: boolean };
 type Rights = {
   roles?: readonly Role[];
   /** Also for staff with this right. */
-  right?: keyof StaffRights;
+  right?: keyof May;
 };
 const PAGES = {
   home: { href: "/", label: P.home, icon: <House /> },
@@ -64,6 +68,8 @@ const PAGES = {
   bills: { href: "/bills", label: P.bills, icon: <ReceiptText />, roles: READERS, right: "buy" },
   paying: { href: "/paying", label: P.paying, icon: <Send />, roles: READERS },
   payroll: { href: "/payroll", label: P.payroll, icon: <WalletMinimal />, roles: READERS },
+  projects: { href: "/projects", label: P.projects, icon: <FolderKanban />, roles: READERS },
+  hours: { href: "/hours", label: P.hours, icon: <Clock />, roles: READERS, right: "hours" },
   taxes: { href: "/taxes", label: P.taxes, icon: <Percent />, roles: READERS },
   budgets: { href: "/budgets", label: P.budgets, icon: <Target />, roles: READERS },
   forecast: { href: "/forecast", label: P.forecast, icon: <TrendingUp />, roles: READERS },
@@ -82,7 +88,7 @@ const OWNER_MENU: Layout = [
   [null, ["home"]],
   [G.money, ["money", "accounts"]],
   [G.people, ["contacts", "invoices", "bills", "paying", "payroll"]],
-  [G.business, ["taxes", "budgets", "forecast", "reports", "closing"]],
+  [G.business, ["projects", "hours", "taxes", "budgets", "forecast", "reports", "closing"]],
   [null, ["settings"]],
 ];
 const MENUS: Record<View, Layout> = {
@@ -92,7 +98,18 @@ const MENUS: Record<View, Layout> = {
     [null, ["home"]],
     [
       G.daily,
-      ["journal", "money", "invoices", "bills", "paying", "accounts", "contacts", "payroll"],
+      [
+        "journal",
+        "money",
+        "invoices",
+        "bills",
+        "paying",
+        "accounts",
+        "contacts",
+        "projects",
+        "hours",
+        "payroll",
+      ],
     ],
     [
       G.books,
@@ -109,7 +126,7 @@ export function menuFor(
   view: View,
   roles: readonly string[],
   waiting: Waiting = {},
-  may: StaffRights & { hidden?: PartId[] } = {},
+  may: May & { hidden?: PartId[] } = {},
 ): MenuGroup[] {
   return MENUS[view]
     .map(([label, names]) => ({
@@ -137,9 +154,9 @@ export function navFor(
 }
 
 /** What this person may write beside their entries: then the page is in their menu. */
-export function rightsIn(groups: MenuGroup[]): Required<StaffRights> {
+export function rightsIn(groups: MenuGroup[]): Required<May> {
   const has = (href: string) => groups.some((g) => g.pages.some((p) => p.href === href));
-  return { sell: has("/invoices"), buy: has("/bills") };
+  return { sell: has("/invoices"), buy: has("/bills"), hours: has("/hours") };
 }
 
 /**

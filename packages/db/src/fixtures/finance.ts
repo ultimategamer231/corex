@@ -160,6 +160,8 @@ export async function seedFinanceFixture(
     return row?.id ?? "";
   };
   const korpo = await employee("EMP-001", "Korpo", "Wleh", 45000, "USD");
+  // The person who signs in as Staff writes down their own hours.
+  await sql.unsafe(`update ${s}.employees set user_id = $1 where id = $2`, [users.staff.id, korpo]);
   const boima = await employee("EMP-002", "Boima", "Toe", 6500000, "LRD");
   await sql.unsafe(
     `insert into ${s}.pay_components (name, kind, calc, default_value) values

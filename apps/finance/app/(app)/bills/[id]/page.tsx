@@ -12,6 +12,7 @@ import { ConfirmAction } from "@/components/action-form";
 import { Card, CardHead } from "@/components/card";
 import { PhotoList } from "@/components/money/photo-list";
 import { Versions } from "@/components/attention/versions";
+import { PlaceCard } from "@/components/labels/place-card";
 import { PageHeader } from "@/components/page-head";
 import { Pages } from "@/components/pages";
 import { OnePress, SideCard } from "@/components/selling/side";
@@ -323,6 +324,13 @@ export default async function BillPage({ params, searchParams }: Props) {
               ) : null}
             </SideCard>
           )}
+          <PlaceCard
+            db={supabase}
+            kind="bill"
+            id={id}
+            change={office && !draft && bill.status !== "void"}
+            reads={!isStaff}
+          />
           {extras.length > 0 ? (
             <SideCard title={W.extras}>
               <ul>

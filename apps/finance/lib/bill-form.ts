@@ -7,6 +7,7 @@ import { getBusiness } from "./business";
 import { type Bill, billName, loadBuyingCategories } from "./buying";
 import { maxReceiptBytes } from "./files";
 import { loadCounterparties } from "./finance";
+import { loadLabels } from "./labels";
 import { daysAfter, plainNumber } from "./form-starts";
 import { getSettings } from "./org";
 import { loadCurrencies } from "./sale-form";
@@ -19,7 +20,7 @@ export async function loadBillBasics(
   { office, show, keep }: { office: boolean; show: Show; keep?: Bill },
 ) {
   const today = todayIso((await getSettings()).timezone);
-  const [business, selling, contacts, items, taxes, categories, currencies, goods] =
+  const [business, selling, contacts, items, taxes, categories, currencies, labels, goods] =
     await Promise.all([
       getBusiness(),
       loadSellingSettings(db),
@@ -32,6 +33,10 @@ export async function loadBillBasics(
         keep?.lines.map((l) => l.account_id),
       ),
       loadCurrencies(),
+      loadLabels(
+        db,
+        keep?.lines.flatMap((l) => [l.project_id, l.branch_id]),
+      ),
       db
         .from("bills")
         .select("id, number, bill_date, total_minor, currency, counterparties(name)")
@@ -55,6 +60,7 @@ export async function loadBillBasics(
       main: business.main_currency,
       country: business.country,
       rounding: selling.tax_rounding,
+      labels,
       goods: goods
         .filter((g) => g.id !== keep?.id)
         .map((g) => ({
@@ -98,6 +104,8 @@ export function billValues(bill: Bill, { today, form }: Basics): BillValues {
         Number(l.claim_percent) === Number(form.taxes.find((t) => t.id === l.tax_id)?.claim ?? 100)
           ? ""
           : plainNumber(l.claim_percent, country),
+      project: l.project_id,
+      branch: l.branch_id,
     })),
   };
 }

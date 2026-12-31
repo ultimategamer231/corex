@@ -9,6 +9,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ConfirmAction } from "@/components/action-form";
 import { Versions } from "@/components/attention/versions";
+import { PlaceCard } from "@/components/labels/place-card";
+import { HoursCard } from "@/components/projects/hours-card";
 import { PageHeader } from "@/components/page-head";
 import { NumberWaits } from "@/components/books/number-waits";
 import { MarkForm } from "@/components/selling/mark-form";
@@ -22,7 +24,7 @@ import { loadDocument, loadPaper } from "@/lib/documents";
 import { fullName } from "@/lib/invoice-name";
 import { getSettings } from "@/lib/org";
 import { reminderFor } from "@/lib/reminders";
-import { MANAGER } from "@/lib/roles";
+import { MANAGER, READERS } from "@/lib/roles";
 import { invoiceState, loadCredits, requireSalesReader } from "@/lib/selling";
 import { sendingFor } from "@/lib/send";
 import { memberHas } from "@/lib/session";
@@ -44,6 +46,7 @@ export default async function InvoicePage({ params, searchParams }: Props) {
   const doc = isUuid(id) ? await loadDocument(supabase, "invoice", id) : null;
   if (!doc) notFound();
   const office = memberHas(member, MANAGER);
+  const isStaff = !memberHas(member, READERS);
   const draft = doc.status === "draft";
   const waits = doc.status === "issued" || doc.status === "partially_paid";
   const [paper, show, settings, allocations, credits, messages, numbers] = await Promise.all([
@@ -261,6 +264,14 @@ export default async function InvoicePage({ params, searchParams }: Props) {
               ) : null}
             </SideCard>
           )}
+          <PlaceCard
+            db={supabase}
+            kind="invoice"
+            id={id}
+            change={office && !draft && doc.status !== "void"}
+            reads={!isStaff}
+          />
+          {isStaff ? null : <HoursCard db={supabase} id={id} draft={draft && office} />}
           {draft ? null : <LinkCard db={supabase} id={id} />}
           {draft ? null : <SentCard db={supabase} id={id} />}
           {office && !draft && doc.status !== "void" ? (

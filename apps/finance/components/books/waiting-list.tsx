@@ -98,6 +98,7 @@ function Row({ work, desk }: { work: Waiting; desk: Desk }) {
         </p>
         <p className="text-[15px] text-muted">{detail.filter(Boolean).join(", ")}</p>
       </div>
+      {about.time ? <p className="shrink-0 font-semibold tabular-nums">{about.time}</p> : null}
       {about.total !== undefined && about.currency ? (
         <p className="shrink-0 font-semibold tabular-nums">
           {show.money(about.total, about.currency)}

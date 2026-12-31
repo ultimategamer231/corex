@@ -233,6 +233,9 @@ The reports of Basic, one by one. Each is tested against the test year worked ou
 - **FIN-99** Tax kept back from a supplier is a debt to the tax office from the day of the payment. The bill is paid in full, the supplier gets the rest, and the tax is handed over once. _Test:_ with and without sales tax, part payments, another currency, a payment run, a cancelled payment, handed over twice at once.
 - **FIN-100** A cost that belongs to several months gives each month its part, to the cent, never before the month begins. All parts together are the cost. _Test:_ rounding, a part of a bill, ended early, undone, run twice at once, a closed month.
 - **FIN-101** A budget changes nothing in the books. Planned and real use the same categories, months and way to count as the profit and loss. _Test:_ against the profit and loss, both ways to count, a year that does not start in January.
+- **FIN-102** The project or branch of something booked can be chosen again while its month is open. No amount changes, and who changed it and what stood there before is kept. _Test:_ an invoice with a payment and a credit note, a closed month, somebody without the right.
+- **FIN-103** The pay of somebody counts for their branch, and for the projects of their hours. A monthly salary is shared over projects only when the hours of a normal month are known. _Test:_ worked by hand, with two currencies and the employer's part, to the cent.
+- **FIN-104** Each person writes down only their own hours. Nobody but the Owner approves their own. _Test:_ staff for somebody else, an accountant with hours of their own, hours that were approved, paid or billed.
 
 **NGOs**
 
@@ -615,7 +618,7 @@ Until release 2, people without internet write down new money in and out, with a
 - [x] **F14. Paying:** payment runs, two people, bank details, files and lists, the connection point with a pretend company. FIN-47 to 50
 - [x] **F15. Payroll:** steps, employer's part, advances, salary and tax in two currencies, starting in the middle of a year, bonus and leaving, lists for authorities, the start for Liberia. FIN-51, 97, 98
 - [x] **F16. Control:** large expenses, budgets, forecast, tax kept back from suppliers, spreading costs. FIN-52, 58, 99 to 101
-- [ ] **F17. Projects, branches and hours.** FIN-53, 57
+- [x] **F17. Projects, branches and hours.** FIN-53, 57, 102 to 104
 - [ ] **F18. Stock and purchase orders.** FIN-54
 - [ ] **F19. What the business owns, and loans.** FIN-55, 56
 - [ ] **F20. Release 3:** the test year with everything, demo, audit, handover

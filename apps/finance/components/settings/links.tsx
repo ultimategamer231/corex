@@ -7,7 +7,7 @@ import { words } from "@/words";
 const W = words.setup;
 type Page = keyof typeof W.pages;
 const GROUPS: Record<keyof typeof W.groups, Page[]> = {
-  business: ["business", "people", "categories", "currencies"],
+  business: ["business", "people", "branches", "categories", "currencies"],
   selling: ["documents", "pay", "taxes", "reminders", "selling"],
   paying: ["approvals", "paying", "kept-tax"],
   more: ["devices", "days", "package", "history"],
@@ -30,6 +30,7 @@ const PARTS: Partial<Record<Page, PartId>> = {
   paying: "paying",
   approvals: "approvals",
   "kept-tax": "kept_tax",
+  branches: "branches",
 };
 
 /** Every settings page, by what it is about. */

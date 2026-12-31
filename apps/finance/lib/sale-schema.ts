@@ -36,6 +36,8 @@ export const lineSchema = z.object({
   // On a bill: the tax as the supplier wrote it, and how much of it may be claimed back.
   taxAmount: typed.default(""),
   claim: typed.default(""),
+  project: z.uuid().nullable().default(null),
+  branch: z.uuid().nullable().default(null),
 });
 export type TypedLine = z.input<typeof lineSchema>;
 
@@ -126,6 +128,8 @@ export function linesFor(
       tax: l.tax,
       account: l.account,
       note: l.note.trim() || null,
+      project: l.project ?? null,
+      branch: l.branch ?? null,
       ...(written ? { tax_amount: taxAmount } : {}),
       // Nothing typed: what the settings say about this tax.
       ...(claim === undefined ? {} : { claim }),

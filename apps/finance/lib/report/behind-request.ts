@@ -10,6 +10,7 @@ import {
   type Basis,
   CHOICES,
   isReport,
+  placeOf,
   type ReportKind,
   type ReportParams,
 } from "../report-request";
@@ -32,17 +33,22 @@ export type BehindRequest = {
   period: Period;
   basis: Basis;
   part: string | null;
+  /** The project or branch it is about. */
+  place?: string | undefined;
 };
 export function readBehind(report: string, query: ReportParams): BehindRequest | null {
   const [from, to] = [realDay(query.from), realDay(query.to)];
   const id = query.id === "none" ? null : query.id;
   if (!isReport(report) || !from || !to || id === undefined || (id !== null && !isUuid(id)))
     return null;
+  const place = CHOICES[report].place ? placeOf(query.place) : undefined;
+  if (CHOICES[report].place && !place) return null;
   const without = query.yearend === "without" && Boolean(CHOICES[report].yearEnd);
   return {
     id,
     period: { from, to },
     basis: query.basis === "paid" ? "paid" : "billed",
+    ...(place ? { place } : {}),
     part: without
       ? "without_year_end"
       : query.part && /^[a-z]+$/.test(query.part)
@@ -54,7 +60,7 @@ export function readBehind(report: string, query: ReportParams): BehindRequest |
 /** Under its name: the days and the way of counting, and the way back to the report. */
 export function behindHead(
   report: ReportKind,
-  { period: { from, to }, basis, part }: BehindRequest,
+  { id, period: { from, to }, basis, part, place }: BehindRequest,
   currency: string,
   show: Show,
 ) {
@@ -71,6 +77,8 @@ export function behindHead(
               to,
               basis: hasBasis ? basis : undefined,
               yearend: without ? "without" : undefined,
+              // What a whole project came to stands in the list of all of them.
+              place: id ? place : undefined,
             })(1),
       label: W.names[report],
     },

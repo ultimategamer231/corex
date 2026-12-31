@@ -74,7 +74,7 @@ export function BehindTable({
                   {e.number === null ? null : (
                     <Link
                       href={`/journal/${e.number}`}
-                      className="inline-flex min-h-11 min-w-11 items-center text-ink-soft underline decoration-border-strong underline-offset-4 hover:text-primary"
+                      className="inline-flex min-h-11 min-w-11 items-center whitespace-nowrap text-ink-soft underline decoration-border-strong underline-offset-4 hover:text-primary"
                     >
                       {W.openEntry(show.count(e.number))}
                     </Link>

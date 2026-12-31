@@ -1,5 +1,6 @@
 // The lists a device needs for its forms without internet: exactly what this person's own forms
 // show with internet, and nothing more (FIN-40).
+import type { Labels } from "@/components/labels/fields";
 import type { MoneyPlace } from "@/components/money/fields";
 import type { Choice } from "@/components/money/options";
 import type { PaperData } from "../document";
@@ -44,6 +45,10 @@ export type Lists = {
     paper: Omit<PaperData, "buyer">;
     logo: string | null;
   };
+  /** Projects and branches to choose. Not in the lists of an older version. */
+  labels?: Labels;
+  /** For people who write down hours: who can be chosen, or null for only their own. */
+  hours?: null | { people: Choice[] | null };
   buying: null | { rounding: "invoice" | "line"; categories: Choice[]; goods: Choice[] };
   /** Cash boxes with what the books say, for the office. */
   boxes: { id: string; name: string; currency: string; books: number }[];

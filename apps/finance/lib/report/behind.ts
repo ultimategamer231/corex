@@ -1,9 +1,10 @@
 // The entries that make one figure of a report (FIN-30), a page at a time from the database.
 import { rows } from "@corex/product/queries";
 import { readPage } from "../read-page";
-import type { ReportKind } from "../report-request";
+import { isPlaces, type ReportKind } from "../report-request";
 import { type BehindRequest, OPENS } from "./behind-request";
 import type { FinanceDb } from "../supabase";
+import { NO_PLACE, placeName } from "./places";
 import { words } from "@/words";
 
 const W = words.reports;
@@ -15,22 +16,35 @@ export async function entriesBehind(
   page: number,
 ) {
   const report = OPENS[kind];
-  if (!report) return null;
+  if (!report && !isPlaces(kind)) return null;
   const found = await readPage(page, (from, to) =>
-    db
-      .rpc(
-        "entries_behind",
-        {
-          p_report: report,
-          // The database takes nothing as "without a name"; the types do not know that.
-          p_id: asked.id as string,
-          p_from: asked.period.from,
-          p_to: asked.period.to,
-          p_basis: asked.basis,
-          ...(asked.part ? { p_part: asked.part } : {}),
-        },
-        { count: "exact" },
-      )
+    (isPlaces(kind)
+      ? db.rpc(
+          "entries_of_place",
+          {
+            p_by: kind === "projects" ? "project" : "branch",
+            p_place: (asked.place === NO_PLACE ? null : asked.place) as string,
+            p_account_id: asked.id as string,
+            p_from: asked.period.from,
+            p_to: asked.period.to,
+            p_basis: asked.basis,
+          },
+          { count: "exact" },
+        )
+      : db.rpc(
+          "entries_behind",
+          {
+            p_report: report ?? "",
+            // The database takes nothing as "without a name"; the types do not know that.
+            p_id: asked.id as string,
+            p_from: asked.period.from,
+            p_to: asked.period.to,
+            p_basis: asked.basis,
+            ...(asked.part ? { p_part: asked.part } : {}),
+          },
+          { count: "exact" },
+        )
+    )
       .order("entry_date", { ascending: false })
       .order("entry_no", { ascending: false })
       .range(from, to),
@@ -48,8 +62,17 @@ export async function entriesBehind(
 export async function nameBehind(
   db: FinanceDb,
   kind: ReportKind,
-  id: string | null,
+  { id, place }: Pick<BehindRequest, "id" | "place">,
 ): Promise<string | null> {
+  if (isPlaces(kind)) {
+    const [name, account] = await Promise.all([
+      placeName(db, kind, place ?? NO_PLACE),
+      id
+        ? db.from("chart_accounts").select("name").eq("id", id).maybeSingle().then(rows)
+        : { name: W.profit },
+    ]);
+    return name && account && `${name}: ${account.name}`;
+  }
   if (kind === "customers" || kind === "products") {
     if (!id) return kind === "customers" ? W.noName : W.noProduct;
     const table = kind === "customers" ? "counterparties" : "items";

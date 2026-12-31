@@ -48,6 +48,13 @@ Basic, Business or NGO, set by Corex: `pnpm finance:package --schema <name> --se
 - `run_spreads` counts the new month of a spread cost: from the daily job, and when the office opens Home, Month end or Costs over time.
 - The forecast is worked out in the database (`cash_forecast`, `forecast_items`); a new kind of open amount is added there once.
 
+## Projects, branches and hours
+
+- `packages/db/finance/migrations/0023_projects.sql` has the rules: labels on lines (FIN-53, FIN-102), pay by place (FIN-103), hours (FIN-57, FIN-104).
+- The label is on the lines of a document and on the lines of the ledger. `lib/labels.ts` loads the choices, `components/labels` holds the fields and the card on a document. A new form that books income or cost uses them.
+- `lib/report/places.ts` makes both reports with the profit and loss of `lib/reports.ts`, from the figures of `profit_by_place`.
+- `lib/hours-access.ts` says whose hours somebody may see and write. A person is linked to an employee with `employees.user_id`, by the Owner only.
+
 ## Deploy (Vercel)
 
 Each client instance and each demo is its own Vercel project created from this monorepo:

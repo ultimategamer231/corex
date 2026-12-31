@@ -75,6 +75,18 @@ const hasRecords: Record<PartId, () => Promise<boolean>> = {
     const { supabase } = await getSession();
     return rows(await supabase.from("cost_spreads").select("id").limit(1)).length > 0;
   },
+  projects: async () => {
+    const { supabase } = await getSession();
+    return rows(await supabase.from("projects").select("id").limit(1)).length > 0;
+  },
+  branches: async () => {
+    const { supabase } = await getSession();
+    return rows(await supabase.from("branches").select("id").limit(1)).length > 0;
+  },
+  hours: async () => {
+    const { supabase } = await getSession();
+    return rows(await supabase.from("hours").select("id").limit(1)).length > 0;
+  },
 };
 
 /** What is not in the menu. */

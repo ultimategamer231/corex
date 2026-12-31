@@ -1,6 +1,7 @@
 import { Input } from "@corex/ui/components/input";
 import { Select } from "@corex/ui/components/select";
 import { FormField } from "@/components/action-form";
+import { type Choice, options } from "@/components/money/options";
 import type { Show } from "@/lib/show";
 import { words } from "@/words";
 
@@ -19,6 +20,18 @@ export type EmployeeValues = {
   currency: string;
   base_salary: string;
   payment_method: string;
+  branch_id: string | null;
+  pay_by: string;
+  month_hours: string | null;
+  user_id: string | null;
+};
+/** What the parts of this business add to the form (lib/employee-extras.ts). */
+export type EmployeeExtras = {
+  branches: Choice[];
+  /** Hours are written down here. */
+  hours: boolean;
+  /** Who signs in, for the Owner only. */
+  people: Choice[] | null;
 };
 
 /** The same for somebody who only reads. */
@@ -26,7 +39,7 @@ export function EmployeeFacts({
   e,
   show,
 }: {
-  e: Omit<EmployeeValues, "base_salary"> & { base_salary_minor: number };
+  e: Omit<EmployeeValues, "base_salary" | "month_hours"> & { base_salary_minor: number };
   show: Show;
 }) {
   const facts: [string, string | null][] = [
@@ -36,7 +49,7 @@ export function EmployeeFacts({
     [W.ended, e.end_date ? show.day(e.end_date) : null],
     [W.taxNumber, e.tax_number],
     [W.socialNumber, e.social_number],
-    [W.salary, show.money(e.base_salary_minor, e.currency)],
+    [e.pay_by === "hour" ? W.hourPay : W.salary, show.money(e.base_salary_minor, e.currency)],
     [W.method, W.methods[e.payment_method as keyof typeof W.methods]],
   ];
   return (
@@ -56,7 +69,15 @@ export function EmployeeFacts({
 }
 
 /** The employee form fields, shared by the add and edit forms. */
-export function EmployeeFields({ e, currencies }: { e?: EmployeeValues; currencies: string[] }) {
+export function EmployeeFields({
+  e,
+  currencies,
+  extras,
+}: {
+  e?: EmployeeValues;
+  currencies: string[];
+  extras: EmployeeExtras;
+}) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <FormField name="first_name" label={W.firstName} required>
@@ -83,9 +104,50 @@ export function EmployeeFields({ e, currencies }: { e?: EmployeeValues; currenci
       <FormField name="position" label={W.position}>
         <Input defaultValue={e?.position ?? ""} />
       </FormField>
-      <FormField name="department" label={W.department}>
-        <Input defaultValue={e?.department ?? ""} />
-      </FormField>
+      {extras.branches.length > 0 ? (
+        <>
+          <input type="hidden" name="department" value={e?.department ?? ""} />
+          <FormField name="branch_id" label={words.labels.branch} hint={W.branchHint}>
+            <Select defaultValue={e?.branch_id ?? ""}>
+              <option value="">{words.labels.noBranch}</option>
+              {options(extras.branches)}
+            </Select>
+          </FormField>
+        </>
+      ) : (
+        <FormField name="department" label={W.department}>
+          <Input defaultValue={e?.department ?? ""} />
+        </FormField>
+      )}
+      {extras.hours ? (
+        <>
+          <FormField name="pay_by" label={W.payBy} required>
+            <Select defaultValue={e?.pay_by ?? "month"}>
+              {Object.entries(W.payBys).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+          <FormField name="month_hours" label={W.monthHours} hint={W.monthHoursHint}>
+            <Input
+              inputMode="decimal"
+              maxLength={6}
+              autoComplete="off"
+              defaultValue={e?.month_hours ?? ""}
+            />
+          </FormField>
+          {extras.people ? (
+            <FormField name="user_id" label={W.signsIn} hint={W.signsInHint}>
+              <Select defaultValue={e?.user_id ?? ""}>
+                <option value="">{W.signsInNobody}</option>
+                {options(extras.people)}
+              </Select>
+            </FormField>
+          ) : null}
+        </>
+      ) : null}
       <FormField name="currency" label={W.currency} required>
         <Select defaultValue={e?.currency ?? currencies[0]}>
           {currencies.map((c) => (
@@ -95,7 +157,7 @@ export function EmployeeFields({ e, currencies }: { e?: EmployeeValues; currenci
           ))}
         </Select>
       </FormField>
-      <FormField name="base_salary" label={W.salary} required>
+      <FormField name="base_salary" label={extras.hours ? W.salaryOrHour : W.salary} required>
         <Input inputMode="decimal" defaultValue={e?.base_salary} />
       </FormField>
       <FormField name="payment_method" label={W.method} required>

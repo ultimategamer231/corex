@@ -140,6 +140,13 @@ test("a day without internet: everything is written down, and arrives once", asy
   await withoutTax(page);
   await bill.getByRole("button", { name: "Save the bill" }).click();
   await expect(page.getByText("Saved on this device.")).toBeVisible();
+  await go(page, "/hours/new", "Write down hours");
+  const hours = page.getByRole("form", { name: "Write down hours" });
+  await hours.getByLabel("Who worked").selectOption({ label: "Boima Toe" });
+  await hours.getByRole("textbox", { name: "Hours", exact: true }).fill("2:15");
+  await hours.getByLabel("What was done").fill(name);
+  await hours.getByRole("button", { name: "Save hours" }).click();
+  await expect(page.getByText("Saved on this device.")).toBeVisible();
   await go(page, "/accounts", "Cash and bank");
   await page
     .getByRole("region", { name: "Which cash box?" })
@@ -153,7 +160,7 @@ test("a day without internet: everything is written down, and arrives once", asy
   await count.getByRole("button", { name: "Save the count" }).click();
   await expect(page.getByText("Saved on this device.")).toBeVisible();
   await go(page, "/", "No internet");
-  await expect(waitingList(page)).toHaveCount(7);
+  await expect(waitingList(page)).toHaveCount(8);
   await fits(page, testInfo, "finance-device-home");
 
   // The reports count it already. What needs the server says so.
@@ -194,6 +201,9 @@ test("a day without internet: everything is written down, and arrives once", asy
   await expect(page.getByRole("region", { name: "Money" })).toContainText("US$20.00");
   await open(page, "/bills");
   await expect(page.getByRole("row", { name: new RegExp(supplier) })).toHaveCount(1);
+  await open(page, "/hours");
+  await expect(page.getByRole("row", { name: new RegExp(name) })).toHaveCount(1);
+  await expect(page.getByRole("row", { name: new RegExp(name) })).toContainText("2 h 15 min");
 });
 
 test("staff ask, the owner allows, and ten wrong PINs remove the copy", async ({

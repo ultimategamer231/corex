@@ -29,6 +29,7 @@ import {
   type ReportParams,
   type ReportRequest,
   readRequest,
+  type PlaceKind,
 } from "@/lib/report-request";
 import { showFor } from "@/lib/show";
 import { words } from "@/words";
@@ -82,7 +83,7 @@ export function DeviceReport({
   account,
 }: Open & {
   url: URL;
-  kind: Exclude<ReportKind, "payroll">;
+  kind: Exclude<ReportKind, "payroll" | PlaceKind>;
   /** Chosen by the address of the page. */
   account?: string;
 }) {

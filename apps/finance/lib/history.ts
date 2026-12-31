@@ -1,6 +1,7 @@
 // The activity log in words: what each step was about, and what was different after it.
 import { isUuid } from "@corex/product/ids";
 import { words } from "@/words";
+import { timeText } from "./hours";
 import { fullName, invoiceName } from "./invoice-name";
 import { ROLE_LABEL, type Role } from "./roles";
 import type { Show } from "./show";
@@ -76,6 +77,27 @@ function subject(
       ];
     case "cost_spreads":
       return [S.spread(text(r, "name")), at("/costs")];
+    case "branches":
+      return [
+        r.kind === "department" ? S.department(text(r, "name")) : S.branch(text(r, "name")),
+        "/settings/branches",
+      ];
+    case "projects":
+      return [S.project(text(r, "name")), at("/projects")];
+    case "project_plans":
+      return [
+        S.projectPlan,
+        isUuid(text(r, "project_id")) ? `/projects/${text(r, "project_id")}` : null,
+      ];
+    case "place_changes": {
+      const page = { invoice: "/invoices", bill: "/bills", money: "/transactions" }[
+        text(r, "kind")
+      ];
+      const document = text(r, "document_id");
+      return [S.place, page && isUuid(document) ? `${page}/${document}` : null];
+    }
+    case "hours":
+      return [S.hours(timeText(Number(r.minutes ?? 0)), day("worked_on")), at("/hours")];
     case "budget_amounts": {
       const account = text(r, "account_id");
       return [
@@ -313,6 +335,7 @@ function stepOf(row: HistoryRow, before: Kept | null, after: Kept | null): keyof
     if (t === "month_requests") return "asked";
     if (t === "month_openings") return "opened";
     if (t === "expense_requests") return "asked";
+    if (t === "place_changes") return "update";
     return "create";
   }
   if (row.action !== "update" || !before || !after) return row.action as keyof typeof W.steps;
@@ -334,6 +357,10 @@ function stepOf(row: HistoryRow, before: Kept | null, after: Kept | null): keyof
   if (became("state", "confirmed")) return "confirmed";
   if (became("state", "cancelled") || became("state", "withdrawn")) return "void";
   if (t === "expense_requests" && became("state", "approved")) return "approve";
+  if (t === "hours" && became("state", "approved")) return "approve";
+  if (t === "hours" && became("state", "sent_back")) return "returned";
+  if (t === "projects" && became("state", "done")) return "finished";
+  if (t === "projects" && before.state === "done" && after.state === "open") return "opened";
   if (t === "cost_spreads") {
     if (became("state", "stopped")) return "stopped";
     if (became("state", "undone")) return "takenBack";

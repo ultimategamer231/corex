@@ -6,6 +6,7 @@ import { getBusiness, getRates, getShow } from "../business";
 import { mayBuy } from "../buying";
 import { logoData } from "../documents";
 import { loadAccounts, loadCounterparties } from "../finance";
+import { hoursAccess } from "../hours-access";
 import { invoiceName } from "../invoice-name";
 import { loadLook } from "../look";
 import { loadMoneyChoices, loadPlaces, usualPlace } from "../money-forms";
@@ -99,11 +100,12 @@ export async function loadLists({ supabase, member }: Session): Promise<Lists> {
       getRates(),
       loadCurrencies(),
     ]);
-  const [usual, selling, bills, accounts] = await Promise.all([
+  const [usual, selling, bills, accounts, hours] = await Promise.all([
     usualPlace(supabase, member.userId, places),
     sell ? sellingLists(supabase) : null,
     buy ? getShow().then((show) => loadBillBasics(supabase, { office, show })) : null,
     office ? loadAccounts(supabase) : [],
+    hoursAccess(supabase, member.roles),
   ]);
   return {
     me: {
@@ -139,6 +141,8 @@ export async function loadLists({ supabase, member }: Session): Promise<Lists> {
       })),
     items: items.filter((i) => i.active),
     selling,
+    labels: out.labels,
+    hours: hours.writes ? { people: hours.people } : null,
     buying: bills && {
       rounding: bills.form.rounding,
       categories: bills.form.categories,

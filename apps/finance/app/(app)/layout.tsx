@@ -10,6 +10,7 @@ import { deviceSecret } from "@/lib/books/server";
 import { KnownRates } from "@/components/money/rate-field";
 import { getBusiness, getRates } from "@/lib/business";
 import { demoInstance } from "@/lib/demo";
+import { mayWriteHours } from "@/lib/hours-access";
 import { loadWaitingWork } from "@/lib/home";
 import { getSettings } from "@/lib/org";
 import { hasAnyRole, isReader, OWNER, roleLabel } from "@/lib/roles";
@@ -70,15 +71,21 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       paying: work.approves
         ? { count: work.runs.waiting, label: words.menu.waiting.payrolls }
         : { count: work.runs.returned, label: words.menu.waiting.returned },
+      hours: { count: work.hours, label: words.menu.waiting.hours },
       payroll: {
         count: hasAnyRole(roles, OWNER) ? drafts : 0,
         label: words.menu.waiting.payrolls,
       },
     };
   }
-  const [sell, buy, hidden] = await Promise.all([maySell(), mayBuy(), hiddenParts()]);
+  const [sell, buy, hidden, hours] = await Promise.all([
+    maySell(),
+    mayBuy(),
+    hiddenParts(),
+    mayWriteHours(),
+  ]);
   const menu = (of: "owner" | "accountant" | "staff") =>
-    menuFor(of, roles, waiting, { sell, buy, hidden });
+    menuFor(of, roles, waiting, { sell, buy, hidden, hours });
   return (
     <>
       <Opener style="work" />

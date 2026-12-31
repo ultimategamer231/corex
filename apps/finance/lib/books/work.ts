@@ -10,6 +10,7 @@ export const WORK_KINDS = [
   "invoice",
   "payment",
   "bill",
+  "hours",
 ] as const;
 export type WorkKind = (typeof WORK_KINDS)[number];
 

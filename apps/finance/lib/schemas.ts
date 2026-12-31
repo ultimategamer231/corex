@@ -15,6 +15,11 @@ const tax = z
   .union([z.literal(""), z.uuid()], { error: E.tax })
   .optional()
   .transform((v) => v || null);
+/** A project or a branch; nothing chosen is the same as not asked. */
+const label = z
+  .union([z.literal(""), z.uuid()])
+  .nullish()
+  .transform((v) => v || null);
 const taxAmount = z.string().trim().max(40).optional();
 
 /** The parts of a split amount, as the form writes them: [{account, amount, tax}] in JSON. */
@@ -24,7 +29,16 @@ const parts = z
   .transform((v, ctx) => {
     if (!v) return null;
     const read = z
-      .array(z.object({ account: z.uuid(), amount: typedAmount, tax, tax_amount: taxAmount }))
+      .array(
+        z.object({
+          account: z.uuid(),
+          amount: typedAmount,
+          tax,
+          tax_amount: taxAmount,
+          project: label,
+          branch: label,
+        }),
+      )
       .min(1)
       .max(50)
       .safeParse(readJson(v));
@@ -51,6 +65,8 @@ export const entrySchema = z
     category_id: z.string().optional(),
     tax,
     tax_amount: taxAmount,
+    project: label,
+    branch: label,
     parts,
     counterparty_id: z.string().optional(),
     contact_name: optionalText.pipe(z.string().max(120).nullable()),

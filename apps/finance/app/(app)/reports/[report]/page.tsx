@@ -7,10 +7,12 @@ import { ReportChoices } from "@/components/report-choices";
 import { ReportSheet } from "@/components/report-view";
 import { loadAccounts } from "@/lib/finance";
 import { pageFrom } from "@/lib/pages";
+import { partState } from "@/lib/parts";
 import { pageHref } from "@/lib/read-page";
 import { loadReport } from "@/lib/report/load";
+import { placeChoices } from "@/lib/report/places";
 import { serverSource } from "@/lib/report/source-server";
-import { CHOICES, choicesOf, isReport, type ReportParams } from "@/lib/report-request";
+import { CHOICES, choicesOf, isPlaces, isReport, type ReportParams } from "@/lib/report-request";
 import { READERS } from "@/lib/roles";
 import { requireRoles } from "@/lib/session";
 import { words } from "@/words";
@@ -27,8 +29,9 @@ export default async function ReportPage({ params, searchParams }: Props) {
   const { supabase } = await requireRoles(READERS);
   const [{ report }, query] = await Promise.all([params, searchParams]);
   if (!isReport(report)) notFound();
+  if (isPlaces(report) && (await partState(report)) === "off") notFound();
   const { account, of, yearEnd } = CHOICES[report];
-  const [{ request, sheet }, accounts, hasYearEnd] = await Promise.all([
+  const [{ request, sheet }, accounts, hasYearEnd, places] = await Promise.all([
     loadReport(supabase, report, query),
     account === "own"
       ? loadAccounts(supabase)
@@ -45,7 +48,9 @@ export default async function ReportPage({ params, searchParams }: Props) {
           .limit(1)
           .then((found) => rows(found).length > 0)
       : false,
+    isPlaces(report) ? placeChoices(supabase, report) : [],
   ]);
+  if (!sheet && request.place) notFound();
   const choices = choicesOf(request);
   return (
     <>
@@ -54,7 +59,7 @@ export default async function ReportPage({ params, searchParams }: Props) {
         back={{ href: "/reports", label: W.title }}
         description={W.hints[report]}
       />
-      <ReportChoices request={request} accounts={accounts} yearEnd={hasYearEnd} />
+      <ReportChoices request={request} accounts={accounts} yearEnd={hasYearEnd} places={places} />
       {sheet ? (
         <ReportSheet
           sheet={sheet}

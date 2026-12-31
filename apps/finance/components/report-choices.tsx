@@ -46,13 +46,16 @@ export function ReportChoices({
   request,
   accounts,
   yearEnd,
+  places = [],
 }: {
   request: ReportRequest;
   /** Whether there are any year-end entries to leave out. */
   yearEnd: boolean;
   accounts: { id: string; name: string }[];
+  /** The projects or branches to choose from. */
+  places?: { id: string; name: string }[];
 }) {
-  const { of, basis, compare, by, account } = CHOICES[request.kind];
+  const { of, basis, compare, by, account, place } = CHOICES[request.kind];
   const day = of === "day";
   const compares = day ? W.compareDays : W.compares;
   return (
@@ -63,6 +66,23 @@ export function ReportChoices({
           {accounts.map((a) => (
             <option key={a.id} value={a.id}>
               {a.name}
+            </option>
+          ))}
+        </Choice>
+      ) : null}
+      {place ? (
+        <Choice
+          name="place"
+          label={request.kind === "projects" ? words.labels.project : words.labels.branch}
+          value={request.place ?? ""}
+          width="w-64"
+        >
+          <option value="">
+            {W.allPlaces[request.kind === "projects" ? "projects" : "branches"]}
+          </option>
+          {places.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
             </option>
           ))}
         </Choice>
@@ -90,7 +110,7 @@ export function ReportChoices({
           <option value="paid">{W.bases.paid}</option>
         </Choice>
       ) : null}
-      {compare ? (
+      {compare && (!place || request.place) ? (
         <Choice name="compare" label={W.compare} value={request.compare ?? ""} width="w-56">
           <option value="">{compares.none}</option>
           <option value="before">{compares.before}</option>

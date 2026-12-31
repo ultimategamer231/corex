@@ -22,6 +22,7 @@ import { papers } from "./papers";
 import { paying } from "./paying";
 import { payroll } from "./payroll";
 import { pretend } from "./pretend";
+import { branches, hours, labels, projects } from "./projects";
 import { reports } from "./reports";
 import { repeating } from "./repeating";
 import { selling } from "./selling";
@@ -41,6 +42,7 @@ const english = {
   contacts,
   costs,
   books,
+  branches,
   buttons,
   buying,
   days,
@@ -49,7 +51,9 @@ const english = {
   guest,
   history,
   home,
+  hours,
   kept,
+  labels,
   lists,
   menu,
   money,
@@ -59,6 +63,7 @@ const english = {
   papers,
   paying,
   payroll,
+  projects,
   reports,
   repeating,
   selling,

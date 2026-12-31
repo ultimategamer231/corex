@@ -530,13 +530,13 @@ describe("finance demo seed", () => {
     expect(await count(`${f}.accounts`)).toBe(3);
     expect(await count(`(select distinct currency from ${f}.accounts) c`)).toBe(2);
     expect(await count(`${f}.counterparties`)).toBe(25);
-    expect(await count(`${f}.sales_invoices`)).toBe(56);
+    expect(await count(`${f}.sales_invoices`)).toBe(58);
     expect(await count(`${f}.quotes`)).toBe(5);
     expect(await count(`${f}.credit_notes`)).toBe(1);
     expect(await count(`${f}.customer_credits where amount_minor > used_minor`)).toBe(2);
     expect(await count(`${f}.pay_details where state = 'confirmed'`)).toBe(2);
     expect(await count(`${f}.pay_details where state = 'waiting'`)).toBe(1);
-    expect(await count(`${f}.employees`)).toBe(12);
+    expect(await count(`${f}.employees`)).toBe(13);
     expect(await count(`${f}.payroll_runs where status = 'paid'`)).toBe(12);
     expect(
       await count(`(select distinct date_trunc('month', entry_date) from ${f}.money_entries) m`),
@@ -564,7 +564,7 @@ describe("finance demo seed", () => {
            join ${f}.chart_accounts c on c.id = l.account_id where c.key = 'suppliers') as same`,
     );
     expect(owe?.same).toBe(true);
-    expect(await count(`${f}.bills`)).toBe(22);
+    expect(await count(`${f}.bills`)).toBe(25);
     // One large expense waits for the Owner, one tax is still to hand over, half the insurance has counted.
     expect(await count(`${f}.expense_requests where state = 'waiting'`)).toBe(1);
     expect(await count(`${f}.kept_tax_months where open_minor > 0`)).toBeGreaterThan(0);

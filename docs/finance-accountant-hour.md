@@ -17,6 +17,7 @@ Nothing has to be prepared. The company and the people in the pictures are made 
 9. **Closing a month** (pictures: closing a month, opening it again). Do your clients close their months? Is it right that only the latest month can be opened again?
 10. **Reports** (pictures: profit and loss, balance sheet). Would the tax office, a bank and an auditor accept these? For how many years must papers be kept, and must they be on paper?
 11. **Tax kept back from suppliers.** Which payments does it count for: services, rent, transport, small repairs? Is it counted with or without GST? From which amount, by which day, and what does the supplier get on paper?
+12. **People paid by the hour.** From how many hours in a week does overtime begin, and at which price? Do income tax and social security count for them in the same way?
 
 **At the end:** "What would stop you from using this with your own clients?"
 

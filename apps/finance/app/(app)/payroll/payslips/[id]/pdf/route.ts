@@ -8,7 +8,7 @@ import { noteExport } from "@/lib/exports";
 import { loadSeller } from "@/lib/documents";
 import { PAPER_FONTS } from "@/lib/paper-fonts";
 import { rateText, type RunRates } from "@/lib/pay-rules";
-import { loadSlip, slipPaper, type YearNote } from "@/lib/payroll";
+import { loadSlip, slipPaper, workedText, type YearNote } from "@/lib/payroll";
 import { requirePayroll } from "@/lib/payroll-access";
 
 const W = words.payroll;
@@ -35,6 +35,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       net: Number(slip.net_minor),
       month: run.period_month,
       paid: run.status === "paid",
+      worked: workedText(slip, show),
       rates: Object.entries(slip.rates as RunRates).map(([c, r]) =>
         rateText(c, business.main_currency, r, show),
       ),

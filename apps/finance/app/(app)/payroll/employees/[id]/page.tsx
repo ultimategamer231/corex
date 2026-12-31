@@ -18,6 +18,7 @@ import { State } from "@/components/state";
 import { Table, TableScroll, Td, Th } from "@/components/table";
 import { forInput } from "@/lib/amounts";
 import { getBusiness, getShow } from "@/lib/business";
+import { employeeExtras } from "@/lib/employee-extras";
 import { loadFormBasics, loadPlaces } from "@/lib/money-forms";
 import { pageFrom, pageOf } from "@/lib/pages";
 import { loadRules } from "@/lib/pay-rules";
@@ -35,7 +36,7 @@ export const metadata: Metadata = { title: W.employee };
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string }> };
 
 export default async function EmployeePage({ params, searchParams }: Props) {
-  const { supabase, change } = await requirePayroll({ single: true });
+  const { supabase, member, change } = await requirePayroll({ single: true });
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const page = pageFrom((await searchParams).page);
@@ -46,58 +47,72 @@ export default async function EmployeePage({ params, searchParams }: Props) {
     .maybeSingle()
     .then(rows);
   if (!employee) notFound();
-  const [business, show, used, given, parts, rules, not, openings, loans, places, basics, runs] =
-    await Promise.all([
-      getBusiness(),
-      getShow(),
-      loadCurrencies(),
-      supabase
-        .from("employee_components")
-        .select("pay_component_id, value, pay_components(name, kind, calc, default_value, active)")
-        .eq("employee_id", id)
-        .order("pay_component_id")
-        .limit(1000)
-        .then(rows),
-      supabase
-        .from("pay_components")
-        .select("id, name, kind, calc, active")
-        .order("name")
-        .order("id")
-        .limit(1000)
-        .then(rows),
-      loadRules(supabase),
-      supabase
-        .from("pay_rule_exceptions")
-        .select("rule_id")
-        .eq("employee_id", id)
-        .limit(200)
-        .then(rows),
-      supabase
-        .from("pay_openings")
-        .select("rule_id, year_start, pay_minor, tax_minor")
-        .eq("employee_id", id)
-        .order("year_start", { ascending: false })
-        .limit(200)
-        .then(rows),
-      supabase
-        .from("staff_loans")
-        .select("id, kind, given_on, currency, amount_minor, back_minor, monthly_minor, status")
-        .eq("employee_id", id)
-        .order("status", { ascending: false })
-        .order("given_on", { ascending: false })
-        .order("id")
-        .limit(10)
-        .then(rows),
-      change ? loadPlaces(supabase, false) : [],
-      loadFormBasics(),
-      supabase
-        .from("payroll_runs")
-        .select("period_month")
-        .neq("status", "draft")
-        .order("period_month")
-        .limit(1)
-        .then(rows),
-    ]);
+  const [
+    business,
+    show,
+    used,
+    given,
+    parts,
+    rules,
+    not,
+    openings,
+    loans,
+    places,
+    basics,
+    runs,
+    extras,
+  ] = await Promise.all([
+    getBusiness(),
+    getShow(),
+    loadCurrencies(),
+    supabase
+      .from("employee_components")
+      .select("pay_component_id, value, pay_components(name, kind, calc, default_value, active)")
+      .eq("employee_id", id)
+      .order("pay_component_id")
+      .limit(1000)
+      .then(rows),
+    supabase
+      .from("pay_components")
+      .select("id, name, kind, calc, active")
+      .order("name")
+      .order("id")
+      .limit(1000)
+      .then(rows),
+    loadRules(supabase),
+    supabase
+      .from("pay_rule_exceptions")
+      .select("rule_id")
+      .eq("employee_id", id)
+      .limit(200)
+      .then(rows),
+    supabase
+      .from("pay_openings")
+      .select("rule_id, year_start, pay_minor, tax_minor")
+      .eq("employee_id", id)
+      .order("year_start", { ascending: false })
+      .limit(200)
+      .then(rows),
+    supabase
+      .from("staff_loans")
+      .select("id, kind, given_on, currency, amount_minor, back_minor, monthly_minor, status")
+      .eq("employee_id", id)
+      .order("status", { ascending: false })
+      .order("given_on", { ascending: false })
+      .order("id")
+      .limit(10)
+      .then(rows),
+    change ? loadPlaces(supabase, false) : [],
+    loadFormBasics(),
+    supabase
+      .from("payroll_runs")
+      .select("period_month")
+      .neq("status", "draft")
+      .order("period_month")
+      .limit(1)
+      .then(rows),
+    employeeExtras(supabase, member.roles, employee),
+  ]);
   const has = new Set(given.map((a) => a.pay_component_id));
   const free = parts.filter((c) => c.active && !has.has(c.id));
   const currencies = [
@@ -126,6 +141,8 @@ export default async function EmployeePage({ params, searchParams }: Props) {
               <EmployeeFields
                 e={{
                   ...employee,
+                  month_hours:
+                    employee.month_hours === null ? null : show.figure(employee.month_hours),
                   base_salary: forInput(
                     Number(employee.base_salary_minor),
                     employee.currency,
@@ -133,6 +150,7 @@ export default async function EmployeePage({ params, searchParams }: Props) {
                   ),
                 }}
                 currencies={currencies}
+                extras={extras}
               />
               <FormField name="status" label={W.works} required>
                 <Select defaultValue={employee.status}>

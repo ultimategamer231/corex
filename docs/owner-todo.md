@@ -417,6 +417,7 @@ A complete accounting system that also works without internet, for clients in an
 - [ ] **Let the accountant confirm the taxes on salaries of Liberia** before a client pays salaries with them: the steps of the income tax, 4% and 6% for social security, the last days, and what happens when somebody starts in June, gets a bonus or leaves. The questions are in [finance-accountant-hour.md](finance-accountant-hour.md), number 8. This comes with release 3
 - [ ] **Let the accountant confirm the tax kept back from suppliers in Liberia.** The figures come from one public source, and no last day was found. Question 11 in [finance-accountant-hour.md](finance-accountant-hour.md). This comes with release 3
 - [ ] **For each client of Finance, ask the Owner for the limit of a large expense.** There is none at the start: Settings, Large expenses. This comes with release 3
+- [ ] **For each client of Finance with branches or hours:** let the Owner add the branches under Settings, and say on the page of each employee who signs in as whom. Without that, staff cannot write down hours. This comes with release 3
 - [ ] **Ask your bank and mobile money company** for a description of their file for many payments at once. Needed for release 3
 
 ---

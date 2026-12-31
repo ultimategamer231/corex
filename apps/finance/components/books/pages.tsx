@@ -12,6 +12,7 @@ import { BillForm } from "@/components/buying/bill-form";
 import { CARD, Card, CardHead } from "@/components/card";
 import { ContactForm } from "@/components/contact-form";
 import { THINGS } from "@/components/frame/add";
+import { HoursForm } from "@/components/hours/form";
 import { MoneyForm } from "@/components/money/money-form";
 import { options } from "@/components/money/options";
 import { PageHeader } from "@/components/page-head";
@@ -22,7 +23,7 @@ import { piecesOf } from "@/lib/bank/cash";
 import type { Lists } from "@/lib/books/lists";
 import type { WorkKind } from "@/lib/books/work";
 import { newBill, newSale } from "@/lib/form-starts";
-import { isReport } from "@/lib/report-request";
+import { isPlaces, isReport } from "@/lib/report-request";
 import { hasAnyRole, MANAGER } from "@/lib/roles";
 import { showFor } from "@/lib/show";
 import { words } from "@/words";
@@ -42,6 +43,8 @@ import { WaitingList } from "./waiting-list";
 const D = words.device.desk;
 const { money: M, selling: S, buying: B, bank: K, contacts: C, reports: R } = words;
 
+/** What a list from an older version of the app does not have. */
+const NO_LABELS = { projects: [], branches: [] };
 type Open = { desk: Desk; lists: Lists };
 type PageProps = Open & {
   url: URL;
@@ -122,6 +125,32 @@ export function pageAt({ url, id, desk, lists }: PageProps): DeskPage {
     if (path === "/bills")
       return list(words.menu.pages.bills, D.bills, ["bill"], desk, [["/bills/new", B.form.add]]);
   }
+  if (lists.hours && path === "/hours/new")
+    return {
+      title: words.hours.add,
+      form: true,
+      body: (
+        <>
+          <PageHeader title={words.hours.add} back={HOME} />
+          <HoursForm
+            id={id}
+            people={lists.hours.people}
+            projects={lists.labels?.projects ?? []}
+            today={desk.today()}
+            start={{
+              employee: "",
+              date: desk.today(),
+              time: "",
+              project: "",
+              billable: false,
+              note: "",
+            }}
+          />
+        </>
+      ),
+    };
+  if (lists.hours && path === "/hours")
+    return list(words.hours.title, D.hours, ["hours"], desk, [["/hours/new", words.hours.add]]);
   if (path === "/transactions")
     return list(M.title, D.money, ["money", "count"], desk, [
       ["/transactions/new?type=income", M.forms.in],
@@ -146,12 +175,17 @@ export function pageAt({ url, id, desk, lists }: PageProps): DeskPage {
         body: (
           <>
             <PageHeader title={R.title} description={R.about} />
-            <ReportsList />
+            <ReportsList
+              hide={[
+                ...(lists.labels?.projects.length ? [] : (["projects"] as const)),
+                ...(lists.labels?.branches.length ? [] : (["branches"] as const)),
+              ]}
+            />
           </>
         ),
       };
     const [report = "", entries] = /^\/reports\/([a-z]+)(\/entries)?$/.exec(path)?.slice(1) ?? [];
-    if (isReport(report) && report !== "payroll") {
+    if (isReport(report) && report !== "payroll" && !isPlaces(report)) {
       const body = entries ? (
         behindAt({ ...props, report })
       ) : (
@@ -207,7 +241,7 @@ function list(
 function Home({ desk, lists }: Open) {
   const { sell, buy } = lists.me;
   const office = hasAnyRole(lists.me.roles, MANAGER);
-  const may = { sell, buy };
+  const may = { sell, buy, hours: Boolean(lists.hours) };
   const things = THINGS.filter((t) => !t.office && (!t.right || may[t.right]));
   return (
     <>
@@ -262,6 +296,7 @@ function Money({ desk, lists, url, id, kind }: PageProps & { kind: "in" | "out" 
         places={places}
         categories={kind === "in" ? lists.earned : lists.spent}
         taxes={lists.taxes.filter((t) => t.active)}
+        labels={lists.labels ?? NO_LABELS}
         people={people(lists, kind === "in" ? "vendor" : "customer")}
         main={lists.main}
         country={lists.country}
@@ -294,6 +329,7 @@ function Sale({ desk, lists, url, id, kind }: PageProps & { kind: "invoice" | "q
     main,
     country,
     rounding: selling.settings.tax_rounding,
+    labels: lists.labels ?? NO_LABELS,
   };
   const basics = { today: desk.today(), selling: selling.settings, form };
   return (
@@ -322,6 +358,7 @@ function Bill({ desk, lists, url, id }: PageProps) {
     main,
     country,
     rounding: buying.rounding,
+    labels: lists.labels ?? NO_LABELS,
     goods: buying.goods,
     maxMb,
   };
@@ -443,6 +480,8 @@ function Count({ desk, lists, id, box }: PageProps & { box: Lists["boxes"][numbe
 const REASONS: [start: string, reason: keyof typeof D.needsAbout][] = [
   ["/payroll", "approve"],
   ["/reports/payroll", "payroll"],
+  ["/reports/projects", "projects"],
+  ["/reports/branches", "projects"],
   ["/closing", "closing"],
   ["/accounts", "bank"],
   ["/settings", "settings"],

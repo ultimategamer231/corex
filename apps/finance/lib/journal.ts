@@ -5,7 +5,7 @@ import { readPage } from "./read-page";
 import type { FinanceDb } from "./supabase";
 
 const FIELDS =
-  "id, entry_no, entry_date, created_at, memo, source_kind, source_id, reason, corrects_id, journal_lines(line_no, debit_minor, credit_minor, base_debit_minor, base_credit_minor, currency, chart_accounts(code, name, section), counterparties(name))" as const;
+  "id, entry_no, entry_date, created_at, memo, source_kind, source_id, reason, corrects_id, journal_lines(line_no, debit_minor, credit_minor, base_debit_minor, base_credit_minor, currency, chart_accounts(code, name, section), counterparties(name), projects(name), branches(name))" as const;
 
 type Raw = {
   id: string;
@@ -26,6 +26,8 @@ type Raw = {
     currency: string;
     chart_accounts: { code: string; name: string; section: string } | null;
     counterparties: { name: string } | null;
+    projects: { name: string } | null;
+    branches: { name: string } | null;
   }[];
 };
 
@@ -45,6 +47,7 @@ function entryFrom(raw: Raw, numbers: Map<string, number>): JournalEntry {
       account: l.chart_accounts?.name ?? "",
       code: l.chart_accounts?.code ?? "",
       contact: l.counterparties?.name ?? null,
+      label: [l.projects?.name, l.branches?.name].filter(Boolean).join(", ") || null,
       debit: Number(l.base_debit_minor),
       credit: Number(l.base_credit_minor),
       currency: l.currency,

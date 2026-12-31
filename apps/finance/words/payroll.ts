@@ -235,6 +235,19 @@ export const payroll = {
   department: "Department",
   currency: "Currency of the salary",
   salary: "Monthly salary",
+  hourPay: "Pay for one hour",
+  salaryOrHour: "Monthly salary, or pay for one hour",
+  payBy: "Paid for",
+  payBys: { month: "The month", hour: "Each hour that was approved" },
+  monthHours: "Hours of a normal month",
+  monthHoursHint:
+    "Shares the salary over the projects they worked on. Empty: all of it stays with their branch.",
+  branchHint: "Their pay counts for it.",
+  signsIn: "Signs in as",
+  signsInHint: "This person writes down their own hours.",
+  signsInNobody: "Nobody",
+  worked: "Hours worked",
+  workedAt: (time: string, price: string) => `${time} at ${price}`,
   method: "Paid by",
   methods: { bank: "Bank", mobile_money: "Mobile money", cash: "Cash" },
   reference: "Bank account or mobile money number",
@@ -386,6 +399,7 @@ export const payroll = {
   removed: "Removed.",
 
   errors: {
+    monthHours: "Enter the hours of a month, from 1 to 744",
     firstName: "Enter the first name",
     lastName: "Enter the last name",
     number: "Enter the employee number",

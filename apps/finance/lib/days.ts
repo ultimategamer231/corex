@@ -57,7 +57,7 @@ export async function loadNames(db: FinanceDb, shopId: string): Promise<DayName[
 export const loadShop = (db: FinanceDb, id: string) =>
   db
     .from("day_shops")
-    .select("id, system, name, currency, book_goods")
+    .select("id, system, name, currency, book_goods, branch_id")
     .eq("id", id)
     .maybeSingle()
     .then(rows);

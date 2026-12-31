@@ -30,7 +30,7 @@ export async function loadBill(db: FinanceDb, id: string) {
   const bill = await db
     .from("bills")
     .select(
-      "id, contact_id, number, status, bill_date, booked_on, due_date, currency, notes, tax_included, goods_bill_id, total_minor, tax_minor, paid_minor, credited_minor, starting_id, revision, void_reason, counterparties(name), bill_lines(id, line_no, item_id, description, note, quantity, unit_price_minor, discount_percent, amount_minor, tax_minor, tax_typed, claim_percent, cost_tax_minor, tax_id, tax_name, tax_percent, account_id, chart_accounts(name)), bill_files(file_id)",
+      "id, contact_id, number, status, bill_date, booked_on, due_date, currency, notes, tax_included, goods_bill_id, total_minor, tax_minor, paid_minor, credited_minor, starting_id, revision, void_reason, counterparties(name), bill_lines(id, line_no, item_id, description, note, quantity, unit_price_minor, discount_percent, amount_minor, tax_minor, tax_typed, claim_percent, cost_tax_minor, tax_id, tax_name, tax_percent, account_id, project_id, branch_id, chart_accounts(name)), bill_files(file_id)",
     )
     .eq("id", id)
     .maybeSingle()

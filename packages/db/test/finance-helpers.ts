@@ -252,6 +252,26 @@ export async function checkReports(b: Pick<Business, "rows">, from: string, to: 
   );
   expect(behind).toEqual([]);
 
+  // FIN-53: every account added up over its projects, or over its branches, is the account of the whole business;
+  // and each of those figures is the sum of the entries behind it.
+  const parts = await b.rows(
+    `with ways as (select x.basis, y.by from (values ('billed'), ('paid')) x (basis), (values ('project'), ('branch')) y (by)),
+     parts as (
+       select w.basis, w.by, p.place_id, p.account_id, p.amount from ways w, {s}.profit_by_place($1::date, $2::date, w.basis, w.by) p
+     )
+     select 'whole' as what, w.basis, w.by, x.account_id, x.amount::text, null as found from ways w
+     cross join lateral {s}.profit_and_loss($1::date, $2::date, w.basis) x
+     where x.amount <> coalesce((select sum(p.amount) from parts p where p.basis = w.basis and p.by = w.by and p.account_id = x.account_id), 0)
+     union all
+     select 'entries', p.basis, p.by, p.account_id, p.amount::text, e.amount::text from parts p
+     cross join lateral (select coalesce(sum(x.amount), 0) as amount
+       from {s}.entries_of_place(p.by, p.place_id, p.account_id, $1::date, $2::date, p.basis) x) e
+     where not exists (select 1 from {s}.branches d where d.parent_id = p.place_id) and p.amount <> e.amount
+     limit 10`,
+    [from, to],
+  );
+  expect(parts).toEqual([]);
+
   // Paid and billed differ by exactly what the report says.
   const [gap] = await b.rows(
     `select billed - invoices_billed + bills_billed + salaries_billed + spread - rates

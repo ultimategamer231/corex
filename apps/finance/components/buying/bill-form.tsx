@@ -9,6 +9,7 @@ import { useMemo, useState } from "react";
 import { saveBill, supplierNow, usualCategory } from "@/app/(app)/bills/actions";
 import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { CARD } from "@/components/card";
+import { type Labels, LabelsOfAll } from "@/components/labels/fields";
 import { FieldError, PersonField, RateInput } from "@/components/money/fields";
 import { type Choice, options } from "@/components/money/options";
 import { Photos } from "@/components/money/photos";
@@ -52,6 +53,7 @@ export function BillForm({
   country,
   rounding,
   goods,
+  labels,
   maxMb,
   photos = [],
   editing = false,
@@ -69,6 +71,7 @@ export function BillForm({
   rounding: "invoice" | "line";
   /** Bills this one of customs or transport can belong to. */
   goods: Choice[];
+  labels: Labels;
   maxMb: number;
   /** Those of a draft. */
   photos?: StoredFile[];
@@ -180,6 +183,7 @@ export function BillForm({
               </FormField>
             ) : null}
             <RateInput key={currency} main={main} currency={currency} />
+            <LabelsOfAll labels={labels} lines={lines} onChange={setLines} />
           </div>
         </div>
 
@@ -195,6 +199,7 @@ export function BillForm({
           currency={currency}
           country={country}
           show={show}
+          labels={labels}
         />
         <FieldError name="lines" />
 

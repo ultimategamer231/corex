@@ -55,6 +55,8 @@ const lines = z.array(
     tax_amount: z.coerce.number().nullish(),
     claim: z.coerce.number().nullish(),
     account: z.string().nullish(),
+    project: z.string().nullish(),
+    branch: z.string().nullish(),
   }),
 );
 export const typedLines = (kept: unknown, currency: string, country: string): TypedLine[] =>
@@ -69,6 +71,8 @@ export const typedLines = (kept: unknown, currency: string, country: string): Ty
     note: l.note ?? "",
     taxAmount: l.tax_amount == null ? "" : forInput(l.tax_amount, currency, country),
     claim: l.claim == null ? "" : plainNumber(l.claim, country),
+    project: l.project ?? null,
+    branch: l.branch ?? null,
   }));
 
 /** What the next one comes to. */

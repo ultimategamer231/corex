@@ -69,7 +69,7 @@ export async function searchBooks(
           .join(", "),
         href: `/invoices/${o.id}`,
       });
-  for (const p of navFor(roles, { sell, buy }))
+  for (const p of navFor(roles, { sell, buy, hours: Boolean(lists.hours) }))
     if (has(p.label))
       hits.push({
         kind: "page",

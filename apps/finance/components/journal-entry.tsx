@@ -62,6 +62,7 @@ export function EntryView({
                   <span className="mr-2.5 text-muted">{l.code}</span>
                   {l.account}
                   {l.contact ? <span className="block text-sm text-muted">{l.contact}</span> : null}
+                  {l.label ? <span className="block text-sm text-muted">{l.label}</span> : null}
                 </Td>
                 <Td numeric className="text-muted">
                   {l.currency === currency ? "" : show.money(l.minor, l.currency)}

@@ -9,6 +9,7 @@ import { seedClosing } from "./finance-closing.ts";
 import { seedKeptTax, seedPlans } from "./finance-control.ts";
 import { seedPaying } from "./finance-paying.ts";
 import { seedPayroll } from "./finance-payroll.ts";
+import { type Places, seedHours, seedPlaces, seedProjects } from "./finance-projects.ts";
 import { seedBuying } from "./finance-buying.ts";
 import { person } from "./people.ts";
 import { addDays, asUser, day, insert, type Row, type SeedContext, userId } from "./seed.ts";
@@ -136,6 +137,7 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
   );
   const customers = parties.filter((p) => p.type !== "vendor");
   const vendors = parties.filter((p) => p.type !== "customer");
+  const places = await seedPlaces(ctx, { accountant, customers, from: monthStart(2) });
 
   // Monthly reference rate, LRD per USD, drifting from about 186 to 194.
   const months = Array.from({ length: 18 }, (_v, i) => monthStart(17 - i));
@@ -208,6 +210,7 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
               {
                 account: cat(extra.category ?? ""),
                 amount: amountMinor,
+                branch: branchOf(places, extra.category ?? "", account),
                 ...(taxed.has(extra.category ?? "") ? { tax: priceList.tax } : {}),
               },
             ]),
@@ -353,7 +356,8 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
           ? ["Driver", "Store keeper", "Cleaner"]
           : ["Sales assistant", "Cashier", "Store supervisor", "Delivery lead"],
       ),
-      department: lrd ? "Operations" : "Sales",
+      department: lrd ? "Deliveries" : i % 3 === 2 ? "Duala" : "Randall Street",
+      branch_id: lrd ? places.deliveries : i % 3 === 2 ? places.duala : places.main,
       start_date: addDays(monthStart(24), random.int(0, 180)),
       base_salary_minor: lrd ? random.int(45, 75) * 100_000 : random.int(30, 70) * 1_000,
       currency: lrd ? "LRD" : "USD",
@@ -364,6 +368,7 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
       tax_number: String(500_012_340 + i * 137),
       // One is still missing, as in a real business.
       social_number: i === 11 ? null : `NS-${20_418 + i * 53}`,
+      user_id: null,
     });
   }
   // The supervisor's name is fixed so the demo reads naturally.
@@ -372,7 +377,42 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
     last_name: "Wleh",
     position: "Store supervisor",
   });
+  // Who signs in to the demo as Staff, and somebody who is paid for each hour.
+  Object.assign(employees[1] ?? {}, {
+    first_name: "Fatu",
+    last_name: "Kamara",
+    position: "Sales assistant",
+    user_id: staff,
+  });
+  const technician = randomUUID();
   await insert(ctx, "employees", employees);
+  await insert(ctx, "employees", [
+    {
+      id: technician,
+      first_name: "Moses",
+      last_name: "Dahn",
+      employee_number: "EMP-013",
+      position: "Technician",
+      department: "Repairs",
+      branch_id: places.repairs,
+      start_date: monthStart(2),
+      base_salary_minor: 450,
+      currency: "USD",
+      pay_by: "hour",
+      hourly_from: monthStart(2),
+      payment_method: "mobile_money",
+      bank_or_wallet_ref: "0770 418 226",
+      tax_number: "500014121",
+      social_number: "NS-21054",
+    },
+  ]);
+  await seedHours(ctx, {
+    accountant,
+    places,
+    technician,
+    staff,
+    from: monthStart(2),
+  });
   const components = { transport: randomUUID(), housing: randomUUID(), pension: randomUUID() };
   await insert(ctx, "pay_components", [
     {
@@ -450,6 +490,7 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
         price: item.price,
         quantity: random.int(1, 12),
         tax: priceList.tax,
+        branch: i % 4 === 3 ? places.duala : places.main,
       }));
     await tx.unsafe(
       `select ${s}.save_sales_invoice($1, $2, 'USD', $3, 'Payment by bank transfer or mobile money.', $4::text::jsonb)`,
@@ -487,6 +528,17 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
     ...priceList,
   });
 
+  await seedProjects(ctx, {
+    accountant,
+    places,
+    vendors,
+    customers,
+    bank: accounts.bank,
+    cash: accounts.cash,
+    tax: priceList.tax,
+    sales: cat("Sales"),
+    cat,
+  });
   await seedBuying(ctx, { accountant, vendors, customers, bank: accounts.bank, cat });
   await seedShopDays(ctx, {
     accountant,
@@ -494,6 +546,7 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
     cash: accounts.cash,
     bank: accounts.bank,
     tax: priceList.tax,
+    branch: places.duala,
   });
 
   // The accountant valued the foreign money of every month but the last one, which still waits.
@@ -542,6 +595,14 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
   await tx.unsafe("set constraints all deferred");
 }
 
+/** Which part of the business an everyday entry is for; costs of all of it have none. */
+function branchOf(p: Places, category: string, account: string): string | null {
+  if (category === "Delivery fees" || category === "Transport and travel") return p.deliveries;
+  if (category === "Electricity and water") return p.duala;
+  if (category === "Marketing" || category === "Bank and mobile money fees") return null;
+  return category === "Sales" && account === "mobile" ? p.duala : p.main;
+}
+
 type PriceList = {
   tax: string;
   items: { id: string; name: string; price: number; code: string }[];
@@ -578,7 +639,14 @@ async function seedPriceList(ctx: SeedContext, owner: string, sales: string): Pr
  */
 async function seedShopDays(
   ctx: SeedContext,
-  use: { accountant: string; sales: string; cash: string; bank: string; tax: string },
+  use: {
+    accountant: string;
+    sales: string;
+    cash: string;
+    bank: string;
+    tax: string;
+    branch: string;
+  },
 ): Promise<void> {
   const { random, tx, schema: s } = ctx;
   const today = day();
@@ -622,6 +690,9 @@ async function seedShopDays(
       { kind: "way", code: "card:Card reader", account: use.bank },
       { kind: "tax", code: "ST", tax: use.tax },
     ];
+    await asUser(ctx, use.accountant, () =>
+      tx.unsafe(`select ${s}.set_shop_branch($1, $2)`, [shop?.id ?? "", use.branch]),
+    );
     await asUser(ctx, use.accountant, () =>
       tx.unsafe(`select ${s}.place_day_names($1, $2::text::jsonb)`, [
         shop?.id ?? "",

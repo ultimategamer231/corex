@@ -8,6 +8,7 @@ import { decimalOf, minorOf, typedAmount } from "@/lib/amounts";
 import { getBusiness } from "@/lib/business";
 import { requirePart } from "@/lib/parts";
 import { rateText } from "@/lib/rates";
+import type { FinanceDb } from "@/lib/supabase";
 import type { FormState } from "@corex/product/form-state";
 import { refreshPages } from "@corex/product/refresh";
 import { MANAGER, OWNER } from "@/lib/roles";
@@ -19,6 +20,11 @@ const name = (error: string, longest: number) =>
   z.string({ error }).trim().min(1, error).max(longest);
 
 const manage = <T>(schema: z.ZodType<T>) => ({ roles: MANAGER, schema, revalidate: ["/payroll"] });
+
+const choice = z
+  .union([z.literal(""), z.uuid()])
+  .optional()
+  .transform((v) => (v === undefined ? undefined : v || null));
 
 const employeeSchema = z.object({
   first_name: name(E.firstName, 80),
@@ -33,18 +39,37 @@ const employeeSchema = z.object({
   currency: z.string({ error: E.currency }).refine(isAnyCurrency, E.currency),
   base_salary: typedAmount,
   payment_method: z.enum(["cash", "bank", "mobile_money"], { error: E.method }),
+  // Asked only when the business has these parts; what was not asked stays as it is.
+  branch_id: choice,
+  pay_by: z.enum(["month", "hour"]).optional(),
+  month_hours: z.string().trim().max(6).optional(),
+  user_id: choice,
 });
 
 /** After the last day somebody has no payslips, so it cannot be before the first one. */
 const rightDays = (d: { start_date: string; end_date: string | null }) =>
   d.end_date === null || d.end_date >= d.start_date;
 
-async function employeeRow({ base_salary, ...rest }: z.infer<typeof employeeSchema>) {
+async function employeeRow(
+  db: FinanceDb,
+  { base_salary, month_hours: typed, ...rest }: z.infer<typeof employeeSchema>,
+) {
   const { country } = await getBusiness();
   const base_salary_minor = minorOf(base_salary, rest.currency, country);
   if (base_salary_minor === null) throw new ActionError(words.money.errors.amount);
   if (!rightDays(rest)) throw new ActionError(E.lastDay);
-  return { ...rest, base_salary_minor };
+  let month_hours: number | null | undefined;
+  if (typed !== undefined) {
+    month_hours = typed ? Number(decimalOf(typed, country, 2) ?? NaN) : null;
+    if (month_hours !== null && !(month_hours >= 1 && month_hours <= 744))
+      throw new ActionError(E.monthHours);
+  }
+  // On the payslip stands the name of the branch or department they are in.
+  if (rest.branch_id) {
+    const branch = await db.from("branches").select("name").eq("id", rest.branch_id).maybeSingle();
+    if (branch.data) rest.department = branch.data.name;
+  }
+  return { ...rest, month_hours, base_salary_minor };
 }
 
 export async function createEmployee(_p: FormState, formData: FormData): Promise<FormState> {
@@ -54,7 +79,7 @@ export async function createEmployee(_p: FormState, formData: FormData): Promise
     id = must(
       await supabase
         .from("employees")
-        .insert(await employeeRow(d))
+        .insert(await employeeRow(supabase, d))
         .select("id")
         .single(),
     ).id;
@@ -72,7 +97,7 @@ export async function updateEmployee(_p: FormState, formData: FormData): Promise
       must(
         await supabase
           .from("employees")
-          .update({ ...(await employeeRow(d)), status })
+          .update({ ...(await employeeRow(supabase, d)), status })
           .eq("id", id),
       );
       return W.employeeSaved;

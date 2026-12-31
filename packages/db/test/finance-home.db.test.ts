@@ -206,6 +206,7 @@ describe("what waits", () => {
         payroll_dues: { late: 0, late_base: 0, soon: 0, soon_base: 0 },
         kept_tax: { late: 0, late_base: 0, soon: 0, soon_base: 0 },
         expenses: { others: 0, mine: 0 },
+        hours: 0,
         runs: { waiting: 0, returned: 0, approved: 0 },
         payrolls: [],
         values: [],

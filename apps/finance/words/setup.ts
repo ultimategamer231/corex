@@ -13,6 +13,7 @@ export const setup = {
     people: ["People", "Who may sign in, and what each person may do"],
     package: ["Your package", "What is in it, and what you want to hide"],
     history: ["Who did what", "Every step in the books and the settings"],
+    branches: ["Branches and departments", "Which part of the business an amount is for"],
     categories: ["Categories", "What money comes in for, and what it is spent on"],
     currencies: ["Currencies and exchange rates", "The money you work with, and what it is worth"],
     documents: ["Your documents", "Logo, color, words and numbers"],

@@ -1255,6 +1255,26 @@ To change it: this rule is in the Finance database only. School, Hospital, Churc
 
 **FINANCE-170. All of this belongs to the package Business.** A client with Basic does not see it. If they had it before, they can still read it.
 
+**FINANCE-171. A project and a branch are labels on an amount.** Every line of an invoice, a bill or an expense can have one of each. They never change a total: all projects together, with what has none, are the whole business. A quote has none; the invoice made from it can have one.
+
+**FINANCE-172. Departments stand under a branch.** The figures of a branch hold those of its departments. The report shows both, with "of which" before a department, so nobody counts them twice.
+
+**FINANCE-173. A label can be chosen again later, while the month is open.** It then counts for the whole document, also for what was paid of it. The page shows who changed it and what stood there before.
+
+**FINANCE-174. A salary counts for the branch of the person.** It is shared over projects only when you fill in the hours of a normal month for that person. Without that number the system would have to guess.
+
+**FINANCE-175. Somebody can be paid by the hour.** Only approved hours are paid, each of them once. Hours that are approved late go into the next payroll. Overtime at a higher price is not worked out by itself: add it as an allowance or a bonus.
+
+**FINANCE-176. Staff see and write only their own hours.** The Owner says on the page of the employee who signs in as whom. What the office writes down for somebody else is approved at once. Nobody approves their own hours, except the Owner.
+
+**FINANCE-177. An invoice from hours is a draft first.** One line for all hours, for each person or for each day. The same hours cannot go on a second invoice. Cancelling the invoice frees them, a credit note does not.
+
+**FINANCE-178. An accountant and an auditor see what the salaries of a branch or project come to.** For a project where one person works, that says something about their pay. An auditor sees salaries of single people only if you allow it.
+
+**FINANCE-179. Hours can be written down without internet, the reports by project and branch need it.** Projects and branches can be chosen on every form without internet.
+
+**FINANCE-180. A connected shop can belong to a branch.** Its days count for that branch from then on. Days that are booked already stay as they are.
+
 ## What Claude always leaves to you
 
 - Spending money

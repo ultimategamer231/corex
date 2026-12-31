@@ -8,13 +8,16 @@ import { options } from "@/components/money/options";
 import { PageHeader } from "@/components/page-head";
 import { type DayName, loadNames, loadShop } from "@/lib/days";
 import { loadAccounts, loadCategories } from "@/lib/finance";
+import { loadLabels } from "@/lib/labels";
 import { MANAGER } from "@/lib/roles";
 import { loadTaxes } from "@/lib/selling";
 import { requireRoles } from "@/lib/session";
 import { words } from "@/words";
 import { placeNames } from "../../actions";
+import { setShopBranch } from "../../../settings/branches/actions";
 
 const W = words.days;
+const B = words.branches;
 export const metadata: Metadata = { title: W.choose };
 
 type Props = { params: Promise<{ id: string }> };
@@ -30,11 +33,12 @@ export default async function PlacePage({ params }: Props) {
   const { id } = await params;
   const shop = isUuid(id) ? await loadShop(supabase, id) : null;
   if (!shop) notFound();
-  const [names, accounts, categories, taxes] = await Promise.all([
+  const [names, accounts, categories, taxes, { branches }] = await Promise.all([
     loadNames(supabase, id),
     loadAccounts(supabase),
     loadCategories(supabase),
     loadTaxes(supabase),
+    loadLabels(supabase, [shop.branch_id]),
   ]);
   const income = categories.filter((c) => c.type === "income" && c.active);
   const own = accounts.filter((a) => a.active && a.currency === shop.currency);
@@ -116,6 +120,22 @@ export default async function PlacePage({ params }: Props) {
           </div>
         </ActionForm>
       </Card>
+      {branches.length > 0 ? (
+        <Card className="mt-5 max-w-3xl p-4 sm:p-6">
+          <ActionForm action={setShopBranch} resetOnSuccess={false} aria-label={B.shop}>
+            <input type="hidden" name="shop" value={shop.id} />
+            <FormField name="branch" label={B.shop} hint={B.shopAbout}>
+              <Select defaultValue={shop.branch_id ?? ""}>
+                <option value="">{words.labels.noBranch}</option>
+                {options(branches)}
+              </Select>
+            </FormField>
+            <div>
+              <SubmitButton variant="secondary">{words.setup.save}</SubmitButton>
+            </div>
+          </ActionForm>
+        </Card>
+      ) : null}
     </>
   );
 }
