@@ -7,6 +7,7 @@ import { changeLoan, giveLoan, takeLoanBack } from "@/app/(app)/payroll/salary-a
 import { FormField } from "@/components/action-form";
 import { AmountField, type MoneyPlace, PlaceOptions, RateInput } from "@/components/money/fields";
 import { DialogForm } from "@/components/settings/dialog-form";
+import { PurposeField } from "@/components/money/purpose-field";
 import { words } from "@/words";
 
 const W = words.payroll;
@@ -109,6 +110,7 @@ function GiveFields({
       <FormField name="note" label={W.giveNote}>
         <Input maxLength={300} autoComplete="off" />
       </FormField>
+      <PurposeField />
     </>
   );
 }

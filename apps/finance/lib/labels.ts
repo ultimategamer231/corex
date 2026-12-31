@@ -15,8 +15,15 @@ export async function labelParts() {
   return { projects: projects === "on", branches: branches === "on" };
 }
 
-/** The choices of a form. `keep`: what a draft has already, also when it is finished or not in use. */
-export async function loadLabels(db: FinanceDb, keep: (string | null)[] = []): Promise<Labels> {
+/**
+ * The choices of a form. `keep`: what a draft has already, also when it is finished or not in use.
+ * `costs`: also what several projects pay together (FIN-61), which only a cost can be.
+ */
+export async function loadLabels(
+  db: FinanceDb,
+  keep: (string | null)[] = [],
+  { costs = false } = {},
+): Promise<Labels> {
   const on = await labelParts();
   const kept = (id: string) => keep.includes(id);
   const [projects, branches] = await Promise.all([
@@ -24,7 +31,8 @@ export async function loadLabels(db: FinanceDb, keep: (string | null)[] = []): P
       ? selectAll((from, to) =>
           db
             .from("projects")
-            .select("id, name, code, state, branch_id, contact_id")
+            .select("id, name, code, state, branch_id, contact_id, kind")
+            .in("kind", costs ? ["project", "shared"] : ["project"])
             .order("name")
             .order("id")
             .range(from, to),
@@ -40,6 +48,7 @@ export async function loadLabels(db: FinanceDb, keep: (string | null)[] = []): P
         name: p.code ? `${p.name} (${p.code})` : p.name,
         branch: p.branch_id,
         customer: p.contact_id,
+        ...(p.kind === "shared" ? { shared: true as const, group: words.shared.group } : {}),
       })),
     branches: branchChoices(branches.filter((b) => b.active || kept(b.id))),
   };

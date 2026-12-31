@@ -9,6 +9,7 @@ import { NothingYet } from "@/components/selling/list";
 import { Table, TableScroll, Td, Th } from "@/components/table";
 import { Tabs } from "@/components/tabs";
 import { getBusiness, getShow } from "@/lib/business";
+import { resultWords } from "@/lib/report-request";
 import { timeText } from "@/lib/hours";
 import { pageFrom } from "@/lib/pages";
 import { requirePartPage } from "@/lib/part-page";
@@ -32,6 +33,7 @@ export default async function ProjectsPage({ searchParams }: Props) {
     supabase
       .from("projects")
       .select("id, name, code, counterparties(name)", { count: "exact" })
+      .eq("kind", "project")
       .eq("state", state)
       .order("name")
       .order("id")
@@ -60,6 +62,7 @@ export default async function ProjectsPage({ searchParams }: Props) {
         tabs={[
           { href: "/projects", label: W.tabs.open },
           { href: "/projects?state=done", label: W.tabs.done },
+          { href: "/projects/shared", label: words.shared.title },
         ]}
       />
       {list.length === 0 ? (
@@ -96,7 +99,7 @@ export default async function ProjectsPage({ searchParams }: Props) {
                 <Th numeric className="@max-xl:hidden">
                   {W.costs}
                 </Th>
-                <Th numeric>{W.result}</Th>
+                <Th numeric>{resultWords(business.kind).good}</Th>
               </tr>
             </thead>
             <tbody>

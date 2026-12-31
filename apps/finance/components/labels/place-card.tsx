@@ -12,7 +12,7 @@ import { PlaceFields } from "./place-fields";
 
 const W = words.labels;
 type Kind = "invoice" | "bill" | "money";
-type Line = { name: string; project_id: string | null; branch_id: string | null };
+type Line = { name: string; cost: boolean; project_id: string | null; branch_id: string | null };
 
 async function linesOf(db: FinanceDb, kind: Kind, id: string): Promise<Line[]> {
   if (kind === "money") {
@@ -24,7 +24,11 @@ async function linesOf(db: FinanceDb, kind: Kind, id: string): Promise<Line[]> {
       .order("line_no")
       .limit(200)
       .then(rows);
-    return parts.map((p) => ({ ...p, name: p.chart_accounts.name }));
+    return parts.map((p) => ({
+      ...p,
+      name: p.chart_accounts.name,
+      cost: p.chart_accounts.type === "cost",
+    }));
   }
   const fields = "description, project_id, branch_id" as const;
   const lines = await (
@@ -35,7 +39,7 @@ async function linesOf(db: FinanceDb, kind: Kind, id: string): Promise<Line[]> {
     .order("line_no")
     .limit(200)
     .then(rows);
-  return lines.map((l) => ({ ...l, name: l.description }));
+  return lines.map((l) => ({ ...l, name: l.description, cost: kind === "bill" }));
 }
 
 /** Which project and branch a document counts for, and who changed it (FIN-53, FIN-102). */
@@ -64,6 +68,7 @@ export async function PlaceCard({
       ? loadLabels(
           db,
           lines.flatMap((l) => [l.project_id, l.branch_id]),
+          { costs: lines.every((l) => l.cost) },
         )
       : null,
     reads

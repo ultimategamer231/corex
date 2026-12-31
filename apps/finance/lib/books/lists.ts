@@ -33,6 +33,8 @@ export type Lists = {
   };
   org: { name: string; place: string | null };
   country: string;
+  /** What kind of organisation: a report has another name for an NGO. Not in the lists of an older version. */
+  kind?: string;
   timezone: string;
   main: string;
   maxMb: number;

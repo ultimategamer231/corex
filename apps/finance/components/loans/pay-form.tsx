@@ -10,6 +10,7 @@ import { CARD } from "@/components/card";
 import { AmountField, type MoneyPlace, PlaceOptions, RateInput } from "@/components/money/fields";
 import { forInput, minorOf, priceOf } from "@/lib/amounts";
 import { showFor } from "@/lib/show";
+import { PurposeField } from "@/components/money/purpose-field";
 import { words } from "@/words";
 
 const W = words.loans;
@@ -109,6 +110,7 @@ export function PayForm({
                 )
               : ""}
           </p>
+          <PurposeField />
           <div>
             <SubmitButton variant="accent" size="lg" className="max-sm:w-full">
               {W.paySave}

@@ -1,6 +1,7 @@
 // What somebody asked a report for, read from the address of the page.
 import { isUuid } from "@corex/product/ids";
 import type { Period } from "@corex/product/report-table";
+import { words } from "@/words";
 import type { Business } from "./business";
 import {
   comparedDay,
@@ -11,12 +12,15 @@ import {
   realDay,
 } from "./report/period";
 
+const R = words.reports;
+
 export const REPORT_GROUPS = {
   business: [
     "profit",
     "balance",
     "cash",
     "months",
+    "grants",
     "projects",
     "branches",
     "stock",
@@ -31,6 +35,20 @@ export type ReportKind = (typeof REPORT_GROUPS)[keyof typeof REPORT_GROUPS][numb
 export const REPORT_KINDS: readonly ReportKind[] = Object.values(REPORT_GROUPS).flat();
 export const isReport = (kind: string | undefined): kind is ReportKind =>
   REPORT_KINDS.some((k) => k === kind);
+
+/** An NGO reads its reports under the names its donors and auditors know. */
+export const reportName = (kind: ReportKind, business: string): string =>
+  (business === "ngo" ? (R.ngoNames as Partial<Record<ReportKind, string>>)[kind] : undefined) ??
+  R.names[kind];
+export const reportHint = (kind: ReportKind, business: string): string =>
+  (business === "ngo" ? (R.ngoHints as Partial<Record<ReportKind, string>>)[kind] : undefined) ??
+  R.hints[kind];
+
+/** What is left at the end: an NGO makes no profit. */
+export const resultWords = (business: string) =>
+  business === "ngo"
+    ? { good: R.ngo.theProfit, bad: R.ngo.theLoss }
+    : { good: R.theProfit, bad: R.theLoss };
 
 /** The reports by project and by branch are added up in the database, never on a device. */
 export type PlaceKind = "projects" | "branches";
@@ -61,6 +79,7 @@ export const CHOICES: Record<
   months: { of: "period", basis: true },
   projects: { of: "period", basis: true, compare: true, place: true },
   branches: { of: "period", basis: true, compare: true, place: true },
+  grants: { of: "day" },
   stock: { of: "day" },
   things: { of: "day" },
   loans: { of: "day" },

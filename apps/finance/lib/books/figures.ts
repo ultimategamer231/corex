@@ -157,6 +157,8 @@ export function figures(shelf: Shelf) {
       salaries_billed: d[5],
       salaries_paid: d[6],
       spread: d[7],
+      // A copy from before grants has no such number.
+      grants: d[8] ?? 0,
     };
   }
 

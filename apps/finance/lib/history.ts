@@ -83,7 +83,27 @@ function subject(
         "/settings/branches",
       ];
     case "projects":
-      return [S.project(text(r, "name")), at("/projects")];
+      return r.kind === "shared"
+        ? [S.sharedCost(text(r, "name")), at("/projects/shared")]
+        : [S.project(text(r, "name")), at("/projects")];
+    case "project_shares":
+      return [
+        S.sharedKey(day("valid_from")),
+        isUuid(text(r, "project_id")) ? `/projects/shared/${text(r, "project_id")}` : null,
+      ];
+    case "grants":
+      return [
+        r.kind === "gift" ? S.gift(text(r, "name")) : S.grant(text(r, "name")),
+        at("/grants"),
+      ];
+    case "grant_lines":
+    case "grant_rates":
+      return [
+        table === "grant_lines" ? S.grantLine(text(r, "name")) : S.grantRate(day("valid_from")),
+        isUuid(text(r, "grant_id")) ? `/grants/${text(r, "grant_id")}` : null,
+      ];
+    case "purpose_uses":
+      return [S.purposeUse(money("base_minor")), "/grants/money"];
     case "project_plans":
       return [
         S.projectPlan,
@@ -375,8 +395,10 @@ function stepOf(row: HistoryRow, before: Kept | null, after: Kept | null): keyof
   if (t === "expense_requests" && became("state", "approved")) return "approve";
   if (t === "hours" && became("state", "approved")) return "approve";
   if (t === "hours" && became("state", "sent_back")) return "returned";
-  if (t === "projects" && became("state", "done")) return "finished";
-  if (t === "projects" && before.state === "done" && after.state === "open") return "opened";
+  if (t === "purpose_uses" && became("state", "back")) return "finished";
+  if ((t === "projects" || t === "grants") && became("state", "done")) return "finished";
+  if ((t === "projects" || t === "grants") && before.state === "done" && after.state === "open")
+    return "opened";
   if (t === "cost_spreads") {
     if (became("state", "stopped")) return "stopped";
     if (became("state", "undone")) return "takenBack";

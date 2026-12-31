@@ -24,8 +24,9 @@ type Exception = {
 export function keptRows(
   now: Kept,
   before: Kept | null,
-  { month, day }: { month: string; day: string },
+  { month, day, kind = "" }: { month: string; day: string; kind?: string },
 ): Row[] {
+  const say = kind === "ngo" ? R.ngo : R;
   const list: Row[] = [];
   const cells = (label: string, a: number, b: number): Value[] => [
     label,
@@ -66,25 +67,31 @@ export function keptRows(
   const spent = part(R.costs, "moved", 1, (a) => a.type === "cost");
   if (spent[0] || spent[1]) list.push(row("sum", W.spent, ...spent));
   const left: [number, number] = [earned[0] - spent[0], earned[1] - spent[1]];
-  list.push(row("result", left[0] < 0 ? W.loss : W.profit, ...left));
+  list.push(row("result", left[0] < 0 ? say.theLoss : say.theProfit, ...left));
 
   const has = part(W.onDay(day), "balance", 1, (a) => a.type === "asset");
   list.push(row("result", R.hasAll, ...has));
   const owes = part(R.owesAll, "balance", -1, (a) => a.type === "liability");
   if (owes[0] || owes[1]) list.push(row("sum", R.owesAll, ...owes));
-  const owner = part(R.owner, "balance", -1, (a) => a.type === "equity");
-  if (!owner[0] && !owner[1]) list.push(head(R.owner));
+  const owner = part(say.owner, "balance", -1, (a) => a.type === "equity");
+  if (!owner[0] && !owner[1]) list.push(head(say.owner));
   const year = [now, before].map((from) =>
     accounts
       .filter((a) => a.type === "income" || a.type === "cost")
       .reduce((s, a) => s - figure(from, a.id, "balance"), 0),
   ) as [number, number];
-  list.push(row("line", W.yearProfit, ...year));
-  list.push(row("result", R.bothAll, owes[0] + owner[0] + year[0], owes[1] + owner[1] + year[1]));
+  list.push(row("line", kind === "ngo" ? W.yearLeft : W.yearProfit, ...year));
+  list.push(row("result", say.bothAll, owes[0] + owner[0] + year[0], owes[1] + owner[1] + year[1]));
   return list;
 }
 
-export async function keptReport(db: FinanceDb, month: string, id: string, show: Show) {
+export async function keptReport(
+  db: FinanceDb,
+  month: string,
+  id: string,
+  show: Show,
+  kind: string,
+) {
   if (!isUuid(id)) return null;
   const report = await db
     .from("month_reports")
@@ -134,6 +141,7 @@ export async function keptReport(db: FinanceDb, month: string, id: string, show:
     rows: keptRows(figures, (before?.figures ?? null) as unknown as Kept | null, {
       month: show.month(month),
       day,
+      kind,
     }),
     foot: [],
     list: false,

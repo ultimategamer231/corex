@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { seedBank } from "./finance-bank.ts";
 import { seedClosing } from "./finance-closing.ts";
 import { seedKeptTax, seedPlans } from "./finance-control.ts";
+import { seedGrants } from "./finance-grants.ts";
 import { seedPaying } from "./finance-paying.ts";
 import { seedPayroll } from "./finance-payroll.ts";
 import { type Places, seedHours, seedPlaces, seedProjects } from "./finance-projects.ts";
@@ -98,7 +99,7 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
   await tx.unsafe(`select ${s}.fill_currencies()`);
   // Every visitor may try it on their own phone, so the demo has room for many devices.
   await tx.unsafe(`insert into ${s}.device_rules (id) values (true) on conflict (id) do nothing`);
-  await tx.unsafe(`select ${s}.set_package('business', 500)`);
+  await tx.unsafe(`select ${s}.set_package('ngo', 500)`);
   await tx.unsafe(`update ${s}.readers set until = ${s}.business_today() + 365`);
   await tx.unsafe(`select ${s}.start_books('shop', 'LR', 'USD', 'Africa/Monrovia', 1, $1)`, [
     opened,
@@ -562,6 +563,13 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
     branch: places.duala,
   });
   await seedThings(ctx, { accountant, ...accounts });
+  await seedGrants(ctx, {
+    accountant,
+    bank: accounts.bank,
+    mobile: accounts.mobile,
+    cat,
+    month: monthStart,
+  });
 
   // The accountant valued the foreign money of every month but the last one, which still waits.
   await asUser(ctx, accountant, async () => {

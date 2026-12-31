@@ -1,16 +1,26 @@
 import type { Figures } from "@/lib/closing";
+import { resultWords } from "@/lib/report-request";
 import type { Show } from "@/lib/show";
 import { words } from "@/words";
 
 const W = words.closing;
 
 /** The five figures of a month everybody asks for. */
-export function MonthFigures({ figures: f, show }: { figures: Figures; show: Show }) {
+export function MonthFigures({
+  figures: f,
+  show,
+  kind,
+}: {
+  figures: Figures;
+  show: Show;
+  /** What kind of organization. */
+  kind: string;
+}) {
   const profit = f.earned - f.spent;
   const rows: [label: string, minor: number][] = [
     [W.earned, f.earned],
     [W.spent, f.spent],
-    [profit < 0 ? W.loss : W.profit, profit],
+    [resultWords(kind)[profit < 0 ? "bad" : "good"], profit],
     [W.assets, f.assets],
     [W.customers, f.customers],
     [W.suppliers, f.suppliers],

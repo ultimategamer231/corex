@@ -8,14 +8,19 @@ import type { FinanceDb } from "./supabase";
 export async function employeeExtras(
   db: FinanceDb,
   roles: readonly string[],
-  employee?: { id: string; branch_id: string | null; user_id: string | null },
+  employee?: {
+    id: string;
+    branch_id: string | null;
+    project_id: string | null;
+    user_id: string | null;
+  },
 ): Promise<EmployeeExtras> {
   const [labels, hours] = await Promise.all([
-    loadLabels(db, [employee?.branch_id ?? null]),
+    loadLabels(db, [employee?.branch_id ?? null, employee?.project_id ?? null], { costs: true }),
     partState("hours"),
   ]);
   if (hours !== "on" || !roles.includes("owner"))
-    return { branches: labels.branches, hours: hours === "on", people: null };
+    return { ...labels, hours: hours === "on", people: null };
   const [people, taken] = await Promise.all([
     db
       .from("memberships")
@@ -31,7 +36,7 @@ export async function employeeExtras(
   // Somebody belongs to one employee.
   const gone = new Set(taken.filter((t) => t.id !== employee?.id).map((t) => t.user_id));
   return {
-    branches: labels.branches,
+    ...labels,
     hours: true,
     people: [...new Map(people.map((p) => [p.user_id, p.display_name]))]
       .filter(([id]) => !gone.has(id))

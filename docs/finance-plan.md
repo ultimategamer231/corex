@@ -248,6 +248,9 @@ The reports of Basic, one by one. Each is tested against the test year worked ou
 - **FIN-59** Money with a purpose is kept apart. Before it is spent on something else, the system warns, and the Owner decides with a reason. _Test:_ spend it as each role, also in parts and through a transfer.
 - **FIN-60** The donor report has the same figures as the ledger, in the donor's currency, at the agreed rate. _Test:_ worked by hand, with two rates.
 - **FIN-61** Shared costs are always divided completely, to the last cent, with the key that was valid on that day. _Test:_ three grants with 33.33% each, and a changed key.
+- **FIN-111** A grant counts as income as it is spent, unless the Owner or accountant chose otherwise. What came and is not spent stands as received for later, what was spent before it came stands as owed by the donor. Both are zero before a grant is finished, or the Owner says why not. _Test:_ worked by hand, more and less than was agreed, a changed amount.
+- **FIN-112** The own bank account of a grant is only for that grant. Money that leaves it for something else is money with another purpose, also with a transfer. _Test:_ an expense, a transfer there and back.
+- **FIN-113** A cost can be moved to a grant or away from it while its month is open. The entry of that day moves with it, and the report changes with the books. _Test:_ a paid bill, a bill in parts, back again.
 
 **Connections**
 
@@ -631,7 +634,7 @@ Until release 2, people without internet write down new money in and out, with a
 
 **Release 4: NGO**
 
-- [ ] **F21. Grants, donors, money with a purpose, shared costs, donor report,** and the names of reports NGOs use. FIN-59 to 61
+- [x] **F21. Grants, donors, money with a purpose, shared costs, donor report,** and the names of reports NGOs use. FIN-59 to 61, 111 to 113
 - [ ] **F22. Release 4:** the test year of an NGO, last polish, demo, audit, handover, texts for the website to approve
 
 ## What I would add, and what I would leave out

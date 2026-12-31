@@ -12,10 +12,18 @@ export type ProjectChoice = Choice & {
   branch: string | null;
   /** Who pays for it. */
   customer: string | null;
+  /** A cost that several projects pay together (FIN-61). Only for costs. */
+  shared?: true;
 };
 /** Empty lists: this business does not use them, and no form asks. */
 export type Labels = { projects: ProjectChoice[]; branches: Choice[] };
 export type LabelOf = { project?: string | null; branch?: string | null };
+
+/** For income, hours and goods, which always belong to one project. */
+export const withoutShared = (labels: Labels): Labels => ({
+  ...labels,
+  projects: labels.projects.filter((p) => !p.shared),
+});
 
 export const usesLabels = (labels: Labels) =>
   labels.projects.length > 0 || labels.branches.length > 0;

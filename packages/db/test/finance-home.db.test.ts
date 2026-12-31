@@ -208,6 +208,7 @@ describe("what waits", () => {
         loans: { late: 0, late_base: 0, soon: 0, soon_base: 0 },
         expenses: { others: 0, mine: 0 },
         hours: 0,
+        grants: { report: 0, late: 0, ending: 0, short: 0 },
         // Not even how many: the shelf is for those who keep it.
         stock: null,
         runs: { waiting: 0, returned: 0, approved: 0 },

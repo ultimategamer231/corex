@@ -9,6 +9,7 @@ import {
   Coins,
   FileText,
   HandCoins,
+  HandHeart,
   Landmark,
   Lock,
   LockOpen,
@@ -292,6 +293,33 @@ function thingsFor(
       title: W.soonLoans(loans.soon),
       about: W.loansAbout(show.money(loans.soon_base, currency)),
       icon: <HandCoins />,
+    });
+  const { grants } = work;
+  if (grants.short > 0)
+    things.push({
+      key: "grants-short",
+      href: "/grants/money",
+      title: W.grantsShort(show.money(grants.short, currency)),
+      about: W.grantsShortAbout,
+      icon: <HandHeart />,
+      wrong: true,
+    });
+  if (grants.report > 0)
+    things.push({
+      key: "grant-reports",
+      href: "/grants",
+      title: W.grantReports(grants.report),
+      about: W.grantReportsAbout,
+      icon: <HandHeart />,
+      wrong: grants.late > 0,
+    });
+  if (grants.ending > 0)
+    things.push({
+      key: "grants-ending",
+      href: "/grants",
+      title: W.grantsEnding(grants.ending),
+      about: W.grantsEndingAbout,
+      icon: <HandHeart />,
     });
   if (work.hours > 0)
     things.push({

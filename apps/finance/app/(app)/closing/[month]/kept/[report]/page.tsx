@@ -6,7 +6,7 @@ import { Card, CardHead } from "@/components/card";
 import { PageHeader } from "@/components/page-head";
 import { ReportSheet } from "@/components/report-view";
 import { State } from "@/components/state";
-import { getShow } from "@/lib/business";
+import { getBusiness, getShow } from "@/lib/business";
 import { monthFrom, monthHref } from "@/lib/closing";
 import { keptReport } from "@/lib/closing-report";
 import { READERS } from "@/lib/roles";
@@ -22,7 +22,9 @@ export default async function KeptPage({ params }: Props) {
   const { supabase } = await requireRoles(READERS);
   const [{ month: asked, report: id }, show] = await Promise.all([params, getShow()]);
   const month = monthFrom(asked);
-  const report = month ? await keptReport(supabase, month, id, show) : null;
+  const report = month
+    ? await keptReport(supabase, month, id, show, (await getBusiness()).kind)
+    : null;
   if (!month || !report) notFound();
   const here = `${monthHref(month)}/kept/${id}`;
   return (

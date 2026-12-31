@@ -33,6 +33,7 @@ export const menu = {
     payroll: "Payroll",
     stock: "Stock",
     projects: "Projects",
+    grants: "Grants",
     hours: "Hours",
     taxes: "Taxes",
     budgets: "Budgets",
@@ -82,5 +83,6 @@ export const menu = {
     bills: "late",
     stock: "running low",
     loans: "late",
+    grants: "report due",
   },
 };

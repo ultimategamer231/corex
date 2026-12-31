@@ -81,6 +81,8 @@ export const books = {
     stock_costs: "Cost of goods, worked out again",
     thing: "Value lost, or sold",
     loan: "Loan",
+    grant: "Grant",
+    grant_move: "Income of a grant",
     other: "Entry",
   },
   several: (n: number) => `${n} accounts`,

@@ -2,7 +2,7 @@ export const reports = {
   title: "Reports",
   about: "Every report is worked out from the books at the moment you open it.",
   groups: {
-    business: "How the business is doing",
+    business: "How things are going",
     people: "Customers and suppliers",
     pay: "Tax and payroll",
     books: "For the accountant",
@@ -12,6 +12,7 @@ export const reports = {
     balance: "Balance sheet",
     cash: "Cash flow",
     months: "Month by month",
+    grants: "Grants",
     projects: "Profit by project",
     branches: "Profit by branch",
     stock: "Goods in stock",
@@ -32,6 +33,7 @@ export const reports = {
     balance: "What the business has, what it owes and what belongs to the owner",
     cash: "Where the money came from and where it went",
     months: "Income, costs and profit of each month",
+    grants: "What each donor gave, what was spent and what is left on one day",
     projects: "What each project earned and cost",
     branches: "What each branch and department earned and cost",
     stock: "What stands on the shelf on one day, and what it cost",
@@ -46,6 +48,31 @@ export const reports = {
     trial: "Every account with its balance on one day",
     ledger: "Every line of every account",
     account: "Money in and out of one cash box, bank or mobile money",
+  },
+  /** An NGO has no owner and makes no profit: these stand in place of the words below. */
+  ngo: {
+    beforeTax: "Left over before tax",
+    theProfit: "Left over",
+    theLoss: "Spent more than received",
+    owner: "Own funds",
+    ownerAll: "All own funds",
+    bothAll: "What it owes and its own funds together",
+    profitOfYear: (from: string) => `Left over since ${from}`,
+    cashFinance: "Loans and own funds",
+    cashFinanceSum: "From loans and own funds",
+  },
+  /** What an NGO, its donors and its auditors call them. */
+  ngoNames: {
+    profit: "Statement of activities",
+    balance: "Statement of financial position",
+    cash: "Statement of cash flows",
+    projects: "Income and costs by project",
+    branches: "Income and costs by branch",
+  },
+  ngoHints: {
+    profit: "What came in, what was spent and what is left over",
+    balance: "What the organization has, what it owes and its own funds",
+    months: "Income, costs and what is left over of each month",
   },
 
   // The choices above a report
@@ -157,7 +184,6 @@ export const reports = {
   beforeTax: "Profit before tax",
   theProfit: "Profit",
   theLoss: "Loss",
-  ngo: { theProfit: "Left over", theLoss: "Spent more than received", profit: "Left over" },
   why: {
     title: "Why this differs from the profit on invoices",
     billed: "Profit when invoices count as they are sent",
@@ -167,6 +193,7 @@ export const reports = {
     billsPaid: "Less bills paid in this period",
     salariesBilled: "Salaries earned in this period",
     salariesPaid: "Less salaries, tax and social security paid in this period",
+    grants: "Money of grants that counts as it is spent",
     spread: "Costs moved between this period and other months",
     rates: "Less exchange rate differences on open invoices and bills",
     paid: "Profit when they count as they are paid",
@@ -174,10 +201,9 @@ export const reports = {
 
   // Balance sheet
   owner: "What belongs to the owner",
-  ngoOwner: "Own funds",
   sections: {
     money: "Cash, bank and mobile money",
-    owed_to_us: "Owed to the business",
+    owed_to_us: "Owed to us",
     stock: "Stock",
     other: "Other",
     keep: "Things it keeps",
@@ -190,7 +216,7 @@ export const reports = {
   owesOther: "Other money it owes",
   sectionSums: {
     money: "All money",
-    owed_to_us: "All owed to the business",
+    owed_to_us: "All owed to us",
     stock: "All stock",
     other: "All other",
     keep: "All things it keeps",
@@ -203,13 +229,12 @@ export const reports = {
   hasAll: "Everything it has",
   owesAll: "Everything it owes",
   ownerAll: "Everything of the owner",
-  ngoOwnerAll: "All own funds",
   bothAll: "What it owes and the owner together",
   profitOfYear: (from: string) => `Profit since ${from}`,
 
   // Cash flow
   cashStart: "Money at the start",
-  cashBefore: "Money the business had when these books began",
+  cashBefore: "Money that was there when these books began",
   cashParts: {
     daily: "Daily work",
     keep: "Things bought to keep",

@@ -62,6 +62,10 @@ export const packages = {
       name: "Loans",
       about: "A plan for each loan, with every payment split into the loan and its interest",
     },
+    grants: {
+      name: "Grants and donors",
+      about: "Money with a purpose kept apart, budgets of donors, and the report for each of them",
+    },
   },
   on: "In use",
   hidden: "Hidden",

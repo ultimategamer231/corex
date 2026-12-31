@@ -69,6 +69,15 @@ Basic, Business or NGO, set by Corex: `pnpm finance:package --schema <name> --se
 - A loan payment goes through `spend` like all money out, so the limit for large expenses counts. The plan in the form comes from `try_loan`, the same function that makes the real one.
 - `lib/report/things.ts` has both reports. What stands in the books and on neither list has its own line there.
 
+## Grants and shared costs
+
+- `packages/db/finance/migrations/0027_grants.sql` has the rules: money with a purpose (FIN-59), the donor report (FIN-60), shared costs (FIN-61), when a grant counts as income (FIN-111), its own account (FIN-112) and costs that move (FIN-113).
+- A grant hangs on projects. The ledger keeps every entry equal for each grant; what a grant pays from the common money stands on "Between grants and own money". Nobody chooses it, `post_entry` adds the lines.
+- `purpose_kept` looks at every entry that takes money away, when the transaction ends. The forms show `components/money/purpose-field.tsx` when it refuses.
+- `lib/grants.ts` loads grants and keys, `lib/grant-report.ts` the report for the donor with its PDF and Excel, `lib/report/grants.ts` the report of all grants.
+- An NGO sees other names for reports: `ngo`, `ngoNames` and `ngoHints` in `words/reports.ts`, chosen with `reportName(kind, businessKind)`.
+- In the demo a visitor sees all this after choosing NGO under Settings, Your package (`lib/demo.ts`).
+
 ## Deploy (Vercel)
 
 Each client instance and each demo is its own Vercel project created from this monorepo:

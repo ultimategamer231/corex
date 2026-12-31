@@ -10,6 +10,7 @@ import { minorOf } from "@/lib/amounts";
 import { showFor } from "@/lib/show";
 import { words } from "@/words";
 import { AmountField, type MoneyPlace, PersonField, PlaceOptions, RateInput } from "./fields";
+import { PurposeField } from "@/components/money/purpose-field";
 import { type Choice } from "./options";
 
 const W = words.money;
@@ -114,6 +115,7 @@ export function MoveForm({
             <Input maxLength={500} autoComplete="off" />
           </FormField>
         ) : null}
+        <PurposeField />
         <div className="sm:col-span-2">
           <SubmitButton variant="accent" size="lg" className="max-sm:w-full">
             {corrects

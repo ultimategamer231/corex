@@ -2,6 +2,7 @@ import { cache } from "react";
 import { rows } from "@corex/product/queries";
 import type { BankWork } from "./bank/data";
 import { type ClosingWork, loadClosingWork } from "./closing";
+import { partState } from "./parts";
 import { getSession } from "./session";
 import { loadTaxWork, type TaxWork } from "./taxes";
 
@@ -50,6 +51,8 @@ export type WaitingWork = {
   stock: { low: number; below: number; late: number; unbilled: number } | null;
   /** Payments of loans that are due (F19). */
   loans: { late: number; late_base: number; soon: number; soon_base: number };
+  /** Donor reports that are due, grants whose time is almost over, and their money that is missing. */
+  grants: { report: number; late: number; ending: number; short: number };
   /** Hours this person may approve (F17). */
   hours: number;
   payrolls: { id: string; month: string; status: "draft" | "approved"; people: number }[];
@@ -82,26 +85,31 @@ export async function loadOwnerHome(): Promise<OwnerHome> {
 /** Asked once for each page: the signs in the menu and the lists on the home pages. */
 export const loadWaitingWork = cache(async (): Promise<WaitingWork> => {
   const { supabase, member } = await getSession();
-  const [work, tax, days, accounts, closing, devices, attention, approves] = await Promise.all([
-    supabase.rpc("waiting_work").then(rows),
-    loadTaxWork(supabase),
-    supabase
-      .from("day_totals")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "waiting")
-      .then(({ count }) => count ?? 0),
-    supabase.rpc("bank_work").order("name").order("account_id").then(rows) as Promise<BankWork[]>,
-    loadClosingWork(),
-    member.roles.includes("owner") ? supabase.rpc("device_list").then(rows) : [],
-    supabase.rpc("attention_count").then(rows),
-    supabase.rpc("may_approve").then(rows),
-  ]);
+  const [work, tax, days, accounts, closing, devices, attention, approves, grants] =
+    await Promise.all([
+      supabase.rpc("waiting_work").then(rows),
+      loadTaxWork(supabase),
+      supabase
+        .from("day_totals")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "waiting")
+        .then(({ count }) => count ?? 0),
+      supabase.rpc("bank_work").order("name").order("account_id").then(rows) as Promise<BankWork[]>,
+      loadClosingWork(),
+      member.roles.includes("owner") ? supabase.rpc("device_list").then(rows) : [],
+      supabase.rpc("attention_count").then(rows),
+      supabase.rpc("may_approve").then(rows),
+      partState("grants"),
+    ]);
   const due = new Date(Date.now() - COUNT_AFTER * 86_400_000).toISOString().slice(0, 10);
+  const counted = work as Omit<
+    WaitingWork,
+    "tax" | "days" | "bank" | "count" | "closing" | "devices" | "attention" | "approves"
+  >;
   return {
-    ...(work as Omit<
-      WaitingWork,
-      "tax" | "days" | "bank" | "count" | "closing" | "devices" | "attention" | "approves"
-    >),
+    ...counted,
+    // Nobody is sent to a page that is not there.
+    grants: grants === "off" ? { report: 0, late: 0, ending: 0, short: 0 } : counted.grants,
     attention,
     approves,
     closing,

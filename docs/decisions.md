@@ -1341,6 +1341,40 @@ To change it: this rule is in the Finance database only. School, Hospital, Churc
 
 **FINANCE-212. A very late purchase books new costs once for each day.** Normally each sale gets its own entry when its cost changes. When more than 200 sales change at once, one entry for each day is made, or the bill could not be saved in time. If such a sale gets another project later, the part of its cost in these entries stays where it was.
 
+**FINANCE-213. A grant hangs on projects.** An expense, a bill, hours or a salary names its project, and the project belongs to a grant. So staff choose one thing, not two. A new grant gets a project with its own name. To change it: a grant can have several projects.
+
+**FINANCE-214. A donor is a customer.** Donors stand in the list of customers and suppliers, so there is one list of people. Nothing is invoiced to them.
+
+**FINANCE-215. A grant counts as income as it is spent.** This is how most donors and auditors want it: money that came and is not spent is not income yet. On the form of each grant the office can choose "When the money comes" instead. It cannot change once something is booked. Please let an accountant confirm this for each NGO.
+
+**FINANCE-216. Equipment bought for a grant is a cost at once.** It stands in the donor report on the day it was bought. An NGO that wants it on its list of what it owns uses the category for equipment as before.
+
+**FINANCE-217. What a grant pays from the common money is kept apart inside the books.** An account called "Between grants and own money" does this. It is always zero in total and nobody has to look at it.
+
+**FINANCE-218. A cost finds its budget line by its category.** Nobody chooses a line. A category belongs to one line only, and one line may take everything else. What fits nowhere is shown as "In no budget line".
+
+**FINANCE-219. Using money with a purpose for something else is allowed until there is enough own money again.** Only the Owner can allow it, and writes down why. Everybody else is stopped, and told what to do. The permission ends by itself. The checklist for closing a month shows it.
+
+**FINANCE-220. Work without internet is never lost because of a purpose.** If it would use such money, it waits on the page for things to look at until a person decides.
+
+**FINANCE-221. A bill that is divided over grants and partly paid cannot get another way of dividing.** It has to be cancelled and written down again, or put on one project.
+
+**FINANCE-222. Only the Owner gives money back to a donor.** It is booked at once, also above the limit for large expenses, and never more than what is left of the grant.
+
+**FINANCE-223. A salary can belong to a project or to a shared cost.** Hours written down for another project go there, the rest goes where the person belongs.
+
+**FINANCE-224. NGOs see other names.** Statement of activities, statement of financial position and statement of cash flows, "Left over" and not "Profit", "Own funds" and not "Owner". It follows what the business said it is at the start.
+
+**FINANCE-225. Income of a grant under another category is shown, not guessed.** If somebody writes the money of a donor under Sales, the page of the grant says so and names the right category.
+
+**FINANCE-226. The demo starts with the package Business.** A visitor who chooses NGO sees the grants and the names NGOs use. It is the same trading company: it runs a course for young electricians that a made-up donor pays.
+
+**FINANCE-227. A cost cannot be moved to the own money when there is not enough of it.** Otherwise somebody could say "it is for the grant", spend it, and change that afterwards. The Owner can allow it first. Cancelling income that never came is always possible, because the books have to be true. Then the first page and the checklist of the month say how much of the money of grants is missing.
+
+**FINANCE-228. Nothing changes in Corex Admin.** The package of a client is set with a command, as for hospitals and hotels. The prices are rows in the price list that you write there. The name on Corex's own invoices stays Financial Management until you say yes to the new name. To change it: one small migration in Admin.
+
+**FINANCE-229. No dark colors.** The plan said "only if time is left". The three sheet colors carry meaning and would all have to be chosen and tested again. Better after the first clients asked for it.
+
 ## What Claude always leaves to you
 
 - Spending money

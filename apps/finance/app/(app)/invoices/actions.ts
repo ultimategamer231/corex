@@ -208,6 +208,7 @@ export async function refundCustomer(_p: FormState, form: FormData): Promise<For
     async (d, { supabase, country }) => {
       const state = await spend(supabase, d.id, {
         what: "refund",
+        purpose_reason: d.purpose_reason,
         credit: d.credit,
         amount: amountIn("amount", d.amount, d.currency, country),
         method: d.method,

@@ -29,6 +29,8 @@ import {
   type ReportParams,
   type ReportRequest,
   readRequest,
+  reportHint,
+  reportName,
   type PlaceKind,
 } from "@/lib/report-request";
 import { showFor } from "@/lib/show";
@@ -55,9 +57,9 @@ export const heardAt = ({ file }: Desk, { timezone }: Lists) =>
   }).format(new Date(file?.heard ?? 0));
 
 /** How the server and this device ask for the same report. */
-const about = ({ book: { business } }: Books) => ({
+const about = ({ book: { business } }: Books, lists: Lists) => ({
   main_currency: business.currency,
-  kind: business.kind,
+  kind: lists.kind ?? business.kind,
   year_first_month: business.first_month,
   report_basis: business.basis,
 });
@@ -83,7 +85,7 @@ export function DeviceReport({
   account,
 }: Open & {
   url: URL;
-  kind: Exclude<ReportKind, "payroll" | "stock" | PlaceKind>;
+  kind: Exclude<ReportKind, "payroll" | "stock" | "grants" | PlaceKind>;
   /** Chosen by the address of the page. */
   account?: string;
 }) {
@@ -94,16 +96,16 @@ export function DeviceReport({
   return (
     <>
       <PageHeader
-        title={W.names[kind]}
+        title={reportName(kind, lists.kind ?? "")}
         back={{ href: "/reports", label: W.title }}
-        description={`${W.hints[kind]}. ${D.booksCopied(heardAt(desk, lists))}.`}
+        description={`${reportHint(kind, lists.kind ?? "")}. ${D.booksCopied(heardAt(desk, lists))}.`}
       />
       <Reading
         desk={desk}
         asked={path + JSON.stringify(query)}
         read={async (books) => {
           const { has, book } = books;
-          const business = about(books);
+          const business = about(books, lists);
           const request = readRequest(kind, query, desk.today(), business);
           const all = CHOICES[kind];
           const [sheet, yearEnd] = await Promise.all([
@@ -130,7 +132,7 @@ export function DeviceReport({
               <ReportTable
                 sheet={sheet}
                 show={show}
-                heading={W.names[kind]}
+                heading={reportName(kind, lists.kind ?? "")}
                 hrefFor={pageHref(path, choicesOf(request))}
                 page={pageFrom(query.page)}
                 day={CHOICES[kind].of === "day"}
@@ -213,7 +215,10 @@ function DeviceBehind({
     >
       {({ rows, name }) => (
         <>
-          <PageHeader title={name ?? W.behind} {...behindHead(report, request, lists.main, show)} />
+          <PageHeader
+            title={name ?? W.behind}
+            {...behindHead(report, request, { currency: lists.main, kind: lists.kind ?? "" }, show)}
+          />
           <BehindTable
             list={pageOf(rows, pageFrom(query.page))}
             sum={sumOf(rows)}

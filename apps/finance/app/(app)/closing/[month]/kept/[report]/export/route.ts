@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import type { NextRequest } from "next/server";
-import { getShow } from "@/lib/business";
+import { getBusiness, getShow } from "@/lib/business";
 import { monthFrom } from "@/lib/closing";
 import { keptReport } from "@/lib/closing-report";
 import { reportFile } from "@/lib/report/load";
@@ -14,7 +14,9 @@ export async function GET(
   const { supabase } = await requireRoles(READERS);
   const { month: asked, report: id } = await params;
   const month = monthFrom(asked);
-  const report = month ? await keptReport(supabase, month, id, await getShow()) : null;
+  const report = month
+    ? await keptReport(supabase, month, id, await getShow(), (await getBusiness()).kind)
+    : null;
   if (!report) notFound();
   return reportFile(
     supabase,

@@ -10,7 +10,7 @@ import { monthsBetween } from "./ledger";
 import type { Show } from "./show";
 import { dayBefore, monthEnd, yearStart } from "./report/period";
 import type { Source } from "./report/source";
-import { CHOICES, choicesOf, type ReportRequest } from "./report-request";
+import { CHOICES, choicesOf, reportName, type ReportRequest, resultWords } from "./report-request";
 import {
   type Column,
   fileName,
@@ -138,14 +138,17 @@ function aboutOf(
   };
 }
 
+/** The words of this kind of organization. */
+const sayFor = (kind: string) => (kind === "ngo" ? W.ngo : W);
+
 export const howOf = (c: Pick<Context, "request" | "business" | "show">) => aboutOf(c, true).how;
 
 export const base = (
   c: Pick<Context, "request" | "business">,
   about: Pick<Sheet, "when" | "how">,
 ) => ({
-  slug: fileName(W.names[c.request.kind]),
-  title: W.names[c.request.kind],
+  slug: fileName(reportName(c.request.kind, c.business.kind)),
+  title: reportName(c.request.kind, c.business.kind),
   ...about,
   currency: c.business.main_currency,
   foot: [] as Row[],
@@ -223,14 +226,14 @@ async function profit(c: Context): Promise<Sheet> {
   part("otherIncome", "income", ["other"]);
   part("running", "cost", ["running"]);
   part("otherCosts", "cost", ["other"]);
+  const say = sayFor(c.business.kind);
   const beforeTax: [number, number] = [...left];
   if (chart.some((a) => a.section === "profit_tax" && (now.has(a.id) || before.has(a.id)))) {
-    list.push(beside.row("sum", W.beforeTax, ...beforeTax));
+    list.push(beside.row("sum", say.beforeTax, ...beforeTax));
     part("profitTax", "cost", ["profit_tax"]);
   }
-  const names = c.business.kind === "ngo" ? W.ngo : W;
   if (list.length > 0)
-    list.push(beside.row("result", left[0] < 0 ? names.theLoss : names.theProfit, ...left));
+    list.push(beside.row("result", left[0] < 0 ? say.theLoss : say.theProfit, ...left));
   return {
     ...base(c, aboutOf(c, true)),
     columns,
@@ -251,6 +254,7 @@ async function profit(c: Context): Promise<Sheet> {
                     [W.why.salariesPaid, -difference.salaries_paid],
                   ] as [string, number][])
                 : []),
+              ...(difference.grants ? [[W.why.grants, difference.grants] as [string, number]] : []),
               ...(difference.spread ? [[W.why.spread, difference.spread] as [string, number]] : []),
               ...(difference.rates ? [[W.why.rates, -difference.rates] as [string, number]] : []),
               [W.why.paid, difference.paid + leftOut, true],
@@ -279,7 +283,7 @@ async function balance(c: Context): Promise<Sheet> {
   ]);
   const columns = beside.columns(W.accountName);
   const list: Row[] = [];
-  const ngo = business.kind === "ngo";
+  const say = sayFor(business.kind);
   const part = (type: string, sections: Section[], sign: 1 | -1) => {
     for (const section of sections) {
       const own = chart.filter(
@@ -326,7 +330,7 @@ async function balance(c: Context): Promise<Sheet> {
     list.push(beside.row("result", W.hasAll, ...has));
     const owes = part("liability", ["we_owe", "tax", "staff", "loans", "other"], -1);
     list.push(beside.row("result", W.owesAll, ...owes));
-    list.push(head(ngo ? W.ngoOwner : W.owner, columns));
+    list.push(head(say.owner, columns));
     const owner = part("equity", ["owner"], -1);
     // What was earned since the business year began is not booked to the owner before it ends.
     const earning = chart.filter((a) => a.type === "income" || a.type === "cost");
@@ -335,15 +339,15 @@ async function balance(c: Context): Promise<Sheet> {
     list.push(
       beside.row(
         "line",
-        W.profitOfYear(show.day(first(request.period))),
+        say.profitOfYear(show.day(first(request.period))),
         ...year,
         (p) =>
           `/reports/profit?period=own&from=${first(p)}&to=${p.to}&basis=billed${request.withoutYearEnd ? "&yearend=without" : ""}`,
       ),
     );
     const own = add(owner, year);
-    list.push(beside.row("sum", ngo ? W.ngoOwnerAll : W.ownerAll, ...own));
-    list.push(beside.row("result", W.bothAll, ...add(owes, own)));
+    list.push(beside.row("sum", say.ownerAll, ...own));
+    list.push(beside.row("result", say.bothAll, ...add(owes, own)));
   }
   return { ...base(c, aboutOf(c)), columns, rows: list };
 }
@@ -352,6 +356,7 @@ async function balance(c: Context): Promise<Sheet> {
 
 async function cash(c: Context): Promise<Sheet> {
   const { source, request, show, business } = c;
+  const ngo = business.kind === "ngo";
   const beside = new Beside(request, show, W.amount);
   const read = async (p: Period) => {
     const [flow, chart, balances] = await Promise.all([
@@ -409,14 +414,20 @@ async function cash(c: Context): Promise<Sheet> {
   for (const part of ["daily", "keep", "finance"] as const) {
     const { own, figure, sums } = of(part);
     if (own.length === 0) continue;
-    list.push(head(W.cashParts[part], columns));
+    list.push(head(ngo && part === "finance" ? W.ngo.cashFinance : W.cashParts[part], columns));
     for (const a of own)
       list.push(
         beside.row("line", names[a.key ?? ""] ?? a.name, figure(a, now), figure(a, before), (p) =>
           behind(request, a.id, p, part),
         ),
       );
-    list.push(beside.row("sum", W.cashSums[part], ...sums));
+    list.push(
+      beside.row(
+        "sum",
+        ngo && part === "finance" ? W.ngo.cashFinanceSum : W.cashSums[part],
+        ...sums,
+      ),
+    );
     add(sums);
   }
   const rates = of("rates");
@@ -470,7 +481,7 @@ async function months(c: Context): Promise<Sheet> {
       { label: W.month, kind: "text" },
       { label: W.income, kind: "money" },
       { label: W.costs, kind: "money" },
-      { label: W.profit, kind: "money" },
+      { label: resultWords(c.business.kind).good, kind: "money" },
     ],
     rows: [...all].map(([month, sums]) =>
       line(cells(`${show.shortMonth(`${month}-01`)} ${month.slice(0, 4)}`, sums), [link(month)]),
@@ -904,7 +915,7 @@ export async function accountStatement(
 export const entryLink = (entry: number | string | null) =>
   entry && (typeof entry === "string" || entry < WAITING_NO) ? `/journal/${entry}` : null;
 
-/** The report somebody asked for, or null when an account still has to be chosen. Not payroll and stock. */
+/** The report somebody asked for, or null when an account still has to be chosen. Not what only the server adds up. */
 export async function buildSheet(c: Context): Promise<Sheet | null> {
   const { request, source, show } = c;
   switch (request.kind) {
@@ -937,6 +948,7 @@ export async function buildSheet(c: Context): Promise<Sheet | null> {
         ? accountStatement(source, request.account, request.period, show)
         : null;
     case "payroll":
+    case "grants":
     case "stock":
     case "things":
     case "loans":

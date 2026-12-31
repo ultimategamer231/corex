@@ -41,6 +41,7 @@ export async function loadBillBasics(
       loadLabels(
         db,
         keep?.lines.flatMap((l) => [l.project_id, l.branch_id]),
+        { costs: true },
       ),
       db
         .from("bills")

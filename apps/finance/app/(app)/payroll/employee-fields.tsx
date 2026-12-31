@@ -21,6 +21,7 @@ export type EmployeeValues = {
   base_salary: string;
   payment_method: string;
   branch_id: string | null;
+  project_id: string | null;
   pay_by: string;
   month_hours: string | null;
   user_id: string | null;
@@ -28,6 +29,8 @@ export type EmployeeValues = {
 /** What the parts of this business add to the form (lib/employee-extras.ts). */
 export type EmployeeExtras = {
   branches: Choice[];
+  /** Projects, and costs that several of them pay together. */
+  projects: Choice[];
   /** Hours are written down here. */
   hours: boolean;
   /** Who signs in, for the Owner only. */
@@ -119,6 +122,14 @@ export function EmployeeFields({
           <Input defaultValue={e?.department ?? ""} />
         </FormField>
       )}
+      {extras.projects.length > 0 ? (
+        <FormField name="project_id" label={W.paidFor} hint={W.paidForHint}>
+          <Select defaultValue={e?.project_id ?? ""}>
+            <option value="">{words.labels.noProject}</option>
+            {options(extras.projects)}
+          </Select>
+        </FormField>
+      ) : null}
       {extras.hours ? (
         <>
           <FormField name="pay_by" label={W.payBy} required>

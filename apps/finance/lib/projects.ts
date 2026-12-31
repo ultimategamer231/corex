@@ -46,7 +46,7 @@ export async function loadProject(db: FinanceDb, id: string) {
   const project = await db
     .from("projects")
     .select(
-      "*, counterparties(name), branches(name), project_plans(income_minor, cost_minor, hour_currency, hour_price_minor)",
+      "*, counterparties(name), branches(name), grants(id, name), project_plans(income_minor, cost_minor, hour_currency, hour_price_minor)",
     )
     .eq("id", id)
     .maybeSingle()

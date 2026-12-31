@@ -2705,6 +2705,7 @@ export type Database = {
           pay_by: string;
           payment_method: string;
           position: string | null;
+          project_id: string | null;
           social_number: string | null;
           start_date: string;
           status: string;
@@ -2729,6 +2730,7 @@ export type Database = {
           pay_by?: string;
           payment_method?: string;
           position?: string | null;
+          project_id?: string | null;
           social_number?: string | null;
           start_date: string;
           status?: string;
@@ -2752,6 +2754,7 @@ export type Database = {
           pay_by?: string;
           payment_method?: string;
           position?: string | null;
+          project_id?: string | null;
           social_number?: string | null;
           start_date?: string;
           status?: string;
@@ -2772,6 +2775,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "currencies";
             referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "employees_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -3096,6 +3106,181 @@ export type Database = {
           uploaded_by?: string | null;
         };
         Relationships: [];
+      };
+      grant_lines: {
+        Row: {
+          accounts: string[];
+          amount_minor: number;
+          grant_id: string;
+          id: string;
+          line_no: number;
+          name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accounts?: string[];
+          amount_minor: number;
+          grant_id: string;
+          id?: string;
+          line_no: number;
+          name: string;
+        };
+        Update: {
+          accounts?: string[];
+          amount_minor?: number;
+          grant_id?: string;
+          id?: string;
+          line_no?: number;
+          name?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "grant_lines_grant_id_fkey";
+            columns: ["grant_id"];
+            isOneToOne: false;
+            referencedRelation: "grants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      grant_rates: {
+        Row: {
+          divides: boolean;
+          grant_id: string;
+          rate: number;
+          valid_from: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          divides?: boolean;
+          grant_id: string;
+          rate: number;
+          valid_from: string;
+        };
+        Update: {
+          divides?: boolean;
+          grant_id?: string;
+          rate?: number;
+          valid_from?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "grant_rates_grant_id_fkey";
+            columns: ["grant_id"];
+            isOneToOne: false;
+            referencedRelation: "grants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      grants: {
+        Row: {
+          account_id: string | null;
+          amount_minor: number | null;
+          code: string | null;
+          contact_id: string | null;
+          counts: string;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          ended_on: string | null;
+          ends_on: string | null;
+          id: string;
+          income_account_id: string;
+          kind: string;
+          name: string;
+          purpose: string | null;
+          reason: string | null;
+          report_on: string | null;
+          rest: string | null;
+          revision: number;
+          starts_on: string | null;
+          state: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id?: string | null;
+          amount_minor?: number | null;
+          code?: string | null;
+          contact_id?: string | null;
+          counts?: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency: string;
+          ended_on?: string | null;
+          ends_on?: string | null;
+          id: string;
+          income_account_id: string;
+          kind?: string;
+          name: string;
+          purpose?: string | null;
+          reason?: string | null;
+          report_on?: string | null;
+          rest?: string | null;
+          revision?: number;
+          starts_on?: string | null;
+          state?: string;
+        };
+        Update: {
+          account_id?: string | null;
+          amount_minor?: number | null;
+          code?: string | null;
+          contact_id?: string | null;
+          counts?: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          ended_on?: string | null;
+          ends_on?: string | null;
+          id?: string;
+          income_account_id?: string;
+          kind?: string;
+          name?: string;
+          purpose?: string | null;
+          reason?: string | null;
+          report_on?: string | null;
+          rest?: string | null;
+          revision?: number;
+          starts_on?: string | null;
+          state?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "grants_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "account_balances";
+            referencedColumns: ["account_id"];
+          },
+          {
+            foreignKeyName: "grants_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "grants_contact_id_fkey";
+            columns: ["contact_id"];
+            isOneToOne: false;
+            referencedRelation: "counterparties";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "grants_currency_fkey";
+            columns: ["currency"];
+            isOneToOne: false;
+            referencedRelation: "currencies";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "grants_income_account_id_fkey";
+            columns: ["income_account_id"];
+            isOneToOne: false;
+            referencedRelation: "chart_accounts";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       hand_entries: {
         Row: {
@@ -3593,6 +3778,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "journal_entries";
             referencedColumns: ["id", "entry_date"];
+          },
+          {
+            foreignKeyName: "journal_lines_grant_fkey";
+            columns: ["grant_id"];
+            isOneToOne: false;
+            referencedRelation: "grants";
+            referencedColumns: ["id"];
           },
           {
             foreignKeyName: "journal_lines_project_id_fkey";
@@ -4739,6 +4931,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "journal_entries";
             referencedColumns: ["id", "entry_date"];
+          },
+          {
+            foreignKeyName: "paid_lines_grant_fkey";
+            columns: ["grant_id"];
+            isOneToOne: false;
+            referencedRelation: "grants";
+            referencedColumns: ["id"];
           },
           {
             foreignKeyName: "paid_lines_project_id_fkey";
@@ -6226,6 +6425,46 @@ export type Database = {
           },
         ];
       };
+      project_shares: {
+        Row: {
+          line_no: number;
+          part_id: string | null;
+          project_id: string;
+          share: number;
+          valid_from: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          line_no: number;
+          part_id?: string | null;
+          project_id: string;
+          share: number;
+          valid_from: string;
+        };
+        Update: {
+          line_no?: number;
+          part_id?: string | null;
+          project_id?: string;
+          share?: number;
+          valid_from?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "project_shares_part_id_fkey";
+            columns: ["part_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "project_shares_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       projects: {
         Row: {
           branch_id: string | null;
@@ -6234,7 +6473,9 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           ends_on: string | null;
+          grant_id: string | null;
           id: string;
+          kind: string;
           name: string;
           note: string | null;
           starts_on: string | null;
@@ -6248,7 +6489,9 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           ends_on?: string | null;
+          grant_id?: string | null;
           id: string;
+          kind?: string;
           name: string;
           note?: string | null;
           starts_on?: string | null;
@@ -6261,7 +6504,9 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           ends_on?: string | null;
+          grant_id?: string | null;
           id?: string;
+          kind?: string;
           name?: string;
           note?: string | null;
           starts_on?: string | null;
@@ -6280,6 +6525,13 @@ export type Database = {
             columns: ["contact_id"];
             isOneToOne: false;
             referencedRelation: "counterparties";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "projects_grant_id_fkey";
+            columns: ["grant_id"];
+            isOneToOne: false;
+            referencedRelation: "grants";
             referencedColumns: ["id"];
           },
         ];
@@ -6358,6 +6610,51 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "currencies";
             referencedColumns: ["code"];
+          },
+        ];
+      };
+      purpose_uses: {
+        Row: {
+          back_at: string | null;
+          base_minor: number;
+          grant_id: string | null;
+          id: string;
+          made_at: string;
+          made_by: string | null;
+          made_name: string | null;
+          reason: string;
+          state: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          back_at?: string | null;
+          base_minor: number;
+          grant_id?: string | null;
+          id: string;
+          made_at?: string;
+          made_by?: string | null;
+          made_name?: string | null;
+          reason: string;
+          state?: string;
+        };
+        Update: {
+          back_at?: string | null;
+          base_minor?: number;
+          grant_id?: string | null;
+          id?: string;
+          made_at?: string;
+          made_by?: string | null;
+          made_name?: string | null;
+          reason?: string;
+          state?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "purpose_uses_grant_id_fkey";
+            columns: ["grant_id"];
+            isOneToOne: false;
+            referencedRelation: "grants";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -9618,6 +9915,10 @@ export type Database = {
       };
       after_booking: { Args: { p_entry_id: string }; Returns: undefined };
       after_count: { Args: { p_id: string }; Returns: Json };
+      allow_purpose: {
+        Args: { p_grant_id: string; p_id: string; p_minor: number; p_reason: string };
+        Returns: undefined;
+      };
       answer_device: { Args: { p_id: string; p_yes: boolean }; Returns: undefined };
       answer_hours: {
         Args: { p_ids: string[]; p_reason?: string; p_yes: boolean };
@@ -9642,6 +9943,7 @@ export type Database = {
       };
       attention_count: { Args: Record<PropertyKey, never>; Returns: number };
       audit_row_visible: { Args: { p_table_name: string }; Returns: boolean };
+      balance_grants: { Args: { p_entry_id: string }; Returns: undefined };
       balance_lines: {
         Args: { p_date: string };
         Returns: {
@@ -9724,6 +10026,7 @@ export type Database = {
           billed: number;
           bills_billed: number;
           bills_paid: number;
+          grants: number;
           invoices_billed: number;
           invoices_paid: number;
           paid: number;
@@ -9797,6 +10100,18 @@ export type Database = {
         Returns: undefined;
       };
       book_device_work_before: {
+        Args: {
+          d: Omit<
+            Database["finance"]["Tables"]["devices"]["Row"],
+            Database["finance"]["Tables"]["devices"]["ComputedFields"]
+          >;
+          p: Json;
+          p_id: string;
+          p_kind: string;
+        };
+        Returns: undefined;
+      };
+      book_device_work_before_grants: {
         Args: {
           d: Omit<
             Database["finance"]["Tables"]["devices"]["Row"],
@@ -9977,6 +10292,18 @@ export type Database = {
           type: string;
         }[];
       };
+      chart_template_before_grants: {
+        Args: { p_kind: string };
+        Returns: {
+          cash_flow: string;
+          code: string;
+          everyday: boolean;
+          key: string;
+          name: string;
+          section: string;
+          type: string;
+        }[];
+      };
       chart_template_before_things: {
         Args: { p_kind: string };
         Returns: {
@@ -10025,6 +10352,16 @@ export type Database = {
         }[];
       };
       closing_check_before: {
+        Args: { p_month: string };
+        Returns: {
+          about: Json;
+          id: string;
+          name: string;
+          state: string;
+          what: string;
+        }[];
+      };
+      closing_check_before_grants: {
         Args: { p_month: string };
         Returns: {
           about: Json;
@@ -10232,9 +10569,11 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      divide_lines: { Args: { p_day: string; p_lines: Json }; Returns: Json };
       divide_rounded: { Args: { p_denominator: number; p_numerator: number }; Returns: number };
       do_spend: { Args: { p: Json; p_id: string }; Returns: undefined };
       do_spend_before: { Args: { p: Json; p_id: string }; Returns: undefined };
+      do_spend_before_grants: { Args: { p: Json; p_id: string }; Returns: undefined };
       document_data: { Args: { p_id: string; p_kind: string; p_params?: Json }; Returns: Json };
       document_owner: { Args: { p_id: string }; Returns: Record<string, unknown> };
       document_parts: {
@@ -10248,6 +10587,27 @@ export type Database = {
           paid_base: number;
           tax_rate_id: string;
           was: number;
+        }[];
+      };
+      donor_money: {
+        Args: {
+          p_base: number;
+          p_currency: string;
+          p_day: string;
+          p_grant_id: string;
+          p_minor: number;
+        };
+        Returns: number;
+      };
+      donor_report: {
+        Args: { p_from: string; p_id: string; p_to: string };
+        Returns: {
+          before: number;
+          budget: number;
+          line_no: number;
+          name: string;
+          spent: number;
+          spent_base: number;
         }[];
       };
       drop_hours: { Args: { p_id: string }; Returns: undefined };
@@ -10271,6 +10631,7 @@ export type Database = {
       end_connection: { Args: { p_account_id: string }; Returns: undefined };
       end_order: { Args: { p_id: string; p_reason: string }; Returns: undefined };
       end_payment_connection: { Args: { p_account_id: string }; Returns: undefined };
+      end_purpose_use: { Args: { p_id: string }; Returns: undefined };
       end_spread: {
         Args: { p_id: string; p_reason: string; p_undo?: boolean };
         Returns: undefined;
@@ -10425,6 +10786,10 @@ export type Database = {
         Args: { p_date: string; p_id: string; p_included: boolean; p_lines: Json };
         Returns: undefined;
       };
+      finish_grant: {
+        Args: { p_id: string; p_reason?: string; p_rest?: string };
+        Returns: undefined;
+      };
       finish_matching: {
         Args: {
           p_account_id: string;
@@ -10460,6 +10825,7 @@ export type Database = {
       forget_message: { Args: { p_id: string }; Returns: undefined };
       free_series: { Args: Record<PropertyKey, never>; Returns: string };
       full_number: { Args: { p_number: number; p_prefix: string }; Returns: string };
+      give_grant_back: { Args: { p: Json; p_id: string }; Returns: string };
       give_money: {
         Args: {
           p_account_id: string;
@@ -10553,6 +10919,79 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      grant_accounts: { Args: Record<PropertyKey, never>; Returns: undefined };
+      grant_costs: {
+        Args: { p_from: string; p_id: string; p_to: string };
+        Returns: {
+          account_id: string;
+          base: number;
+          contact_id: string;
+          currency: string;
+          donor: number;
+          entry_date: string;
+          entry_id: string;
+          journal_line: number;
+          line_no: number;
+          minor: number;
+          project_id: string;
+        }[];
+      };
+      grant_due: { Args: { p_grant_id: string }; Returns: Record<string, unknown> };
+      grant_entries: {
+        Args: {
+          p_from: string;
+          p_id: string;
+          p_limit?: number;
+          p_line?: number;
+          p_skip?: number;
+          p_to: string;
+        };
+        Returns: {
+          account_id: string;
+          base: number;
+          contact: string;
+          currency: string;
+          donor: number;
+          entry_date: string;
+          entry_id: string;
+          entry_no: number;
+          files: number;
+          line_no: number;
+          memo: string;
+          minor: number;
+          source_id: string;
+          source_kind: string;
+          total: number;
+        }[];
+      };
+      grant_figures: {
+        Args: { p_ids: string[]; p_to?: string };
+        Returns: {
+          came: number;
+          came_base: number;
+          grant_id: string;
+          here_base: number;
+          other_base: number;
+          spent: number;
+          spent_base: number;
+        }[];
+      };
+      grant_money: { Args: { p_entry_id?: string; p_grant_id: string }; Returns: number };
+      grant_receipts: {
+        Args: { p_from: string; p_id: string; p_to: string };
+        Returns: {
+          base: number;
+          currency: string;
+          donor: number;
+          entry_date: string;
+          entry_id: string;
+          memo: string;
+          minor: number;
+          source_id: string;
+          source_kind: string;
+        }[];
+      };
+      grant_state: { Args: { p_grant_id: string }; Returns: Record<string, unknown> };
       hand_accounts: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -10565,6 +11004,7 @@ export type Database = {
       has_role: { Args: { roles: string[] }; Returns: boolean };
       history_area: { Args: { p_action: string; p_table: string }; Returns: string };
       history_area_before: { Args: { p_action: string; p_table: string }; Returns: string };
+      history_area_before_grants: { Args: { p_action: string; p_table: string }; Returns: string };
       history_area_before_loans: { Args: { p_action: string; p_table: string }; Returns: string };
       history_part: { Args: { p_row: Json; p_table: string }; Returns: Json };
       hold_account: {
@@ -10684,6 +11124,16 @@ export type Database = {
           >;
         };
         Returns: boolean;
+      };
+      in_donor_money: {
+        Args: {
+          p_base: number;
+          p_currency: string;
+          p_day: string;
+          p_grant_id: string;
+          p_minor: number;
+        };
+        Returns: number;
       };
       invoice_number: {
         Args: {
@@ -11393,6 +11843,36 @@ export type Database = {
           waiting_minutes: number;
         }[];
       };
+      project_is_used: { Args: { p_id: string }; Returns: boolean };
+      purpose_now: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          account_id: string;
+          allowed: number;
+          grant_id: string;
+          kept: number;
+          money: number;
+          name: string;
+        }[];
+      };
+      purpose_short: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          grant_id: string;
+          short: number;
+        }[];
+      };
+      purpose_state: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          account_id: string;
+          allowed: number;
+          grant_id: string;
+          kept: number;
+          money: number;
+          name: string;
+        }[];
+      };
       put_work_aside: { Args: { p_id: string; p_reason: string }; Returns: undefined };
       quote_to_invoice: { Args: { p_id: string; p_invoice_id: string }; Returns: string };
       rate_of_tax: {
@@ -11526,6 +12006,7 @@ export type Database = {
       remove_pay_detail: { Args: { p_id: string }; Returns: undefined };
       remove_payee_detail: { Args: { p_id: string }; Returns: undefined };
       rename_device: { Args: { p_id: string; p_name: string }; Returns: undefined };
+      reopen_grant: { Args: { p_id: string }; Returns: undefined };
       reopen_payroll_run: { Args: { p_reason: string; p_run_id: string }; Returns: undefined };
       repeating_worth: {
         Args: {
@@ -11536,6 +12017,7 @@ export type Database = {
         };
         Returns: number;
       };
+      report_handed_in: { Args: { p_id: string; p_next?: string }; Returns: undefined };
       require_billing_role: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_buying: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_feature: { Args: { p_id: string }; Returns: undefined };
@@ -11665,6 +12147,11 @@ export type Database = {
       save_document_look: { Args: { p: Json }; Returns: undefined };
       save_expected: { Args: { p: Json; p_id: string }; Returns: undefined };
       save_forecast_settings: { Args: { p_late_days: number; p_low: number }; Returns: undefined };
+      save_grant: { Args: { p: Json; p_id: string }; Returns: undefined };
+      save_grant_rate: {
+        Args: { p_divides: boolean; p_from: string; p_grant_id: string; p_rate: number };
+        Returns: undefined;
+      };
       save_hours: { Args: { p: Json; p_id: string }; Returns: undefined };
       save_item: {
         Args: {
@@ -11735,6 +12222,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      save_shared: { Args: { p: Json; p_id: string }; Returns: undefined };
       save_tax: {
         Args: {
           p_active?: boolean;
@@ -11787,6 +12275,7 @@ export type Database = {
       set_expense_limit: { Args: { p_minor: number }; Returns: undefined };
       set_feature: { Args: { p_id: string; p_on: boolean }; Returns: undefined };
       set_feature_before: { Args: { p_id: string; p_on: boolean }; Returns: undefined };
+      set_feature_before_grants: { Args: { p_id: string; p_on: boolean }; Returns: undefined };
       set_item_stock: {
         Args: { p_id: string; p_low?: number; p_tracked: boolean; p_unit?: string };
         Returns: undefined;
@@ -11799,6 +12288,10 @@ export type Database = {
         Returns: undefined;
       };
       set_place: {
+        Args: { p_branch_id: string; p_id: string; p_kind: string; p_project_id: string };
+        Returns: undefined;
+      };
+      set_place_before: {
         Args: { p_branch_id: string; p_id: string; p_kind: string; p_project_id: string };
         Returns: undefined;
       };
@@ -11822,6 +12315,10 @@ export type Database = {
       settle_conflict: { Args: { p_id: string; p_use: boolean }; Returns: undefined };
       settle_draft_version: { Args: { p_id: string }; Returns: undefined };
       settle_dues: { Args: { p_entry_id: string; p_uses: Json }; Returns: undefined };
+      settle_grant: {
+        Args: { p_id: string; p_memo: string; p_purpose: string };
+        Returns: undefined;
+      };
       settle_months: { Args: Record<PropertyKey, never>; Returns: number };
       settle_payment_run: {
         Args: {
@@ -11848,6 +12345,14 @@ export type Database = {
         Returns: undefined;
       };
       shared_words: { Args: { p_text: string; p_words: string }; Returns: number };
+      shares_on: {
+        Args: { p_day: string; p_project_id: string };
+        Returns: {
+          n: number;
+          part_id: string;
+          share: number;
+        }[];
+      };
       show_category: { Args: { p_id: string; p_shown: boolean }; Returns: undefined };
       show_payee_number: {
         Args: { p_employee_id: string; p_kind: string; p_number: string };
@@ -12199,6 +12704,7 @@ export type Database = {
       void_payment: { Args: { p_payment_id: string; p_reason: string }; Returns: string };
       waiting_work: { Args: Record<PropertyKey, never>; Returns: Json };
       waiting_work_before: { Args: Record<PropertyKey, never>; Returns: Json };
+      waiting_work_before_grants: { Args: Record<PropertyKey, never>; Returns: Json };
       waiting_work_before_loans: { Args: Record<PropertyKey, never>; Returns: Json };
       waive_loan: { Args: { p_day: string; p_id: string; p_reason: string }; Returns: undefined };
       work_device: { Args: Record<PropertyKey, never>; Returns: string };

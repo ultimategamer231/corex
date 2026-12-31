@@ -3,7 +3,7 @@
 import { rows, selectAll } from "@corex/product/queries";
 import { words } from "@/words";
 import { base, buildSheet, behind, type ReportContext, howOf } from "../reports";
-import { isPlaces, type PlaceKind } from "../report-request";
+import { isPlaces, type PlaceKind, reportName, resultWords } from "../report-request";
 import type { FinanceDb } from "../supabase";
 import { fileName, money, type Row, type Sheet } from "./sheet";
 import type { Source } from "./source";
@@ -17,7 +17,13 @@ export async function placesOf(db: FinanceDb, kind: PlaceKind): Promise<Place[]>
   if (kind === "projects")
     return (
       await selectAll((from, to) =>
-        db.from("projects").select("id, name").order("name").order("id").range(from, to),
+        db
+          .from("projects")
+          .select("id, name")
+          .eq("kind", "project")
+          .order("name")
+          .order("id")
+          .range(from, to),
       )
     ).map((p) => ({ ...p, parent: null }));
   const all = await selectAll((from, to) =>
@@ -106,7 +112,13 @@ export async function placesSheet(db: FinanceDb, c: ReportContext): Promise<Shee
       profitAndLoss: async (...asked) => withParts(await byPlace(db, kind, ...asked), place, all),
     };
     const sheet = await buildSheet({ ...c, source: own });
-    return sheet && { ...sheet, title: name, slug: fileName(`${W.names[kind]} ${name}`) };
+    return (
+      sheet && {
+        ...sheet,
+        title: name,
+        slug: fileName(`${reportName(kind, c.business.kind)} ${name}`),
+      }
+    );
   }
   const [places, chart] = await Promise.all([byPlace(db, kind, period, basis), source.chart()]);
   const income = new Set(chart.filter((a) => a.type === "income").map((a) => a.id));
@@ -151,7 +163,7 @@ export async function placesSheet(db: FinanceDb, c: ReportContext): Promise<Shee
       { label: kind === "projects" ? words.labels.project : words.labels.branch, kind: "text" },
       { label: W.income, kind: "money", wide: true },
       { label: W.costs, kind: "money", wide: true },
-      { label: W.profit, kind: "money" },
+      { label: resultWords(c.business.kind).good, kind: "money" },
     ],
     rows: list,
     foot:

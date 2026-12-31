@@ -12,6 +12,8 @@ export const ROLE_LABEL: Record<Role, string> = {
 
 /** Owner / Admin: settings, users, payroll approval and payment. */
 export const OWNER: readonly Role[] = ["owner", "admin"];
+/** What an Admin cannot do for the Owner: `require_owner()` in the database. */
+export const OWNER_ONLY: readonly Role[] = ["owner"];
 /** Owner, Admin or Accountant: everything except users and payroll approval. */
 export const MANAGER: readonly Role[] = ["owner", "admin", "accountant"];
 /** Everyone who reads the books: also an outside accountant, who changes nothing and has a last day. */

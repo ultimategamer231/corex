@@ -9,6 +9,7 @@ import { getBusiness } from "@/lib/business";
 import { amountIn, currencyOf, FieldError, fieldState } from "@/lib/entries";
 import { rateArgs, rateDivides, rateText } from "@/lib/rates";
 import { MANAGER } from "@/lib/roles";
+import { purposeReason } from "@/lib/schemas";
 import { afterSpending, spend } from "@/lib/spend";
 import { words } from "@/words";
 
@@ -99,6 +100,7 @@ export async function giveLoan(_p: FormState, form: FormData): Promise<FormState
         date: day,
         first_month: month,
         note: optionalText.pipe(z.string().max(300).nullable()),
+        purpose_reason: purposeReason,
         ...rate,
       }),
       revalidate,
@@ -114,6 +116,7 @@ export async function giveLoan(_p: FormState, form: FormData): Promise<FormState
         if (monthly > amount) throw new FieldError("monthly", E.monthly);
         const state = await spend(supabase, d.id, {
           what: "loan",
+          purpose_reason: d.purpose_reason,
           employee: d.employee,
           kind: d.kind,
           account: d.account_id,

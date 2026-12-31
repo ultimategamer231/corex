@@ -20,6 +20,7 @@ import { forInput, minorOf } from "@/lib/amounts";
 import { type KeptRule, keptPart } from "@/lib/kept-part";
 import { showFor } from "@/lib/show";
 import { words } from "@/words";
+import { PurposeField } from "@/components/money/purpose-field";
 import { MethodField } from "./method-field";
 
 const W = words.selling;
@@ -306,6 +307,7 @@ export function PayForm({
           ) : null}
           <FieldError name="keep" />
           {single ? null : <FieldError name="uses" />}
+          <PurposeField />
           <SubmitButton variant="accent" size="lg" className="mt-1 max-sm:w-full">
             {P.save}
           </SubmitButton>

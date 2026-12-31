@@ -6,6 +6,7 @@ import { z } from "zod";
 import { words } from "@/words";
 import { decimalOf, priceOf, typedAmount } from "./amounts";
 import { rateDivides, rateText } from "./rates";
+import { purposeReason } from "./schemas";
 
 const E = words.selling.errors;
 const B = words.buying.errors;
@@ -161,6 +162,7 @@ export const paymentSchema = z.object({
   tax: z.union([z.literal("").transform(() => undefined), z.uuid()]).optional(),
   fx_rate: rateText,
   fx_divides: rateDivides,
+  purpose_reason: purposeReason,
 });
 
 export const refundSchema = z.object({
@@ -174,6 +176,7 @@ export const refundSchema = z.object({
   reference: optionalText.pipe(z.string().max(120).nullable()),
   fx_rate: rateText,
   fx_divides: rateDivides,
+  purpose_reason: purposeReason,
 });
 
 /** How many of goods that are counted came back into stock. */

@@ -1,7 +1,7 @@
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Card } from "@/components/card";
 import { tryPackage } from "@/app/(app)/settings/package/actions";
-import type { PackageName } from "@/lib/parts";
+import type { PackageName } from "@/lib/demo";
 import { words } from "@/words";
 
 const W = words.package;

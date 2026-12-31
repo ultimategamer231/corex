@@ -243,6 +243,8 @@ export const payroll = {
   monthHoursHint:
     "Shares the salary over the projects they worked on. Empty: all of it stays with their branch.",
   branchHint: "Their pay counts for it.",
+  paidFor: "Their pay counts for",
+  paidForHint: "A project, or a shared cost. Hours they write down go first.",
   signsIn: "Signs in as",
   signsInHint: "This person writes down their own hours.",
   signsInNobody: "Nobody",

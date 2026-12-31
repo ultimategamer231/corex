@@ -16,6 +16,7 @@ import { Tick } from "@/components/closing/tick";
 import { PageHeader } from "@/components/page-head";
 import { State } from "@/components/state";
 import { getBusiness, getShow } from "@/lib/business";
+import { reportName } from "@/lib/report-request";
 import {
   figuresNow,
   type Kept,
@@ -80,10 +81,10 @@ export default async function MonthPage({ params, searchParams }: Props) {
         href={`/reports/profit?period=own&from=${from}&to=${last}&basis=billed`}
         className={LINK}
       >
-        {words.reports.names.profit}
+        {reportName("profit", business.kind)}
       </Link>
       <Link href={`/reports/balance?day=${last}`} className={LINK}>
-        {words.reports.names.balance}
+        {reportName("balance", business.kind)}
       </Link>
     </p>
   );
@@ -184,7 +185,7 @@ export default async function MonthPage({ params, searchParams }: Props) {
                 <h2 id="figures" className="mb-1.5 font-display text-[19px] font-bold">
                   {W.reports}
                 </h2>
-                <MonthFigures figures={kept} show={show} />
+                <MonthFigures figures={kept} show={show} kind={business.kind} />
               </Card>
             ) : null}
           </div>
@@ -208,7 +209,7 @@ export default async function MonthPage({ params, searchParams }: Props) {
       <h2 id="figures" className="mb-1.5 font-display text-[19px] font-bold">
         {over ? W.figures : W.figuresNow}
       </h2>
-      <MonthFigures figures={figures} show={show} />
+      <MonthFigures figures={figures} show={show} kind={business.kind} />
       {over ? (
         <div className="mt-2 flex flex-col gap-3 border-t border-border pt-3">
           <p className="text-[15px] text-muted">

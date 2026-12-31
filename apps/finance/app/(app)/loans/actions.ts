@@ -12,7 +12,7 @@ import { requirePart } from "@/lib/parts";
 import { MANAGER, READERS } from "@/lib/roles";
 import { saveAndOpen } from "@/lib/save-and-open";
 import { requireRoles } from "@/lib/session";
-import { afterSpending } from "@/lib/spend";
+import { afterSpending, spend } from "@/lib/spend";
 import type { FinanceDb } from "@/lib/supabase";
 import { words } from "@/words";
 
@@ -144,6 +144,7 @@ export async function payLoan(_p: FormState, form: FormData): Promise<FormState>
       if (interest === null) throw new FieldError("interest", E.interest);
       const p = {
         what: "loan_payment",
+        purpose_reason: d.purpose_reason,
         loan: d.loan,
         date: d.date,
         account: d.account,
@@ -154,14 +155,14 @@ export async function payLoan(_p: FormState, form: FormData): Promise<FormState>
         ...(from === loan.currency ? {} : { paid: amountIn("paid", d.paid, from, country) }),
         ...(d.fx_rate ? { rate: Number(d.fx_rate), divides: d.fx_divides } : {}),
       };
-      const state = mustAt(await supabase.rpc("spend", { p_id: d.id, p }), {
+      const state = await spend(supabase, d.id, p, {
         date: "date",
         amount: "amount",
         more_than_open: "amount",
         interest: "interest",
         paid: "paid",
       });
-      return afterSpending(d.id, state ?? "booked", `/loans/${d.loan}?done=paid`);
+      return afterSpending(d.id, state, `/loans/${d.loan}?done=paid`);
     },
     MANAGER,
   );

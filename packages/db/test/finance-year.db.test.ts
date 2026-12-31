@@ -442,6 +442,7 @@ describe("FIN-73 profit and loss", () => {
       salaries_billed: "86983",
       salaries_paid: "77783",
       spread: "0",
+      grants: "0",
     });
   });
 });

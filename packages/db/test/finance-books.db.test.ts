@@ -136,11 +136,20 @@ describe("FIN-15 any currency, FIN-16 the last cent", () => {
   });
 });
 
+/** A gift for one purpose, written straight into the table. */
+const grant = () =>
+  b.value(
+    `insert into {s}.grants (id, kind, name, currency, income_account_id)
+     select gen_random_uuid(), 'gift', gen_random_uuid()::text, 'USD', id from {s}.chart_accounts where key = 'sales'
+     returning id`,
+  );
+
 describe("FIN-09 both sides are equal", () => {
   it("books thousands of random documents, always equal and complete", async () => {
     const r = random(42);
     const keys = ["customers", "suppliers", "sales", "rounding", "other_costs", "tax_collected"];
-    const grants = [null, randomUUID(), randomUUID()];
+    await b.rows("select {s}.grant_accounts()");
+    const grants = [null, await grant(), await grant()];
     const accounts = await Promise.all(keys.map((k) => b.account(k)));
     const documents = Array.from({ length: 3_000 }, () => {
       const [currency, rate, divides] = r.pick([
@@ -186,12 +195,12 @@ describe("FIN-09 both sides are equal", () => {
            having sum(base_debit_minor) <> sum(base_credit_minor)) x`,
       ),
     ).toBe(0);
-    // Every amount of the documents is in the books.
+    // Every amount of the documents is in the books, beside what the grants add themselves.
     const total = documents.flat().reduce((sum, l) => sum + Number(l.debit ?? 0), 0);
     expect(
       Number(
         await b.value(
-          "select sum(debit_minor)::text from {s}.journal_lines l join {s}.journal_entries e on e.id = l.entry_id where e.source_kind = 'test' and l.entry_date between '2026-06-01' and '2026-06-28'",
+          "select sum(debit_minor)::text from {s}.journal_lines l join {s}.journal_entries e on e.id = l.entry_id where e.source_kind = 'test' and l.entry_date between '2026-06-01' and '2026-06-28' and l.document_id is null and not exists (select 1 from {s}.chart_accounts c where c.id = l.account_id and c.key = 'grants_between')",
         ),
       ),
     ).toBe(total);
@@ -252,7 +261,7 @@ describe("FIN-09 both sides are equal", () => {
   it("FIN-64 refuses an entry that is equal in total but not for one grant", async () => {
     const sales = await b.account("sales");
     const owed = await b.account("customers");
-    const [one, two] = [randomUUID(), randomUUID()];
+    const [one, two] = [await grant(), await grant()];
     await expect(
       write([
         { account: owed, debit: 1000, grant: one },

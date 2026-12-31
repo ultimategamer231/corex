@@ -274,7 +274,7 @@ export async function checkReports(b: Pick<Business, "rows">, from: string, to: 
 
   // Paid and billed differ by exactly what the report says.
   const [gap] = await b.rows(
-    `select billed - invoices_billed + bills_billed + salaries_billed + spread - rates
+    `select billed - invoices_billed + bills_billed + salaries_billed + spread - rates - grants
        + invoices_paid - bills_paid - salaries_paid - paid as gap
      from {s}.basis_difference($1::date, $2::date)`,
     [from, to],

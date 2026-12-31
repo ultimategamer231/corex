@@ -1,34 +1,25 @@
 // Which parts of the product this business has (docs/finance-plan.md, "The packages"). Corex sets
 // the package, the Owner hides what nobody uses, and the database checks both again (FIN-46).
 import { rows } from "@corex/product/queries";
-import { cookies } from "next/headers";
 import { cache } from "react";
 import { words } from "@/words";
 import { ActionError } from "./action";
-import { demoInstance } from "./demo";
+import { isPackage, type PackageName, PACKAGES, visitorPackage } from "./demo";
 import { getSession } from "./session";
 
-const PACKAGES = ["basic", "business", "ngo"] as const;
-export type PackageName = (typeof PACKAGES)[number];
 export type PartId = keyof typeof words.package.parts;
 export type Part = { id: PartId; from: PackageName; bought: boolean; enabled: boolean };
 
-/** What a visitor of the demo chose to look at. It changes their own screen and nothing else. */
-export const PACKAGE_COOKIE = "finance-package";
-const isPackage = (value: unknown): value is PackageName => PACKAGES.some((p) => p === value);
-
 export const getPackage = cache(async () => {
   const { supabase } = await getSession();
-  const demo = demoInstance() !== null;
-  const [bought, features, list, store] = await Promise.all([
+  const [bought, features, list, chosen] = await Promise.all([
     supabase.from("package").select("name").maybeSingle().then(rows),
     supabase.from("features").select("id, bought, enabled").order("id").limit(100).then(rows),
     supabase.rpc("feature_list").then(rows),
-    cookies(),
+    visitorPackage(),
   ]);
   const real = isPackage(bought?.name) ? bought.name : "business";
-  const chosen = demo ? store.get(PACKAGE_COOKIE)?.value : undefined;
-  const name = isPackage(chosen) ? chosen : real;
+  const name = chosen ?? real;
   const parts = list.flatMap(({ id, package: from }): Part[] => {
     const f = features.find((x) => x.id === id);
     if (!f || !isPackage(from) || !(id in words.package.parts)) return [];
@@ -46,6 +37,8 @@ export const partState = cache(async (id: PartId): Promise<PartState> => {
   const part = (await getPackage()).parts.find((p) => p.id === id);
   if (!part?.enabled) return "off";
   if (part.bought) return "on";
+  // The demo is one business for every package: a shop does not meet the grants of an NGO.
+  if (part.from === "ngo" && (await visitorPackage())) return "off";
   return (await hasRecords[id]()) ? "read" : "off";
 });
 const hasRecords: Record<PartId, () => Promise<boolean>> = {
@@ -91,6 +84,10 @@ const hasRecords: Record<PartId, () => Promise<boolean>> = {
   stock: async () => {
     const { supabase } = await getSession();
     return rows(await supabase.from("items").select("id").eq("tracked", true).limit(1)).length > 0;
+  },
+  grants: async () => {
+    const { supabase } = await getSession();
+    return rows(await supabase.from("grants").select("id").limit(1)).length > 0;
   },
   things: async () => {
     const { supabase } = await getSession();

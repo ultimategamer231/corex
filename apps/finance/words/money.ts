@@ -123,6 +123,8 @@ export const money = {
   keptNote: "This handed over tax that was kept back from suppliers.",
   loanNote: "This is an advance or a loan to one of your staff.",
   openLoan: "Open the advance",
+  grantBackNote: "This went back to a donor.",
+  openGrant: "Open the grant",
   borrowedNote: "This is a loan. Take the loan itself back if it was a mistake.",
   loanPaid: "Loan and interest",
   openBorrowed: "Open the loan",

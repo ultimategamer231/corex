@@ -9,6 +9,7 @@ import { ActionForm, FormField, SubmitButton } from "@/components/action-form";
 import { CARD } from "@/components/card";
 import { AmountField, type MoneyPlace, PlaceOptions, RateInput } from "@/components/money/fields";
 import { words } from "@/words";
+import { PurposeField } from "@/components/money/purpose-field";
 import { MethodField } from "./method-field";
 
 const W = words.selling;
@@ -69,6 +70,7 @@ export function RefundForm({
           <Input maxLength={120} autoComplete="off" />
         </FormField>
         <RateInput main={main} currency={currency} />
+        <PurposeField />
       </div>
       <div className="mt-5">
         <SubmitButton variant="accent" size="lg" className="max-sm:w-full">

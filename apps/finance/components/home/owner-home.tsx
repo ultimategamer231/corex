@@ -6,6 +6,7 @@ import { Card, CardHead } from "@/components/card";
 import { Table, Td, Th } from "@/components/table";
 import { loadAccounts } from "@/lib/finance";
 import { type Business, getShow } from "@/lib/business";
+import { resultWords } from "@/lib/report-request";
 import { loadOwnerHome, loadWaitingWork } from "@/lib/home";
 import { profitBy } from "@/lib/report/profit";
 import { hasAnyRole, OWNER } from "@/lib/roles";
@@ -156,7 +157,10 @@ export async function OwnerHomePage({
               {lines.length > 0 ? (
                 <div className="border-t border-border pt-4">
                   <p className="flex flex-wrap items-baseline gap-x-2.5">
-                    {profit < 0 ? W.loss(show.monthName(month)) : W.profit(show.monthName(month))}
+                    {W.resultIn(
+                      resultWords(business.kind)[profit < 0 ? "bad" : "good"],
+                      show.monthName(month),
+                    )}
                     <span className="font-display text-[22px] font-bold">
                       {show.money(Math.abs(profit), currency)}
                     </span>

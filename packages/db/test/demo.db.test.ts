@@ -529,7 +529,7 @@ describe("finance demo seed", () => {
     await resetDemo(sql, admin, "finance", { exposeLocally: true });
     expect(await count(`${f}.accounts`)).toBe(3);
     expect(await count(`(select distinct currency from ${f}.accounts) c`)).toBe(2);
-    expect(await count(`${f}.counterparties`)).toBe(27);
+    expect(await count(`${f}.counterparties`)).toBe(30);
     expect(await count(`${f}.sales_invoices`)).toBe(63);
     expect(await count(`${f}.quotes`)).toBe(5);
     expect(await count(`${f}.credit_notes`)).toBe(1);
@@ -564,7 +564,7 @@ describe("finance demo seed", () => {
            join ${f}.chart_accounts c on c.id = l.account_id where c.key = 'suppliers') as same`,
     );
     expect(owe?.same).toBe(true);
-    expect(await count(`${f}.bills`)).toBe(27);
+    expect(await count(`${f}.bills`)).toBe(29);
     // One large expense waits for the Owner, one tax is still to hand over, half the insurance has counted.
     expect(await count(`${f}.expense_requests where state = 'waiting'`)).toBe(1);
     expect(await count(`${f}.kept_tax_months where open_minor > 0`)).toBeGreaterThan(0);
@@ -584,6 +584,22 @@ describe("finance demo seed", () => {
     expect(await count(`${f}.things where state = 'running'`)).toBe(2);
     expect(await count(`${f}.things where state = 'sold'`)).toBe(1);
     expect(await count(`${f}.loans where state = 'running'`)).toBe(2);
+    // A grant and a gift for one purpose, both with money left; a rent that is divided; both sides
+    // are equal for each grant too.
+    expect(await count(`${f}.grants where state = 'open'`)).toBe(2);
+    expect(
+      await count(`${f}.grant_figures(array(select id from ${f}.grants)) where here_base > 0`),
+    ).toBe(2);
+    expect(
+      await count(`${f}.grant_figures(array(select id from ${f}.grants)) where other_base <> 0`),
+    ).toBe(0);
+    expect(await count(`${f}.projects where kind = 'shared'`)).toBe(1);
+    expect(
+      await count(
+        `(select 1 from ${f}.journal_lines group by entry_id, grant_id
+          having sum(base_debit_minor) <> sum(base_credit_minor)) x`,
+      ),
+    ).toBe(0);
     // A connected shop: yesterday waits for an account, everything before is booked.
     expect(await count(`${f}.day_totals where status = 'booked'`)).toBeGreaterThan(15);
     expect(await count(`${f}.day_totals where status = 'waiting' and waits_for = 'accounts'`)).toBe(

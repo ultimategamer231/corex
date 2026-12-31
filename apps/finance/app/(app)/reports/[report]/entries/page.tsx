@@ -31,7 +31,7 @@ export default async function BehindPage({ params, searchParams }: Props) {
   if (!isReport(report) || !asked) notFound();
   const [found, name] = await Promise.all([
     entriesBehind(supabase, report, asked, pageFrom(query.page)),
-    nameBehind(supabase, report, asked),
+    nameBehind(supabase, report, asked, business.kind),
   ]);
   if (!found) notFound();
   const { list, total, page, sum } = found;
@@ -39,7 +39,10 @@ export default async function BehindPage({ params, searchParams }: Props) {
   const choices = { ...query, page: undefined };
   return (
     <>
-      <PageHeader title={name ?? W.behind} {...behindHead(report, asked, currency, show)} />
+      <PageHeader
+        title={name ?? W.behind}
+        {...behindHead(report, asked, { currency, kind: business.kind }, show)}
+      />
       <BehindTable
         list={list.map((e) => ({
           key: e.entry_id,

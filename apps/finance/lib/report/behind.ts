@@ -1,7 +1,7 @@
 // The entries that make one figure of a report (FIN-30), a page at a time from the database.
 import { rows } from "@corex/product/queries";
 import { readPage } from "../read-page";
-import { isPlaces, type ReportKind } from "../report-request";
+import { isPlaces, type ReportKind, resultWords } from "../report-request";
 import { type BehindRequest, OPENS } from "./behind-request";
 import type { FinanceDb } from "../supabase";
 import { NO_PLACE, placeName } from "./places";
@@ -63,13 +63,14 @@ export async function nameBehind(
   db: FinanceDb,
   kind: ReportKind,
   { id, place }: Pick<BehindRequest, "id" | "place">,
+  organization: string,
 ): Promise<string | null> {
   if (isPlaces(kind)) {
     const [name, account] = await Promise.all([
       placeName(db, kind, place ?? NO_PLACE),
       id
         ? db.from("chart_accounts").select("name").eq("id", id).maybeSingle().then(rows)
-        : { name: W.profit },
+        : { name: resultWords(organization).good },
     ]);
     return name && account && `${name}: ${account.name}`;
   }

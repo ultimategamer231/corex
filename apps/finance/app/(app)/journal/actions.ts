@@ -6,7 +6,7 @@ import { must, runAction, uuid } from "@/lib/action";
 import { FieldError } from "@/lib/entries";
 import { getBusiness } from "@/lib/business";
 import { handWork } from "@/lib/hand-entry";
-import { MANAGER, type Role } from "@/lib/roles";
+import { MANAGER, OWNER_ONLY } from "@/lib/roles";
 import { saveAndOpen } from "@/lib/save-and-open";
 import { words } from "@/words";
 
@@ -63,7 +63,6 @@ export async function writeEntry(_p: FormState, formData: FormData): Promise<For
   );
 }
 
-const OWNER_ONLY: readonly Role[] = ["owner"];
 const reason = z
   .string({ error: words.closing.errors.reason })
   .trim()

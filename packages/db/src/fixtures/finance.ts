@@ -76,6 +76,8 @@ export async function seedFinanceFixture(
   await sql.unsafe(
     `select ${s}.start_books('shop', 'LR', 'USD', 'Africa/Monrovia', 1, date_trunc('year', current_date - 400)::date)`,
   );
+  // Every part of the product, also the one for NGOs.
+  await sql.unsafe(`select ${s}.set_package('ngo')`);
   // The browser tests use a new device each time.
   await sql.unsafe(`update ${s}.device_rules set most = 500`);
   await sql.unsafe(

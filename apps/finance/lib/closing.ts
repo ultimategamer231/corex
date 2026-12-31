@@ -4,6 +4,7 @@ import { cache } from "react";
 import { rows, selectAll } from "@corex/product/queries";
 import { words } from "@/words";
 import { localDay } from "./bank/data";
+import { getBusiness } from "./business";
 import type { State } from "@/components/state";
 import type { ComponentProps } from "react";
 import { getSettings } from "./org";
@@ -195,6 +196,14 @@ export async function checkOf(f: Found, month: string, show: Show): Promise<Chec
         return [C.unbilled, C.unbilledOpen(n), "/stock/deliveries"];
       case "loans":
         return [C.loans, C.loansOpen(n), "/loans"];
+      case "purpose":
+        return [
+          C.purpose,
+          Number(about.short) > 0
+            ? C.purposeShort(show.money(Number(about.short), (await getBusiness()).main_currency))
+            : C.purposeOpen(n),
+          "/grants/money",
+        ];
       case "things":
         return [C.things, C.thingsOpen(n), "/owned"];
       case "values": {

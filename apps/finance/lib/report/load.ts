@@ -12,6 +12,7 @@ import { getSettings, letterhead } from "../org";
 import { PAPER_FONTS } from "../paper-fonts";
 import type { FinanceDb } from "../supabase";
 import { buildSheet } from "../reports";
+import { grantsSheet } from "./grants";
 import { payrollSheet } from "./payroll";
 import { placesSheet } from "./places";
 import { stockSheet } from "./stock";
@@ -32,13 +33,15 @@ export async function loadReport(db: FinanceDb, kind: ReportKind, params: Report
       ? await payrollSheet(db, about)
       : kind === "stock"
         ? await stockSheet(db, about)
-        : kind === "things"
-          ? await thingsSheet(db, about)
-          : kind === "loans"
-            ? await loansSheet(db, about)
-            : isPlaces(kind)
-              ? await placesSheet(db, { source: serverSource(db), ...about })
-              : await buildSheet({ source: serverSource(db), ...about });
+        : kind === "grants"
+          ? await grantsSheet(db, about)
+          : kind === "things"
+            ? await thingsSheet(db, about)
+            : kind === "loans"
+              ? await loansSheet(db, about)
+              : isPlaces(kind)
+                ? await placesSheet(db, { source: serverSource(db), ...about })
+                : await buildSheet({ source: serverSource(db), ...about });
   return { ...about, sheet };
 }
 

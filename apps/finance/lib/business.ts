@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { rows } from "@corex/product/queries";
+import { visitorPackage } from "./demo";
 import type { KnownRate } from "./rates";
 import { getSession } from "./session";
 import { type Show, showFor } from "./show";
@@ -18,11 +19,16 @@ export type Business = {
 /** The business, or null until the owner has answered the first questions (/start). */
 export const findBusiness = cache(async (): Promise<Business | null> => {
   const { supabase } = await getSession();
-  return (await supabase
-    .from("business")
-    .select("kind, country, main_currency, year_first_month, books_start, report_basis")
-    .maybeSingle()
-    .then(rows)) as Business | null;
+  const [business, visitor] = await Promise.all([
+    supabase
+      .from("business")
+      .select("kind, country, main_currency, year_first_month, books_start, report_basis")
+      .maybeSingle()
+      .then(rows) as Promise<Business | null>,
+    visitorPackage(),
+  ]);
+  // Who looks at the package for NGOs sees the words an NGO uses.
+  return business && visitor === "ngo" ? { ...business, kind: "ngo" } : business;
 });
 
 export async function getBusiness(): Promise<Business> {

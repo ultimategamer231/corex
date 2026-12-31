@@ -64,7 +64,7 @@ const EMPTY: [rule: RegExp, string][] = [
     /can_read_books/,
     "bank_columns connections device_entries devices field_conflicts payment_connections",
   ],
-  [/can_read_books/, "month_openings month_requests moved_figures place_changes"],
+  [/can_read_books/, "month_openings month_requests moved_figures place_changes purpose_uses"],
   [/can_read_books/, "starting_balances tax_due_rules"],
   [/may_read_sales/, "document_links paid_messages refunds tax_office_marks"],
   [/may_read_bills/, "bill_files supplier_refunds"],

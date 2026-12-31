@@ -72,6 +72,18 @@ Use the demo, or a client's system before the first entry. Say yes or no, and wr
 - [ ] Value is lost in equal parts each month, from the month it was bought. Does the tax office want another way?
 - [ ] Interest counts on the day it is paid. Is that enough, or must open interest be booked at the end of the year?
 
+## NGOs
+
+Only for the package NGO.
+
+- [ ] A grant counts as income as it is spent. What came and is not spent stands as "Grants received for later". Is that right here, or does it count when the money comes? It can be chosen for each grant, before the first entry.
+- [ ] Equipment that a grant pays is a cost at once. Do the donors and the law here want that?
+- [ ] Open a grant and its report for the donor. Compare one budget line with the entries behind it, and one receipt with its entry.
+- [ ] The report uses the exchange rate that was agreed with the donor, from the day it begins. Does the contract say the same?
+- [ ] Divide one rent over two grants and the own money. The parts make the whole amount to the cent. Is this way of dividing written down and agreed with the donors?
+- [ ] Open Grants, Money with a purpose. Is the money of each grant right, and is there enough for all of them together?
+- [ ] The names of the reports, such as "Statement of activities", are the ones used here.
+
 ## Liberia
 
 What was found on 30 December 2026. None of it is certain enough to file with.

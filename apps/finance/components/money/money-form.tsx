@@ -16,6 +16,7 @@ import type { Labels } from "@/components/labels/fields";
 import { type Choice } from "./options";
 import { type Part, Parts } from "./parts";
 import { Photos } from "./photos";
+import { PurposeField } from "@/components/money/purpose-field";
 import { useReset } from "./use-reset";
 
 const W = words.money;
@@ -154,6 +155,7 @@ export function MoneyForm({
               <Input maxLength={500} autoComplete="off" />
             </FormField>
           ) : null}
+          <PurposeField />
           <div className="sm:col-span-2">
             <SubmitButton variant="accent" size="lg" className="max-sm:w-full">
               {corrects

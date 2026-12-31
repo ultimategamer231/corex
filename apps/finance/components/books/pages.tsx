@@ -2,6 +2,7 @@
 
 import { Button, buttonVariants } from "@corex/ui/components/button";
 import { Label } from "@corex/ui/components/label";
+import { withoutShared } from "@/components/labels/fields";
 import { Select } from "@corex/ui/components/select";
 import { Landmark } from "lucide-react";
 import Link from "next/link";
@@ -24,7 +25,7 @@ import { piecesOf } from "@/lib/bank/cash";
 import type { Lists } from "@/lib/books/lists";
 import type { WorkKind } from "@/lib/books/work";
 import { newBill, newSale } from "@/lib/form-starts";
-import { isPlaces, isReport } from "@/lib/report-request";
+import { isPlaces, isReport, reportName } from "@/lib/report-request";
 import { hasAnyRole, MANAGER } from "@/lib/roles";
 import { showFor } from "@/lib/show";
 import { words } from "@/words";
@@ -136,7 +137,7 @@ export function pageAt({ url, id, desk, lists }: PageProps): DeskPage {
           <HoursForm
             id={id}
             people={lists.hours.people}
-            projects={lists.labels?.projects ?? []}
+            projects={withoutShared(lists.labels ?? NO_LABELS).projects}
             today={desk.today()}
             start={{
               employee: "",
@@ -199,7 +200,9 @@ export function pageAt({ url, id, desk, lists }: PageProps): DeskPage {
           <>
             <PageHeader title={R.title} description={R.about} />
             <ReportsList
+              kind={lists.kind ?? ""}
               hide={[
+                "grants",
                 ...(lists.labels?.projects.length ? [] : (["projects"] as const)),
                 ...(lists.labels?.branches.length ? [] : (["branches"] as const)),
                 ...(lists.items.some((i) => i.tracked) ? [] : (["stock"] as const)),
@@ -209,13 +212,19 @@ export function pageAt({ url, id, desk, lists }: PageProps): DeskPage {
         ),
       };
     const [report = "", entries] = /^\/reports\/([a-z]+)(\/entries)?$/.exec(path)?.slice(1) ?? [];
-    if (isReport(report) && report !== "payroll" && report !== "stock" && !isPlaces(report)) {
+    if (
+      isReport(report) &&
+      report !== "payroll" &&
+      report !== "stock" &&
+      report !== "grants" &&
+      !isPlaces(report)
+    ) {
       const body = entries ? (
         behindAt({ ...props, report })
       ) : (
         <DeviceReport {...props} kind={report} />
       );
-      if (body) return { title: R.names[report], body };
+      if (body) return { title: reportName(report, lists.kind ?? ""), body };
     }
     if (path === "/journal")
       return { title: words.books.journal, body: <DeviceJournal {...props} /> };
@@ -325,7 +334,9 @@ function Money({ desk, lists, url, id, kind }: PageProps & { kind: "in" | "out" 
         places={places}
         categories={kind === "in" ? lists.earned : lists.spent}
         taxes={lists.taxes.filter((t) => t.active)}
-        labels={lists.labels ?? NO_LABELS}
+        labels={
+          kind === "in" ? withoutShared(lists.labels ?? NO_LABELS) : (lists.labels ?? NO_LABELS)
+        }
         people={people(lists, kind === "in" ? "vendor" : "customer")}
         main={lists.main}
         country={lists.country}
@@ -358,7 +369,7 @@ function Sale({ desk, lists, url, id, kind }: PageProps & { kind: "invoice" | "q
     main,
     country,
     rounding: selling.settings.tax_rounding,
-    labels: lists.labels ?? NO_LABELS,
+    labels: withoutShared(lists.labels ?? NO_LABELS),
   };
   const basics = { today: desk.today(), selling: selling.settings, form };
   return (

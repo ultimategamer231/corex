@@ -7,7 +7,7 @@ import { ActionError, dbMessage, must, runAction, uuid } from "@/lib/action";
 import { FieldError, fieldState } from "@/lib/entries";
 import { loadClosingWork, monthHref } from "@/lib/closing";
 import { passwordKey } from "@/lib/password";
-import { MANAGER, type Role } from "@/lib/roles";
+import { MANAGER, OWNER_ONLY } from "@/lib/roles";
 import { words } from "@/words";
 
 const W = words.closing;
@@ -16,7 +16,6 @@ const month = z.iso.date({ error: E.month }).regex(/-01$/, E.month);
 const reason = z.string({ error: E.reason }).trim().min(1, E.reason).max(500);
 const password = z.string().max(200).default("");
 /** What only the Owner does; the database checks it again. */
-const OWNER_ONLY: readonly Role[] = ["owner"];
 
 /** What is wrong with one field is said beside it. */
 async function beside(work: () => Promise<string>): Promise<string | FormState> {

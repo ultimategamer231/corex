@@ -41,6 +41,7 @@ const employeeSchema = z.object({
   payment_method: z.enum(["cash", "bank", "mobile_money"], { error: E.method }),
   // Asked only when the business has these parts; what was not asked stays as it is.
   branch_id: choice,
+  project_id: choice,
   pay_by: z.enum(["month", "hour"]).optional(),
   month_hours: z.string().trim().max(6).optional(),
   user_id: choice,

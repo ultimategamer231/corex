@@ -4,8 +4,7 @@ import type { FormState } from "@corex/product/form-state";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { must, runAction } from "@/lib/action";
-import { demoInstance } from "@/lib/demo";
-import { PACKAGE_COOKIE } from "@/lib/parts";
+import { demoInstance, PACKAGE_COOKIE } from "@/lib/demo";
 import { OWNER } from "@/lib/roles";
 import { words } from "@/words";
 

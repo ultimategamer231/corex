@@ -175,6 +175,7 @@ export async function paySupplier(_p: FormState, form: FormData): Promise<FormSt
       const kept = d.tax ? await keptOf(supabase, d.tax, uses) : 0;
       const state = await spend(supabase, d.id, {
         what: "supplier",
+        purpose_reason: d.purpose_reason,
         contact: d.customer,
         amount: d.other ? amount : amount - kept,
         method: d.method,

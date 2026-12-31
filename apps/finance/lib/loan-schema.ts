@@ -4,6 +4,7 @@ import { z } from "zod";
 import { words } from "@/words";
 import { decimalOf, minorOf, typedAmount } from "./amounts";
 import { rateDivides, rateText } from "./rates";
+import { purposeReason } from "./schemas";
 import { day } from "./sale-schema";
 
 const E = words.loans.errors;
@@ -76,6 +77,7 @@ export const paySchema = z.object({
   reference: text(80),
   fx_rate: rateText,
   fx_divides: rateDivides,
+  purpose_reason: purposeReason,
 });
 
 /** What the plan is made of, while somebody types; null as long as something is missing. */

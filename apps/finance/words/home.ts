@@ -31,8 +31,8 @@ export const home = {
   inOutNone: "Your first months will show here.",
   asTable: "Show the figures",
   month: "Month",
-  profit: (month: string) => `Profit in ${month}`,
-  loss: (month: string) => `Loss in ${month}`,
+  /** "Profit in November" */
+  resultIn: (result: string, month: string) => `${result} in ${month}`,
   more: (amount: string, month: string) => `${amount} more than in ${month}.`,
   less: (amount: string, month: string) => `${amount} less than in ${month}.`,
   same: (month: string) => `The same as in ${month}.`,
@@ -114,6 +114,14 @@ export const home = {
   soonLoans: (n: number) =>
     n === 1 ? "1 loan payment in the next 7 days" : `${n} loan payments in the next 7 days`,
   loansAbout: (amount: string) => `${amount} together.`,
+  grantsShort: (amount: string) => `${amount} of the money of grants is missing`,
+  grantsShortAbout: "It was used for something else, and nobody allowed it.",
+  grantReports: (n: number) =>
+    n === 1 ? "1 report for a donor is due" : `${n} reports for donors are due`,
+  grantReportsAbout: "The figures are ready. Look at them, and send them to the donor.",
+  grantsEnding: (n: number) =>
+    n === 1 ? "1 grant ends in the next 30 days" : `${n} grants end in the next 30 days`,
+  grantsEndingAbout: "See what is still left to spend.",
   remind: (n: number) => (n === 1 ? "1 customer to remind" : `${n} customers to remind`),
   remindAbout: "The reminder is written already. You only send it.",
   failed: (n: number) => (n === 1 ? "1 email did not go out" : `${n} emails did not go out`),

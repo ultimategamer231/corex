@@ -11,6 +11,7 @@ import {
   CHOICES,
   isReport,
   placeOf,
+  reportName,
   type ReportKind,
   type ReportParams,
 } from "../report-request";
@@ -61,7 +62,7 @@ export function readBehind(report: string, query: ReportParams): BehindRequest |
 export function behindHead(
   report: ReportKind,
   { id, period: { from, to }, basis, part, place }: BehindRequest,
-  currency: string,
+  { currency, kind }: { currency: string; kind: string },
   show: Show,
 ) {
   const { of, basis: hasBasis } = CHOICES[report];
@@ -80,7 +81,7 @@ export function behindHead(
               // What a whole project came to stands in the list of all of them.
               place: id ? place : undefined,
             })(1),
-      label: W.names[report],
+      label: reportName(report, kind),
     },
     description: [
       of === "day" ? W.on(show.day(to)) : W.between(show.day(from), show.day(to)),

@@ -10,6 +10,7 @@ import { starting } from "./starting";
 import { app, buttons, lists, noPage, offlinePage, status } from "./common";
 import { days } from "./days";
 import { device } from "./device";
+import { grants, shared } from "./grants";
 import { guest } from "./guest";
 import { history } from "./history";
 import { home } from "./home";
@@ -51,6 +52,7 @@ const english = {
   days,
   device,
   forecast,
+  grants,
   guest,
   history,
   home,
@@ -71,6 +73,7 @@ const english = {
   repeating,
   selling,
   setup,
+  shared,
   start,
   stock,
   things,

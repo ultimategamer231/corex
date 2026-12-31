@@ -91,6 +91,7 @@ export async function saveEntry(
     return spend(db, d.id, {
       ...entry,
       what: "money",
+      purpose_reason: d.purpose_reason,
       ...(corrects ? { replaces: corrects.oldId, reason: corrects.reason } : {}),
     });
   if (corrects)
@@ -138,6 +139,7 @@ export async function saveMove(
   const fee = d.fee ? amountIn("fee", d.fee, currency, country) : undefined;
   return spend(db, d.id, {
     what: "transfer",
+    purpose_reason: d.purpose_reason,
     date: d.date,
     account: d.account_id,
     to_account: d.to_account_id,

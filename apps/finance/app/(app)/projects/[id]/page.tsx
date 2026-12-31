@@ -4,6 +4,7 @@ import { buttonVariants } from "@corex/ui/components/button";
 import { cn } from "@corex/ui/lib/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { finishProject } from "@/app/(app)/projects/actions";
 import { ConfirmAction } from "@/components/action-form";
 import { CARD, CardHead } from "@/components/card";
@@ -17,6 +18,7 @@ import { OnePress, SideCard } from "@/components/selling/side";
 import { State } from "@/components/state";
 import { TableScroll } from "@/components/table";
 import { getBusiness, getShow } from "@/lib/business";
+import { resultWords } from "@/lib/report-request";
 import { timeText } from "@/lib/hours";
 import { hoursAccess } from "@/lib/hours-access";
 import { loadHours } from "@/lib/hours-data";
@@ -24,6 +26,7 @@ import { documentOf } from "@/lib/journal-entry";
 import { getSettings } from "@/lib/org";
 import { pageFrom } from "@/lib/pages";
 import { requirePartPage } from "@/lib/part-page";
+import { partState } from "@/lib/parts";
 import { ALWAYS, loadProject, NO_FIGURES, projectFigures } from "@/lib/projects";
 import { pageHref, readPage } from "@/lib/read-page";
 import type { Basis } from "@/lib/report-request";
@@ -50,9 +53,11 @@ export default async function ProjectPage({ params, searchParams }: Props) {
   ]);
   const today = todayIso(settings.timezone);
   const project = await loadProject(supabase, id);
+  if (project.kind === "shared") redirect(`/projects/shared/${id}`);
   const basis = business.report_basis as Basis;
   const main = business.main_currency;
   const access = await hoursAccess(supabase, member.roles);
+  const grants = (await partState("grants")) !== "off";
   const [figures, entries, hours] = await Promise.all([
     projectFigures(supabase, [id], basis),
     readPage(pageFrom(query.page), (from, to) =>
@@ -82,7 +87,7 @@ export default async function ProjectPage({ params, searchParams }: Props) {
     { label: W.income, value: f.income, plan: plan?.income_minor ?? null },
     { label: W.costs, value: f.cost, plan: plan?.cost_minor ?? null },
     {
-      label: W.result,
+      label: resultWords(business.kind).good,
       value: f.income - f.cost,
       plan:
         plan?.income_minor == null || plan.cost_minor === null
@@ -97,6 +102,14 @@ export default async function ProjectPage({ params, searchParams }: Props) {
       project.contact_id ? (
         <Link className={link} href={`/counterparties/${project.contact_id}`}>
           {project.counterparties?.name}
+        </Link>
+      ) : null,
+    ],
+    [
+      W.grant,
+      project.grants && grants ? (
+        <Link className={link} href={`/grants/${project.grants.id}`}>
+          {project.grants.name}
         </Link>
       ) : null,
     ],

@@ -91,6 +91,10 @@ export const closing = {
     things: "Bought and not on the list of what you own",
     thingsOpen: (n: number) =>
       n === 1 ? "1 thing does not lose value yet" : `${n} things do not lose value yet`,
+    purpose: "Money of grants used for something else",
+    purposeShort: (amount: string) => `${amount} is missing, and nobody allowed it`,
+    purposeOpen: (n: number) =>
+      n === 1 ? "1 permission is still open" : `${n} permissions are still open`,
     values: "Exchange rates of the last day are entered",
     valuesOpen: (months: string) => `Missing for ${months}`,
     tax: "Sales tax return",
@@ -103,15 +107,12 @@ export const closing = {
   figuresNow: "The figures now",
   earned: "Everything earned",
   spent: "Everything it cost",
-  profit: "Profit",
-  loss: "Loss",
   assets: "All assets",
   customers: "Customers who owe us",
   suppliers: "Suppliers we owe",
   keptAbout: "They are saved with your name and the time.",
   see: "Look at them first:",
-  looked: (month: string) =>
-    `I have looked at the profit and loss and the balance sheet of ${month}.`,
+  looked: (month: string) => `I have looked at both reports of ${month}.`,
   closing: "Closing",
   closed: (month: string) => `${month} is closed.`,
 
@@ -191,6 +192,7 @@ export const closing = {
   inMonth: (month: string) => `What came and went in ${month}`,
   onDay: (day: string) => `What there was on ${day}`,
   yearProfit: "Profit of the business year up to here",
+  yearLeft: "Left over in the year up to here",
   all: "Everything together",
   keptBy: (who: string, moment: string) => `Kept by ${who} on ${moment}.`,
   keptByItself: (moment: string) => `Kept by the system on ${moment}.`,

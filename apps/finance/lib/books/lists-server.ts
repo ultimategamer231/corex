@@ -120,6 +120,7 @@ export async function loadLists({ supabase, member }: Session): Promise<Lists> {
     },
     org: { name: settings.orgName, place: settings.address },
     country: business.country,
+    kind: business.kind,
     timezone: settings.timezone,
     main: business.main_currency,
     maxMb: out.maxMb,

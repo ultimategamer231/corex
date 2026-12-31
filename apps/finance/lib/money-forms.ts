@@ -76,7 +76,7 @@ export async function loadMoneyChoices(db: FinanceDb, kind: "in" | "out", keep: 
     loadOtherPlaces(db),
     loadCounterparties(db),
     loadTaxes(db),
-    loadLabels(db, keep),
+    loadLabels(db, keep, { costs: kind === "out" }),
   ]);
   const wanted = kind === "in" ? "income" : "cost";
   return {

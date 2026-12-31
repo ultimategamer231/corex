@@ -14,11 +14,19 @@ const W = words.money;
 export const metadata: Metadata = { title: W.title };
 
 const KINDS = { income: "in", expense: "out", transfer: "transfer", give: "give" } as const;
-type Props = { searchParams: Promise<{ type?: string; from?: string; to?: string }> };
+type Props = {
+  searchParams: Promise<{
+    type?: string;
+    from?: string;
+    to?: string;
+    project?: string;
+    category?: string;
+  }>;
+};
 
 export default async function NewEntryPage({ searchParams }: Props) {
   const { supabase, member } = await requireRoles(RECORDERS);
-  const { type, from, to } = await searchParams;
+  const { type, from, to, project, category } = await searchParams;
   const kind = Object.entries(KINDS).find(([name]) => name === type)?.[1];
   const manager = memberHas(member, MANAGER);
   if (!kind || ((kind === "transfer" || kind === "give") && !manager)) notFound();
@@ -63,6 +71,8 @@ export default async function NewEntryPage({ searchParams }: Props) {
         />
       </>
     );
+  const choices = await loadMoneyChoices(supabase, kind);
+  const chosen = choices.labels.projects.find((p) => p.id === project);
   return (
     <>
       {head}
@@ -71,12 +81,20 @@ export default async function NewEntryPage({ searchParams }: Props) {
       </div>
       <MoneyForm
         {...shared}
-        {...await loadMoneyChoices(supabase, kind)}
+        {...choices}
         kind={kind}
         start={{
           account: usual,
           amount: "",
-          parts: [{ account: "", amount: "", tax: "", taxAmount: "" }],
+          parts: [
+            {
+              account: choices.categories.find((c) => c.id === category)?.id ?? "",
+              amount: "",
+              tax: "",
+              taxAmount: "",
+              ...(chosen ? { project: chosen.id, branch: chosen.branch } : {}),
+            },
+          ],
           person: "",
           date: basics.today,
           memo: "",

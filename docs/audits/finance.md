@@ -2,6 +2,35 @@
 
 Release 3 first, then release 2 and release 1.
 
+# Release 4 (block F21)
+
+Date: 31 December 2026. Scope: grants, donors, money with a purpose, shared costs and the report for the donor. Only critical or important items are listed.
+
+## Result
+
+No critical defects. Two ways were found to use the money of a grant for something else without the Owner. Both were proved with a test first. The first is closed. The second cannot be refused, because the books have to be true, so it is shown in three places.
+
+## Fixed during this audit
+
+1. **Spent for the grant, and moved afterwards** (important, money). A cost for the grant was allowed. After that the accountant could choose "own money" for the same cost, and the money of the grant was gone without a word. The system now asks the same question there as for a new expense.
+2. **Income that never came** (important, money). Somebody writes down a false donation, spends the money of a grant against it, and cancels the donation. Cancelling stays possible. The first page, the page of the grants and the checklist for closing the month now say how much is missing, and closing the month needs a written reason.
+3. **An Admin saw buttons that only the Owner can use** (a fault, no security: the database refused). Giving money back, allowing another use and the rest of a grant now show only for the Owner. An Admin could decide about the rest of a grant, which only the Owner should do. That is closed too.
+
+## What was tried, and held
+
+- **Spending money with a purpose** as staff, accountant and Admin, in parts, by paying a bill, with a transfer from the own account of a grant, from a device without internet, and by two people at the same moment.
+- **A report for the donor that is not the books.** Its figures are the ledger, at the rates that were agreed. A rate that a closed month used cannot be changed.
+- **Changing how rent is divided for a day that has passed.** Refused when something was divided with it already.
+- **Money back to a donor:** twice at the same moment, more than what is left, or by somebody who is not the Owner.
+- **An entry by hand that is equal in total and not for one grant** is refused, also directly in the table.
+- **Every role:** staff see nothing of grants. An outside accountant reads everything and changes nothing. A smaller package keeps what is there and takes nothing new.
+
+## Known limits
+
+- **When one person is paid by a grant, the report for the donor shows that salary** to everybody who reads the books. Most donors ask for it.
+- **The system knows what money was meant for, not what was really bought.** A false description stays a false description. The photo of the receipt is what helps.
+- **Whether a grant counts as income when it is spent** is a choice for each grant. An accountant has to confirm it for each NGO.
+
 # Release 3 (blocks F14 to F19)
 
 Date: 31 December 2026. Scope: paying suppliers and salaries, payroll, large expenses, tax kept back, budgets, projects, branches, hours, stock, orders, what the business owns, and loans. Only critical or important items are listed.

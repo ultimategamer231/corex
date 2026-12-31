@@ -17,7 +17,7 @@ export type Sums = {
   i: Record<string, [billed: number, paid: number, quantity: number | null]>;
   /** Tax: "side rate other". */
   t: Record<string, [net: number, tax: number, cost: number]>;
-  /** Why the two bases differ: invoices sent and paid, bills received and paid, exchange rates, salaries, and costs moved to other months. */
+  /** Why the two bases differ: invoices sent and paid, bills received and paid, exchange rates, salaries, costs moved to other months, and grants that wait to be spent. */
   d: [
     invoicesBilled: number,
     invoicesPaid: number,
@@ -27,6 +27,7 @@ export type Sums = {
     salariesBilled: number,
     salariesPaid: number,
     spread: number,
+    grants: number,
   ];
 };
 export const noSums = (): Sums => ({
@@ -36,7 +37,7 @@ export const noSums = (): Sums => ({
   k: {},
   i: {},
   t: {},
-  d: [0, 0, 0, 0, 0, 0, 0, 0],
+  d: [0, 0, 0, 0, 0, 0, 0, 0, 0],
 });
 
 export const plus = (a: number, b: number): number => {
@@ -83,8 +84,10 @@ export function addEntry(sums: Sums, entry: Entry, types: ReadonlyMap<string, st
     ];
     if (entry.kind === "year_end") y[l.account] = plus(y[l.account] ?? 0, l.base);
     // Of invoices and rates what was earned counts, of everything else the cost.
-    if (l.onlyBilled && profits(l.account))
-      d[why] = plus(d[why], why === 0 || why === 4 ? 0 - l.base : l.base);
+    if (!l.onlyBilled || !profits(l.account)) continue;
+    // Only what moves the income of a grant to its own time names the grant as its document.
+    if (l.doc) d[8] = plus(d[8], 0 - l.base);
+    else d[why] = plus(d[why], why === 0 || why === 4 ? 0 - l.base : l.base);
   }
   for (const [account, base, of] of entry.p ?? []) {
     const [billed, paid, ...rest] = a[account] ?? [0, 0, 0, 0, 0];

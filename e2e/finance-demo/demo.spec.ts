@@ -299,8 +299,8 @@ test("a visitor tries another package on their own screen only", async ({ page, 
   await open(page, "/settings/package");
   await page.getByRole("button", { name: "Show Basic" }).click();
   // Payroll, paying, large expenses, tax kept back, budgets, the forecast, costs over time,
-  // projects, branches, hours, stock, what the business owns and loans.
-  await expect(page.getByText("Not in your package")).toHaveCount(13);
+  // projects, branches, hours, stock, what the business owns, loans and grants.
+  await expect(page.getByText("Not in your package")).toHaveCount(14);
   // What is there stays readable, and nothing can be added.
   await open(page, "/payroll");
   await expect(page.getByText(/^Payroll is not in your package/)).toBeVisible();
@@ -318,4 +318,19 @@ test("a visitor tries another package on their own screen only", async ({ page, 
   await open(page, "/settings/package");
   await page.getByRole("button", { name: "Show Business" }).click();
   await expect(page.getByText("In use", { exact: true })).toHaveCount(13);
+  // A shop does not meet grants. Who looks at the package for NGOs does, with the names they use.
+  const menu = page.getByRole("navigation", { name: "Main" });
+  await expect(menu.getByRole("link", { name: "Grants" })).toHaveCount(0);
+  expect((await page.goto("/grants"))?.status()).toBe(404);
+  await open(page, "/settings/package");
+  await page.getByRole("button", { name: "Show NGO" }).click();
+  await expect(page.getByText("In use", { exact: true })).toHaveCount(14);
+  await menu.getByRole("link", { name: "Grants" }).click();
+  await page.getByRole("link", { name: "Young electricians" }).click();
+  await page.getByRole("link", { name: "Report for the donor" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Report for the donor");
+  await open(page, "/reports/balance");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Statement of financial position",
+  );
 });

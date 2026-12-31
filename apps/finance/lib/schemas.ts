@@ -20,6 +20,8 @@ const label = z
   .union([z.literal(""), z.uuid()])
   .nullish()
   .transform((v) => v || null);
+/** Why money with another purpose is used, from the Owner (FIN-59). */
+export const purposeReason = z.string().trim().max(500).optional();
 const taxAmount = z.string().trim().max(40).optional();
 
 /** The parts of a split amount, as the form writes them: [{account, amount, tax}] in JSON. */
@@ -75,6 +77,7 @@ export const entrySchema = z
     fx_divides: rateDivides,
     memo: optionalText,
     reference: optionalText,
+    purpose_reason: purposeReason,
   })
   .superRefine((v, ctx) => {
     if (!v.parts && !z.uuid().safeParse(v.category_id).success)
@@ -96,6 +99,7 @@ export const moveSchema = z.object({
   fx_rate: rateText,
   fx_divides: rateDivides,
   memo: optionalText,
+  purpose_reason: purposeReason,
 });
 export type Move = z.output<typeof moveSchema>;
 
