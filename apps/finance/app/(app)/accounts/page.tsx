@@ -91,9 +91,7 @@ export default async function AccountsPage({ searchParams }: Props) {
                   <Th>{W.account}</Th>
                   <Th className="@max-xl:hidden">{W.kind}</Th>
                   <Th className="@max-4xl:hidden">{words.bank.state}</Th>
-                  <Th numeric className="@max-xl:pr-4">
-                    {W.balance}
-                  </Th>
+                  <Th numeric>{W.balance}</Th>
                   {foreign ? (
                     <Th numeric className="@max-xl:hidden">
                       {W.inMain(main)}
@@ -121,7 +119,7 @@ export default async function AccountsPage({ searchParams }: Props) {
                     <Td className="@max-4xl:hidden">
                       <Checked work={checked.get(a.id)} show={show} />
                     </Td>
-                    <Td numeric className="whitespace-nowrap @max-xl:pr-4">
+                    <Td numeric className="whitespace-nowrap">
                       {show.money(a.balance_minor, a.currency)}
                     </Td>
                     {foreign ? (

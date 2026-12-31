@@ -579,7 +579,6 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
     for (const { month } of waiting.slice(0, -1))
       await tx.unsafe(`select ${s}.value_month($1)`, [month]);
   });
-  await seedReturns(ctx, { accountant, bank: accounts.bank });
   await seedPaying(ctx, {
     owner,
     accountant,
@@ -595,6 +594,8 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
   });
   const month = (back: number) => ({ from: monthStart(back), to: monthEnd(monthStart(back)) });
   await seedKeptTax(ctx, { accountant, vendors, bank: accounts.bank, cat, insured: month(5) });
+  // After every entry of an older month, so that no return changes after it was handed in.
+  await seedReturns(ctx, { accountant, bank: accounts.bank });
   await seedBank(ctx, {
     accountant,
     bank: accounts.bank,

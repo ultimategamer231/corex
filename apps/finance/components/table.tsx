@@ -43,11 +43,10 @@ export function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
     <table
       className={cn(
-        "w-full border-separate border-spacing-0 text-[15px] leading-[1.4]",
+        "row-edges w-full border-separate border-spacing-0 text-[15px] leading-[1.4]",
         "[&_tbody:last-child_tr:last-child>td]:border-b-0 [&_td]:border-b [&_td]:border-border",
         "[&_tfoot_td]:bg-surface [&_tfoot_td]:font-semibold [&_tfoot_tr:last-child>td]:border-b-0",
         "[&_tbody_tr]:transition-colors [&_tbody_tr]:duration-100 [&_tbody_tr:hover>td]:bg-surface/70",
-        "[&_:is(td,th):first-child]:pl-4 sm:[&_:is(td,th):first-child]:pl-6 [&_:is(td,th):last-child]:pr-4 sm:[&_:is(td,th):last-child]:pr-6",
         className,
       )}
       {...props}

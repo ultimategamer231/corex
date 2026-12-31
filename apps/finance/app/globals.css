@@ -128,3 +128,71 @@
     background: radial-gradient(circle at 0 100%, transparent 13.5px, var(--color-surface) 14px);
   }
 }
+
+/*
+ * The room beside the first and the last column of a table that are seen. The cells cannot have
+ * it: which columns show depends on the room of the sheet, and a hidden cell is still the first.
+ * Every row gets a narrow piece on both sides, with the lines and the color of the row.
+ */
+@layer components {
+  .row-edges tr::before,
+  .row-edges tr::after {
+    content: "";
+    display: table-cell;
+    width: 6px;
+    min-width: 6px;
+    padding: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .row-edges thead tr::before,
+  .row-edges thead tr::after {
+    border-bottom-color: var(--color-border-strong);
+  }
+  .row-edges tbody tr::before,
+  .row-edges tbody tr::after {
+    transition: background-color 100ms;
+  }
+  .row-edges tbody tr:hover::before,
+  .row-edges tbody tr:hover::after {
+    background-color: color-mix(in oklab, var(--color-surface) 70%, transparent);
+  }
+  .row-edges tfoot tr::before,
+  .row-edges tfoot tr::after {
+    background-color: var(--color-surface);
+  }
+  .row-edges tr.edge-head::before,
+  .row-edges tr.edge-head::after {
+    border-bottom-width: 0;
+  }
+  .row-edges tr.edge-sum::before,
+  .row-edges tr.edge-sum::after {
+    border-top: 1px solid var(--color-border-strong);
+    border-bottom-color: var(--color-border-strong);
+  }
+  .row-edges tr.edge-result::before,
+  .row-edges tr.edge-result::after {
+    border-top: 1px solid var(--color-ink);
+    border-bottom: 3px double var(--color-ink);
+    background-color: var(--color-surface);
+  }
+  .row-edges tbody:last-child tr:last-child::before,
+  .row-edges tbody:last-child tr:last-child::after,
+  .row-edges tfoot tr:last-child::before,
+  .row-edges tfoot tr:last-child::after {
+    border-bottom-width: 0;
+  }
+  @media (width >= 40rem) {
+    .row-edges tr::before,
+    .row-edges tr::after {
+      width: 10px;
+      min-width: 10px;
+    }
+  }
+  @container (width < 36rem) {
+    .edges-narrow tr::before,
+    .edges-narrow tr::after {
+      width: 10px;
+      min-width: 10px;
+    }
+  }
+}

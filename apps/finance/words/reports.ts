@@ -51,6 +51,8 @@ export const reports = {
   },
   /** An NGO has no owner and makes no profit: these stand in place of the words below. */
   ngo: {
+    income: "Income",
+    incomeSum: "All income",
     beforeTax: "Left over before tax",
     theProfit: "Left over",
     theLoss: "Spent more than received",

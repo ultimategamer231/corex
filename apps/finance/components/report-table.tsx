@@ -18,12 +18,12 @@ const FIGURE =
   "inline-flex min-h-11 min-w-11 items-center underline decoration-border-strong underline-offset-4 hover:text-primary hover:decoration-primary";
 
 const LOOK: Record<Row["look"], string> = {
-  head: "[&>*]:border-b-0 [&>*]:pt-5 [&>*]:pb-1.5 [&>*]:font-semibold [&>*]:text-ink-soft",
+  head: "edge-head [&>*]:border-b-0 [&>*]:pt-5 [&>*]:pb-1.5 [&>*]:font-semibold [&>*]:text-ink-soft",
   line: "",
-  sum: "[&>td]:border-t [&>td]:border-border-strong [&>td]:font-semibold",
+  sum: "edge-sum [&>td]:border-t [&>td]:border-border-strong [&>td]:font-semibold",
   // Two lines under the figure that counts, as accountants draw them.
   result:
-    "[&>td]:border-t [&>td]:border-t-ink [&>td]:border-b-[3px]! [&>td]:border-b-ink [&>td]:border-double [&>td]:bg-surface [&>td]:py-3 [&>td]:text-base [&>td]:font-bold last:[&>td]:border-b-0!",
+    "edge-result [&>td]:border-t [&>td]:border-t-ink [&>td]:border-b-[3px]! [&>td]:border-b-ink [&>td]:border-double [&>td]:bg-surface [&>td]:py-3 [&>td]:text-base [&>td]:font-bold last:[&>td]:border-b-0!",
 };
 
 /**
@@ -166,7 +166,7 @@ export function ReportTable({
           className={
             // Four columns fit on a phone, or beside the menu on a tablet, with less room around them.
             narrow
-              ? "@max-xl:text-[13px] @max-xl:[&_:is(td,th)]:px-1.5! @max-xl:[&_:is(td,th):first-child]:pl-4! @max-xl:[&_:is(td,th):last-child]:pr-4! @max-xl:[&_td]:text-[13px]!"
+              ? "edges-narrow @max-xl:text-[13px] @max-xl:[&_:is(td,th)]:px-1.5! @max-xl:[&_td]:text-[13px]!"
               : undefined
           }
         >

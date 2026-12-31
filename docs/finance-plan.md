@@ -635,7 +635,7 @@ Until release 2, people without internet write down new money in and out, with a
 **Release 4: NGO**
 
 - [x] **F21. Grants, donors, money with a purpose, shared costs, donor report,** and the names of reports NGOs use. FIN-59 to 61, 111 to 113
-- [ ] **F22. Release 4:** the test year of an NGO, last polish, demo, audit, handover, texts for the website to approve
+- [x] **F22. Release 4:** the test year of an NGO, last polish, demo, audit, handover, texts for the website to approve
 
 ## What I would add, and what I would leave out
 

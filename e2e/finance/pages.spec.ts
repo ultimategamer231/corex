@@ -95,6 +95,8 @@ const screens: { role: Role; path: string; heading: string | RegExp }[] = [
   { role: "owner", path: "/settings/people", heading: "People" },
   { role: "accountant", path: "/settings/categories", heading: "Categories" },
   { role: "accountant", path: "/settings/currencies", heading: "Currencies and exchange rates" },
+  // An address that no page has.
+  { role: "owner", path: "/no-page/here", heading: "Page not found" },
   { role: "staff", path: "/", heading: /^Good / },
   { role: "staff", path: "/hours/new", heading: "Write down hours" },
   { role: "staff", path: "/transactions/new?type=expense", heading: "Write down money out" },

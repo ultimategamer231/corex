@@ -21,6 +21,7 @@ export const noPage = {
   again: "Try again",
   missing: "Page not found",
   missingAbout: "It does not exist, or your role may not see it.",
+  wrongAddress: "The address may be typed wrong, or the page has moved.",
   home: "Go to the start page",
 };
 

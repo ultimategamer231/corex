@@ -333,4 +333,7 @@ test("a visitor tries another package on their own screen only", async ({ page, 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Statement of financial position",
   );
+  await open(page, "/reports/profit");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Statement of activities");
+  await expect(page.getByRole("cell", { name: "All income" })).toBeVisible();
 });

@@ -52,7 +52,7 @@ export function SalesTable({
               <Th
                 key={a}
                 numeric
-                className={i < amountLabels.length - 1 ? "@max-2xl:hidden" : "@max-xl:pr-4"}
+                className={i < amountLabels.length - 1 ? "@max-2xl:hidden" : undefined}
               >
                 {a}
               </Th>
@@ -82,7 +82,7 @@ export function SalesTable({
                 <Td
                   key={i}
                   numeric
-                  className={i < r.amounts.length - 1 ? "@max-2xl:hidden" : "@max-xl:pr-4"}
+                  className={i < r.amounts.length - 1 ? "@max-2xl:hidden" : undefined}
                 >
                   {a}
                 </Td>

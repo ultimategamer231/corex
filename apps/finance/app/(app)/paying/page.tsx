@@ -106,7 +106,7 @@ export default async function PaymentRunsPage({ searchParams }: Props) {
                     <Td>
                       <Link
                         href={`/paying/${r.id}`}
-                        className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-[3px] hover:decoration-2"
+                        className="inline-flex min-h-11 items-center font-semibold whitespace-nowrap text-primary underline underline-offset-[3px] hover:decoration-2"
                       >
                         {W.name(show.count(r.number))}
                       </Link>

@@ -22,7 +22,7 @@ Only the things that need you. Claude updates this list after every block of wor
 | 12. Corex Tools           | Online. Try it yourself, 15 minutes      | Ready for you  |
 | 13. Susu & Savings        | Waits until the point of sale is shown   | On hold        |
 | 14. Point of sale         | First now, for a client's demo           | Ready for you  |
-| 15. New Finance system    | Releases 1 to 3 are ready to be checked  | You and Claude |
+| 15. New Finance system    | All 4 releases are ready to be checked   | You and Claude |
 
 All seven demos are live: College, School, Hospital & Clinic, Finance, Loyalty, Church and, since 29 December, Hotel.
 
@@ -400,10 +400,7 @@ A complete accounting system that also works without internet, for clients in an
 
 - [x] Features, packages and the way to close a month decided (29 December)
 - [x] The mock-up, the plan, the name, the prices and the extra skills approved (30 December)
-- [ ] **Paste the handover of release 1** into the session that merges. It checks the work and puts it online. The order matters: first the new pages, then **Demo reset**
-- [ ] **Paste the handover of release 2** into the same session, after release 1 is online. It holds everything of release 1 too, so if release 1 was not merged yet, this one is enough
-- [ ] **Paste the handover of release 3** into the same session, after release 2 is online. It holds releases 1 and 2 too
-- [ ] **Paste the handover of release 4** into the same session, after release 3 is online. It holds all releases before it too
+- [ ] **Paste the handover of release 4** into the session that merges. It checks the work and puts it online. If you already used the ones of release 1, 2 or 3, that is fine too: this one holds everything. The order matters: first the new pages, then **Demo reset**
 - [ ] **Look at release 2 in the demo, 15 minutes,** after it is online: sign in as Auditor, open **Who did what**, then as Owner **Settings, Your package** and press **Show Basic**
 - [ ] **Look at release 3 in the demo, 20 minutes,** after it is online: as Owner open **Payment runs**, **Large expenses** and **Forecast**, as Accountant open **Payroll**, **Stock** and **What we own**
 - [ ] **Look at release 4 in the demo, 15 minutes,** after it is online: as Owner open **Settings, Your package** and press **Show NGO**. Then open **Grants**, the grant "Young electricians" and **Report for the donor**

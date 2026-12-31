@@ -1,5 +1,6 @@
 "use client";
 
+import { Label } from "@corex/ui/components/label";
 import { Select } from "@corex/ui/components/select";
 import { useId } from "react";
 import { type Choice, options } from "@/components/money/options";
@@ -67,9 +68,7 @@ export function LabelsOfAll<T extends LabelOf>({
     const value = common(lines, key);
     return (
       <div className="flex min-w-0 flex-col gap-1.5">
-        <label htmlFor={`${id}${key}`} className="font-medium">
-          {W[key]}
-        </label>
+        <Label htmlFor={`${id}${key}`}>{W[key]}</Label>
         <Select
           id={`${id}${key}`}
           disabled={lines.length === 0}

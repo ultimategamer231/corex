@@ -202,6 +202,7 @@ async function profit(c: Context): Promise<Sheet> {
         )
       : 0;
   const list: Row[] = [];
+  const ngo = c.business.kind === "ngo";
   let left: [number, number] = [0, 0];
   const part = (name: keyof typeof W.profitParts, type: string, sections: string[]) => {
     const own = chart.filter(
@@ -211,14 +212,15 @@ async function profit(c: Context): Promise<Sheet> {
     const sums: [number, number] = [sumOf(own, now), sumOf(own, before)];
     left = [left[0] + sign * sums[0], left[1] + sign * sums[1]];
     if (own.length === 0) return false;
-    list.push(head(W.profitParts[name], columns));
+    const sales = ngo && name === "sales";
+    list.push(head(sales ? W.ngo.income : W.profitParts[name], columns));
     for (const a of own)
       list.push(
         beside.row("line", a.name, now.get(a.id) ?? 0, before.get(a.id) ?? 0, (p) =>
           behind(request, a.id, p),
         ),
       );
-    list.push(beside.row("sum", W.profitSums[name], ...sums));
+    list.push(beside.row("sum", sales ? W.ngo.incomeSum : W.profitSums[name], ...sums));
     return true;
   };
   part("sales", "income", ["sales"]);

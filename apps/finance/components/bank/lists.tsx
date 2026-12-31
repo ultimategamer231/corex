@@ -79,7 +79,7 @@ export async function OpenLines({ db, account, page, show, path }: List) {
               // With little room, a line stands above what it belongs to.
               <tr
                 key={l.id}
-                className="@max-3xl:grid @max-3xl:grid-cols-[1fr_auto] @max-3xl:border-b @max-3xl:border-border @max-3xl:py-2 @max-3xl:last:border-b-0 @max-3xl:[&>td]:border-b-0 @max-3xl:[&>td]:py-1.5 @max-3xl:[&>td:nth-child(2)]:pr-4! @max-3xl:[&>td:nth-child(n+3)]:col-span-2 @max-3xl:[&>td:nth-child(n+3)]:pl-4! @max-3xl:sm:[&>td:nth-child(n+3)]:pl-6!"
+                className="@max-3xl:grid @max-3xl:grid-cols-[1fr_auto] @max-3xl:border-b @max-3xl:border-border @max-3xl:py-2 @max-3xl:before:hidden @max-3xl:after:hidden @max-3xl:last:border-b-0 @max-3xl:[&>td]:border-b-0 @max-3xl:[&>td]:py-1.5 @max-3xl:[&>td:first-child]:pl-4! @max-3xl:sm:[&>td:first-child]:pl-6! @max-3xl:[&>td:nth-child(2)]:pr-4! @max-3xl:sm:[&>td:nth-child(2)]:pr-6! @max-3xl:[&>td:nth-child(n+3)]:col-span-2 @max-3xl:[&>td:nth-child(n+3)]:pl-4! @max-3xl:sm:[&>td:nth-child(n+3)]:pl-6!"
               >
                 <Td className="min-w-40">
                   <span className="block text-sm text-muted">{show.day(l.day)}</span>
