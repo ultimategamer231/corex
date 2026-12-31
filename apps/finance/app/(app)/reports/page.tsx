@@ -21,16 +21,9 @@ export default async function ReportsPage({ searchParams }: Props) {
   const { report, ...choices } = await searchParams;
   const now = report ? OLD_NAMES[report] : undefined;
   if (now) redirect(pageHref(`/reports/${now}`, choices)(1));
-  const [projects, branches, stock] = await Promise.all([
-    partState("projects"),
-    partState("branches"),
-    partState("stock"),
-  ]);
-  const hide = [
-    ...(projects === "off" ? ["projects" as const] : []),
-    ...(branches === "off" ? ["branches" as const] : []),
-    ...(stock === "off" ? ["stock" as const] : []),
-  ];
+  const optional = ["projects", "branches", "stock", "things", "loans"] as const;
+  const states = await Promise.all(optional.map(partState));
+  const hide = optional.filter((_part, i) => states[i] === "off");
   return (
     <>
       <PageHeader title={W.title} description={W.about} />

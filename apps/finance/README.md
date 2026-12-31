@@ -62,6 +62,13 @@ Basic, Business or NGO, set by Corex: `pnpm finance:package --schema <name> --se
 - Staff with the right `stock` get their figures from functions without costs (`lib/stock-access.ts`). The tables with costs are for those who read the books.
 - `lib/stock.ts` loads lists and pages, `lib/orders.ts` orders and their PDF, `lib/report/stock.ts` the report.
 
+## What the business owns, and loans
+
+- `packages/db/finance/migrations/0025_things.sql` has the rules: value lost each month (FIN-55), the list is the books (FIN-109), sold or gone (FIN-110), loans and their payments (FIN-56).
+- `run_months()` books what comes with a new month: parts of a cost and lost value. The app asks for it when the office opens its pages (`countMonths` in `lib/costs.ts`), and the daily job once a day.
+- A loan payment goes through `spend` like all money out, so the limit for large expenses counts. The plan in the form comes from `try_loan`, the same function that makes the real one.
+- `lib/report/things.ts` has both reports. What stands in the books and on neither list has its own line there.
+
 ## Deploy (Vercel)
 
 Each client instance and each demo is its own Vercel project created from this monorepo:

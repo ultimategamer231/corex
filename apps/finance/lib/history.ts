@@ -214,6 +214,10 @@ function subject(
       const kinds: Record<string, string> = words.stock.changes.kindsShort;
       return [S.stockChange(kinds[text(r, "kind")] ?? "", day("changed_on")), at("/stock/changes")];
     }
+    case "things":
+      return [S.thing(text(r, "name")), at("/owned")];
+    case "loans":
+      return [S.loan(text(r, "name")), at("/loans")];
     case "supplier_notes":
       return [S.supplierNote, isUuid(text(r, "bill_id")) ? `/bills/${text(r, "bill_id")}` : null];
     case "supplier_payments":

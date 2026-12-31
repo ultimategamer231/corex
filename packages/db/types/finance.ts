@@ -3667,6 +3667,232 @@ export type Database = {
           },
         ];
       };
+      loan_payments: {
+        Row: {
+          before: NonNullable<Json>;
+          created_at: string;
+          id: string;
+          interest_minor: number;
+          left_minor: number;
+          loan_id: string;
+          paid_on: string;
+          part_base: number;
+          part_minor: number;
+          revision: number;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          before: NonNullable<Json>;
+          created_at?: string;
+          id: string;
+          interest_minor: number;
+          left_minor: number;
+          loan_id: string;
+          paid_on: string;
+          part_base: number;
+          part_minor: number;
+          revision: number;
+          status?: string;
+        };
+        Update: {
+          before?: NonNullable<Json>;
+          created_at?: string;
+          id?: string;
+          interest_minor?: number;
+          left_minor?: number;
+          loan_id?: string;
+          paid_on?: string;
+          part_base?: number;
+          part_minor?: number;
+          revision?: number;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "loan_payments_id_fkey";
+            columns: ["id"];
+            isOneToOne: true;
+            referencedRelation: "money_entries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "loan_payments_loan_id_fkey";
+            columns: ["loan_id"];
+            isOneToOne: false;
+            referencedRelation: "loan_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "loan_payments_loan_id_fkey";
+            columns: ["loan_id"];
+            isOneToOne: false;
+            referencedRelation: "loans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      loan_steps: {
+        Row: {
+          due_on: string;
+          id: string;
+          interest_minor: number;
+          loan_id: string;
+          n: number;
+          paid_interest: number;
+          paid_part: number;
+          part_minor: number;
+          state: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          due_on: string;
+          id?: string;
+          interest_minor: number;
+          loan_id: string;
+          n: number;
+          paid_interest?: number;
+          paid_part?: number;
+          part_minor: number;
+          state?: string;
+        };
+        Update: {
+          due_on?: string;
+          id?: string;
+          interest_minor?: number;
+          loan_id?: string;
+          n?: number;
+          paid_interest?: number;
+          paid_part?: number;
+          part_minor?: number;
+          state?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "loan_steps_loan_id_fkey";
+            columns: ["loan_id"];
+            isOneToOne: false;
+            referencedRelation: "loan_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "loan_steps_loan_id_fkey";
+            columns: ["loan_id"];
+            isOneToOne: false;
+            referencedRelation: "loans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      loans: {
+        Row: {
+          amount_minor: number;
+          back_base: number;
+          back_minor: number;
+          base_minor: number;
+          contact_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          created_name: string | null;
+          currency: string;
+          each_minor: number;
+          ended_on: string | null;
+          every: string;
+          first_n: number;
+          first_on: string;
+          got: string;
+          got_on: string;
+          id: string;
+          name: string;
+          note: string | null;
+          payments: number;
+          percent: number;
+          rate: number;
+          rate_divides: boolean;
+          reason: string | null;
+          request: string;
+          revision: number;
+          state: string;
+          way: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          back_base?: number;
+          back_minor?: number;
+          base_minor: number;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          created_name?: string | null;
+          currency: string;
+          each_minor?: number;
+          ended_on?: string | null;
+          every: string;
+          first_n?: number;
+          first_on: string;
+          got: string;
+          got_on: string;
+          id: string;
+          name: string;
+          note?: string | null;
+          payments: number;
+          percent: number;
+          rate: number;
+          rate_divides: boolean;
+          reason?: string | null;
+          request: string;
+          revision?: number;
+          state?: string;
+          way: string;
+        };
+        Update: {
+          amount_minor?: number;
+          back_base?: number;
+          back_minor?: number;
+          base_minor?: number;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          created_name?: string | null;
+          currency?: string;
+          each_minor?: number;
+          ended_on?: string | null;
+          every?: string;
+          first_n?: number;
+          first_on?: string;
+          got?: string;
+          got_on?: string;
+          id?: string;
+          name?: string;
+          note?: string | null;
+          payments?: number;
+          percent?: number;
+          rate?: number;
+          rate_divides?: boolean;
+          reason?: string | null;
+          request?: string;
+          revision?: number;
+          state?: string;
+          way?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "loans_contact_id_fkey";
+            columns: ["contact_id"];
+            isOneToOne: false;
+            referencedRelation: "counterparties";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "loans_currency_fkey";
+            columns: ["currency"];
+            isOneToOne: false;
+            referencedRelation: "currencies";
+            referencedColumns: ["code"];
+          },
+        ];
+      };
       memberships: {
         Row: {
           created_at: string;
@@ -8498,6 +8724,166 @@ export type Database = {
         };
         Relationships: [];
       };
+      thing_steps: {
+        Row: {
+          amount_minor: number;
+          entry_id: string | null;
+          id: string;
+          month: string;
+          n: number;
+          state: string;
+          thing_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          entry_id?: string | null;
+          id?: string;
+          month: string;
+          n: number;
+          state?: string;
+          thing_id: string;
+        };
+        Update: {
+          amount_minor?: number;
+          entry_id?: string | null;
+          id?: string;
+          month?: string;
+          n?: number;
+          state?: string;
+          thing_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "thing_steps_entry_id_fkey";
+            columns: ["entry_id"];
+            isOneToOne: false;
+            referencedRelation: "journal_entries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "thing_steps_thing_id_fkey";
+            columns: ["thing_id"];
+            isOneToOne: false;
+            referencedRelation: "thing_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "thing_steps_thing_id_fkey";
+            columns: ["thing_id"];
+            isOneToOne: false;
+            referencedRelation: "things";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      things: {
+        Row: {
+          account_id: string;
+          before_minor: number;
+          booked_on: string;
+          bought_on: string;
+          branch_id: string | null;
+          code: string | null;
+          cost_minor: number;
+          created_at: string;
+          created_by: string | null;
+          created_name: string | null;
+          end_minor: number;
+          end_request: string | null;
+          ended_on: string | null;
+          first_month: string | null;
+          id: string;
+          money_id: string | null;
+          name: string;
+          note: string | null;
+          place: string | null;
+          reason: string | null;
+          request: string;
+          revision: number;
+          source_id: string;
+          source_kind: string;
+          state: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          before_minor?: number;
+          booked_on: string;
+          bought_on: string;
+          branch_id?: string | null;
+          code?: string | null;
+          cost_minor: number;
+          created_at?: string;
+          created_by?: string | null;
+          created_name?: string | null;
+          end_minor?: number;
+          end_request?: string | null;
+          ended_on?: string | null;
+          first_month?: string | null;
+          id: string;
+          money_id?: string | null;
+          name: string;
+          note?: string | null;
+          place?: string | null;
+          reason?: string | null;
+          request: string;
+          revision?: number;
+          source_id: string;
+          source_kind: string;
+          state?: string;
+        };
+        Update: {
+          account_id?: string;
+          before_minor?: number;
+          booked_on?: string;
+          bought_on?: string;
+          branch_id?: string | null;
+          code?: string | null;
+          cost_minor?: number;
+          created_at?: string;
+          created_by?: string | null;
+          created_name?: string | null;
+          end_minor?: number;
+          end_request?: string | null;
+          ended_on?: string | null;
+          first_month?: string | null;
+          id?: string;
+          money_id?: string | null;
+          name?: string;
+          note?: string | null;
+          place?: string | null;
+          reason?: string | null;
+          request?: string;
+          revision?: number;
+          source_id?: string;
+          source_kind?: string;
+          state?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "things_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "chart_accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "things_branch_id_fkey";
+            columns: ["branch_id"];
+            isOneToOne: false;
+            referencedRelation: "branches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "things_money_id_fkey";
+            columns: ["money_id"];
+            isOneToOne: false;
+            referencedRelation: "money_entries";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       transactions: {
         Row: {
           account_id: string;
@@ -8812,6 +9198,58 @@ export type Database = {
           },
         ];
       };
+      loan_list: {
+        Row: {
+          amount_minor: number;
+          back_minor: number;
+          contact_id: string | null;
+          contact_name: string | null;
+          created_at: string;
+          created_name: string | null;
+          currency: string;
+          each_minor: number;
+          ended_on: string | null;
+          every: string;
+          first_on: string;
+          got: string;
+          got_on: string;
+          id: string;
+          interest_left: number | null;
+          interest_paid: number | null;
+          last_on: string | null;
+          left_base: number | null;
+          left_minor: number | null;
+          name: string;
+          next_minor: number | null;
+          next_on: string | null;
+          note: string | null;
+          paid_count: number | null;
+          payments: number;
+          percent: number;
+          reason: string | null;
+          revision: number;
+          state: string;
+          waiting: number | null;
+          way: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "loans_contact_id_fkey";
+            columns: ["contact_id"];
+            isOneToOne: false;
+            referencedRelation: "counterparties";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "loans_currency_fkey";
+            columns: ["currency"];
+            isOneToOne: false;
+            referencedRelation: "currencies";
+            referencedColumns: ["code"];
+          },
+        ];
+      };
       open_bills: {
         Row: {
           bill_date: string | null;
@@ -9013,6 +9451,63 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      thing_list: {
+        Row: {
+          account_id: string;
+          account_name: string;
+          before_minor: number;
+          booked_on: string;
+          bought_on: string;
+          branch_id: string | null;
+          branch_name: string | null;
+          code: string | null;
+          cost_minor: number;
+          created_at: string;
+          created_name: string | null;
+          end_minor: number;
+          ended_on: string | null;
+          first_month: string | null;
+          id: string;
+          last_month: string | null;
+          lost_minor: number | null;
+          money_id: string | null;
+          months_left: number | null;
+          name: string;
+          next_minor: number | null;
+          note: string | null;
+          place: string | null;
+          reason: string | null;
+          revision: number;
+          source_id: string;
+          source_kind: string;
+          state: string;
+          worth_minor: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "things_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "chart_accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "things_branch_id_fkey";
+            columns: ["branch_id"];
+            isOneToOne: false;
+            referencedRelation: "branches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "things_money_id_fkey";
+            columns: ["money_id"];
+            isOneToOne: false;
+            referencedRelation: "money_entries";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Functions: {
       account_for: { Args: { p_key: string }; Returns: string };
@@ -9043,6 +9538,7 @@ export type Database = {
       };
       add_category: { Args: { p_name: string; p_type: string }; Returns: string };
       add_device: { Args: { p_id: string; p_name: string; p_secret: string }; Returns: Json };
+      add_loan: { Args: { p: Json; p_id: string }; Returns: string };
       add_money_account: {
         Args: {
           p_currency: string;
@@ -9265,6 +9761,18 @@ export type Database = {
         };
         Returns: undefined;
       };
+      book_loss: {
+        Args: {
+          p_date: string;
+          p_minor: number;
+          p_purpose: string;
+          t: Omit<
+            Database["finance"]["Tables"]["things"]["Row"],
+            Database["finance"]["Tables"]["things"]["ComputedFields"]
+          >;
+        };
+        Returns: string;
+      };
       book_money: { Args: { p_id: string; p_kind?: string }; Returns: string };
       book_net_pay: { Args: { p_category_id: string; p_entry_id: string }; Returns: undefined };
       book_payroll: {
@@ -9308,6 +9816,7 @@ export type Database = {
         Args: { p_bills?: Json; p_id: string; p_lines: Json; p_open?: Json };
         Returns: string;
       };
+      book_thing_steps: { Args: { p_thing_id?: string }; Returns: number };
       book_value: {
         Args: {
           p_account_id: string;
@@ -9382,6 +9891,7 @@ export type Database = {
           part: string;
         }[];
       };
+      change_loan: { Args: { p: Json; p_id: string }; Returns: undefined };
       change_money_account: {
         Args: { p_active: boolean; p_id: string; p_name: string };
         Returns: undefined;
@@ -9395,6 +9905,7 @@ export type Database = {
         Returns: undefined;
       };
       change_stock: { Args: { p: Json; p_id: string }; Returns: undefined };
+      change_thing: { Args: { p: Json; p_id: string }; Returns: undefined };
       chart_template: {
         Args: { p_kind: string };
         Returns: {
@@ -9408,6 +9919,18 @@ export type Database = {
         }[];
       };
       chart_template_before: {
+        Args: { p_kind: string };
+        Returns: {
+          cash_flow: string;
+          code: string;
+          everyday: boolean;
+          key: string;
+          name: string;
+          section: string;
+          type: string;
+        }[];
+      };
+      chart_template_before_things: {
         Args: { p_kind: string };
         Returns: {
           cash_flow: string;
@@ -9455,6 +9978,16 @@ export type Database = {
         }[];
       };
       closing_check_before: {
+        Args: { p_month: string };
+        Returns: {
+          about: Json;
+          id: string;
+          name: string;
+          state: string;
+          what: string;
+        }[];
+      };
+      closing_check_before_loans: {
         Args: { p_month: string };
         Returns: {
           about: Json;
@@ -9694,6 +10227,7 @@ export type Database = {
         Args: { p_id: string; p_reason: string; p_undo?: boolean };
         Returns: undefined;
       };
+      end_thing: { Args: { p: Json; p_id: string }; Returns: undefined };
       ensure_month: { Args: { p_date: string }; Returns: string };
       enter_line: { Args: { p: Json; p_id: string; p_line_id: string }; Returns: string };
       entries_behind: {
@@ -9771,6 +10305,18 @@ export type Database = {
         };
       };
       expected_money: {
+        Args: { p_to: string };
+        Returns: {
+          amount: number;
+          counted: boolean;
+          day: string;
+          due: string;
+          kind: string;
+          name: string;
+          source_id: string;
+        }[];
+      };
+      expected_money_before: {
         Args: { p_to: string };
         Returns: {
           amount: number;
@@ -9971,6 +10517,7 @@ export type Database = {
       has_role: { Args: { roles: string[] }; Returns: boolean };
       history_area: { Args: { p_action: string; p_table: string }; Returns: string };
       history_area_before: { Args: { p_action: string; p_table: string }; Returns: string };
+      history_area_before_loans: { Args: { p_action: string; p_table: string }; Returns: string };
       history_part: { Args: { p_row: Json; p_table: string }; Returns: Json };
       hold_account: {
         Args: { p_account_id: string; p_types?: string[] };
@@ -10174,6 +10721,19 @@ export type Database = {
         };
         Returns: Record<string, unknown>;
       };
+      kept_things: {
+        Args: { p_account?: string; p_source?: string };
+        Returns: {
+          account_id: string;
+          contact_id: string;
+          day: string;
+          entry_id: string;
+          listed: number;
+          minor: number;
+          source_id: string;
+          source_kind: string;
+        }[];
+      };
       last_entry_up_to: { Args: { p_day: string }; Returns: number };
       last_prices: {
         Args: { p_currency: string };
@@ -10227,6 +10787,21 @@ export type Database = {
       let_go: { Args: { p_run_id: string }; Returns: undefined };
       link_seen: { Args: { p_token_hash: string }; Returns: undefined };
       linked_document: { Args: { p_token_hash: string }; Returns: Json };
+      list_thing: { Args: { p: Json; p_id: string }; Returns: string };
+      loan_each: {
+        Args: {
+          p_every: string;
+          p_left: number;
+          p_payments: number;
+          p_percent: number;
+          p_way: string;
+        };
+        Returns: number;
+      };
+      loan_interest: {
+        Args: { p_every: string; p_minor: number; p_percent: number };
+        Returns: number;
+      };
       loan_money: {
         Args: {
           p_account: Omit<
@@ -10246,6 +10821,47 @@ export type Database = {
         };
         Returns: undefined;
       };
+      loan_plan: {
+        Args: {
+          p_each?: number;
+          p_every: string;
+          p_fill?: boolean;
+          p_left: number;
+          p_payments: number;
+          p_percent: number;
+          p_way: string;
+          p_whole: number;
+        };
+        Returns: {
+          interest: number;
+          n: number;
+          part: number;
+        }[];
+      };
+      loans_on: {
+        Args: { p_date: string };
+        Returns: {
+          amount: number;
+          back: number;
+          contact: string;
+          currency: string;
+          got_on: string;
+          id: string;
+          interest: number;
+          left_base: number;
+          left_minor: number;
+          name: string;
+        }[];
+      };
+      loans_open: {
+        Args: { p_day?: string };
+        Returns: {
+          base: number;
+          currency: string;
+          minor: number;
+        }[];
+      };
+      loans_waiting: { Args: Record<PropertyKey, never>; Returns: Json };
       log_login: { Args: Record<PropertyKey, never>; Returns: undefined };
       log_view: { Args: { p_record_id: string; p_table_name: string }; Returns: undefined };
       look: {
@@ -10276,6 +10892,18 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      loss_back: {
+        Args: {
+          p_month: string;
+          p_reason: string;
+          t: Omit<
+            Database["finance"]["Tables"]["things"]["Row"],
+            Database["finance"]["Tables"]["things"]["ComputedFields"]
+          >;
+        };
+        Returns: undefined;
+      };
+      lost_before_open: { Args: Record<PropertyKey, never>; Returns: number };
       main_currency: { Args: Record<PropertyKey, never>; Returns: string };
       make_link: {
         Args: { p_document_id: string; p_kind: string; p_params?: Json; p_token_hash: string };
@@ -10468,6 +11096,7 @@ export type Database = {
         Args: { p_amount: number; p_kind: string; p_more?: Json; p_name: string; p_slip: string };
         Returns: undefined;
       };
+      pay_loan: { Args: { p: Json; p_id: string }; Returns: string };
       pay_payroll_dues: {
         Args: {
           p_account_id: string;
@@ -10643,7 +11272,9 @@ export type Database = {
           project_id: string;
         }[];
       };
+      plan_loan: { Args: { p_how: string; p_id: string; p_payments: number }; Returns: undefined };
       plan_reminders: { Args: Record<PropertyKey, never>; Returns: number };
+      plan_thing: { Args: { p_first: string; p_id: string; p_months: number }; Returns: undefined };
       prepare_payment_run: {
         Args: { p: Json; p_id: string; p_revision?: number };
         Returns: string;
@@ -10881,6 +11512,7 @@ export type Database = {
           state: string;
         }[];
       };
+      run_months: { Args: Record<PropertyKey, never>; Returns: number };
       run_repeating: { Args: { p_limit?: number }; Returns: number };
       run_spreads: { Args: Record<PropertyKey, never>; Returns: number };
       run_step: {
@@ -11106,6 +11738,7 @@ export type Database = {
       };
       set_expense_limit: { Args: { p_minor: number }; Returns: undefined };
       set_feature: { Args: { p_id: string; p_on: boolean }; Returns: undefined };
+      set_feature_before: { Args: { p_id: string; p_on: boolean }; Returns: undefined };
       set_item_stock: {
         Args: { p_id: string; p_low?: number; p_tracked: boolean; p_unit?: string };
         Returns: undefined;
@@ -11404,9 +12037,67 @@ export type Database = {
           tax_rate_id: string;
         }[];
       };
+      thing_lost: {
+        Args: {
+          p_day?: string;
+          t: Omit<
+            Database["finance"]["Tables"]["things"]["Row"],
+            Database["finance"]["Tables"]["things"]["ComputedFields"]
+          >;
+        };
+        Returns: number;
+      };
+      things_on: {
+        Args: { p_date: string };
+        Returns: {
+          account_id: string;
+          account_name: string;
+          bought_on: string;
+          code: string;
+          cost: number;
+          id: string;
+          lost: number;
+          name: string;
+          place: string;
+          worth: number;
+        }[];
+      };
+      things_to_list: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          account_id: string;
+          account_name: string;
+          contact: string;
+          day: string;
+          name: string;
+          open_minor: number;
+          source_id: string;
+          source_kind: string;
+        }[];
+      };
       try_day: { Args: { p_date?: string; p_id: string }; Returns: string };
+      try_loan: {
+        Args: {
+          p_amount: number;
+          p_each?: number;
+          p_every: string;
+          p_first: string;
+          p_payments: number;
+          p_percent: number;
+          p_way: string;
+        };
+        Returns: {
+          due_on: string;
+          interest: number;
+          left_minor: number;
+          n: number;
+          part: number;
+        }[];
+      };
+      undo_loan: { Args: { p_id: string; p_reason: string }; Returns: undefined };
       undo_match: { Args: { p_id: string }; Returns: undefined };
       undo_money: { Args: { p_id: string; p_reason: string }; Returns: undefined };
+      undo_thing: { Args: { p_id: string; p_reason: string }; Returns: undefined };
       unsettle: {
         Args: { p_allocation_id: string; p_entry_id: string; p_payment_id: string };
         Returns: undefined;
@@ -11451,6 +12142,8 @@ export type Database = {
       void_payment: { Args: { p_payment_id: string; p_reason: string }; Returns: string };
       waiting_work: { Args: Record<PropertyKey, never>; Returns: Json };
       waiting_work_before: { Args: Record<PropertyKey, never>; Returns: Json };
+      waiting_work_before_loans: { Args: Record<PropertyKey, never>; Returns: Json };
+      waive_loan: { Args: { p_day: string; p_id: string; p_reason: string }; Returns: undefined };
       work_device: { Args: Record<PropertyKey, never>; Returns: string };
       work_out_stock: { Args: { p_from: string; p_items: string[] }; Returns: undefined };
       work_time: { Args: Record<PropertyKey, never>; Returns: string };

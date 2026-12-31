@@ -1299,6 +1299,36 @@ To change it: this rule is in the Finance database only. School, Hospital, Churc
 
 **FINANCE-192. A client who moves to a smaller package keeps the numbers right.** The pages can only be read then, but every sale and bill still changes the stock behind them.
 
+### What the business owns, and loans (F19)
+
+**FINANCE-193. Something to keep is bought first and put on the list after.** The bill or the payment brings it into the books. It then waits on the page "What you own" until somebody says what it is and how long it is used. So the list can never say more than the books.
+
+**FINANCE-194. Value is lost in equal parts, one on the last day of each month.** The month it was bought counts in full, the month it is sold does not count. Other ways to count are left out. An accountant can still write them by hand.
+
+**FINANCE-195. Nobody chooses the years for the client.** The form starts with 5 years and says what many businesses take. The tax office may ask for other years, so their accountant decides.
+
+**FINANCE-196. A closed month stays closed.** When something is put on the list late, the parts of closed months count together today.
+
+**FINANCE-197. A new plan never changes what was counted.** Whoever changes the years or the value at the end shares the rest over the months to come.
+
+**FINANCE-198. A sale shows profit or loss in one line.** What it brought and what it was still worth meet in the category "Vehicles and equipment sold". The money can come at once, later, or with an invoice.
+
+**FINANCE-199. Land and anything else that keeps its value can be on the list too.** It just loses nothing.
+
+**FINANCE-200. Four ways to pay a loan back.** The same amount each time, the same part of the loan each time, interest on the whole loan until the end, or only interest and the loan at the end. Every month or every week. Interest is for a year, and a month is a twelfth of it.
+
+**FINANCE-201. The figure of the lender wins.** A bank may count single days. So the interest of a payment can be typed, and the last payment takes the difference. The loan always ends at zero.
+
+**FINANCE-202. After an extra payment the client chooses.** Either the loan ends earlier, or each payment gets smaller. Nobody choosing means it ends earlier.
+
+**FINANCE-203. Interest counts on the day it is paid.** Interest that is not paid at the end of a month is not booked by itself. For most small loans the difference is small. The accountant can write it by hand for the end of the year.
+
+**FINANCE-204. A large loan payment needs a second person too.** The limit for large expenses counts here, as for every other payment.
+
+**FINANCE-205. Money the business lends to others is left out.** Only advances and loans to staff are in payroll. Everybody else is an invoice or an entry by hand for now.
+
+**FINANCE-206. A client who moves to a smaller package keeps paying loans.** Value goes on being lost by itself, and a loan that runs can still be paid. Only new ones need the bigger package.
+
 ## What Claude always leaves to you
 
 - Spending money

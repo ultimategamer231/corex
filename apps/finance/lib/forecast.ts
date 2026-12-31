@@ -62,6 +62,7 @@ export function itemHref({ kind, source_id: id }: { kind: string; source_id: str
     salaries: `/payroll/runs/${id}`,
     payroll_due: `/payroll/runs/${id}`,
     tax: `/taxes/${id}`,
+    loan: `/loans/${id}`,
   };
   if (kind === "kept_tax") return "/taxes/kept";
   if (kind === "tax_next") return "/taxes";

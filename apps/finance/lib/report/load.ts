@@ -15,6 +15,7 @@ import { buildSheet } from "../reports";
 import { payrollSheet } from "./payroll";
 import { placesSheet } from "./places";
 import { stockSheet } from "./stock";
+import { loansSheet, thingsSheet } from "./things";
 import { serverSource } from "./source-server";
 import { reportExcel } from "./excel";
 import { reportPaper } from "./paper";
@@ -31,9 +32,13 @@ export async function loadReport(db: FinanceDb, kind: ReportKind, params: Report
       ? await payrollSheet(db, about)
       : kind === "stock"
         ? await stockSheet(db, about)
-        : isPlaces(kind)
-          ? await placesSheet(db, { source: serverSource(db), ...about })
-          : await buildSheet({ source: serverSource(db), ...about });
+        : kind === "things"
+          ? await thingsSheet(db, about)
+          : kind === "loans"
+            ? await loansSheet(db, about)
+            : isPlaces(kind)
+              ? await placesSheet(db, { source: serverSource(db), ...about })
+              : await buildSheet({ source: serverSource(db), ...about });
   return { ...about, sheet };
 }
 

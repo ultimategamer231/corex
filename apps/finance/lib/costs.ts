@@ -3,6 +3,7 @@ import { rows } from "@corex/product/queries";
 import { getAccess } from "@corex/product/subscription";
 import type { ComponentProps } from "react";
 import type { State } from "@/components/state";
+import { daysAfter } from "./form-starts";
 import { partState } from "./parts";
 import type { FinanceDb } from "./supabase";
 
@@ -35,14 +36,29 @@ export const spreadsOf = async (db: FinanceDb, id: string) =>
     .limit(20)
     .then(rows);
 
-/** Each month takes its part when the office opens its pages, also without the daily job. */
+/** The first day of the last month that is over; on its last day a month counts as over. */
+export function startOfLastFullMonth(today: string): string {
+  const next = `${daysAfter(today, 1).slice(0, 7)}-01`;
+  return `${daysAfter(next, -1).slice(0, 7)}-01`;
+}
+
+/** Each month takes its part when the office opens its pages, also without the daily job:
+ * a part of a cost, and what the things of the business lost. */
 export async function countMonths(db: FinanceDb, today: string): Promise<void> {
-  const { count } = await db
-    .from("cost_spread_steps")
-    .select("id", { count: "exact", head: true })
-    .eq("state", "waiting")
-    .lte("month", today);
-  if (!count || (await getAccess()).mode !== "open") return;
+  const [costs, value] = await Promise.all([
+    db
+      .from("cost_spread_steps")
+      .select("id", { count: "exact", head: true })
+      .eq("state", "waiting")
+      .lte("month", today),
+    // A thing loses its value on the last day of the month.
+    db
+      .from("thing_steps")
+      .select("id", { count: "exact", head: true })
+      .eq("state", "waiting")
+      .lte("month", startOfLastFullMonth(today)),
+  ]);
+  if ((!costs.count && !value.count) || (await getAccess()).mode !== "open") return;
   // The page opens also when this fails; the next one tries it again.
-  await db.rpc("run_spreads");
+  await db.rpc("run_months");
 }

@@ -12,6 +12,7 @@ import { seedPayroll } from "./finance-payroll.ts";
 import { type Places, seedHours, seedPlaces, seedProjects } from "./finance-projects.ts";
 import { seedBuying } from "./finance-buying.ts";
 import { seedStock } from "./finance-stock.ts";
+import { seedThings } from "./finance-things.ts";
 import { person } from "./people.ts";
 import { addDays, asUser, day, insert, type Row, type SeedContext, userId } from "./seed.ts";
 
@@ -560,6 +561,7 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
     tax: priceList.tax,
     branch: places.duala,
   });
+  await seedThings(ctx, { accountant, ...accounts });
 
   // The accountant valued the foreign money of every month but the last one, which still waits.
   await asUser(ctx, accountant, async () => {

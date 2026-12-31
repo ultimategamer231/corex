@@ -54,6 +54,14 @@ export const packages = {
       name: "Stock and purchase orders",
       about: "How many you have, what they cost on average, and what you ordered",
     },
+    things: {
+      name: "What you own",
+      about: "Vehicles, machines and computers that lose value each month by themselves",
+    },
+    loans: {
+      name: "Loans",
+      about: "A plan for each loan, with every payment split into the loan and its interest",
+    },
   },
   on: "In use",
   hidden: "Hidden",

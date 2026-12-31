@@ -173,6 +173,7 @@ export const device = {
       payroll: "What each person earns is not kept on devices.",
       stock: "Goods are kept in one list for everybody. Stock counts work without internet.",
       projects: "Income and costs of each project and branch are added up there.",
+      kept: "What you own and what you borrowed are counted in one place for everybody.",
     },
     home: "To the start page",
     countWhich: "Which cash box?",

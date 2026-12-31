@@ -66,6 +66,12 @@ Use the demo, or a client's system before the first entry. Say yes or no, and wr
 - [ ] The business may close its year by itself, or an outside accountant has to write the last entries. Both work: the Owner approves year-end entries.
 - [ ] The books may be kept on a computer, and for how many years. Take out the journal as an Excel file and see if the tax office would accept it.
 
+## Vehicles, machines and loans
+
+- [ ] How many years does the tax office accept for a vehicle, a computer, a machine and a building? The system starts with 5 and the client can change it.
+- [ ] Value is lost in equal parts each month, from the month it was bought. Does the tax office want another way?
+- [ ] Interest counts on the day it is paid. Is that enough, or must open interest be booked at the end of the year?
+
 ## Liberia
 
 What was found on 30 December 2026. None of it is certain enough to file with.

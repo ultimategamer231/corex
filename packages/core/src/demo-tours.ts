@@ -572,6 +572,12 @@ export const DEMO_TOURS: Record<DemoName, Record<string, TourStop[]>> = {
         "Open any figure, then an entry behind it, then its invoice or receipt. Every file you take out is written down.",
       ),
       stop(
+        "/owned",
+        "What you own",
+        "What the business owns",
+        "Each vehicle and machine loses value every month by itself. What stands here is what stands in the balance sheet.",
+      ),
+      stop(
         "/closing",
         "Month end",
         "Closed months stay closed",

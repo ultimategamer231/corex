@@ -29,8 +29,8 @@ export async function GET(request: Request): Promise<Response> {
   const made = await makeRepeating(admin, 15_000);
   // New lines of connected banks (none until a company is behind lib/bank/connect.ts).
   await fetchLines(admin, { until: Date.now() + 5000 });
-  // FIN-100: a spread cost takes its part of the month, before the month can be closed.
-  const counted = await admin.rpc("run_spreads");
+  // FIN-55, FIN-100: a spread cost and what loses value take their part of the month, before it can be closed.
+  const counted = await admin.rpc("run_months");
   if (counted.error) throw new Error(counted.error.message);
   // FIN-32: a month that is over closes by itself, and nobody changed a closed one around the app.
   const changed = await admin.rpc("check_closed_months");

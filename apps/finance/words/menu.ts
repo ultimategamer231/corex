@@ -37,6 +37,8 @@ export const menu = {
     taxes: "Taxes",
     budgets: "Budgets",
     spreading: "Costs over time",
+    things: "What you own",
+    loans: "Loans",
     forecast: "Forecast",
     reports: "Reports",
     settings: "Settings",
@@ -79,5 +81,6 @@ export const menu = {
     messages: "say they paid",
     bills: "late",
     stock: "running low",
+    loans: "late",
   },
 };

@@ -92,6 +92,14 @@ const hasRecords: Record<PartId, () => Promise<boolean>> = {
     const { supabase } = await getSession();
     return rows(await supabase.from("items").select("id").eq("tracked", true).limit(1)).length > 0;
   },
+  things: async () => {
+    const { supabase } = await getSession();
+    return rows(await supabase.from("things").select("id").limit(1)).length > 0;
+  },
+  loans: async () => {
+    const { supabase } = await getSession();
+    return rows(await supabase.from("loans").select("id").limit(1)).length > 0;
+  },
 };
 
 /** What is not in the menu. */

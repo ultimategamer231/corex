@@ -275,6 +275,24 @@ function thingsFor(
       about: W.goodsUnbilledAbout,
       icon: <Truck />,
     });
+  const { loans } = work;
+  if (loans.late > 0)
+    things.push({
+      key: "loans-late",
+      href: "/loans",
+      title: W.lateLoans(loans.late),
+      about: W.loansAbout(show.money(loans.late_base, currency)),
+      icon: <HandCoins />,
+      wrong: true,
+    });
+  if (loans.soon > 0)
+    things.push({
+      key: "loans-soon",
+      href: "/loans",
+      title: W.soonLoans(loans.soon),
+      about: W.loansAbout(show.money(loans.soon_base, currency)),
+      icon: <HandCoins />,
+    });
   if (work.hours > 0)
     things.push({
       key: "hours",

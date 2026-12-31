@@ -12,7 +12,17 @@ import {
 } from "./report/period";
 
 export const REPORT_GROUPS = {
-  business: ["profit", "balance", "cash", "months", "projects", "branches", "stock"],
+  business: [
+    "profit",
+    "balance",
+    "cash",
+    "months",
+    "projects",
+    "branches",
+    "stock",
+    "things",
+    "loans",
+  ],
   people: ["owed", "owing", "customers", "products"],
   pay: ["tax", "payroll"],
   books: ["trial", "ledger", "account"],
@@ -52,6 +62,8 @@ export const CHOICES: Record<
   projects: { of: "period", basis: true, compare: true, place: true },
   branches: { of: "period", basis: true, compare: true, place: true },
   stock: { of: "day" },
+  things: { of: "day" },
+  loans: { of: "day" },
   owed: { of: "day", by: true },
   owing: { of: "day", by: true },
   customers: { of: "period", basis: true, compare: true },

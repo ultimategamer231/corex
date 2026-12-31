@@ -43,6 +43,8 @@ export function documentOf(entry: { source: string; sourceId: string }): string 
   if (entry.source === "day_total") return `/day-totals/${entry.sourceId}`;
   if (entry.source === "delivery") return `/stock/deliveries/${entry.sourceId}`;
   if (entry.source === "stock_count") return `/stock/counts/${entry.sourceId}`;
+  if (entry.source === "thing") return `/owned/${entry.sourceId}`;
+  if (entry.source === "loan") return `/loans/${entry.sourceId}`;
   if (entry.source === "stock_change") return `/stock/changes/${entry.sourceId}`;
   return null;
 }

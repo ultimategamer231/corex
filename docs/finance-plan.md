@@ -240,6 +240,8 @@ The reports of Basic, one by one. Each is tested against the test year worked ou
 - **FIN-106** Freight and customs on a bill belong to the goods of that bill, shared by what they are worth, to the cent. _Test:_ rounding, another currency, goods that are sold already.
 - **FIN-107** A count is true for its own time. What was sold later is taken off, and something earlier that is written down late changes the difference, never the number that was counted. _Test:_ a late sale, a late bill, two counts, a count from a device without internet.
 - **FIN-108** What was there before, and what left without an invoice, is written down with its cost and can be taken back. _Test:_ each way a start can stand in the books, lost, used, taken by the owner, taken back in a closed month.
+- **FIN-109** The list of what the business owns is what stands in the books: nothing is on it that was not bought, nothing is on it twice, and what is not on it yet is shown. _Test:_ two people take the same bill, a bill is cancelled, the report against the balance sheet on several days.
+- **FIN-110** What is sold or gone leaves the books with everything it lost, and the difference to what it brought is the profit or loss. _Test:_ sold in the middle of a month, three times at once, taken back months later.
 
 **NGOs**
 
@@ -624,7 +626,7 @@ Until release 2, people without internet write down new money in and out, with a
 - [x] **F16. Control:** large expenses, budgets, forecast, tax kept back from suppliers, spreading costs. FIN-52, 58, 99 to 101
 - [x] **F17. Projects, branches and hours.** FIN-53, 57, 102 to 104
 - [x] **F18. Stock and purchase orders.** FIN-54, 105 to 108
-- [ ] **F19. What the business owns, and loans.** FIN-55, 56
+- [x] **F19. What the business owns, and loans.** FIN-55, 56, 109, 110
 - [ ] **F20. Release 3:** the test year with everything, demo, audit, handover
 
 **Release 4: NGO**

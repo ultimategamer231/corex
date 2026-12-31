@@ -77,9 +77,11 @@ export default async function EntryPage({ params, searchParams }: Props) {
     manager ? spreadsOf(supabase, id) : [],
   ]);
   const payrollLink = manager ? await payrollLinkOf(supabase, id, t.for_kind) : null;
+  const [loanId, sold] = manager ? await keptOf(supabase, id, t.for_kind) : [null, null];
   // Money of customers has pages of its own, where it is also cancelled.
   const refund = t.for_kind === "refund";
-  const settles = ["sales_payment", "supplier_payment", "tax"].includes(t.for_kind);
+  const borrowed = t.for_kind === "loan" || t.for_kind === "loan_payment";
+  const settles = ["sales_payment", "supplier_payment", "tax"].includes(t.for_kind) || borrowed;
   const main = business.main_currency;
   const cancelled = t.status === "void";
   const rate = String(Number(t.rate));
@@ -251,6 +253,8 @@ export default async function EntryPage({ params, searchParams }: Props) {
         {t.for_kind === "payroll_due" ? <p className="text-muted">{W.payrollDueNote}</p> : null}
         {t.for_kind === "kept_tax" ? <p className="text-muted">{W.keptNote}</p> : null}
         {t.for_kind === "staff_loan" ? <p className="text-muted">{W.loanNote}</p> : null}
+        {t.for_kind === "loan" ? <p className="text-muted">{W.borrowedNote}</p> : null}
+        {t.for_kind === "loan_payment" ? <p className="text-muted">{W.loanPaid}</p> : null}
         <p className="flex flex-wrap gap-x-6">
           {spreads.map((s) => (
             <Link key={s.id} className={link} href={`/costs/${s.id}`}>
@@ -270,6 +274,16 @@ export default async function EntryPage({ params, searchParams }: Props) {
           {payrollLink ? (
             <Link className={link} href={payrollLink.href}>
               {payrollLink.label}
+            </Link>
+          ) : null}
+          {loanId ? (
+            <Link className={link} href={`/loans/${loanId}`}>
+              {W.openBorrowed}
+            </Link>
+          ) : null}
+          {sold ? (
+            <Link className={link} href={`/owned/${sold}`}>
+              {W.openSold}
             </Link>
           ) : null}
           {t.for_kind === "sales_payment" && (await maySell()) ? (
@@ -296,6 +310,27 @@ export default async function EntryPage({ params, searchParams }: Props) {
       </div>
     </>
   );
+}
+
+/** The loan of the business this money belongs to, or the thing whose sale brought it. */
+async function keptOf(
+  db: FinanceDb,
+  id: string,
+  kind: string,
+): Promise<[loan: string | null, sold: string | null]> {
+  if (kind === "loan") return [id, null];
+  if (kind === "loan_payment") {
+    const paid = await db
+      .from("loan_payments")
+      .select("loan_id")
+      .eq("id", id)
+      .maybeSingle()
+      .then(rows);
+    return [paid?.loan_id ?? null, null];
+  }
+  if (kind !== "direct") return [null, null];
+  const sold = await db.from("things").select("id").eq("money_id", id).limit(1).then(rows);
+  return [null, sold[0]?.id ?? null];
 }
 
 /** The page of the debt or the advance this money belongs to. */

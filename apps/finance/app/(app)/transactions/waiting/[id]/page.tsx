@@ -31,10 +31,13 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ done?: s
 /** What the form sent, as far as this page shows it. */
 const payloadOf = z.object({
   parts: z.array(z.object({ account: z.uuid(), amount: z.number() })).nullish(),
+  amount: z.number().nullish(),
   uses: z.array(z.object({ bill: z.uuid(), amount: z.number() })).nullish(),
   files: z.array(z.uuid()).nullish(),
   tax: z.uuid().nullish(),
   employee: z.uuid().nullish(),
+  loan: z.uuid().nullish(),
+  interest: z.number().nullish(),
   method: z.string().nullish(),
   reference: z.string().nullish(),
   reason: z.string().nullish(),
@@ -224,7 +227,7 @@ type Line = { key: string; name: string; amount: number; currency?: string; href
 async function linesOf(db: FinanceDb, p: Payload) {
   const ids = [...new Set((p.parts ?? []).map((x) => x.account))].slice(0, 200);
   const billIds = (p.uses ?? []).map((u) => u.bill).slice(0, 500);
-  const [accounts, bills, tax, employee] = await Promise.all([
+  const [accounts, bills, tax, employee, loan] = await Promise.all([
     ids.length ? db.from("chart_accounts").select("id, name").in("id", ids).then(rows) : [],
     billIds.length
       ? db.from("bills").select("id, number, currency").in("id", billIds).then(rows)
@@ -237,6 +240,9 @@ async function linesOf(db: FinanceDb, p: Payload) {
           .eq("id", p.employee)
           .maybeSingle()
           .then(rows)
+      : null,
+    p.loan
+      ? db.from("loans").select("name, currency").eq("id", p.loan).maybeSingle().then(rows)
       : null,
   ]);
   const list: Line[] = [
@@ -255,6 +261,23 @@ async function linesOf(db: FinanceDb, p: Payload) {
         href: `/bills/${u.bill}`,
       };
     }),
+    ...(loan && p.amount
+      ? [
+          {
+            key: "loan",
+            name: loan.name,
+            amount: p.amount - (p.interest ?? 0),
+            currency: loan.currency,
+            href: `/loans/${p.loan}`,
+          },
+          {
+            key: "interest",
+            name: words.loans.interest,
+            amount: p.interest ?? 0,
+            currency: loan.currency,
+          },
+        ]
+      : []),
   ];
   return {
     list,

@@ -78,6 +78,8 @@ export const books = {
     delivery: "Delivery without a bill",
     stock_count: "Stock count",
     stock_change: "Change in stock",
+    thing: "Value lost, or sold",
+    loan: "Loan",
     other: "Entry",
   },
   several: (n: number) => `${n} accounts`,

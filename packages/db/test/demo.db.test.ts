@@ -529,7 +529,7 @@ describe("finance demo seed", () => {
     await resetDemo(sql, admin, "finance", { exposeLocally: true });
     expect(await count(`${f}.accounts`)).toBe(3);
     expect(await count(`(select distinct currency from ${f}.accounts) c`)).toBe(2);
-    expect(await count(`${f}.counterparties`)).toBe(25);
+    expect(await count(`${f}.counterparties`)).toBe(27);
     expect(await count(`${f}.sales_invoices`)).toBe(63);
     expect(await count(`${f}.quotes`)).toBe(5);
     expect(await count(`${f}.credit_notes`)).toBe(1);
@@ -580,6 +580,10 @@ describe("finance demo seed", () => {
     // Five counted items, two of them low, and one order that is late. The list is the ledger.
     expect(await count(`${f}.stock_now`)).toBe(5);
     expect(await count(`${f}.stock_check() where list <> ledger or list <= 0`)).toBe(0);
+    // Two things in use, one sold, one that nobody put on the list; a loan that is due this week.
+    expect(await count(`${f}.things where state = 'running'`)).toBe(2);
+    expect(await count(`${f}.things where state = 'sold'`)).toBe(1);
+    expect(await count(`${f}.loans where state = 'running'`)).toBe(2);
     // A connected shop: yesterday waits for an account, everything before is booked.
     expect(await count(`${f}.day_totals where status = 'booked'`)).toBeGreaterThan(15);
     expect(await count(`${f}.day_totals where status = 'waiting' and waits_for = 'accounts'`)).toBe(
@@ -608,7 +612,15 @@ describe("finance demo seed", () => {
               (select count(*)::int from ${f}.kept_tax_months where due_on < ${f}.business_today()) as kept,
               (select count(*)::int from ${f}.account_balances where balance_minor < 0) as negative,
               (select count(*)::int from ${f}.stock_now where quantity < 0) as below,
-              (select count(*)::int from ${f}.stock_check() where list <> ledger) as differs`,
+              (select count(*)::int from ${f}.stock_check() where list <> ledger) as differs,
+              (select count(*)::int from ${f}.loan_steps where state = 'waiting'
+                and due_on < ${f}.business_today()) as unpaid,
+              (select count(*)::int from ${f}.loan_steps where state = 'waiting'
+                and due_on <= ${f}.business_today() + 7) as this_week,
+              -- The list is the books, without the freezer that is not on it yet.
+              (select sum(l.debit_minor - l.credit_minor)::int from ${f}.journal_lines l
+                join ${f}.chart_accounts c on c.id = l.account_id where c.section = 'keep')
+                - (select sum(worth_minor)::int from ${f}.thing_list) as not_listed`,
           );
           expect(n, date).toEqual({
             due: 1,
@@ -619,6 +631,9 @@ describe("finance demo seed", () => {
             negative: 0,
             below: 0,
             differs: 0,
+            unpaid: 0,
+            this_week: 1,
+            not_listed: 64_000,
           });
         } finally {
           await then.end();

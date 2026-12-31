@@ -938,6 +938,8 @@ export async function buildSheet(c: Context): Promise<Sheet | null> {
         : null;
     case "payroll":
     case "stock":
+    case "things":
+    case "loans":
       return null;
   }
 }

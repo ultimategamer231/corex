@@ -419,6 +419,7 @@ A complete accounting system that also works without internet, for clients in an
 - [ ] **For each client of Finance, ask the Owner for the limit of a large expense.** There is none at the start: Settings, Large expenses. This comes with release 3
 - [ ] **For each client of Finance with branches or hours:** let the Owner add the branches under Settings, and say on the page of each employee who signs in as whom. Without that, staff cannot write down hours. This comes with release 3
 - [ ] **For each client of Finance that sells goods:** let them count everything on one day and write it down as "There before we counted". Their accountant says where these goods stand in the books now. This comes with release 3
+- [ ] **For each client of Finance with vehicles, machines or loans:** ask their accountant how many years each thing is used, and take the plan of the bank to compare it with the plan in the system. This comes with release 3
 - [ ] **Ask your bank and mobile money company** for a description of their file for many payments at once. Needed for release 3
 
 ---

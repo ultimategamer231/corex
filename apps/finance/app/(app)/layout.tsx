@@ -74,6 +74,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         : { count: work.runs.returned, label: words.menu.waiting.returned },
       hours: { count: work.hours, label: words.menu.waiting.hours },
       stock: { count: work.stock?.low ?? 0, label: words.menu.waiting.stock },
+      loans: { count: work.loans.late, label: words.menu.waiting.loans, wrong: true },
       payroll: {
         count: hasAnyRole(roles, OWNER) ? drafts : 0,
         label: words.menu.waiting.payrolls,

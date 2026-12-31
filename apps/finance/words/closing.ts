@@ -85,6 +85,12 @@ export const closing = {
       n === 1
         ? "1 delivery counts at the price of its order until the bill comes"
         : `${n} deliveries count at the price of their orders until the bills come`,
+    loans: "Loan payments without a payment",
+    loansOpen: (n: number) =>
+      n === 1 ? "1 was due and is not written down" : `${n} were due and are not written down`,
+    things: "Bought and not on the list of what you own",
+    thingsOpen: (n: number) =>
+      n === 1 ? "1 thing does not lose value yet" : `${n} things do not lose value yet`,
     values: "Exchange rates of the last day are entered",
     valuesOpen: (months: string) => `Missing for ${months}`,
     tax: "Sales tax return",
