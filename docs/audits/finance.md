@@ -1,6 +1,48 @@
 # Audit of Corex Finance
 
-Release 2 first, release 1 below it.
+Release 3 first, then release 2 and release 1.
+
+# Release 3 (blocks F14 to F19)
+
+Date: 31 December 2026. Scope: paying suppliers and salaries, payroll, large expenses, tax kept back, budgets, projects, branches, hours, stock, orders, what the business owns, and loans. Only critical or important items are listed.
+
+## Result
+
+No critical defects. Three ways were found to spend much money without the second person, all with a false exchange rate or a transfer. Each was proved with a test first, then closed. One figure stood in the wrong part of a report, and one job was too slow for a busy shop. Both are fixed.
+
+## Fixed during this audit
+
+1. **A false rate that is saved first** (important, money). Money in another currency counts for the limit at the rates of the last 30 days, so a rate typed on the form could not make an expense look small. But an accountant could also change or remove the saved rate, or add a new one, and then spend ten times the limit alone. The database now remembers every rate that was ever saved. Only the Owner or an Admin can make a wrong one forgotten.
+2. **A transfer that hides a cost** (important, money). A transfer of US$100 with a "fee" of US$5,000, or US$5,000 of which only L$100,000 arrived, waited for nobody. What a transfer costs now counts for the limit, also in parts on one day, and waits on the same page as other large expenses.
+3. **Tax and salaries at a false rate** (important, money). They need no second person, because they settle a debt. From an account in another currency, a false rate could send away much more than the debt. That is refused now.
+4. **Payments to different suppliers on one day were added up** (a fault, no security). Paying five small bills asked for a second person. Now only payments to the same supplier count together.
+5. **The exchange difference of a loan stood under daily business in the cash flow** (a wrong place, the total was right). It stands with the loan now. The accountant's test year found it.
+6. **A purchase that is written down very late** recounts every sale after it. With 3,000 later sales this took 14 seconds and would have been stopped by the server. Now 5,000 take less than 4 seconds (`packages/db/finance/migrations/0024_stock.sql`).
+7. **Found while building, and fixed then:** a new version of the rule for invoice numbers had lost the check that a device holds the numbers. The full test run found it. After that, every function that replaces an older one was compared with the version before it.
+
+## What was tried, and held
+
+- **Swapped bank details of a supplier or an employee.** New details wait for a second person, who is not the one who wrote them. The old ones stay in use. Details that change after a payment run was approved get nothing: the run asks again.
+- **The same bill paid twice:** in two runs at the same moment, in a run and by hand, or after a payment company was asked. One wins every time.
+- **Approving your own work.** Whoever wrote any version of a run cannot approve it, with whatever role. An approval counts for exactly what was seen.
+- **Splitting a large expense** in halves, over two people, or with two dates written down on one day. It counts as one.
+- **Salaries read by staff or an outside accountant.** Employees, payslips, changes of pay and advances were asked for as every role, in every table and function. Nobody without the right gets one.
+- **Hours:** nobody approves their own but the Owner. They are paid once and billed once, also when two people press at the same moment.
+- **Goods:** the value of the stock is the same as in the ledger on every day, whatever order things are written down in. Staff who count never see what goods cost.
+- **A van sold for less, and the rest kept.** The sale, the loss and the name stay in the books and in the history. There is no second person for it.
+- **A loan that does not exist.** It needs money that arrived or an entry in the books, and each large payment needs a second person.
+- **A closed month** refuses every new kind of entry. What changes the cost of an old sale counts today.
+- **A formula in a name** does not run in the file for the bank or in an Excel file.
+- **Every page and every download** asks for the role on the server. Each download of a list is written down.
+
+## Known limits
+
+- **Without a limit nobody is asked.** The Owner has to set one, under Settings, Large expenses.
+- **Two people who work together against the business** can approve each other. The history shows both names.
+- **Goods that are written off, a sale of equipment at a low price and a customer who is let off** need no second person. The reports and the history show them.
+- **An accountant who is not linked to an employee** cannot be recognized when they approve their own hours.
+- **A real payment company and the payment file of a real bank** were not tried. The tests use a pretended company and made-up files.
+- **The figures for payroll and for tax kept back in Liberia** come from public sources. An accountant has to confirm them first.
 
 # Release 2 (blocks F9 to F13)
 

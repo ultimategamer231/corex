@@ -35,8 +35,7 @@ export async function moveMoney(_p: FormState, form: FormData): Promise<FormStat
     form,
     moveSchema,
     async (d, { supabase, country }) => {
-      must(await saveMove(supabase, d, { country }));
-      return opened(d.id);
+      return afterSpending(d.id, await saveMove(supabase, d, { country }), opened(d.id));
     },
     MANAGER,
   );
@@ -95,10 +94,9 @@ export async function correctMove(_p: FormState, form: FormData): Promise<FormSt
     form,
     moveSchema.extend(correction),
     async (d, { supabase, country }) => {
-      must(
-        await saveMove(supabase, d, { country, corrects: { oldId: d.old_id, reason: d.reason } }),
-      );
-      return opened(d.id, "corrected");
+      const corrects = { oldId: d.old_id, reason: d.reason };
+      const state = await saveMove(supabase, d, { country, corrects });
+      return afterSpending(d.id, state, opened(d.id, "corrected"));
     },
     MANAGER,
   );

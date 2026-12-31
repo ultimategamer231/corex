@@ -37,6 +37,9 @@ const payloadOf = z.object({
   tax: z.uuid().nullish(),
   employee: z.uuid().nullish(),
   loan: z.uuid().nullish(),
+  to_account: z.uuid().nullish(),
+  to_amount: z.number().nullish(),
+  fee: z.number().nullish(),
   interest: z.number().nullish(),
   method: z.string().nullish(),
   reference: z.string().nullish(),
@@ -87,7 +90,12 @@ export default async function WaitingExpensePage({ params, searchParams }: Props
     [W.what, kind],
     [W.day, show.longDay(q.entry_date)],
     [W.account, q.accounts.name],
-    [W.to, q.counterparties?.name ?? lines.person],
+    [W.to, q.counterparties?.name ?? lines.person ?? lines.into?.name],
+    [
+      lines.into ? words.money.arrived(lines.into.currency) : "",
+      lines.into && p.to_amount ? show.money(p.to_amount, lines.into.currency) : null,
+    ],
+    [words.money.fee, p.fee ? show.money(p.fee, q.currency) : null],
     [words.buying.paid.how, p.method ? words.papers.methods[p.method as Method] : null],
     [words.kept.choose, lines.tax],
     [W.worth(main), q.currency === main ? null : show.money(q.base_minor, main)],
@@ -227,7 +235,7 @@ type Line = { key: string; name: string; amount: number; currency?: string; href
 async function linesOf(db: FinanceDb, p: Payload) {
   const ids = [...new Set((p.parts ?? []).map((x) => x.account))].slice(0, 200);
   const billIds = (p.uses ?? []).map((u) => u.bill).slice(0, 500);
-  const [accounts, bills, tax, employee, loan] = await Promise.all([
+  const [accounts, bills, tax, employee, loan, into] = await Promise.all([
     ids.length ? db.from("chart_accounts").select("id, name").in("id", ids).then(rows) : [],
     billIds.length
       ? db.from("bills").select("id, number, currency").in("id", billIds).then(rows)
@@ -243,6 +251,9 @@ async function linesOf(db: FinanceDb, p: Payload) {
       : null,
     p.loan
       ? db.from("loans").select("name, currency").eq("id", p.loan).maybeSingle().then(rows)
+      : null,
+    p.to_account
+      ? db.from("accounts").select("name, currency").eq("id", p.to_account).maybeSingle().then(rows)
       : null,
   ]);
   const list: Line[] = [
@@ -281,6 +292,7 @@ async function linesOf(db: FinanceDb, p: Payload) {
   ];
   return {
     list,
+    into,
     tax: tax?.name ?? null,
     person: employee ? `${employee.first_name} ${employee.last_name}` : null,
   };

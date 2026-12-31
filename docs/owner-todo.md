@@ -402,7 +402,9 @@ A complete accounting system that also works without internet, for clients in an
 - [x] The mock-up, the plan, the name, the prices and the extra skills approved (30 December)
 - [ ] **Paste the handover of release 1** into the session that merges. It checks the work and puts it online. The order matters: first the new pages, then **Demo reset**
 - [ ] **Paste the handover of release 2** into the same session, after release 1 is online. It holds everything of release 1 too, so if release 1 was not merged yet, this one is enough
+- [ ] **Paste the handover of release 3** into the same session, after release 2 is online. It holds releases 1 and 2 too
 - [ ] **Look at release 2 in the demo, 15 minutes,** after it is online: sign in as Auditor, open **Who did what**, then as Owner **Settings, Your package** and press **Show Basic**
+- [ ] **Look at release 3 in the demo, 20 minutes,** after it is online: as Owner open **Payment runs**, **Large expenses** and **Forecast**, as Accountant open **Payroll**, **Stock** and **What we own**
 - [ ] **For each client of Finance, set the package** when they buy: `pnpm finance:package --schema <name> --set basic`. Without it a client has Business
 - [ ] **Say yes or no to the new name on the website.** The product calls itself Accounting & Finance Management. The website keeps today's name and prices until you say so
 - [ ] **Find a Liberian accountant for one hour.** Question 2 comes first. Everything for that hour is in [finance-accountant-hour.md](finance-accountant-hour.md), and the version with pictures was sent in the chat

@@ -120,11 +120,12 @@ export async function saveEntry(
   return "booked";
 }
 
+/** Like `saveEntry`: a transfer that costs more than the limit waits for a second person. */
 export async function saveMove(
   db: FinanceDb,
   d: Move,
   { country, corrects }: { country: string; corrects?: Omit<Correction, "kept"> },
-) {
+): Promise<string> {
   if (d.account_id === d.to_account_id) throw new FieldError("to_account_id", E.other);
   const [currency, toCurrency] = await Promise.all([
     currencyOf(db, d.account_id),
@@ -135,33 +136,17 @@ export async function saveMove(
   if (other && !d.to_amount) throw new FieldError("to_amount", E.arrived);
   const arrived = other ? amountIn("to_amount", d.to_amount ?? "", toCurrency, country) : undefined;
   const fee = d.fee ? amountIn("fee", d.fee, currency, country) : undefined;
-  if (corrects)
-    return db.rpc("correct_money", {
-      p_old_id: corrects.oldId,
-      p_reason: corrects.reason,
-      p_new: {
-        id: d.id,
-        kind: "transfer",
-        date: d.date,
-        account: d.account_id,
-        to_account: d.to_account_id,
-        amount,
-        to_amount: arrived ?? null,
-        fee: fee ?? null,
-        memo: d.memo,
-        rate: d.fx_rate,
-        divides: d.fx_divides,
-      } satisfies Json,
-    });
-  return db.rpc("move_money", {
-    p_id: d.id,
-    p_date: d.date,
-    p_account_id: d.account_id,
-    p_to_account_id: d.to_account_id,
-    p_amount_minor: amount,
-    p_to_amount_minor: arrived,
-    p_fee_minor: fee,
-    p_memo: d.memo ?? undefined,
-    ...rateArgs(d),
+  return spend(db, d.id, {
+    what: "transfer",
+    date: d.date,
+    account: d.account_id,
+    to_account: d.to_account_id,
+    amount,
+    to_amount: arrived ?? null,
+    fee: fee ?? null,
+    memo: d.memo,
+    rate: d.fx_rate,
+    divides: d.fx_divides,
+    ...(corrects ? { replaces: corrects.oldId, reason: corrects.reason } : {}),
   });
 }

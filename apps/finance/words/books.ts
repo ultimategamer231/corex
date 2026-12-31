@@ -78,6 +78,7 @@ export const books = {
     delivery: "Delivery without a bill",
     stock_count: "Stock count",
     stock_change: "Change in stock",
+    stock_costs: "Cost of goods, worked out again",
     thing: "Value lost, or sold",
     loan: "Loan",
     other: "Entry",

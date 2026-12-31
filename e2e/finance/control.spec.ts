@@ -142,6 +142,39 @@ test("the Owner agrees to one and declines another", async ({ page, browser }, i
   await balance(page, "US$35,900.00");
 });
 
+test("a transfer that costs more than the limit waits for a second person", async ({
+  page,
+}, info) => {
+  const savings = `Savings ${run}`;
+  await signInAs(page, "owner");
+  await open(page, "/accounts/new");
+  const account = page.getByRole("form", { name: "Add an account" });
+  await account.getByRole("textbox", { name: "Name" }).fill(savings);
+  await account.getByLabel("Kind").selectOption({ label: "Bank" });
+  await account.getByRole("button", { name: /^(Save|Add)/ }).click();
+  await h1(page, "Cash and bank");
+
+  await signInAs(page, "accountant");
+  await open(page, "/transactions/new?type=transfer");
+  const form = page.getByRole("form", { name: "Move money between your accounts" });
+  await form.getByRole("textbox", { name: "Amount", exact: true }).fill("100");
+  await form.getByLabel(/^From/).selectOption({ label: `${bank} (USD)` });
+  await form.getByLabel(/^To/).selectOption({ label: `${savings} (USD)` });
+  await form.getByLabel(/^Fee/).fill("9500");
+  await form.getByRole("button", { name: /^Save/ }).click();
+  await h1(page, "Large expense");
+  await expect(page.getByText("Moved between accounts")).toBeVisible();
+  await expect(page.getByText("US$9,500.00")).toBeVisible();
+  await expect(page.getByText(savings)).toBeVisible();
+  await fits(page, info, "transfer-waiting");
+  const asked = page.url();
+  await signInAs(page, "owner");
+  await open(page, asked);
+  await confirm(page, "Decline", "Decline", "No bank takes that much");
+  await expect(page.getByText("Declined", { exact: true }).first()).toBeVisible();
+  await balance(page, "US$35,900.00");
+});
+
 test("tax is kept back from a supplier and handed over", async ({ page }, info) => {
   // From the setting to the paper of the supplier, with four sizes on four pages.
   test.slow();

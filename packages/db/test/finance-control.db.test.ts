@@ -186,6 +186,19 @@ describe("FIN-52, a large expense needs a second person", () => {
     expect((await spend("staff", money(await category(), 200))).state).toBe("booked");
   });
 
+  it("payments to two suppliers on one day are two expenses, two to one supplier are one", async () => {
+    const account = await category();
+    const [first, second] = [await vendor(), await vendor()];
+    const pay = async (contact: string) => {
+      const owed = await bill(contact, account, 300);
+      const uses = [{ bill: owed, amount: usd(300) }];
+      const p = { what: "supplier", contact, amount: usd(300), method: "bank", account: bank };
+      return (await spend("accountant", { ...p, date: "2027-01-12", uses })).state;
+    };
+    expect([await pay(first), await pay(second)]).toEqual(["booked", "booked"]);
+    expect(await pay(first)).toBe("waiting");
+  });
+
   it("two people who share it for one supplier do not get around it either", async () => {
     const contact = await vendor();
     expect((await spend("staff", money(await category(), 300, { contact }))).state).toBe("booked");
@@ -300,6 +313,106 @@ describe("FIN-52, a large expense needs a second person", () => {
     await b.rows(saved, ["2027-01-05", 200]);
     await b.rows(saved, ["2027-01-12", 2000]);
     expect(await hidden()).toBe("waiting");
+    await b.rows(`delete from {s}.exchange_rates where date >= '2026-11-02'`);
+  });
+
+  it("remembers a rate that somebody replaced or removed before they spent", async () => {
+    const save = (date: string, rate: number, who: Person) =>
+      b.as(who, (tx) =>
+        tx.unsafe(
+          `insert into ${b.s}.exchange_rates (date, from_currency, to_currency, rate) values ('${date}', 'USD', 'LRD', ${rate})
+           on conflict (date, from_currency, to_currency) do update set rate = excluded.rate`,
+        ),
+      );
+    const small = async () =>
+      (await spend("accountant", money(await category(), 100_002, { account: lrd }))).state;
+    const clean = () => b.rows(`delete from {s}.exchange_rates where date >= '2026-11-02'`);
+    // The last right rate is 70 days old. A false one of today, or of last month, comes after it.
+    for (const date of ["2027-01-12", "2026-12-10"]) {
+      await b.rows(
+        `insert into {s}.exchange_rates (date, from_currency, to_currency, rate) values ('2026-11-02', 'USD', 'LRD', 200)`,
+      );
+      await save(date, 2000, "accountant");
+      expect(await small(), date).toBe("waiting");
+      await clean();
+    }
+    // The right one of last week is overwritten, or taken away.
+    await save("2027-01-08", 200, "accountant");
+    await save("2027-01-08", 2000, "accountant");
+    expect(await small()).toBe("waiting");
+    await b.as("accountant", (tx) =>
+      tx.unsafe(`delete from ${b.s}.exchange_rates where date = '2027-01-08'`),
+    );
+    await save("2027-01-10", 2000, "accountant");
+    expect(await small()).toBe("waiting");
+    await clean();
+    // A typing mistake that the Owner puts right makes nothing large afterwards.
+    await save("2027-01-08", 20, "accountant");
+    await save("2027-01-08", 2000, "owner");
+    expect(await small()).toBe("booked");
+    await clean();
+  });
+
+  it("asks for a transfer that costs more than the limit: a fee, or money that never arrived", async () => {
+    await b.rows(
+      `insert into {s}.exchange_rates (date, from_currency, to_currency, rate) values ('2027-01-02', 'USD', 'LRD', 200)`,
+    );
+    const other = randomUUID();
+    await b.call("owner", "add_money_account", [other, "Savings", "bank", "USD", 0, "2026-01-01"]);
+    const move = (o: Row, who: Person = "accountant") =>
+      spend(who, {
+        what: "transfer",
+        kind: "transfer",
+        date: "2027-01-12",
+        account: bank,
+        to_account: other,
+        amount: usd(100),
+        ...o,
+      });
+    // Straight to the older function, as somebody could who knows its name.
+    await expect(
+      b.call("accountant", "move_money", [
+        randomUUID(),
+        "2027-01-12",
+        bank,
+        other,
+        usd(100),
+        null,
+        null,
+        false,
+        null,
+        usd(5000),
+      ]),
+    ).rejects.toMatchObject({ detail: "needs_approval" });
+    expect((await move({ amount: usd(20_000) })).state).toBe("booked");
+    const fee = await move({ fee: usd(500.01) });
+    expect(fee.state).toBe("waiting");
+    expect(await posted(fee.id)).toBeUndefined();
+    expect(await request(fee.id)).toMatchObject({ kind: "transfer", amount_minor: "10000" });
+    // 5,000.00 is 1,000,000. Only 100,000 arrived: 4,500.00 are gone.
+    const lost = { amount: usd(5000), to_account: lrd, to_amount: usd(100_000) };
+    expect((await move(lost)).state).toBe("waiting");
+    // 3% less than the rate is what a money changer takes.
+    expect((await move({ ...lost, to_amount: usd(970_000) })).state).toBe("booked");
+    // In parts on one day it is the same: 150.00 and 400.00.
+    expect((await move({ fee: usd(400) })).state).toBe("waiting");
+    await expect(move({ fee: usd(5000) }, "staff")).rejects.toThrow(/Only the Owner or Accountant/);
+
+    await expect(b.call("accountant", "approve_expense", [fee.id])).rejects.toThrow();
+    await b.call("owner", "approve_expense", [fee.id]);
+    expect(await posted(fee.id)).toMatchObject({ status: "posted", amount: usd(100) });
+    // A right transfer that becomes a dear one by correcting it.
+    const good = await move({ date: "2027-01-08", amount: usd(50) });
+    const wrong = await move({
+      date: "2027-01-08",
+      fee: usd(600),
+      replaces: good.id,
+      reason: "The fee was missing",
+    });
+    expect([good.state, wrong.state]).toEqual(["booked", "waiting"]);
+    expect(await posted(good.id)).toMatchObject({ status: "posted" });
+    await b.call("owner", "approve_expense", [wrong.id]);
+    expect(await posted(good.id)).toMatchObject({ status: "void" });
     await b.rows(`delete from {s}.exchange_rates where date >= '2026-11-02'`);
   });
 
@@ -663,6 +776,26 @@ describe("FIN-99, tax kept back when a supplier is paid", () => {
     // Paid with 20.00 US dollars, 4.00 more than it was worth.
     await handOver([line?.id as string], 20);
     expect(await balance("exchange")).toBe(gain - usd(36));
+  });
+
+  it("does not let a false rate send away more than what is owed", async () => {
+    await limit(usd(500));
+    await b.rows(
+      `insert into {s}.exchange_rates (date, from_currency, to_currency, rate) values ('2027-01-02', 'USD', 'LRD', 200)`,
+    );
+    const [contact, account] = [await vendor(), await category()];
+    const owed = await bill(contact, account, 500, { date: "2027-01-03" });
+    const p = await pay(contact, 450, [{ bill: owed, amount: usd(500) }], { date: "2027-01-05" });
+    const [line] = await kept(p.id);
+    // 50.00 are 10,000. At 2,400 it looks as if 120,000 were right: 550.00 too much.
+    const from = { account: lrd, rate: 2400 };
+    await expect(handOver([line?.id as string], 120_000, from)).rejects.toMatchObject({
+      detail: "false_rate",
+    });
+    await handOver([line?.id as string], 10_100, { account: lrd, rate: 202 });
+    expect((await kept(p.id))[0]?.paid_id).toBeTruthy();
+    await b.rows(`delete from {s}.exchange_rates where date = '2027-01-02'`);
+    await limit(null);
   });
 
   it("in a payment run: what was approved goes to the supplier, and the tax beside it", async () => {

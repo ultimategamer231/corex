@@ -193,12 +193,14 @@ returns text language sql stable security definer set search_path = '' as $$
     when 'supplier_note' then 'Cost of goods, credit of a supplier'
     when 'delivery' then 'Cost of goods, delivery'
     when 'stock_count' then 'Stock count'
+    when 'stock_costs' then 'Cost of goods, worked out again'
     else 'Goods in stock' end;
 $$;
 
 -- Internal: works out what every move from a day on is worth, in the order things happened, and books what changed
 -- (FIN-54). `p_items` are held already. Goods leave at the average of that moment. Goods that were sold before they came
--- take the cost of the ones that arrive. What belongs to a closed month is booked today.
+-- take the cost of the ones that arrive. What belongs to a closed month is booked today. Each paper gets its own entry.
+-- A purchase that is written down very late can change thousands of sales: then there is one entry for each day.
 create function {{schema}}.work_out_stock(p_items uuid[], p_from date)
 returns void language plpgsql security definer set search_path = '' as $$
 declare
@@ -214,7 +216,8 @@ declare
   h2 numeric;
   v2 bigint;
   q numeric;
-  v_changes jsonb := '[]';
+  v_changes jsonb[] := '{}';
+  v_run uuid := gen_random_uuid();
   d record;
   v_entry uuid;
 begin
@@ -279,9 +282,12 @@ begin
     update {{schema}}.stock_now set quantity = h, value_minor = v, unit_cost = c where item_id = v_item;
   end loop;
 
+  if cardinality(v_changes) > 200 then
+    v_changes := array(select x || jsonb_build_object('kind', 'stock_costs', 'id', v_run) from unnest(v_changes) x);
+  end if;
   for d in
     select (x ->> 'date')::date as day, x ->> 'kind' as kind, (x ->> 'id')::uuid as id, jsonb_agg(x) as list
-    from jsonb_array_elements(v_changes) x group by 1, 2, 3 order by 1, 2, 3
+    from unnest(v_changes) x group by 1, 2, 3 order by 1, 2, 3
   loop
     v_entry := {{schema}}.book(d.day, d.kind, d.id, (
       select jsonb_agg(y.line order by y.part, y.line ->> 'account', y.line ->> 'project', y.line ->> 'branch', y.line ->> 'debit') from (

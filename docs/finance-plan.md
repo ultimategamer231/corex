@@ -223,7 +223,7 @@ The reports of Basic, one by one. Each is tested against the test year worked ou
 - **FIN-51** Tax with steps, employer's parts and advances follow the setting that is valid in that month. Payslips, lists for the authorities and the ledger agree. An advance is never paid back too much. _Test:_ salaries on, below and above each step; a rate changed in the middle of a year.
 - **FIN-97** A salary in one currency with tax steps in another uses the rate of that payroll. The rate, its date and its source are kept on the payslip. _Test:_ a salary in US dollars with the steps in Liberian dollars, by hand; the rate changed afterwards.
 - **FIN-98** A yearly tax table works for somebody who starts in June, gets a bonus or leaves, in the way the country asks. See "Payroll with a yearly table". _Test:_ all three by hand, both ways.
-- **FIN-52** An expense above the limit needs a second person. Splitting it does not get around that. _Test:_ at the limit, one cent above, and in three parts on one day.
+- **FIN-52** An expense above the limit needs a second person. Splitting it does not get around that. Neither does a false exchange rate, also when it was saved first, nor a transfer that costs that much. _Test:_ at the limit, one cent above, and in three parts on one day.
 - **FIN-53** A project, branch or department never changes the total. All parts together are the whole business. _Test:_ add up every report by part.
 - **FIN-54** Stock value in the list is the same as in the ledger. Average cost is calculated in the order things happened. Selling more than there is gives a warning, and the cost is corrected when the goods arrive. _Test:_ late purchases, returns, counts, and two sales of the last piece.
 - **FIN-55** What the business owns loses value once each month, never below what is left at the end. _Test:_ run twice at once, sell in the middle of a month.
@@ -627,7 +627,7 @@ Until release 2, people without internet write down new money in and out, with a
 - [x] **F17. Projects, branches and hours.** FIN-53, 57, 102 to 104
 - [x] **F18. Stock and purchase orders.** FIN-54, 105 to 108
 - [x] **F19. What the business owns, and loans.** FIN-55, 56, 109, 110
-- [ ] **F20. Release 3:** the test year with everything, demo, audit, handover
+- [x] **F20. Release 3:** the test year with everything, demo, audit, handover
 
 **Release 4: NGO**
 

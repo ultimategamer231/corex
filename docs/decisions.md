@@ -1329,6 +1329,18 @@ To change it: this rule is in the Finance database only. School, Hospital, Churc
 
 **FINANCE-206. A client who moves to a smaller package keeps paying loans.** Value goes on being lost by itself, and a loan that runs can still be paid. Only new ones need the bigger package.
 
+**FINANCE-207. A transfer that costs a lot waits for a second person too.** The fee counts, and so does money that is worth less when it arrives. The limit is the one for large expenses. To change it: remove the rule `dear_transfer` in the database.
+
+**FINANCE-208. Every exchange rate that was saved is remembered for the limit.** Otherwise somebody could change the rate first and then spend much more than allowed. Only an Owner or Admin who corrects a rate makes the wrong one forgotten. A typing mistake of the accountant can therefore ask for a second person until the Owner puts it right.
+
+**FINANCE-209. Tax and salaries are not paid at a rate that is far from the saved ones.** They need no second person, so a false rate is refused: more than a tenth above what is owed, and by more than the limit.
+
+**FINANCE-210. Payments to two suppliers on one day are two expenses.** Only payments to the same supplier count together. For money out by hand it stays as in FINANCE-160: the same person and the same category on one day is one expense.
+
+**FINANCE-211. The exchange difference of a loan stands with the loan in the cash flow.** Before, it stood under the daily business. The total is the same.
+
+**FINANCE-212. A very late purchase books new costs once for each day.** Normally each sale gets its own entry when its cost changes. When more than 200 sales change at once, one entry for each day is made, or the bill could not be saved in time. If such a sale gets another project later, the part of its cost in these entries stays where it was.
+
 ## What Claude always leaves to you
 
 - Spending money

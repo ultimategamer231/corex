@@ -162,6 +162,32 @@ describe("FIN-54 the average cost, in the order things happened", () => {
     expect(await now(oil)).toEqual({ quantity: 15, value: 225 });
   });
 
+  it("books a large recount once for each day, with the same result", async () => {
+    const soap = await item();
+    await bill([{ item: soap, quantity: 1000, price: 2 }], "2027-01-02");
+    // 210 lines on three days, one each.
+    const sales = [];
+    for (const day of ["03", "04", "05"])
+      sales.push(
+        await sell(
+          Array.from({ length: 70 }, () => ({ item: soap })),
+          `2027-01-${day}`,
+        ),
+      );
+    expect(await booked(sales)).toBe(420);
+    // 1,000 more at 1.00 were there before: 3,000.00 for 2,000 is 1.50 each.
+    const late = await bill([{ item: soap, quantity: 1000, price: 1 }], "2027-01-01");
+    expect(await now(soap)).toEqual({ quantity: 1790, value: 2685 });
+    const again = await b.rows(
+      `select e.entry_date::text as day, (sum(l.base_debit_minor) / 100.0)::float as sum from {s}.journal_entries e
+       join {s}.journal_lines l on l.entry_id = e.id where e.source_kind = 'stock_costs' group by e.id order by 1`,
+    );
+    expect(again).toEqual(["03", "04", "05"].map((d) => ({ day: `2027-01-${d}`, sum: 35 })));
+    // Taken back, everything stands as before.
+    await b.call("accountant", "cancel_bill", [late, "Not ours"]);
+    expect(await now(soap)).toEqual({ quantity: 790, value: 1580 });
+  });
+
   it("lets goods be sold before they are written down, and corrects the cost when they arrive", async () => {
     const cement = await item();
     const sale = await sell([{ item: cement, quantity: 2 }], "2027-01-04");

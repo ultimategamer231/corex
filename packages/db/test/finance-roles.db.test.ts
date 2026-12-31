@@ -32,7 +32,10 @@ const EVERYBODY: Sees = ["all", "all", "all", "all"];
 const READERS: Sees = ["all", "all", "all", "none"];
 const NOBODY: Sees = ["closed", "closed", "closed", "closed"];
 const EXPECTED: [Sees, string][] = [
-  [NOBODY, "_migrations connection_keys demo_rate_limits device_people device_photo_parts"],
+  [
+    NOBODY,
+    "_migrations connection_keys demo_rate_limits device_people device_photo_parts rates_seen",
+  ],
   [NOBODY, "document_sequences link_keys password_checks payment_connection_keys"],
   // Where suppliers get their money, without where employees get theirs.
   [["all", "all", "some", "none"], "payee_details"],

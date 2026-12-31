@@ -25,6 +25,7 @@ export const approvals = {
     loan: "Advance or loan for staff",
     refund: "Money back to a customer",
     loan_payment: "Loan payment",
+    transfer: "Moved between accounts",
   },
   one: "Large expense",
   asked: "Saved. It is above the limit, so somebody else has to agree before it is booked.",

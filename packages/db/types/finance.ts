@@ -4030,8 +4030,9 @@ export type Database = {
           voided_by: string | null;
           expense_worth: number | null;
           same_expense: number | null;
+          transfer_cost: number | null;
         };
-        ComputedFields: "expense_worth" | "same_expense";
+        ComputedFields: "expense_worth" | "same_expense" | "transfer_cost";
         Insert: {
           account_id: string;
           amount_minor: number;
@@ -6547,6 +6548,52 @@ export type Database = {
             isOneToOne: true;
             referencedRelation: "sales_invoices";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      rates_seen: {
+        Row: {
+          date: string;
+          from_currency: string;
+          id: number;
+          rate: number;
+          seen_at: string;
+          seen_by: string | null;
+          to_currency: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          date: string;
+          from_currency: string;
+          id?: never;
+          rate: number;
+          seen_at?: string;
+          seen_by?: string | null;
+          to_currency: string;
+        };
+        Update: {
+          date?: string;
+          from_currency?: string;
+          id?: never;
+          rate?: number;
+          seen_at?: string;
+          seen_by?: string | null;
+          to_currency?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "rates_seen_from_currency_fkey";
+            columns: ["from_currency"];
+            isOneToOne: false;
+            referencedRelation: "currencies";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "rates_seen_to_currency_fkey";
+            columns: ["to_currency"];
+            isOneToOne: false;
+            referencedRelation: "currencies";
+            referencedColumns: ["code"];
           },
         ];
       };
@@ -10187,6 +10234,7 @@ export type Database = {
       };
       divide_rounded: { Args: { p_denominator: number; p_numerator: number }; Returns: number };
       do_spend: { Args: { p: Json; p_id: string }; Returns: undefined };
+      do_spend_before: { Args: { p: Json; p_id: string }; Returns: undefined };
       document_data: { Args: { p_id: string; p_kind: string; p_params?: Json }; Returns: Json };
       document_owner: { Args: { p_id: string }; Returns: Record<string, unknown> };
       document_parts: {
@@ -12075,6 +12123,15 @@ export type Database = {
           source_kind: string;
         }[];
       };
+      transfer_cost: {
+        Args: {
+          e: Omit<
+            Database["finance"]["Tables"]["money_entries"]["Row"],
+            Database["finance"]["Tables"]["money_entries"]["ComputedFields"]
+          >;
+        };
+        Returns: number;
+      };
       try_day: { Args: { p_date?: string; p_id: string }; Returns: string };
       try_loan: {
         Args: {
@@ -12147,6 +12204,10 @@ export type Database = {
       work_device: { Args: Record<PropertyKey, never>; Returns: string };
       work_out_stock: { Args: { p_from: string; p_items: string[] }; Returns: undefined };
       work_time: { Args: Record<PropertyKey, never>; Returns: string };
+      worth_between: {
+        Args: { p_currency: string; p_day: string; p_minor: number };
+        Returns: Record<string, unknown>;
+      };
       worth_today: {
         Args: { p_currency: string; p_else: number; p_minor: number };
         Returns: number;
