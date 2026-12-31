@@ -204,7 +204,8 @@ describe("FIN-09 both sides are equal", () => {
         ),
       ),
     ).toBe(total);
-  });
+    // Each one with a grant works out its money again: 0.02 seconds, a minute for all on a slow computer.
+  }, 180_000);
 
   /** Writes rows into the tables without the booking function, as the owner of the database. */
   const write = (lines: Row[], date = "2026-12-02") =>
